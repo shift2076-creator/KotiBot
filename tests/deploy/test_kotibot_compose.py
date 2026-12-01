@@ -50,6 +50,13 @@ class UpdateComposeTests(unittest.TestCase):
         for mount in update_compose.VOLUMES:
             self.assertIn(mount, service['volumes'])
 
+    def test_the_repo_compose_copy_trusts_the_paperless_lan_names(self):
+        import yaml
+        services = yaml.safe_load((ROOT / 'stack/docker-compose.yml').read_text())['services']
+        self.assertEqual(services['paperless']['environment']['PAPERLESS_CSRF_TRUSTED_ORIGINS'].split(','),
+                         ['https://192.168.4.90:8085', 'https://paperless.kotibot.lan',
+                          'https://paperless.kotibot.app'])
+
     def test_running_it_twice_changes_nothing_more(self):
         once = update_compose.update(OLD, '78bd1c602b79')
         self.assertEqual(update_compose.update(once, '78bd1c602b79'), once)
