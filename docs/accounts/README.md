@@ -4,11 +4,10 @@ The KotiBot portal on kotibot: sign-in, invitations and joining, account adminis
 
 ## Deploy
 
-Only the installer deploys this app. Build it on the deploy machine and run it:
+Only the installer deploys this app. Build it on the deploy machine and run it. Never run anything from `~/Downloads`: build into a new private folder under `/tmp`.
 
 ```sh
-python3 deploy/installer/build.py ~/Downloads/PiVault-Users-Install.sh
-bash ~/Downloads/PiVault-Users-Install.sh
+dir=$(mktemp -d /tmp/kb-installer.XXXXXX) && python3 deploy/installer/build.py "$dir/KotiBot-Users-Install.sh" && bash "$dir/KotiBot-Users-Install.sh"
 ```
 
 - It connects to `snx@192.168.4.90`, by IP only. It needs key access for that user, or it asks for the account password once and reuses it for SSH and sudo. No Docker or sudo runs on the deploy machine.
