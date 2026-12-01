@@ -18,9 +18,9 @@ asset URL and API call from it. Never hard-code a leading `/api` or `/static`. K
 | `/jukebox` | Music | Navidrome | `ND_BASEURL` (today `/music`) | planned |
 | `/theater` | Video | Jellyfin | Base URL setting | planned |
 | `/photos` | Photos | Lychee | `APP_DIR=/photos` (compose); Caddy strips the prefix (`handle_path`) | stage 2 |
-| `/documents` | Documents | Paperless | `PAPERLESS_FORCE_SCRIPT_NAME` | planned |
-| `/arcade` | Games | RetroAssembly | not checked | planned |
-| `/portainer` | Docker admin | Portainer | `--base-url` and prefix stripping (container must be recreated) | planned, last |
+
+Documents, Arcade and Portainer get no role path. They are reached by their own names, `paperless.kotibot.lan`,
+`arcade.kotibot.lan` and `portainer.kotibot.lan`.
 
 Every app keeps its own port address while it moves. An app told to live under a path answers at its port only if
 Caddy sends it there with the prefix, so each port site redirects its root to the path. Phone and desktop clients that
