@@ -1,5 +1,4 @@
 """Read-only PiVault integration inventory. Never export credential values."""
-import hashlib
 import json
 import os
 import re
@@ -7,7 +6,6 @@ import sqlite3
 import ssl
 import subprocess
 from pathlib import Path
-from urllib.parse import urlsplit, urlunsplit
 from urllib.request import HTTPSHandler, ProxyHandler, Request, build_opener
 
 CA_FILE = os.environ.get('PIVAULT_CA_FILE', '/srv/pi-server/config/caddy/data/caddy/pki/authorities/local/root.crt')
@@ -16,7 +14,7 @@ EXPECTED = {
     'jellyfin', 'navidrome', 'calibre-web', 'pivault-arcade', 'pivault-kiwix',
     'lychee', 'lychee-db',
     'pivault-paperless', 'pivault-vaultwarden',
-    'pivault-homepage', 'pivault-https',
+    'pivault-https',
 }
 
 
@@ -26,34 +24,6 @@ def run(args, timeout=15):
         return result.returncode, result.stdout
     except (OSError, subprocess.TimeoutExpired):
         return -1, ''
-
-
-def safe_url(value):
-    try:
-        url = urlsplit(value)
-        host = url.hostname or ''
-        if url.port:
-            host += ':' + str(url.port)
-        return urlunsplit((url.scheme, host, url.path, '', ''))
-    except (ValueError, TypeError):
-        return '[unreadable URL]'
-
-
-def links(tree):
-    output = []
-    if isinstance(tree, list):
-        for value in tree:
-            output.extend(links(value))
-    elif isinstance(tree, dict):
-        if 'href' in tree:
-            output.append({'id':tree.get('id'), 'href':safe_url(tree['href'])})
-        for key, value in tree.items():
-            if isinstance(value,(dict,list)):
-                found = links(value)
-                for entry in found:
-                    entry.setdefault('name',str(key))
-                output.extend(found)
-    return output
 
 
 def schema(path):
@@ -131,21 +101,6 @@ def main():
             'network_modes':item.get('HostConfig',{}).get('NetworkMode'),
         }
     report['containers'] = selected
-
-    # Existing Homepage IDs and destinations, excluding widget keys and URL queries.
-    home = selected.get('pivault-homepage',{})
-    for mount in home.get('mounts',[]):
-        if mount['destination']=='/app/config':
-            root = Path(mount['source'])
-            report['homepage_config'] = str(root)
-            report['homepage_files'] = [p.name for p in root.iterdir() if p.is_file() and not p.name.endswith('.bak')]
-            report['homepage_hashes'] = {name:hashlib.sha256((root/name).read_bytes()).hexdigest()
-                for name in ('custom.css','custom.js','services.yaml') if (root/name).is_file()}
-            try:
-                import yaml
-                report['homepage_links'] = links(yaml.safe_load((root/'services.yaml').read_text()))
-            except (ImportError,OSError,ValueError):
-                report['homepage_links_readable'] = False
 
     # Read actual Caddy routes, exporting only route matchers and upstream names.
     code,out = run(['docker','exec','pivault-https','caddy','adapt','--config','/etc/caddy/Caddyfile','--adapter','caddyfile'])

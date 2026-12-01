@@ -22,7 +22,7 @@ spec.loader.exec_module(report)
 class ReportTests(unittest.TestCase):
     def test_never_exports_environment_or_proxy_credentials(self):
         canary='SECRET_VALUE_MUST_NOT_APPEAR'
-        configs=[{'Name':'/pivault-homepage','Config':{'Image':'homepage:test',
+        configs=[{'Name':'/pivault-vaultwarden','Config':{'Image':'vault:test',
             'Env':['API_TOKEN='+canary],'Labels':{}},'Mounts':[],
             'NetworkSettings':{'Ports':{}},'HostConfig':{'NetworkMode':'test'}}]
         def run(args,timeout=15):
@@ -31,7 +31,7 @@ class ReportTests(unittest.TestCase):
             if args[:2]==['docker','inspect']:
                 return 0,json.dumps(configs)
             if 'adapt' in args:
-                return 0,json.dumps({'route':{'handler':'reverse_proxy','upstreams':[{'dial':'homepage:3000'}],
+                return 0,json.dumps({'route':{'handler':'reverse_proxy','upstreams':[{'dial':'vaultwarden:80'}],
                     'headers':{'request':{'set':{'Authorization':[canary]}}}}})
             return 0,'INFO secret='+canary+'\nUsage: navidrome user create --username --email'
         buf=io.StringIO()
@@ -52,10 +52,6 @@ class ReportTests(unittest.TestCase):
         self.assertIn('password_hash',output)
         self.assertNotIn('DONT_EXPORT_THIS',output)
         self.assertNotIn('private@example.com',output)
-
-    def test_urls_drop_credentials_queries_and_fragments(self):
-        self.assertEqual(report.safe_url('https://user:secret@192.168.4.90/music?token=secret#secret'),
-                         'https://192.168.4.90/music')
 
 
 class RelayTests(unittest.TestCase):

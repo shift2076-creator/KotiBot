@@ -1,12 +1,11 @@
 """Public browser icons and the web app manifest, served without a session."""
 import json
-import unittest
+import struct
 from pathlib import Path
 
 from django.test import TestCase
 
-# The portal serves the copies in its own static folder. The image build copies only app/, so
-# stack/ exists only in a repository checkout.
+
 def portal_folder():
     # In the image the tests sit in portal/tests; in the repository they are in tests/accounts.
     here = Path(__file__).resolve()
@@ -14,7 +13,6 @@ def portal_folder():
 
 
 STATIC = portal_folder() / 'static/portal'
-STACK_FAVICON = Path(__file__).resolve().parents[2] / 'deploy/stack/homepage/favicon'
 
 
 class PublicIconTests(TestCase):
@@ -39,8 +37,15 @@ class PublicIconTests(TestCase):
         self.assertEqual(manifest['icons'][0]['src'], '/apple-touch-icon.png')
 
 
-class IconCopyTests(TestCase):
-    @unittest.skipUnless(STACK_FAVICON.is_dir(), 'deploy/stack/ is not part of the image build')
-    def test_app_icons_match_the_repository_icons(self):
-        for name in ('favicon.ico', 'apple-touch-icon.png'):
-            self.assertEqual((STATIC / name).read_bytes(), (STACK_FAVICON / name).read_bytes(), name)
+class IconFileTests(TestCase):
+    def test_favicon_holds_three_sizes(self):
+        ico = (STATIC / 'favicon.ico').read_bytes()
+        self.assertEqual(struct.unpack('<HHH', ico[:6]), (0, 1, 3))
+        self.assertEqual([(ico[6 + 16 * i], ico[7 + 16 * i]) for i in range(3)], [(16, 16), (32, 32), (48, 48)])
+
+    def test_apple_icon_is_180px_and_opaque(self):
+        # iOS shows transparent corners as black, so the PNG colour type must be RGB (2), not RGBA.
+        data = (STATIC / 'apple-touch-icon.png').read_bytes()
+        self.assertEqual(data[:8], b'\x89PNG\r\n\x1a\n')
+        self.assertEqual(struct.unpack('>II', data[16:24]), (180, 180))
+        self.assertEqual(data[25], 2)
