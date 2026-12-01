@@ -939,14 +939,13 @@ window.renderDashboardAside = function () {
 
   el.dataset.asideSignature = asideSignature;
 
-  // Landscape: a footer of groups (brand, smart home, documents, entertainment, wiki, system).
+  // Landscape: a footer of groups (brand, smart home, documents, entertainment, wiki and system).
   // Portrait: the same links as the icon bar; the brand group is hidden there.
   el.innerHTML = `
     <nav class="aside-nav">
       <div class="aside-group aside-brand" aria-label="KotiBot">
         <img class="aside-brand-logo" src="/static/img/KotiBot.svg" alt="">
         <span class="aside-brand-title">KotiBot</span>
-        <span class="aside-brand-subtitle">Smart Home Command Center</span>
       </div>
 
       <div class="aside-group aside-group-home">
@@ -1009,9 +1008,6 @@ window.renderDashboardAside = function () {
 
       <div class="aside-group aside-group-wiki">
         ${dashboardAsideServiceLinksHtml(DASHBOARD_ASIDE_SERVICES_WIKI)}
-      </div>
-
-      <div class="aside-group aside-group-system">
         <button
           id="asideSettingsToggle"
           class="aside-link"

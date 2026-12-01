@@ -5742,7 +5742,7 @@ button:hover,
 /* ==========================================================================
    Navigation footer (landscape)
    The navigation is a full-width footer of groups: brand, smart home,
-   documents, entertainment, wiki, system. All spacing comes from
+   documents, entertainment, wiki and system. All spacing comes from
    --outer-space and --inner-space. In portrait the groups are transparent
    wrappers (display: contents) and the brand is hidden, so the icon bar
    above is unchanged.
@@ -5780,6 +5780,7 @@ button:hover,
   }
 
   .dashboard-aside {
+    container: koti-footer / inline-size;
     order: 2;
     position: static;
     inline-size: 100%;
@@ -5803,12 +5804,16 @@ button:hover,
     margin-inline: auto;
   }
 
+  /* As the footer narrows, groups give up padding first, then spare column width.
+     A column is never narrower than its label. */
   .aside-group {
     display: grid;
-    grid-template-columns: repeat(var(--aside-columns, 1), calc(var(--control-size) * 2.2));
+    flex: 0 1 auto;
+    grid-template-columns:
+      repeat(var(--aside-columns, 1), minmax(max-content, calc(var(--control-size) * 2.2)));
     align-content: start;
     gap: calc(var(--inner-space) * .5);
-    padding-inline: calc(var(--outer-space) * 2);
+    padding-inline: clamp(calc(var(--inner-space) * .5), 5cqi - 2.25rem, calc(var(--outer-space) * 2));
   }
 
   .aside-group + .aside-group {
@@ -5840,6 +5845,7 @@ button:hover,
     align-items: center;
     justify-content: center;
     gap: calc(var(--inner-space) * .35);
+    inline-size: calc(var(--control-size) * 3.6);
     text-align: center;
   }
 
@@ -5859,9 +5865,51 @@ button:hover,
     font-weight: 700;
   }
 
-  .aside-brand-subtitle {
-    color: var(--muted);
-    font-size: .85em;
+  /* Collapsed: the logo and title become their own row above the groups. */
+  @container koti-footer (max-width: 50.5rem) {
+    .aside-nav {
+      flex-wrap: wrap;
+      row-gap: calc(var(--outer-space) * 1.5);
+    }
+
+    .aside-nav .aside-brand {
+      flex: 0 0 100%;
+      inline-size: 100%;
+    }
+
+    .aside-nav .aside-brand-logo {
+      inline-size: var(--control-size);
+    }
+
+    .aside-nav .aside-group-home {
+      border-inline-start: 0;
+    }
+
+    .aside-nav .aside-group:not(.aside-brand) {
+      flex: var(--aside-columns, 1) 1 0;
+      padding-inline: calc(var(--inner-space) * .35);
+    }
+
+    .aside-nav .aside-group .aside-link {
+      padding-inline: 0;
+      font-size: .9em;
+    }
+  }
+
+  /* Very narrow but still wider than 2:3: one even grid without group rules. */
+  @container koti-footer (max-width: 34.5rem) {
+    .aside-nav {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .aside-nav .aside-group:not(.aside-brand) {
+      display: contents;
+    }
+
+    .aside-nav .aside-brand {
+      grid-column: 1 / -1;
+    }
   }
 
   /* Initial reveal: the footer grows in height instead of the old sidebar's width. */

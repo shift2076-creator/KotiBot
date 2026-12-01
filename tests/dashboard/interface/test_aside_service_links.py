@@ -41,8 +41,13 @@ class AsideServiceLinksTests(unittest.TestCase):
             nav.index("dashboardAsideServiceLinksHtml(DASHBOARD_ASIDE_SERVICES_WIKI)"),
             nav.index('id="asideSettingsToggle"'),
         ]
+        # System shares the Wiki column, directly under it.
+        wiki = nav[nav.index("aside-group-wiki"):]
+        self.assertIn('id="asideSettingsToggle"', wiki)
+        self.assertNotIn('<div class="aside-group ', wiki)
+        self.assertNotIn("aside-brand-subtitle", self.render)
         self.assertEqual(order, sorted(order))
-        self.assertEqual(nav.count('class="aside-group '), 6)
+        self.assertEqual(nav.count('class="aside-group '), 5)
         self.assertNotIn("aside-double-space", self.render)
 
     def test_footer_layout_uses_the_spacing_tokens_and_leaves_portrait_alone(self):
@@ -72,6 +77,21 @@ class AsideServiceLinksTests(unittest.TestCase):
         for declaration in ("flex: none;", "max-inline-size: none;", "block-size: auto;",
                             "aspect-ratio: 1 / 1;", "object-fit: contain;"):
             self.assertIn(declaration, rule)
+
+    def test_footer_collapses_by_its_own_width(self):
+        css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
+        block = css[css.index("Navigation footer (landscape)"):]
+        self.assertIn("container: koti-footer / inline-size;", block)
+        self.assertIn("minmax(max-content, calc(var(--control-size) * 2.2))", block)
+        stacked = block[block.index("@container koti-footer (max-width: 50.5rem)"):]
+        stacked = stacked[:stacked.index("@container koti-footer (max-width: 34.5rem)")]
+        self.assertIn("flex-wrap: wrap;", stacked)
+        self.assertIn("flex: 0 0 100%;", stacked)
+        # The title stays under the logo and there is no rule line below the brand row.
+        self.assertNotIn("flex-direction: row;", stacked)
+        self.assertNotIn("border-block-end", stacked)
+        grid = block[block.index("@container koti-footer (max-width: 34.5rem)"):]
+        self.assertIn("grid-template-columns: repeat(4, minmax(0, 1fr));", grid)
 
     def test_links_come_from_the_shared_resolver_and_open_safely(self):
         self.assertIn("window.dashboardServiceUrl(service.service)", self.render)
