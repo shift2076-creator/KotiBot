@@ -158,7 +158,7 @@ class Sec007VirtualenvCredentialAuditTests(unittest.TestCase):
     def test_installed_package_documentation_is_not_contamination(self):
         self._credential("tapo-password", b"different-current-password")
         packages = self.venv / "lib" / "python3.13" / "site-packages"
-        metadata = packages / "tapo-0.9.0.dist-info"
+        metadata = packages / "tapo-0.13.0.dist-info"
         metadata.mkdir(parents=True)
         (packages / "README.md").write_text(
             "TAPO_USERNAME=example@example.invalid\n"

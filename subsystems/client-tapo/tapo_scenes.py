@@ -19,7 +19,7 @@ async def _scene_write(item, dev, operation):
     try:
         return await send()
     except Exception as error:
-        # tapo 0.9.0 exposes Rust errors as plain Python Exceptions containing
+        # Seen with tapo 0.9.0 (not rechecked on 0.13.0): Rust errors are plain Python Exceptions containing
         # Debug text, not typed errors. Match only its explicit expiry variants.
         if not str(error).startswith((
             'Tapo(Unauthorized { kind: "SESSION_TIMEOUT",',
