@@ -247,6 +247,40 @@ class TapoAutomationReliabilityTests(unittest.TestCase):
     def fire(self):
         return self.runtime['fire_door_routes'](self.source, 'open')
 
+    def test_failed_auto_off_backs_off_and_logs_once_until_a_new_countdown(self):
+        self.route.update(trigger='motion', auto_off=True, auto_off_seconds=60)
+        self.target['tapo_is_on'] = True
+        succeed = self.network.side_effect
+        self.network.side_effect = RuntimeError('sign-in rejected')
+
+        def clear():
+            self.runtime['fire_camera_motion_routes'](self.source, False)
+
+        with patch.object(self.app.logger, 'exception') as logged:
+            clear()
+            for _ in range(8):
+                self.timers[-1].fire()
+            self.assertEqual([t.interval for t in self.timers],
+                             [60, 15, 30, 60, 120, 240, 300, 300, 300])
+            self.assertEqual(logged.call_count, 1)
+
+            # A repeated clear report must not shorten the pending retry.
+            clear()
+            self.assertEqual(len(self.timers), 9)
+
+            # Switching the light on again starts a normal countdown and a new backoff.
+            self.runtime['sync_device_automation_target_power']('tapo:plug', 'tapo:plug|', True)
+            self.assertEqual(self.timers[-1].interval, 60)
+            self.timers[-1].fire()
+            self.assertEqual(self.timers[-1].interval, 15)
+            self.assertEqual(logged.call_count, 2)
+
+        self.network.side_effect = succeed
+        with patch.object(self.app.logger, 'warning') as warned:
+            self.timers[-1].fire()
+        self.assertIn('recovered', warned.call_args.args[0])
+        self.assertFalse(self.target['tapo_is_on'])
+
     def assert_blocked_network_leaves_state_available(self, operation, network=None, while_blocked=None):
         entered, release = threading.Event(), threading.Event()
         outcomes, errors = [], []

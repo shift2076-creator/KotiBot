@@ -25,6 +25,7 @@ from flask import jsonify, request
 from subsystems.tapo_commands import tapo_commands_for_app
 
 ARMING_STATES = ('day', 'night', 'away')
+AUTO_OFF_RETRY_MAX_SECONDS = 300
 
 _tapo_control = None
 
@@ -143,6 +144,7 @@ def register_trigger_routes(app, context):
     activity_log_can_record_event = activity_log is not None and hasattr(activity_log, 'record_event')
     route_timers = {}
     armed_device_off_timers = set()
+    device_off_failures = {}
     tapo_commands = tapo_commands_for_app(app)
 
     def _locked(function):
@@ -837,6 +839,7 @@ def register_trigger_routes(app, context):
     def _cancel_tapo_device_off_action(route, target_deviceID, target_id):
         timer_key = _tapo_device_off_timer_key(route, target_deviceID, target_id)
         armed_device_off_timers.discard(timer_key)
+        device_off_failures.pop(timer_key, None)
         timer = route_timers.pop(timer_key, None)
 
         if timer and timer.is_alive():
@@ -876,6 +879,10 @@ def register_trigger_routes(app, context):
 
             existing.cancel()
 
+        if delay_seconds is None:
+            # A new countdown, not a retry: start the backoff over.
+            device_off_failures.pop(timer_key, None)
+
         delay = seconds if delay_seconds is None else max(1, _route_seconds(delay_seconds, 1))
         armed_device_off_timers.add(timer_key)
 
@@ -912,17 +919,27 @@ def register_trigger_routes(app, context):
                         fast=True
                     ))
                 except Exception:
-                    app.logger.exception('Device auto-off route failed for %s', target_deviceID)
                     with state_lock:
+                        failures = device_off_failures.get(timer_key, 0) + 1
+
+                        # Log once per run of failures; retries stay quiet.
+                        if failures == 1:
+                            app.logger.exception('Device auto-off route failed for %s', target_deviceID)
+
                         if route_timers.get(timer_key) is timer:
                             route_timers.pop(timer_key, None)
                             armed_device_off_timers.discard(timer_key)
                             if _route_is_current(route) and clients.get(target_deviceID) is tapo_client:
+                                device_off_failures[timer_key] = failures
+                                first_delay = min(15, max(1, seconds))
                                 _schedule_tapo_device_off_action(
                                     route,
                                     target_deviceID,
                                     target_id,
-                                    delay_seconds=min(15, max(1, seconds)),
+                                    delay_seconds=min(
+                                        AUTO_OFF_RETRY_MAX_SECONDS,
+                                        first_delay * 2 ** min(failures - 1, 10),
+                                    ),
                                     record_sensor_clear=record_sensor_clear
                                 )
                     return
@@ -947,6 +964,11 @@ def register_trigger_routes(app, context):
                         return
                     route_timers.pop(timer_key, None)
                     armed_device_off_timers.discard(timer_key)
+                    failures = device_off_failures.pop(timer_key, 0)
+                    if failures:
+                        app.logger.warning(
+                            'Device auto-off route recovered for %s after %d failed attempts',
+                            target_deviceID, failures)
                     if not _route_is_current(route):
                         return
 
