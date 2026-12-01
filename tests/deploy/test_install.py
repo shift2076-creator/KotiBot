@@ -25,15 +25,17 @@ import native
 CADDYFILE = '''{
     admin localhost:2019
 }
-# The launcher and Vaultwarden have separate existing TLS routes (live layout).
-https://192.168.4.90:8443 {
+# Vaultwarden and the root address have separate TLS routes (live layout).
+https://192.168.4.90:8448 {
     tls internal
-    reverse_proxy homepage:3000
+    reverse_proxy vaultwarden:80
 }
 
 https://192.168.4.90 {
     tls internal
-    reverse_proxy vaultwarden:80
+    handle {
+        redir https://192.168.4.90:8449/ 302
+    }
 }
 '''
 
@@ -42,22 +44,15 @@ def _tls():
     return {'automation': {'policies': [{'issuers': [{'module': 'internal'}]}]}}
 
 
-def live_config():
-    # Caddy JSON before the move: Vaultwarden on the root address, the launcher on 8443.
-    homepage = {'handler': 'reverse_proxy', 'upstreams': [{'dial': 'homepage:3000'}]}
-    return {'apps': {'tls': _tls(), 'http': {'servers': {
-        'srv0': {'listen': [':443'], 'routes': [
-            {'match': [{'host': ['192.168.4.90']}], 'handle': [
-                {'handler': 'reverse_proxy', 'upstreams': [{'dial': 'vaultwarden:80'}]}]}]},
-        'srv1': {'listen': [':8443'], 'routes': [
-            {'match': [{'host': ['192.168.4.90']}], 'handle': [{'handler': 'subroute', 'routes': [{'handle': [homepage]}]}]}]},
-    }}}}
+def _to_kotibot():
+    return {'handler': 'static_response', 'status_code': 302,
+            'headers': {'Location': ['https://192.168.4.90:8449/']}}
 
 
-def native_config(portal=False):
-    # Caddy JSON after the move: the launcher on the root, 8443 redirects, Vaultwarden on 8448.
-    homepage = {'handler': 'reverse_proxy', 'upstreams': [{'dial': 'homepage:3000'}]}
-    routes = [{'handle': [homepage]}]
+def caddy_config(portal=False):
+    # Caddy JSON: the root address sends visitors to KotiBot and Vaultwarden answers on 8448 and its .lan name.
+    vault = {'handler': 'reverse_proxy', 'upstreams': [{'dial': 'vaultwarden:80'}]}
+    routes = [{'handle': [_to_kotibot()]}]
     if portal:
         routes.insert(0, {'match': [{'path': ['/join', '/join/*', '/users', '/users/*',
             '/notifications', '/notifications/*', '/certificate', '/certificate/*', '/devices', '/devices/*', '/internal', '/internal/*']}],
@@ -68,45 +63,29 @@ def native_config(portal=False):
                     'headers': {'request': {'set': {'X-Forwarded-Proto': ['https'],
                         'X-Pivault-Client-Ip': ['{http.request.remote.host}']}}}}]},
             ]}]})
-    if portal:
-        routes.insert(1, {'match': [{'path': ['/']}], 'handle': [{'handler': 'static_response', 'status_code': 302,
-            'headers': {'Location': ['https://192.168.4.90:8449/']}}]})
-    redirect = {'handler': 'static_response', 'status_code': 302,
-                'headers': {'Location': ['https://192.168.4.90{http.request.uri}']}}
     return {'apps': {'tls': _tls(), 'http': {'servers': {
         'srv0': {'listen': [':443'], 'routes': [
             {'match': [{'host': ['192.168.4.90']}], 'handle': [{'handler': 'subroute', 'routes': routes}]}]},
-        'srv1': {'listen': [':8443'], 'routes': [
-            {'match': [{'host': ['192.168.4.90']}], 'handle': [redirect]}]},
         'srv3': {'listen': [':443'], 'routes': [
-            {'match': [{'host': ['vault.kotibot.lan']}], 'handle': [
-                {'handler': 'reverse_proxy', 'upstreams': [{'dial': 'vaultwarden:80'}]}]}]},
+            {'match': [{'host': ['vault.kotibot.lan']}], 'handle': [copy.deepcopy(vault)]}]},
         'srv2': {'listen': [':8448'], 'routes': [
-            {'match': [{'host': ['192.168.4.90']}], 'handle': [
-                {'handler': 'reverse_proxy', 'upstreams': [{'dial': 'vaultwarden:80'}]}]}]},
+            {'match': [{'host': ['192.168.4.90']}], 'handle': [copy.deepcopy(vault)]}]},
     }}}}
 
 
 class ConfigurationTests(unittest.TestCase):
-    def test_vault_moves_to_its_own_port_and_the_launcher_takes_the_root(self):
+    def test_the_vault_site_gets_its_name_and_the_root_site_gets_the_portal_routes(self):
         output = config.portal_caddyfile(CADDYFILE)
-        redirect_start = output.index('https://192.168.4.90:8443 {')
         vault_start = output.index('https://192.168.4.90:8448, https://vault.kotibot.lan {')
         root_start = output.index('https://192.168.4.90 {')
-        redirect, vault, root = output[redirect_start:vault_start], output[vault_start:root_start], output[root_start:]
-        self.assertIn('redir https://192.168.4.90{uri} 302', redirect)
+        vault, root = output[vault_start:root_start], output[root_start:]
         self.assertIn('reverse_proxy vaultwarden:80', vault)
         self.assertNotIn('vaultwarden', root)
-        self.assertIn('reverse_proxy homepage:3000', root)
-        self.assertLess(root.index(config.BEGIN), root.index('reverse_proxy homepage:3000'))
-        self.assertEqual(output.count('tls internal'), 3)
+        self.assertLess(root.index(config.BEGIN), root.index('    handle {\n'))
+        self.assertEqual(output.count('tls internal'), 2)
         self.assertIn('header_up X-PiVault-Client-IP {remote_host}', output)
         self.assertIn('respond @pivault_users_internal 404', output)
-
-    def test_move_is_applied_once_and_keeps_later_runs_identical(self):
-        first = config.portal_caddyfile(CADDYFILE)
-        self.assertEqual(first, config.portal_caddyfile(first))
-        self.assertEqual(first.count('https://192.168.4.90:8448, https://vault.kotibot.lan {'), 1)
+        self.assertEqual(output.count('https://192.168.4.90:8448, https://vault.kotibot.lan {'), 1)
 
     def test_live_vault_site_with_both_names_is_left_as_it_is(self):
         live = (ROOT / 'tests/deploy/fixtures/live-caddyfile-20261120.txt').read_text()
@@ -122,25 +101,25 @@ class ConfigurationTests(unittest.TestCase):
             config.name_vault_site('https://192.168.4.90 {\n}\n')
 
     def test_vault_name_must_reach_the_vault(self):
-        missing = native_config(True)
+        missing = caddy_config(True)
         del missing['apps']['http']['servers']['srv3']
         with self.assertRaisesRegex(ValueError, 'Vaultwarden route'):
-            config.verify_routes(native_config(False), missing)
+            config.verify_routes(caddy_config(), missing)
 
     def test_admin_must_be_private_on_both_vault_addresses(self):
         private = {'handler': 'static_response', 'status_code': 404}
         guard = {'match': [{'path': ['/admin', '/admin/*']}], 'handle': [private]}
         for open_server in (None, 'srv2', 'srv3'):
-            after = native_config(True)
+            after = caddy_config(True)
             for name in ('srv2', 'srv3'):
                 if name != open_server:
                     after['apps']['http']['servers'][name]['routes'].insert(0, copy.deepcopy(guard))
             if open_server is None:
-                config.verify_routes(native_config(False), after, protect_vault_admin=True)
+                config.verify_routes(caddy_config(), after, protect_vault_admin=True)
                 continue
             # The guard matches by path only, so an unguarded server must fail the check.
             with self.assertRaisesRegex(ValueError, 'remain private'):
-                config.verify_routes(native_config(False), after, protect_vault_admin=True)
+                config.verify_routes(caddy_config(), after, protect_vault_admin=True)
 
     def test_the_vault_port_is_published_once_and_no_other_service_is_needed(self):
         original = {'services': {'https': {'ports': ['443:443']}}}
@@ -170,11 +149,11 @@ class ConfigurationTests(unittest.TestCase):
         original = CADDYFILE.replace('tls internal', '# } fake {\n    tls internal', 1)
         output = config.portal_caddyfile(original)
         self.assertIn('# } fake {', output)
-        self.assertIn('reverse_proxy homepage:3000', output)
+        self.assertIn('redir https://192.168.4.90:8449/ 302', output)
 
     def test_ambiguous_or_missing_site_is_rejected(self):
         for original in ('localhost {\n reverse_proxy test:80\n}', CADDYFILE + CADDYFILE,
-                         'https://192.168.4.90:8443 {\n reverse_proxy test:80\n',
+                         'https://192.168.4.90:8448 {\n reverse_proxy test:80\n',
                          'https://192.168.4.90 {\n reverse_proxy test:80\n}'):
             with self.assertRaises(ValueError):
                 config.portal_caddyfile(original)
@@ -230,14 +209,14 @@ class ConfigurationTests(unittest.TestCase):
                 image='pivault-users:test', uid=1000, gid=1000, network_names=[])
 
     def test_native_routing_verification_accepts_only_the_private_portal(self):
-        config.verify_routes(live_config(), native_config(True))
+        config.verify_routes(caddy_config(), caddy_config(True))
 
     def test_certificate_must_reach_the_portal(self):
-        bad = native_config(True)
+        bad = caddy_config(True)
         paths = bad['apps']['http']['servers']['srv0']['routes'][0]['handle'][0]['routes'][0]['match'][0]['path']
         paths.remove('/certificate')
         with self.assertRaisesRegex(ValueError, 'do not reach the portal'):
-            config.verify_routes(live_config(), bad)
+            config.verify_routes(caddy_config(), bad)
 
     def test_managed_route_includes_devices(self):
         self.assertIn(' /devices /devices/* ', config.portal_caddyfile(CADDYFILE))
@@ -249,11 +228,9 @@ class ConfigurationTests(unittest.TestCase):
     def test_managed_route_includes_network_page(self):
         self.assertIn(' /network /devices /devices/* ', config.portal_caddyfile(CADDYFILE))
 
-    def test_root_goes_to_kotibot_and_the_launcher_gate_is_gone(self):
+    def test_root_goes_to_kotibot(self):
         output = config.portal_caddyfile(CADDYFILE)
         self.assertIn('redir / https://192.168.4.90:8449/ 302', output)
-        self.assertNotIn('forward_auth', output)
-        self.assertNotIn(config.LAUNCHER_BEGIN, output)
         self.assertEqual(output, config.portal_caddyfile(output))
 
     def test_app_sites_replace_live_copies_and_stay_idempotent(self):
@@ -287,7 +264,7 @@ class ConfigurationTests(unittest.TestCase):
         self.assertIn('reverse_proxy lychee:8000\n', site)
         # The catch-all comes last, so it cannot swallow a path above it.
         self.assertGreater(site.index('    handle {\n'), site.index('handle /library/*'))
-        # KotiBot is the home page: the catch-all at the end proxies to it, and nothing redirects to the launcher.
+        # KotiBot is the home page: the catch-all at the end proxies to it and does not redirect to another address.
         self.assertIn('    handle {\n        reverse_proxy 172.18.0.1:5000\n    }\n', site)
         self.assertNotIn('redir https://192.168.4.90', site)
 
@@ -312,67 +289,58 @@ class ConfigurationTests(unittest.TestCase):
         self.assertIn('max_size 2048MB', site)
         self.assertLess(site.index('reverse_proxy lychee:8000 {'), site.index('header_up'))
 
-    def test_an_older_launcher_gate_block_is_removed(self):
-        old = config.portal_caddyfile(CADDYFILE).replace(
-            '    # END PIVAULT USERS INSTALLER\n',
-            '    # END PIVAULT USERS INSTALLER\n    # BEGIN PIVAULT LAUNCHER AUTH\n    forward_auth pivault-users:8000 {\n    }\n    # END PIVAULT LAUNCHER AUTH\n')
-        output = config.portal_caddyfile(old)
-        self.assertNotIn('forward_auth', output)
-        self.assertNotIn(config.LAUNCHER_BEGIN, output)
-        self.assertEqual(output.count('redir / https://192.168.4.90:8449/ 302'), 1)
-
-    def test_routes_are_still_checked_after_the_root_move(self):
+    def test_root_and_vault_routes_are_checked(self):
         # The root must send visitors to KotiBot, and a changed Vaultwarden route must still stop the run.
-        config.verify_routes(native_config(False), native_config(True))
-        launcher = native_config(True)
-        launcher['apps']['http']['servers']['srv0']['routes'][0]['handle'][0]['routes'].pop(1)
+        config.verify_routes(caddy_config(), caddy_config(True))
+        no_root = caddy_config(True)
+        no_root['apps']['http']['servers']['srv0']['routes'][0]['handle'][0]['routes'].pop(1)
         with self.assertRaisesRegex(ValueError, 'root address to KotiBot'):
-            config.verify_routes(native_config(False), launcher)
-        wrong = native_config(True)
+            config.verify_routes(caddy_config(), no_root)
+        wrong = caddy_config(True)
         wrong['apps']['http']['servers']['srv0']['routes'][0]['handle'][0]['routes'][1]['handle'][0]['headers']['Location'] = ['https://example.com/']
         with self.assertRaisesRegex(ValueError, 'root address to KotiBot'):
-            config.verify_routes(native_config(False), wrong)
-        broken_vault = native_config(True)
+            config.verify_routes(caddy_config(), wrong)
+        broken_vault = caddy_config(True)
         broken_vault['apps']['http']['servers']['srv2']['routes'][0]['handle'][0]['upstreams'] = [{'dial': 'other:80'}]
         with self.assertRaisesRegex(ValueError, 'Vaultwarden route'):
-            config.verify_routes(native_config(False), broken_vault)
+            config.verify_routes(caddy_config(), broken_vault)
 
     def test_public_gate_is_rejected(self):
-        bad = native_config(True)
+        bad = caddy_config(True)
         bad['apps']['http']['servers']['srv0']['routes'][0]['handle'][0]['routes'][0]['handle'][0]['routes'].pop(0)
         with self.assertRaisesRegex(ValueError, 'publicly reachable'):
-            config.verify_routes(live_config(), bad)
+            config.verify_routes(caddy_config(), bad)
 
     def test_preserves_the_root_redirect_vault_and_tls(self):
-        for mutate in ('launcher', 'vault', 'tls'):
-            bad = native_config(True)
+        for mutate in ('root', 'vault', 'tls'):
+            bad = caddy_config(True)
             servers = bad['apps']['http']['servers']
-            if mutate == 'launcher':
+            if mutate == 'root':
                 servers['srv0']['routes'][0]['handle'][0]['routes'][1]['handle'][0]['headers']['Location'] = ['https://example.com/']
             elif mutate == 'vault':
                 servers['srv2']['routes'][0]['handle'][0]['upstreams'][0]['dial'] = 'different:80'
             else:
                 bad['apps']['tls'] = {}
             with self.assertRaises(ValueError):
-                config.verify_routes(live_config(), bad)
+                config.verify_routes(caddy_config(), bad)
 
     def test_a_named_site_may_add_its_certificate_name_but_nothing_else_in_tls(self):
-        live = live_config()
+        live = caddy_config()
         live['apps']['tls']['automation']['policies'][0]['subjects'] = ['192.168.4.90']
-        good = native_config(True)
+        good = caddy_config(True)
         good['apps']['tls']['automation']['policies'][0]['subjects'] = ['192.168.4.90', 'kotibot.lan']
         config.verify_routes(live, good)
-        extra = native_config(True)
+        extra = caddy_config(True)
         extra['apps']['tls']['automation']['policies'][0]['subjects'] = ['192.168.4.90', 'kotibot.lan', 'other.lan']
         with self.assertRaisesRegex(ValueError, 'TLS settings'):
             config.verify_routes(live, extra)
 
     def test_spoofable_protocol_or_client_ip_is_rejected(self):
-        bad = native_config(True)
+        bad = caddy_config(True)
         proxy = bad['apps']['http']['servers']['srv0']['routes'][0]['handle'][0]['routes'][0]['handle'][0]['routes'][-1]['handle'][0]
         proxy['headers']['request']['set']['X-Pivault-Client-Ip'] = ['{http.request.header.X-Forwarded-For}']
         with self.assertRaisesRegex(ValueError, 'trusted HTTPS'):
-            config.verify_routes(live_config(), bad)
+            config.verify_routes(caddy_config(), bad)
 
     def test_bind_mounted_file_keeps_its_inode(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -494,7 +462,7 @@ class ProbeTests(unittest.TestCase):
 
     def test_probe_rejects_other_pages_and_a_public_gate(self):
         with self.assertRaises(install.InstallError):
-            self.probe('<html>Homepage</html>')
+            self.probe('<html>Another page</html>')
         with self.assertRaises(install.InstallError):
             self.probe('<input name="password"> Sign in', gate='401')
 
@@ -604,7 +572,7 @@ class InstallationTransactionTests(unittest.TestCase):
             compose = folder / 'pi-services/docker-compose.yml'
             compose.parent.mkdir()
             original = {'version': '3.8', 'services': {
-                'https': {'image': 'existing-caddy', 'ports': ['443:443', '8443:8443/tcp']},
+                'https': {'image': 'existing-caddy', 'ports': ['443:443']},
                 'vaultwarden': {'image': 'existing-vault'},
                 'video': {'image': 'existing-video', 'ports': ['8096:8096']},
                 'pivault-users': {'image': 'previous-users', 'labels': {'org.pivault.managed': 'users-installer'}},
@@ -655,7 +623,7 @@ class InstallationTransactionTests(unittest.TestCase):
             def run(args, **kwargs):
                 calls.append(args)
                 if 'adapt' in args:
-                    return json.dumps(live_config())
+                    return json.dumps(caddy_config())
                 if 'migrate' in args:
                     database.write_bytes(b'NEW_DATABASE_FORMAT')
                 if 'shell' in args:
@@ -676,7 +644,7 @@ class InstallationTransactionTests(unittest.TestCase):
                 stack.enter_context(patch.object(install.shutil, 'which', side_effect=lambda x: '/usr/bin/' + x))
                 stack.enter_context(patch.object(install, 'inspect', side_effect=docker_inspect))
                 stack.enter_context(patch.object(install, 'run', side_effect=run))
-                stack.enter_context(patch.object(install, 'adapt', return_value=native_config(True)))
+                stack.enter_context(patch.object(install, 'adapt', return_value=caddy_config(True)))
                 stack.enter_context(patch.object(install, 'wait_healthy'))
                 stack.enter_context(patch.object(install, 'wait_listening'))
                 stack.enter_context(patch.object(install, 'unit_flag', side_effect=lambda flag, name:
@@ -792,7 +760,7 @@ class StageOutputTests(unittest.TestCase):
 
 class ToolListTests(unittest.TestCase):
     # subsystems/accounts/portal/tools.py lists the addresses on the Settings page. Each port must be served by Caddy:
-    # an app site from APP_SITES, the launcher (PORTAL_PORT), the vault (VAULT_PORT) or the old launcher redirect (OLD_LAUNCHER_PORT).
+    # an app site from APP_SITES, the root address (PORTAL_PORT) or the vault (VAULT_PORT).
     def load_tools(self):
         spec = importlib.util.spec_from_file_location('portal_tools', ROOT / 'subsystems' / 'accounts' / 'portal' / 'tools.py')
         module = importlib.util.module_from_spec(spec)
@@ -800,7 +768,7 @@ class ToolListTests(unittest.TestCase):
         return module.TOOLS
 
     def test_every_listed_tool_is_served_by_caddy(self):
-        served = config.APP_PORTS | {config.PORTAL_PORT, config.VAULT_PORT, config.OLD_LAUNCHER_PORT}
+        served = config.APP_PORTS | {config.PORTAL_PORT, config.VAULT_PORT}
         tools = self.load_tools()
         self.assertTrue(tools)
         for name, port, path in tools:

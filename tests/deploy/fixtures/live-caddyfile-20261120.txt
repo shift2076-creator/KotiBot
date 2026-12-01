@@ -25,12 +25,9 @@ https://192.168.4.90 {
 
 
     tls internal
-    reverse_proxy homepage:3000
-}
-
-https://192.168.4.90:8443 {
-    tls internal
-    redir https://192.168.4.90{uri} 302
+    handle {
+        redir https://192.168.4.90:8449/ 302
+    }
 }
 https://192.168.4.90:8448, https://vault.kotibot.lan {
     # BEGIN PIVAULT PRIVATE VAULT ADMIN

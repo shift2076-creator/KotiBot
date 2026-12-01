@@ -5,13 +5,10 @@ import re
 
 BEGIN = '# BEGIN PIVAULT USERS INSTALLER'
 END = '# END PIVAULT USERS INSTALLER'
-# The PiVault launcher and portal are the root address; Vaultwarden has its own HTTPS port.
+# The portal is served on the root address; Vaultwarden has its own HTTPS port.
 PORTAL_HOST = '192.168.4.90'
 PORTAL_PORT = 443
 PORTAL_SITE = f'https://{PORTAL_HOST}'
-# The launcher used to live on 8443. That address now only redirects to the root.
-OLD_LAUNCHER_PORT = 8443
-OLD_LAUNCHER_SITE = f'https://{PORTAL_HOST}:{OLD_LAUNCHER_PORT}'
 VAULT_PORT = 8448
 VAULT_SITE = f'https://{PORTAL_HOST}:{VAULT_PORT}'
 # Vaultwarden's own address (its DOMAIN), which security keys are bound to. The same Caddy site answers
@@ -19,7 +16,7 @@ VAULT_SITE = f'https://{PORTAL_HOST}:{VAULT_PORT}'
 VAULT_LAN_HOST = 'vault.kotibot.lan'
 VAULT_DOMAIN = f'https://{VAULT_LAN_HOST}'
 SERVICE = 'pivault-users'
-# The launcher is retired. The root address sends visitors to KotiBot's own address, which needs no name lookup.
+# The root address sends visitors to KotiBot's own address, which needs no name lookup.
 KOTIBOT_HOME = f'https://{PORTAL_HOST}:8449/'
 # Radicale's config folder on the Pi. The portal mounts it read-only; it no longer writes here.
 RADICALE_CONFIG_FOLDER = '/home/snx/radicale/config'
@@ -42,11 +39,6 @@ PORTAL = '''
     }
     # END PIVAULT USERS INSTALLER
 '''
-# The launcher sign-in gate is gone with the launcher. Its markers stay so that an older install's block is removed.
-LAUNCHER_BEGIN = '# BEGIN PIVAULT LAUNCHER AUTH'
-LAUNCHER_END = '# END PIVAULT LAUNCHER AUTH'
-
-
 # HTTPS sites for the apps that were plain HTTP on the LAN. Each keeps its port number.
 APPS_BEGIN = '# BEGIN PIVAULT APP HTTPS SITES'
 APPS_END = '# END PIVAULT APP HTTPS SITES'
@@ -148,10 +140,6 @@ def tokens(text):
             yield value, match.start(), match.end()
 
 
-VAULT_ROUTE = 'reverse_proxy vaultwarden:80'
-LAUNCHER_ROUTE = 'reverse_proxy homepage:3000'
-ROOT_NAMES = {PORTAL_SITE, f'{PORTAL_HOST}:{PORTAL_PORT}'}
-OLD_LAUNCHER_NAMES = {OLD_LAUNCHER_SITE, f'{PORTAL_HOST}:{OLD_LAUNCHER_PORT}'}
 VAULT_NAMES = {VAULT_SITE, f'{PORTAL_HOST}:{VAULT_PORT}'}
 
 
@@ -186,30 +174,6 @@ def site_blocks(text):
     return blocks
 
 
-def move_vault_to_own_port(text):
-    # Live layout: Vaultwarden on the root address, the launcher on 8443.
-    # Target layout: the launcher on the root address, Vaultwarden on VAULT_PORT,
-    # and 8443 redirects to the root so old bookmarks still work.
-    blocks = site_blocks(text)
-    if any(set(block['names']) & VAULT_NAMES for block in blocks):
-        return text
-    roots = [block for block in blocks if set(block['names']) & ROOT_NAMES]
-    launchers = [block for block in blocks if set(block['names']) & OLD_LAUNCHER_NAMES]
-    if (len(roots) != 1 or len(launchers) != 1 or VAULT_ROUTE not in roots[0]['body']
-            or LAUNCHER_ROUTE not in launchers[0]['body']):
-        raise ValueError('Expected Vaultwarden on ' + PORTAL_SITE + ' and the launcher on ' + OLD_LAUNCHER_SITE + '.')
-    root, launcher = roots[0], launchers[0]
-    redirect = ('%s {\n    tls internal\n    redir %s{uri} 302\n}\n' % (OLD_LAUNCHER_SITE, PORTAL_SITE))
-    vault = VAULT_SITE + ' {' + root['body'] + '}\n'
-    edits = [
-        (root['start'], root['end'], PORTAL_SITE + ' {' + launcher['body'] + '}'),
-        (launcher['start'], launcher['end'], redirect + vault),
-    ]
-    for start, finish, replacement in sorted(edits, reverse=True):
-        text = text[:start] + replacement + text[finish:]
-    return text
-
-
 def name_vault_site(text):
     # Add the vault's .lan name to the vault site block, next to its IP address.
     blocks = site_blocks(text)
@@ -229,8 +193,7 @@ def name_vault_site(text):
 
 def portal_caddyfile(text):
     clean = replace_managed(text, BEGIN, END)
-    clean = replace_managed(clean, LAUNCHER_BEGIN, LAUNCHER_END)
-    clean = name_vault_site(move_vault_to_own_port(clean))
+    clean = name_vault_site(clean)
     if '@pivault_users_installer' in clean:
         raise ValueError('The portal matcher already exists outside its managed block.')
     depth = 0
@@ -421,15 +384,6 @@ def terminal_handler(config, host, path, port=443):
     return None
 
 
-def _current_handler(before, *ports):
-    # A service that has moved leaves a 302 redirect on its old port, so read it from the first port that proxies.
-    for port in ports:
-        handler = terminal_handler(before, PORTAL_HOST, '/', port)
-        if handler and handler.get('handler') == 'reverse_proxy':
-            return handler
-    return None
-
-
 def _tls_without_names(tls, names):
     # A new named site adds its name to the internal-CA policy. Every other TLS setting must stay as it was.
     value = copy.deepcopy(tls)
@@ -459,7 +413,7 @@ def verify_routes(before, after, protect_vault_admin=False):
             or root.get('headers', {}).get('Location') != [KOTIBOT_HOME]):
         raise ValueError('The candidate configuration does not send the root address to KotiBot.')
     vault_addresses = ((PORTAL_HOST, VAULT_PORT), (VAULT_LAN_HOST, PORTAL_PORT))
-    vault = _current_handler(before, VAULT_PORT, PORTAL_PORT)
+    vault = terminal_handler(before, PORTAL_HOST, '/', VAULT_PORT)
     if any(terminal_handler(after, host, '/', port) != vault for host, port in vault_addresses):
         raise ValueError('The candidate configuration changes the existing Vaultwarden route.')
     if (_tls_without_names(before.get('apps', {}).get('tls'), NAMED_HOSTS | {VAULT_LAN_HOST})

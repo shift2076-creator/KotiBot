@@ -1,8 +1,8 @@
 """PiVault's HTTPS tools, as listed on the Settings page.
 
 Every address is served by the same Caddy with the same local certificate authority, so one trusted root covers
-all of them. Each port must be a Caddy site in deploy/installer/configuration.py (APP_SITES), or the launcher (443), the
-vault (8448) or the old launcher redirect (8443). installer/test_install.py checks that.
+all of them. Each port must be a Caddy site in deploy/installer/configuration.py (APP_SITES), the root address (443)
+or the vault (8448). tests/deploy/test_install.py checks that.
 """
 
 TOOLS = (
