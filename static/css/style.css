@@ -340,11 +340,6 @@ body:has(.dashboard-home) {
   max-inline-size: 100%;
 }
 
-.aside-double-space {
-  flex: 0 0 calc((var(--outer-space) * 2) - var(--inner-space));
-  block-size: calc((var(--outer-space) * 2) - var(--inner-space));
-}
-
 @media (min-aspect-ratio: 2/3) {
   .aside-nav {
     row-gap: calc(var(--inner-space) * .5);
@@ -352,10 +347,6 @@ body:has(.dashboard-home) {
 
   .aside-nav {
     align-content: center;
-  }
-
-  .aside-double-space {
-    block-size: calc((var(--outer-space) * 2) - var(--inner-space));
   }
 }
 
