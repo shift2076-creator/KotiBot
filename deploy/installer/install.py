@@ -39,6 +39,7 @@ LABEL = 'users-installer'
 SOURCE = Path(__file__).resolve().parents[2]  # Repository (payload) root.
 MODEL = Path('/proc/device-tree/model')
 SYSTEMD_DIR = Path('/etc/systemd/system')
+LOCK_FILE = Path('/run/lock/pivault-users-install.lock')
 
 
 BACKUPS_KEPT = 5
@@ -728,7 +729,7 @@ def install_portal():
 def main():
     if os.geteuid() != 0:
         raise InstallError('Run this through the PiVault installer, which authenticates sudo once.')
-    with open('/run/lock/pivault-users-install.lock', 'w') as lock:
+    with open(LOCK_FILE, 'w') as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:

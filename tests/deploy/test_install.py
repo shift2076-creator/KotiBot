@@ -682,10 +682,12 @@ class InstallationTransactionTests(unittest.TestCase):
             with contextlib.ExitStack() as stack:
                 replacements = {'ROOT': root, 'CONFIG': config_dir, 'COMPOSE': compose,
                     'SOURCE': source, 'MODEL': model, 'SYSTEMD_DIR': systemd_dir,
-                    'LOG_DIR': root / 'Downloads'}
+                    'LOG_DIR': root / 'Downloads', 'LOCK_FILE': root / 'install.lock'}
                 for key, value in replacements.items():
                     stack.enter_context(patch.object(install, key, value))
                 stack.enter_context(patch.object(install.os, 'geteuid', return_value=0))
+                # Giving files to root needs root; the tests run as a normal user.
+                stack.enter_context(patch.object(install.os, 'chown'))
                 stack.enter_context(patch.object(install.pwd, 'getpwnam', return_value=SimpleNamespace(
                     pw_uid=os.getuid(), pw_gid=os.getgid())))
                 stack.enter_context(patch.object(install.shutil, 'which', side_effect=lambda x: '/usr/bin/' + x))

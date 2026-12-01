@@ -62,7 +62,7 @@ python -m unittest discover -s tools/check -p 'test*.py'
 python tools/vault_compat.py /absolute/path/to/official/bw.js
 ```
 
-- Python 3.12 or later. The installer tests need PyYAML. Some of them take a lock under `/run/lock/`, so they need root.
+- Python 3.12 or later. The installer tests need PyYAML.
 - `vault_compat.py` also needs Node and OpenSSL. It runs the official Bitwarden CLI against an isolated local HTTPS fixture with TLS verification on. Fixture credentials are test-only.
 
 ## Secrets
