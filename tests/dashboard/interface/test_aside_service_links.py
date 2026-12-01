@@ -93,6 +93,36 @@ class AsideServiceLinksTests(unittest.TestCase):
         grid = block[block.index("@container koti-footer (max-width: 34.5rem)"):]
         self.assertIn("grid-template-columns: repeat(4, minmax(0, 1fr));", grid)
 
+    def test_portrait_is_four_tabs_plus_a_more_panel(self):
+        nav = self.render[self.render.index('<nav class="aside-nav">'):]
+        nav = nav[:nav.index("</nav>")]
+        sheet_at = nav.index('id="asideMoreSheet"')
+        tabs = nav[:sheet_at]
+        self.assertEqual(
+            re.findall(r'id="(aside\w+Toggle)"', tabs),
+            ["asideHomeLogoToggle", "asideRenderControlsToggle", "asideRenderMonitorsToggle",
+             "asideRenderSensorsToggle", "asideMoreToggle"],
+        )
+        self.assertIn('popovertarget="asideMoreSheet"', tabs)
+        for group in ("aside-group-docs", "aside-group-entertainment", "aside-group-wiki"):
+            self.assertGreater(nav.index(group), sheet_at)
+
+        css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
+        portrait = css[css.index("--footer-touch-size: var(--control-size);"):]
+        portrait = portrait[:portrait.index("body[data-dashboard-render=")]
+        self.assertIn("grid-template-columns: repeat(5, minmax(0, 1fr));", portrait)
+        self.assertIn("min-block-size: var(--footer-touch-size);", portrait)
+        self.assertIn("@supports selector(:popover-open)", portrait)
+        # Must outrank the later ".dashboard-aside #asideMoreToggle { display: none }" or More never shows.
+        self.assertIn(".dashboard-aside .aside-nav #asideMoreToggle {", portrait)
+
+    def test_the_more_panel_closes_even_when_actions_stop_the_click(self):
+        helper = self.render[self.render.index("function closeDashboardAsideSheet"):]
+        helper = helper[:helper.index("window.renderDashboardAside = ")]
+        self.assertIn("sheet.hidePopover()", helper)
+        self.assertRegex(helper, r'(?s)window\.addEventListener\?\.\("click".*?\}, true\);')
+        self.assertIn('window.matchMedia?.("(min-aspect-ratio: 2/3)")', helper)
+
     def test_links_come_from_the_shared_resolver_and_open_safely(self):
         self.assertIn("window.dashboardServiceUrl(service.service)", self.render)
         helper = self.render[self.render.index("function dashboardAsideServiceLinksHtml"):]

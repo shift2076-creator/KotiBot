@@ -3792,10 +3792,9 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
 
   .aside-nav {
     position: relative;
-    display: flex;
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     align-items: center;
-    justify-content: center;
     gap: 0;
     inline-size: 100%;
     max-inline-size: 100%;
@@ -3808,24 +3807,78 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
   }
 
   .aside-label {
-    display: none;
-    opacity: 0;
-    pointer-events: none;
+    font-size: .75rem;
+    line-height: 1.2;
   }
 
   .dashboard-aside .aside-link {
     display: inline-flex;
-    flex-direction: row;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    flex: 0 0 var(--footer-touch-size);
     block-size: var(--footer-touch-size);
     min-block-size: var(--footer-touch-size);
-    inline-size: var(--footer-touch-size);
-    min-inline-size: var(--footer-touch-size);
-    max-inline-size: var(--footer-touch-size);
-    gap: 0;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: none;
+    gap: calc(var(--inner-space) * .25);
     padding: 0;
+  }
+
+  /* Five tabs; every other link lives in the More panel. Without popover support all links stay in the bar. */
+  @supports selector(:popover-open) {
+    .dashboard-aside .aside-nav #asideMoreToggle {
+      display: inline-flex;
+    }
+
+    .aside-sheet[popover] {
+      position: fixed;
+      inset: auto var(--inner-space) calc(var(--footer-touch-size) + (var(--inner-space) * 3));
+      inline-size: auto;
+      block-size: auto;
+      max-block-size: 70dvh;
+      margin: 0;
+      padding: var(--inner-space);
+      overflow-y: auto;
+      background: var(--dashboard-aside-bg, var(--background));
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--outer-radius);
+    }
+
+    .aside-sheet[popover]:not(:popover-open) {
+      display: none;
+    }
+
+    /* Two rows: Documents, Photos, Wiki and System above the four entertainment links. */
+    .aside-sheet[popover]:popover-open {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--inner-space) 0;
+    }
+
+    .aside-sheet::backdrop {
+      background: rgba(0, 0, 0, .6);
+    }
+
+    .aside-sheet .aside-group {
+      display: grid;
+      grid-column: span 2;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .aside-sheet .aside-group-entertainment {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      padding-block-start: var(--inner-space);
+      border-block-start: 1px solid var(--border);
+    }
+
+    .aside-sheet .aside-group-wiki {
+      grid-column: 3 / span 2;
+      grid-row: 1;
+    }
   }
 
   .dashboard-aside .aside-link.active:not(:hover):not(:focus-visible) {
@@ -5744,8 +5797,8 @@ button:hover,
    The navigation is a full-width footer of groups: brand, smart home,
    documents, entertainment, wiki and system. All spacing comes from
    --outer-space and --inner-space. In portrait the groups are transparent
-   wrappers (display: contents) and the brand is hidden, so the icon bar
-   above is unchanged.
+   wrappers (display: contents) and the brand is hidden; the tab bar and More
+   panel are styled in the portrait query above.
    ========================================================================== */
 
 .aside-group {
@@ -5753,6 +5806,15 @@ button:hover,
 }
 
 .aside-brand {
+  display: none;
+}
+
+/* The More panel and its tab only exist in portrait. */
+.aside-sheet {
+  display: contents;
+}
+
+.dashboard-aside #asideMoreToggle {
   display: none;
 }
 
@@ -5816,7 +5878,9 @@ button:hover,
     padding-inline: clamp(calc(var(--inner-space) * .5), 5cqi - 2.25rem, calc(var(--outer-space) * 2));
   }
 
-  .aside-group + .aside-group {
+  /* The panel wrapper breaks the sibling selector before Documents, so it is named too. */
+  .aside-group + .aside-group,
+  .aside-sheet > .aside-group-docs {
     border-inline-start: 1px solid var(--border);
   }
 

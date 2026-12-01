@@ -917,6 +917,23 @@ function dashboardAsideServiceLinksHtml(services) {
   `).join("");
 }
 
+// Portrait: the "More" panel is a popover. It closes when one of its links is picked or the page turns
+// landscape. The click listener is on window in the capture phase because dashboard-events.js stops
+// action clicks (System) at the document.
+function closeDashboardAsideSheet() {
+  const sheet = document.getElementById("asideMoreSheet");
+
+  try {
+    if (sheet?.matches(":popover-open")) sheet.hidePopover();
+  } catch (_) {}
+}
+
+window.addEventListener?.("click", event => {
+  if (event.target?.closest?.("#asideMoreSheet .aside-link")) closeDashboardAsideSheet();
+}, true);
+
+window.matchMedia?.("(min-aspect-ratio: 2/3)")?.addEventListener?.("change", closeDashboardAsideSheet);
+
 window.renderDashboardAside = function () {
   const el = document.getElementById("dashboardAside");
   if (!el) return;
@@ -940,7 +957,8 @@ window.renderDashboardAside = function () {
   el.dataset.asideSignature = asideSignature;
 
   // Landscape: a footer of groups (brand, smart home, documents, entertainment, wiki and system).
-  // Portrait: the same links as the icon bar; the brand group is hidden there.
+  // Portrait: the home links and "More" are a tab bar; the other links sit in the More panel and the brand
+  // is hidden. In landscape the panel wrapper has no box and "More" is hidden.
   el.innerHTML = `
     <nav class="aside-nav">
       <div class="aside-group aside-brand" aria-label="KotiBot">
@@ -996,8 +1014,21 @@ window.renderDashboardAside = function () {
           ${window.dashboardIconHtml("sensors")}
           <span class="aside-label">Sensors</span>
         </button>
+
+        <button
+          id="asideMoreToggle"
+          class="aside-link"
+          type="button"
+          title="More"
+          aria-label="More"
+          popovertarget="asideMoreSheet"
+        >
+          ${window.dashboardIconHtml("koti-fa-grip")}
+          <span class="aside-label">More</span>
+        </button>
       </div>
 
+      <div id="asideMoreSheet" class="aside-sheet" popover>
       <div class="aside-group aside-group-docs">
         ${dashboardAsideServiceLinksHtml(DASHBOARD_ASIDE_SERVICES_TOP)}
       </div>
@@ -1019,6 +1050,7 @@ window.renderDashboardAside = function () {
           ${window.dashboardIconHtml("settings")}
           <span class="aside-label">System</span>
         </button>
+      </div>
       </div>
     </nav>
   `;
