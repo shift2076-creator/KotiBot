@@ -57,6 +57,11 @@ class UpdateComposeTests(unittest.TestCase):
                          ['https://192.168.4.90:8085', 'https://paperless.kotibot.lan',
                           'https://paperless.kotibot.app'])
 
+    def test_the_jobs_folder_is_mounted_read_only(self):
+        new = update_compose.update(OLD, '78bd1c602b79')
+        self.assertIn('      KOTIBOT_JOBS_DIR: /jobs\n', new)
+        self.assertIn('    - /srv/pi-server/config/kotibot/jobs:/jobs:ro\n', new)
+
     def test_running_it_twice_changes_nothing_more(self):
         once = update_compose.update(OLD, '78bd1c602b79')
         self.assertEqual(update_compose.update(once, '78bd1c602b79'), once)

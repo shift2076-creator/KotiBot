@@ -17,6 +17,7 @@ ENVIRONMENT = [
     ('KOTIBOT_PIVAULT_ADMIN_DIR', '/data/pivault-admin'),
     ('KOTIBOT_PIVAULT_CLIENTS', '/data/pivault-clients'),
     ('KOTIBOT_MEDIA_DIR', '/media'),
+    ('KOTIBOT_JOBS_DIR', '/jobs'),
     ('KOTIBOT_STATUS_STREAM_LIMIT', '8'),
 ]
 VOLUMES = [
@@ -25,6 +26,8 @@ VOLUMES = [
     '/srv/pi-server/config/notifications:/notifications',
     # Recordings go to the data disk, not the SD card. The folder must exist and belong to uid 1000.
     '/srv/disk3/kotibot-recordings:/media',
+    # Job status for Settings, Jobs. KotiBot only reads it. Create the folder first, or Docker creates it owned by root.
+    '/srv/pi-server/config/kotibot/jobs:/jobs:ro',
 ]
 
 
