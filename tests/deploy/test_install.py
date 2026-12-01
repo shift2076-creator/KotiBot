@@ -225,6 +225,12 @@ class ConfigurationTests(unittest.TestCase):
         self.assertIn(' /certificate /certificate/* ', config.portal_caddyfile(CADDYFILE))
         self.assertNotIn('/system', config.portal_caddyfile(CADDYFILE))
 
+    def test_no_service_control_route_or_docker_socket_remains(self):
+        self.assertNotIn('/services', config.portal_caddyfile(CADDYFILE))
+        compose = (ROOT / 'deploy/stack/docker-compose.yml').read_text()
+        self.assertNotIn('docker.sock', compose)
+        self.assertNotIn('docker-proxy', compose)
+
     def test_managed_route_includes_network_page(self):
         self.assertIn(' /network /devices /devices/* ', config.portal_caddyfile(CADDYFILE))
 

@@ -226,27 +226,6 @@ services:
     - /srv/pi-server/config/lychee/mariadb.env
     volumes:
     - /srv/photos/lychee/db:/var/lib/mysql
-  pivault-docker-proxy:
-    # Used by the portal's service_control.py (status and Admin start, stop, restart). Present on the Pi; the installer does not create it.
-    image: tecnativa/docker-socket-proxy:v0.5.0
-    container_name: pivault-docker-proxy
-    restart: unless-stopped
-    cap_drop:
-    - ALL
-    security_opt:
-    - no-new-privileges:true
-    environment:
-      CONTAINERS: '1'
-      POST: '1'
-      ALLOW_START: '1'
-      ALLOW_STOP: '1'
-      ALLOW_RESTARTS: '1'
-    volumes:
-    - /var/run/docker.sock:/var/run/docker.sock
-    expose:
-    - '2375'
-    labels:
-      org.pivault.managed: users-installer
   kotibot:
     image: pivault-kotibot:3048de61b9d9
     container_name: kotibot

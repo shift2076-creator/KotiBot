@@ -28,7 +28,7 @@ SITE_SETTINGS_FILE = '/site/site-settings.json'
 PORTAL = '''
     # BEGIN PIVAULT USERS INSTALLER
     redir / https://192.168.4.90:8449/ 302
-    @pivault_users_installer path /join /join/* /users /users/* /notifications /notifications/* /certificate /certificate/* /network /devices /devices/* /services /services/* /internal /internal/* /favicon.ico /apple-touch-icon.png /manifest.webmanifest
+    @pivault_users_installer path /join /join/* /users /users/* /notifications /notifications/* /certificate /certificate/* /network /devices /devices/* /internal /internal/* /favicon.ico /apple-touch-icon.png /manifest.webmanifest
     handle @pivault_users_installer {
         @pivault_users_internal path /internal /internal/*
         respond @pivault_users_internal 404

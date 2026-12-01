@@ -282,7 +282,7 @@ def network(request):
     }, status=status)
 
 
-# Admin-only through admin_only in urls.py. The launcher and the portal bell call this with fetch.
+# Admin-only through admin_only in urls.py.
 @require_POST
 def offline_mode(request):
     SiteSettings.set_offline(request.POST.get('offline') == 'on')
