@@ -131,6 +131,7 @@ run_round() {
     while IFS=$'\t' read -r genre key artist title year id pick rights reason; do
         all_genres[$genre]=1
         [[ ! -f "$BASE/state/$key.done" ]] || continue
+        chosen[$genre]=1
         transfer "$genre" "$key" "$artist" "$title" "$year" "$id" "$pick" "$rights"
         result=$?
         if (( result == 0 )); then
