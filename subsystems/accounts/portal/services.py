@@ -31,7 +31,7 @@ def default_mode(key):
     if key in SHARED_BY_DEFAULT and (is_open(key) or key in ADAPTERS):
         return 'shared'
     return 'none'
-# Mirrors the launcher's services.yaml on pivault: group and tile description for each row on Add user.
+# Group and app name for each row on Add user.
 CATEGORY_ORDER = ('Entertainment', 'Knowledge', 'Home Tools', 'Tools')
 SERVICE_DETAILS = {
     'books': ('Entertainment', 'Calibre-Web'), 'games': ('Entertainment', 'RetroAssembly'),

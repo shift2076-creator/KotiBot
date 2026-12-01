@@ -1,7 +1,6 @@
 /* PiVault portal pages: one shell, one set of components.
    Every page extends templates/base.html and loads this file at /users/pivault.css.
-   Nothing here is specific to one page; pages only supply their content.
-   The launcher (deploy/stack/homepage/custom.css) uses the same palette, brand mark and heading styles. */
+   Nothing here is specific to one page; pages only supply their content. */
 
 :root {
   color-scheme: dark;
@@ -23,7 +22,7 @@
 body {margin:0;min-height:100vh;color:var(--pv-text);background:radial-gradient(ellipse at 52% 45%,#1a222a 0%,#151c22 68%,#131a20 100%);font:16px/1.4 Arial,Helvetica,sans-serif}
 main {width:calc(100% - var(--pv-gutter)*2);max-width:var(--pv-column);margin:auto;padding:clamp(32px,6.51vw,100px) 0 64px}
 
-/* Brand row: the same mark and title as the launcher. */
+/* Brand row: the mark and title. */
 .pv-brand {display:flex;align-items:center;gap:.3em;margin:0 0 48px;color:var(--pv-accent);font-size:34px;font-weight:600;line-height:1.2;letter-spacing:-1.1px;text-decoration:none}
 .pv-brand:hover {color:var(--pv-text)}
 .pv-mark {flex:0 0 auto;width:1.1em;height:1.1em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none'%3E%3Crect x='8' y='22' width='104' height='76' rx='7' stroke='%2391acc3' stroke-width='3'/%3E%3Cg fill='%2391acc3'%3E%3Crect x='27' y='28' width='5' height='5' rx='1'/%3E%3Crect x='35' y='28' width='5' height='5' rx='1'/%3E%3Crect x='43' y='28' width='5' height='5' rx='1'/%3E%3Crect x='51' y='28' width='5' height='5' rx='1'/%3E%3Crect x='59' y='28' width='5' height='5' rx='1'/%3E%3Crect x='67' y='28' width='5' height='5' rx='1'/%3E%3Crect x='75' y='28' width='5' height='5' rx='1'/%3E%3Crect x='83' y='28' width='5' height='5' rx='1'/%3E%3Crect x='91' y='28' width='5' height='5' rx='1'/%3E%3C/g%3E%3Cg stroke='%2391acc3' stroke-width='2'%3E%3Ccircle cx='16' cy='30' r='3'/%3E%3Ccircle cx='104' cy='30' r='3'/%3E%3Ccircle cx='16' cy='90' r='3'/%3E%3Ccircle cx='104' cy='90' r='3'/%3E%3C/g%3E%3Cpath d='M54 61.9A10 10 0 1 1 66 61.9L70.5 84H49.5Z' stroke='%2391acc3' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center / contain}

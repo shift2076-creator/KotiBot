@@ -63,7 +63,7 @@ class OpenToolsTests(TestCase):
         self.assertNotIn('value="shared"', block)
         self.assertNotIn('value="isolated"', block)
 
-    def test_every_service_has_a_launcher_category_and_app_name(self):
+    def test_every_service_has_a_category_and_app_name(self):
         from portal.services import SERVICE_DETAILS, SERVICES
         self.assertEqual({key for key, _ in SERVICES}, set(SERVICE_DETAILS))
 
@@ -114,7 +114,7 @@ class OpenToolsTests(TestCase):
         with self.assertRaises(ValidationError):
             normalize_access({'radicale': 'shared'})
 
-    def test_admin_page_groups_rows_by_launcher_category_with_app_names(self):
+    def test_admin_page_groups_rows_by_category_with_app_names(self):
         self.client.force_login(self.admin)
         markup = self.client.get('/users/add', secure=True).content.decode()
         headings = [h for h in ('Entertainment', 'Knowledge', 'Home Tools', 'Tools') if f'<h3 class="category">{h}</h3>' in markup]

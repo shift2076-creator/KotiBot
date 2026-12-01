@@ -1,10 +1,10 @@
 # Unified admin notifications
 
-Implemented in the existing Admin/User backend. The combined Users installer deploys these routes, the shared outbox mount and the launcher bell. The launcher stylesheet is maintained separately in `deploy/stack/homepage/`; see `deploy/stack/homepage/README.md`.
+Implemented in the existing Admin/User backend. The combined Users installer deploys these routes, the shared outbox mount and the admin bell.
 
 ## Behavior
 
-- One persistent SQLite inbox for KotiBot services. The bell appears at the dashboard's upper right only after the backend authorizes the current Admin session.
+- One persistent SQLite inbox for KotiBot services. The bell appears at the upper right of portal pages only after the backend authorizes the current Admin session.
 - Unread receipts are per admin. Reading an event does not resolve it or hide it from other admins. Resolution is shared, with the acting admin and timestamp retained.
 - Movie filesize exceptions include title, year, genre, reference runtime, resolution, published filesize, estimate, accepted interval and source URL.
 - **Approve this download** allows that exact film/source/filesize/checksum at the next scheduled round. It does not bypass the storage cap or the daily genre quota.
@@ -19,8 +19,7 @@ The combined Users installer handles the following steps. These manual details d
 1. Apply migration `0002_notification_notificationreceipt.py` to the persistent Users database using the backend's established deployment environment.
 2. Give the backend read/write access to the same notification folder used by the Bash downloader: `/srv/pi-server/config/notifications` on the Pi host. Set `PIVAULT_NOTIFICATION_ROOT` to its actual mounted path inside the backend. `inbox/` and `decisions/` must persist across restarts and be writable by the existing producer/backend identities; do not expose the folder through a web file server.
 3. Route `/notifications`, `/notifications/*`, `/users/*` and `/join` to the same private Users backend over the existing HTTPS origin. Preserve the current certificate data and unrelated service routes. Do not publish the backend's port or expose `/internal/gate` publicly.
-4. Enable the updated `homepage-addon.js` through Homepage's existing `custom.js` facility after the routes and authenticated Admin session work. Preserve any current JavaScript when combining it. This addon includes the existing Add User tool and the notification bell; it does not change `deploy/stack/homepage/custom.css`.
-5. Verify an Admin can read and resolve a test event and an ordinary User receives 403 on those same endpoints. Only then is the dashboard feature live.
+4. Verify an Admin can read and resolve a test event and an ordinary User receives 403 on those same endpoints. Only then is the feature live.
 
 The combined cinema package stores events immediately even if no browser is open. Those events remain pending until an admin opens the deployed dashboard/API. This source checkpoint does not itself alter the Pi's current Caddy or Compose configuration.
 
@@ -61,6 +60,5 @@ Client releases download automatically. Each nightly run fetches the newest stab
 
 ## Maintained copies
 
-- The admin inbox bell is implemented twice: `subsystems/accounts/portal/static/portal/notifications-bell.js` for portal pages and the bell section of `deploy/stack/homepage-addon.js` for the Homepage launcher. Each change must land in both.
 - Atomic JSON inbox writes are repeated in `subsystems/accounts/portal/notifications.py`, `subsystems/jobs/maintenance.py` and `subsystems/jobs/cinema/cinema-notifications.py`. The jobs run standalone under systemd and cannot import portal code.
 - Event IDs are derived per producer. Maintenance events use `sha256("maintenance:" + key)`. The portal checks an event ID against its details only for `cinema.filesize` events (`subsystems/accounts/portal/notifications.py`), so the other producers' IDs are accepted as written.

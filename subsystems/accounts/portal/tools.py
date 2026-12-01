@@ -6,7 +6,7 @@ or the vault (8448). tests/deploy/test_install.py checks that.
 """
 
 TOOLS = (
-    ('Home launcher', 443, '/'),
+    ('KotiBot', 443, '/'),
     ('Password Manager', 8448, '/'),
     ('Music', 443, '/music/'),
     ('Books', 8083, '/'),

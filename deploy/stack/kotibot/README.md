@@ -1,6 +1,6 @@
 # KotiBot service
 
-KotiBot (smart-home dashboard, `github.com/shift2076-creator/KotiBot`) runs as the `kotibot` container in the PiVault Compose stack. Caddy serves it at `https://192.168.4.90:8449` like the other apps, and the launcher has an admin-only **KotiBot** tile.
+KotiBot (smart-home dashboard, `github.com/shift2076-creator/KotiBot`) runs as the `kotibot` container in the PiVault Compose stack. Caddy serves it at `https://192.168.4.90:8449` like the other apps.
 
 | File | Purpose |
 |---|---|
@@ -45,7 +45,7 @@ The build clones KotiBot from GitHub and fails if the checked-out commit differs
 
 ## Settings tools and navbar links (added 2026-11-18)
 
-These replace the PiVault launcher tiles. Every link is built in the browser as `https://<current host>[:port]/<path>`, opens in a new tab and makes no request from the dashboard. They work on the LAN only: from `https://kotibot.app` they point at `kotibot.app:<port>`, which the tunnel does not serve. KotiBot has no admin role, so every signed-in user sees every link. The PiVault portal still asks for an admin sign-in on its admin pages.
+Every link is built in the browser as `https://<current host>[:port]/<path>`, opens in a new tab and makes no request from the dashboard. They work on the LAN only: from `https://kotibot.app` they point at `kotibot.app:<port>`, which the tunnel does not serve. KotiBot has no admin role, so every signed-in user sees every link. The PiVault portal still asks for an admin sign-in on its admin pages.
 
 - Settings (the navbar's System button), section Tools: Add User `/users/add`, Password Manager `:8448`, Radicale `:5232`.
 - Navbar, under Sensors: Documents `:8085`, Photos `:8446`. After a spacer: Arcade `:8000`, Library `:8083`, Jukebox `/music/`, Theater `:8096`. After a spacer: Wiki `:8084`. After a spacer: System.

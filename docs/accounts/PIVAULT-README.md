@@ -16,10 +16,10 @@ An offline services hub on a Raspberry Pi 5 (kotibot): media, knowledge, organiz
 | Folder | What it is | Where it runs |
 |---|---|---|
 | `app/` | The portal: sign-in, joining, invitations, vault enrollment, notifications (Django). See `docs/accounts/README.md`. | Container `pivault-users` on kotibot |
-| `deploy/stack/` | The container stack around the app: reference `docker-compose.yml`, Homepage add-on, launcher stylesheet and favicons. See `deploy/stack/homepage/README.md`. | Docker Compose on kotibot |
+| `deploy/stack/` | The container stack around the app: reference `docker-compose.yml` and the KotiBot image files (`kotibot/`). | Docker Compose on kotibot |
 | `jobs/` | Scheduled scripts: `maintenance.py` (nightly 02:00) and `cinema/` (candidate resolver, transfers, rights records) | systemd on kotibot |
 | `installer/` | Builds the one-file installer and installs `app/` onto kotibot | Built on the deploy machine, runs on kotibot |
-| `tools/` | Read-only integration check, Bitwarden compatibility check, favicon block generator, and `network_plan.py` (pure planner for network port roles; runs nothing) | Any machine with a checkout |
+| `tools/` | Read-only integration check, Bitwarden compatibility check, and `network_plan.py` (pure planner for network port roles; runs nothing) | Any machine with a checkout |
 
 ## Entry points
 
@@ -39,4 +39,4 @@ The repository is not deployed as a folder. The installer copies what it needs:
 
 ## Tests
 
-Network planner: `python3 -m unittest test_network_plan` from `tools/`. Other commands are in `docs/accounts/README.md` (portal, installer and checker suites) and `deploy/stack/homepage/README.md` (launcher assets).
+Network planner: `python3 -m unittest test_network_plan` from `tools/`. Other commands are in `docs/accounts/README.md` (portal, installer and checker suites).

@@ -617,8 +617,6 @@ class InstallationTransactionTests(unittest.TestCase):
                             'com.docker.compose.project': 'pi-services',
                             'com.docker.compose.project.config_files': str(compose)}},
                         'Mounts': [{'Destination': '/etc/caddy/Caddyfile', 'Source': str(caddyfile)}]}
-                if name == 'pivault-homepage':
-                    raise AssertionError('The installer must not depend on the removed Homepage launcher.')
                 if name == 'pivault-vaultwarden':
                     return {'Config': {'Env': ['DOMAIN=https://vault.kotibot.lan', 'ADMIN_TOKEN=fixture-token'],
                         'Labels': {'com.docker.compose.service': 'vaultwarden'}},

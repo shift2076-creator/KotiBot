@@ -260,7 +260,7 @@ class CertificatePageTests(DeviceTestCase):
             response = self.client.get('/certificate', secure=True)
         self.assertContains(response, colon_hex(der))
         self.assertContains(response, 'Any other browser or device')
-        # Port 443 is the browser default, so the launcher address has no port.
+        # Port 443 is the browser default, so the root address has no port.
         self.assertContains(response, 'href="https://testserver/"')
         self.assertContains(response, 'href="https://testserver:8448/"')
         self.assertContains(response, 'href="https://testserver/music/"')

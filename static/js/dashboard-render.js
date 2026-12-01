@@ -878,7 +878,7 @@ function revealDashboardNavigation(el) {
   });
 }
 
-// PiVault service links that used to be tiles on the PiVault launcher. Each one follows the domain this page was
+// PiVault service links in the navbar. Each one follows the domain this page was
 // opened on (kotibot.lan or kotibot.app); see dashboard-service-links.js. They open in a new tab and make no
 // request from this page.
 const DASHBOARD_ASIDE_SERVICES_TOP = [
@@ -3986,7 +3986,7 @@ function dashboardApkDownloadItemsHtml() {
   ].join("");
 }
 
-// PiVault tools that used to be tiles on the PiVault launcher. Each link follows the domain this page was opened
+// PiVault tools linked from Settings. Each link follows the domain this page was opened
 // on (dashboard-service-links.js). KotiBot only links to them; the PiVault portal still decides who may
 // open each one (the admin-only pages ask for an admin sign-in).
 const DASHBOARD_PIVAULT_TOOLS = [

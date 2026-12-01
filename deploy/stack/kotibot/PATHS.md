@@ -4,7 +4,7 @@
 each path to whatever app currently provides that role.
 
 **A path names a role, not a product.** `/theater` is the video service today and may be a self-built one later. The
-address, bookmarks and launcher tile stay the same when the app behind it changes.
+address and bookmarks stay the same when the app behind it changes.
 
 **Rule for self-built services:** read one base-path setting (for example `KOTIBOT_BASE_PATH`) and build every link,
 asset URL and API call from it. Never hard-code a leading `/api` or `/static`. KotiBot itself does not do this yet
@@ -27,6 +27,6 @@ Caddy sends it there with the prefix, so each port site redirects its root to th
 point at a port address keep working through that redirect, unless they need a fixed server URL (Jellyfin and
 Subsonic-type music apps do) and then they are re-pointed.
 
-`https://kotibot.lan/` is KotiBot's home page. The old PiVault launcher is retired from this name. The portal pages
+`https://kotibot.lan/` is KotiBot's home page. The portal pages
 (`/users`, `/network`, `/devices`, `/certificate`) stay on `https://192.168.4.90/`.
 Names need one DNS entry: `kotibot.lan` to `192.168.4.90`.

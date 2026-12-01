@@ -12,7 +12,7 @@ class SettingsPivaultToolsTests(unittest.TestCase):
         start = self.render.index("const DASHBOARD_PIVAULT_TOOLS = [")
         self.tools = self.render[start:self.render.index("];", start)]
 
-    def test_the_launcher_tools_are_listed_with_their_targets(self):
+    def test_the_tools_are_listed_with_their_targets(self):
         expected = {
             "Add User": 'service: "addUser"',
             "Password Manager": 'service: "passwords"',
