@@ -65,6 +65,14 @@ class AsideServiceLinksTests(unittest.TestCase):
         # Only the 1px hairlines are fixed sizes; every other size comes from the tokens.
         self.assertNotRegex(landscape, r"(?<![\d.])(?!1px)\d+(?:\.\d+)?px")
 
+    def test_the_logo_can_never_be_squeezed(self):
+        css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
+        rule = css[css.index("  .aside-brand-logo {"):]
+        rule = rule[:rule.index("}")]
+        for declaration in ("flex: none;", "max-inline-size: none;", "block-size: auto;",
+                            "aspect-ratio: 1 / 1;", "object-fit: contain;"):
+            self.assertIn(declaration, rule)
+
     def test_links_come_from_the_shared_resolver_and_open_safely(self):
         self.assertIn("window.dashboardServiceUrl(service.service)", self.render)
         helper = self.render[self.render.index("function dashboardAsideServiceLinksHtml"):]

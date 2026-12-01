@@ -5835,6 +5835,7 @@ button:hover,
 
   .aside-brand {
     display: flex;
+    flex: 0 0 auto;
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -5842,9 +5843,14 @@ button:hover,
     text-align: center;
   }
 
+  /* The logo is always square: it never shrinks and ignores the global image width cap. */
   .aside-brand-logo {
+    flex: none;
     inline-size: calc(var(--control-size) * 1.75);
-    block-size: calc(var(--control-size) * 1.75);
+    max-inline-size: none;
+    block-size: auto;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
   }
 
   .aside-brand-title {
