@@ -290,17 +290,6 @@ services:
     - /srv/disk3/kotibot-recordings:/media
     - /srv/pi-server/config/kotibot/jobs:/jobs:ro
     - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
-  portainer:
-    # Was a standalone `docker run` container on portainer/portainer-ce:lts (created 2026-11-07); now pinned here.
-    # Its data lives in the named volume below, which must already exist.
-    image: portainer/portainer-ce:2.45.3
-    container_name: portainer
-    ports:
-    - 192.168.4.90:9443:9443
-    volumes:
-    - /var/run/docker.sock:/var/run/docker.sock
-    - portainer_data:/data
-    restart: unless-stopped
   cloudflared:
     image: cloudflare/cloudflared:2026.11.1
     container_name: kotibot-cloudflared
@@ -313,6 +302,3 @@ services:
     - no-new-privileges:true
     env_file:
     - /srv/pi-server/config/kotibot/cloudflared.env
-volumes:
-  portainer_data:
-    external: true

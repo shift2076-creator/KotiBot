@@ -47,7 +47,7 @@ The build clones KotiBot from GitHub and fails if the checked-out commit differs
 
 These replace the PiVault launcher tiles. Every link is built in the browser as `https://<current host>[:port]/<path>`, opens in a new tab and makes no request from the dashboard. They work on the LAN only: from `https://kotibot.app` they point at `kotibot.app:<port>`, which the tunnel does not serve. KotiBot has no admin role, so every signed-in user sees every link. The PiVault portal still asks for an admin sign-in on its admin pages.
 
-- Settings (the navbar's System button), section Tools: Add User `/users/add`, Password Manager `:8448`, Portainer `:9443`, Radicale `:5232`.
+- Settings (the navbar's System button), section Tools: Add User `/users/add`, Password Manager `:8448`, Radicale `:5232`.
 - Navbar, under Sensors: Documents `:8085`, Photos `:8446`. After a spacer: Arcade `:8000`, Library `:8083`, Jukebox `/music/`, Theater `:8096`. After a spacer: Wiki `:8084`. After a spacer: System.
 - Source: `DASHBOARD_PIVAULT_TOOLS`, `DASHBOARD_ASIDE_SERVICES_TOP`, `DASHBOARD_ASIDE_SERVICES_ENTERTAINMENT` and `DASHBOARD_ASIDE_SERVICES_WIKI` in `static/js/dashboard-render.js` (KotiBot repo). Tests: `tests/dashboard/interface/test_settings_pivault_tools.py` and `test_aside_service_links.py`.
 - Icons: `file-lines`, `image`, `book`, `calendar-days` and `globe` are Font Awesome Free 6.7.2 solid icons (CC BY 4.0), registered in `static/css/kotibot-icons.css`.

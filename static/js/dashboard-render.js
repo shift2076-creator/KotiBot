@@ -3992,7 +3992,6 @@ function dashboardApkDownloadItemsHtml() {
 const DASHBOARD_PIVAULT_TOOLS = [
   { label: "Add User", icon: "person_add", service: "addUser" },
   { label: "Password Manager", icon: "lock", service: "passwords" },
-  { label: "Portainer", icon: "koti-fa-server", service: "portainer" },
   { label: "Radicale", icon: "koti-fa-calendar-days", service: "calendar" }
 ];
 

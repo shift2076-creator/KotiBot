@@ -19,8 +19,8 @@ asset URL and API call from it. Never hard-code a leading `/api` or `/static`. K
 | `/theater` | Video | Jellyfin | Base URL setting | planned |
 | `/photos` | Photos | Lychee | `APP_DIR=/photos` (compose); Caddy strips the prefix (`handle_path`) | stage 2 |
 
-Documents, Arcade and Portainer get no role path. They are reached by their own names, `paperless.kotibot.lan`,
-`arcade.kotibot.lan` and `portainer.kotibot.lan`.
+Documents and Arcade get no role path. They are reached by their own names, `paperless.kotibot.lan` and
+`arcade.kotibot.lan`.
 
 Every app keeps its own port address while it moves. An app told to live under a path answers at its port only if
 Caddy sends it there with the prefix, so each port site redirects its root to the path. Phone and desktop clients that

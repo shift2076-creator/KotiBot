@@ -16,7 +16,6 @@ class SettingsPivaultToolsTests(unittest.TestCase):
         expected = {
             "Add User": 'service: "addUser"',
             "Password Manager": 'service: "passwords"',
-            "Portainer": 'service: "portainer"',
             "Radicale": 'service: "calendar"',
         }
         found = re.findall(r'label: "([^"]+)"', self.tools)

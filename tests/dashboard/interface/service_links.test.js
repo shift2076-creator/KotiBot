@@ -25,7 +25,6 @@ const EXPECTED = {
   theater: ['jellyfin', '/'],
   wiki: ['wiki', '/'],
   passwords: ['vault', '/'],
-  portainer: ['portainer', '/'],
   calendar: ['calendar', '/'],
 };
 

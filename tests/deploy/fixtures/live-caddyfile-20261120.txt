@@ -161,12 +161,3 @@ https://music.kotibot.lan {
     redir / /music/ 302
     reverse_proxy http://navidrome:4533
 }
-
-https://portainer.kotibot.lan {
-    tls internal
-    reverse_proxy https://portainer:9443 {
-        transport http {
-            tls_insecure_skip_verify
-        }
-    }
-}
