@@ -2,8 +2,8 @@
 """Turn candidates.txt (title|year|reason per line) into queue rows using Internet Archive metadata.
 
 A candidate becomes a row only when its archive item has a Creative Commons or public-domain
-license and an MP4 with a size and MD5 in the item's file list. Anything else is reported on
-stderr and left out; nothing is guessed.
+license and a feature-length MP4 with a size and MD5 in the item's file list. Anything else is
+reported on stderr and left out; nothing is guessed.
 """
 import json
 import re
@@ -19,6 +19,7 @@ ALLOWED_LICENSES = (
     'creativecommons.org/licenses/publicdomain/',
 )
 MAX_BYTES = 2 * 1024 ** 3
+MIN_MINUTES = 40  # a file must run longer than this: clips and single reels are not the film
 SEARCH = 'https://archive.org/advancedsearch.php?'
 METADATA = 'https://archive.org/metadata/'
 RECORDS = 'candidate-records.json'  # written beside the queue; read by cinema-rights.py
@@ -47,7 +48,10 @@ def minutes_from(length):
 
 
 def pick_file(metadata):
-    """Return (name, size, md5, height, minutes, license) for the largest eligible MP4, or None."""
+    """Return (name, size, md5, height, minutes, license) for the largest eligible MP4, or None.
+
+    A file with no listed length is not eligible: its runtime cannot be checked.
+    """
     license_url = str(metadata.get('metadata', {}).get('licenseurl', ''))
     if not any(allowed in license_url for allowed in ALLOWED_LICENSES):
         return None
@@ -58,8 +62,11 @@ def pick_file(metadata):
         md5 = item.get('md5', '')
         if not name.lower().endswith('.mp4') or not 0 < size <= MAX_BYTES or not re.fullmatch('[0-9a-f]{32}', md5):
             continue
+        minutes = minutes_from(item.get('length'))
+        if minutes <= MIN_MINUTES:
+            continue
         if best is None or size > best[1]:
-            best = (name, size, md5, int(float(item.get('height', 0) or 0)), minutes_from(item.get('length')), license_url)
+            best = (name, size, md5, int(float(item.get('height', 0) or 0)), minutes, license_url)
     return best
 
 

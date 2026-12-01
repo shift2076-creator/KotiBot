@@ -29,14 +29,24 @@ class PickFileTests(unittest.TestCase):
         self.assertIsNone(cc.pick_file(metadata(license_url='')))
 
     def test_refuses_a_file_without_an_md5_or_size(self):
-        files = [{'name': 'film.mp4', 'size': '900', 'md5': '', 'height': '480', 'length': '60'}]
+        files = [{'name': 'film.mp4', 'size': '900', 'md5': '', 'height': '480', 'length': '5400'}]
         self.assertIsNone(cc.pick_file(metadata(files=files)))
-        files = [{'name': 'film.mp4', 'md5': MD5, 'height': '480', 'length': '60'}]
+        files = [{'name': 'film.mp4', 'md5': MD5, 'height': '480', 'length': '5400'}]
         self.assertIsNone(cc.pick_file(metadata(files=files)))
 
     def test_refuses_a_file_over_the_size_cap(self):
-        files = [{'name': 'film.mp4', 'size': str(cc.MAX_BYTES + 1), 'md5': MD5, 'height': '480', 'length': '60'}]
+        files = [{'name': 'film.mp4', 'size': str(cc.MAX_BYTES + 1), 'md5': MD5, 'height': '480', 'length': '5400'}]
         self.assertIsNone(cc.pick_file(metadata(files=files)))
+
+    def test_skips_a_short_file_even_when_it_is_the_largest(self):
+        files = [{'name': 'reel.mp4', 'size': '900', 'md5': MD5, 'height': '480', 'length': '858'},
+                 {'name': 'film.mp4', 'size': '500', 'md5': MD5, 'height': '480', 'length': '1:02:00'}]
+        self.assertEqual(cc.pick_file(metadata(files=files))[0], 'film.mp4')
+
+    def test_refuses_a_file_at_the_limit_or_without_a_length(self):
+        for length in ('2400', '', None, 'unknown'):
+            files = [{'name': 'film.mp4', 'size': '900', 'md5': MD5, 'height': '480', 'length': length}]
+            self.assertIsNone(cc.pick_file(metadata(files=files)), length)
 
 
 class RowTests(unittest.TestCase):
