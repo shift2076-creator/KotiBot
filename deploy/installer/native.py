@@ -5,7 +5,7 @@ from pathlib import Path
 import secrets
 from urllib.parse import urlsplit
 
-from configuration import VAULT_SITE
+from configuration import VAULT_DOMAIN
 
 
 def environment(container):
@@ -18,8 +18,8 @@ def vault_configuration(document, container, config_root, mounted_data):
     if service not in document.get('services', {}):
         raise ValueError('Vaultwarden is not part of the expected Compose project.')
     env = environment(container)
-    # Vaultwarden's public address is its own HTTPS port; a different DOMAIN is applied by recreating it.
-    public_url = VAULT_SITE
+    # Vaultwarden's public address is its .lan name; a different DOMAIN is applied by recreating it.
+    public_url = VAULT_DOMAIN
     domain_changed = env.get('DOMAIN', '').rstrip('/') != public_url
     parsed = urlsplit(public_url)
     if parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment or parsed.path:
@@ -74,7 +74,7 @@ def vault_configuration(document, container, config_root, mounted_data):
         elif isinstance(configured, list):
             target['environment'] = [value for value in configured if not value.startswith('ADMIN_TOKEN=')]
     return {'document': result, 'files': changes, 'service': service,
-            'host': parsed.hostname, 'public_url': public_url, 'container': container,
+            'public_url': public_url, 'container': container,
             'needs_restart': not bool(existing) or data_path in changes or domain_changed,
             'protect_admin': protect}
 

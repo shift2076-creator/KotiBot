@@ -16,6 +16,10 @@ OLD_LAUNCHER_PORT = 8443
 OLD_LAUNCHER_SITE = f'https://{PORTAL_HOST}:{OLD_LAUNCHER_PORT}'
 VAULT_PORT = 8448
 VAULT_SITE = f'https://{PORTAL_HOST}:{VAULT_PORT}'
+# Vaultwarden's own address (its DOMAIN), which security keys are bound to. The same Caddy site answers
+# VAULT_SITE too, for devices that cannot resolve .lan names.
+VAULT_LAN_HOST = 'vault.kotibot.lan'
+VAULT_DOMAIN = f'https://{VAULT_LAN_HOST}'
 SERVICE = 'pivault-users'
 # The launcher is retired. The root address sends visitors to KotiBot's own address, which needs no name lookup.
 KOTIBOT_HOME = f'https://{PORTAL_HOST}:8449/'
@@ -208,10 +212,27 @@ def move_vault_to_own_port(text):
     return text
 
 
+def name_vault_site(text):
+    # Add the vault's .lan name to the vault site block, next to its IP address.
+    blocks = site_blocks(text)
+    vault = [block for block in blocks if set(block['names']) & VAULT_NAMES]
+    named = [block for block in blocks if set(block['names']) & {VAULT_DOMAIN, VAULT_LAN_HOST}]
+    if len(vault) != 1:
+        raise ValueError('Expected one vault site on ' + VAULT_SITE + '.')
+    if named == vault:
+        return text
+    if named:
+        raise ValueError(VAULT_LAN_HOST + ' has a site block apart from ' + VAULT_SITE + '. Join them first.')
+    block = vault[0]
+    brace = block['end'] - len(block['body']) - 2
+    position = block['start'] + len(text[block['start']:brace].rstrip())
+    return text[:position] + ', ' + VAULT_DOMAIN + text[position:]
+
+
 def portal_caddyfile(text):
     clean = replace_managed(text, BEGIN, END)
     clean = replace_managed(clean, LAUNCHER_BEGIN, LAUNCHER_END)
-    clean = move_vault_to_own_port(clean)
+    clean = name_vault_site(move_vault_to_own_port(clean))
     if '@pivault_users_installer' in clean:
         raise ValueError('The portal matcher already exists outside its managed block.')
     depth = 0
@@ -433,7 +454,7 @@ def _tls_without_names(tls, names):
     return value
 
 
-def verify_routes(before, after, vault_host=None):
+def verify_routes(before, after, protect_vault_admin=False):
     for path in ('/join', '/users/add', '/users/sign-in', '/users/session', '/notifications', '/notifications/api',
                  '/certificate', '/devices'):
         value = terminal_handler(after, PORTAL_HOST, path, PORTAL_PORT)
@@ -450,13 +471,16 @@ def verify_routes(before, after, vault_host=None):
     if (not root or root.get('handler') != 'static_response' or root.get('status_code') != 302
             or root.get('headers', {}).get('Location') != [KOTIBOT_HOME]):
         raise ValueError('The candidate configuration does not send the root address to KotiBot.')
-    if _current_handler(before, VAULT_PORT, PORTAL_PORT) != terminal_handler(after, PORTAL_HOST, '/', VAULT_PORT):
+    vault_addresses = ((PORTAL_HOST, VAULT_PORT), (VAULT_LAN_HOST, PORTAL_PORT))
+    vault = _current_handler(before, VAULT_PORT, PORTAL_PORT)
+    if any(terminal_handler(after, host, '/', port) != vault for host, port in vault_addresses):
         raise ValueError('The candidate configuration changes the existing Vaultwarden route.')
-    if (_tls_without_names(before.get('apps', {}).get('tls'), NAMED_HOSTS)
-            != _tls_without_names(after.get('apps', {}).get('tls'), NAMED_HOSTS)):
+    if (_tls_without_names(before.get('apps', {}).get('tls'), NAMED_HOSTS | {VAULT_LAN_HOST})
+            != _tls_without_names(after.get('apps', {}).get('tls'), NAMED_HOSTS | {VAULT_LAN_HOST})):
         raise ValueError('The candidate configuration changes TLS settings.')
-    if vault_host:
-        for path in ('/admin', '/admin/users'):
-            value = terminal_handler(after, vault_host, path, VAULT_PORT)
-            if not value or value.get('handler') != 'static_response' or value.get('status_code') != 404:
-                raise ValueError('Vault administration must remain private to the enrollment backend.')
+    if protect_vault_admin:
+        for host, port in vault_addresses:
+            for path in ('/admin', '/admin/users'):
+                value = terminal_handler(after, host, path, port)
+                if not value or value.get('handler') != 'static_response' or value.get('status_code') != 404:
+                    raise ValueError('Vault administration must remain private to the enrollment backend.')

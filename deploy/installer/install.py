@@ -518,7 +518,7 @@ def install_portal():
         original_json = json.loads(run(['docker', 'exec', CADDY, 'caddy', 'adapt',
             '--config', '/etc/caddy/Caddyfile', '--adapter', 'caddyfile']))
         verify_routes(original_json, adapt(candidate_caddy),
-                      vault_host=vault_plan['host'] if vault_plan['protect_admin'] else None)
+                      protect_vault_admin=vault_plan['protect_admin'])
         say('Building and testing the portal image before changing the live configuration…')
         app_source = work / 'portal-image'
         stage_portal(SOURCE, app_source)

@@ -78,6 +78,9 @@ def native_config(portal=False):
             {'match': [{'host': ['192.168.4.90']}], 'handle': [{'handler': 'subroute', 'routes': routes}]}]},
         'srv1': {'listen': [':8443'], 'routes': [
             {'match': [{'host': ['192.168.4.90']}], 'handle': [redirect]}]},
+        'srv3': {'listen': [':443'], 'routes': [
+            {'match': [{'host': ['vault.kotibot.lan']}], 'handle': [
+                {'handler': 'reverse_proxy', 'upstreams': [{'dial': 'vaultwarden:80'}]}]}]},
         'srv2': {'listen': [':8448'], 'routes': [
             {'match': [{'host': ['192.168.4.90']}], 'handle': [
                 {'handler': 'reverse_proxy', 'upstreams': [{'dial': 'vaultwarden:80'}]}]}]},
@@ -88,7 +91,7 @@ class ConfigurationTests(unittest.TestCase):
     def test_vault_moves_to_its_own_port_and_the_launcher_takes_the_root(self):
         output = config.portal_caddyfile(CADDYFILE)
         redirect_start = output.index('https://192.168.4.90:8443 {')
-        vault_start = output.index('https://192.168.4.90:8448 {')
+        vault_start = output.index('https://192.168.4.90:8448, https://vault.kotibot.lan {')
         root_start = output.index('https://192.168.4.90 {')
         redirect, vault, root = output[redirect_start:vault_start], output[vault_start:root_start], output[root_start:]
         self.assertIn('redir https://192.168.4.90{uri} 302', redirect)
@@ -103,7 +106,41 @@ class ConfigurationTests(unittest.TestCase):
     def test_move_is_applied_once_and_keeps_later_runs_identical(self):
         first = config.portal_caddyfile(CADDYFILE)
         self.assertEqual(first, config.portal_caddyfile(first))
-        self.assertEqual(first.count('https://192.168.4.90:8448 {'), 1)
+        self.assertEqual(first.count('https://192.168.4.90:8448, https://vault.kotibot.lan {'), 1)
+
+    def test_live_vault_site_with_both_names_is_left_as_it_is(self):
+        live = (ROOT / 'tests/deploy/fixtures/live-caddyfile-20261120.txt').read_text()
+        self.assertEqual(config.name_vault_site(live), live)
+        self.assertEqual(config.private_vault_admin(live, config.VAULT_DOMAIN).count(
+            'respond @pivault_private_vault_admin 404'), 1)
+
+    def test_separate_or_duplicate_vault_name_block_is_rejected(self):
+        split = ('https://192.168.4.90:8448 {\n}\nhttps://vault.kotibot.lan {\n}\n')
+        with self.assertRaisesRegex(ValueError, 'Join them first'):
+            config.name_vault_site(split)
+        with self.assertRaisesRegex(ValueError, 'one vault site'):
+            config.name_vault_site('https://192.168.4.90 {\n}\n')
+
+    def test_vault_name_must_reach_the_vault(self):
+        missing = native_config(True)
+        del missing['apps']['http']['servers']['srv3']
+        with self.assertRaisesRegex(ValueError, 'Vaultwarden route'):
+            config.verify_routes(native_config(False), missing)
+
+    def test_admin_must_be_private_on_both_vault_addresses(self):
+        private = {'handler': 'static_response', 'status_code': 404}
+        guard = {'match': [{'path': ['/admin', '/admin/*']}], 'handle': [private]}
+        for open_server in (None, 'srv2', 'srv3'):
+            after = native_config(True)
+            for name in ('srv2', 'srv3'):
+                if name != open_server:
+                    after['apps']['http']['servers'][name]['routes'].insert(0, copy.deepcopy(guard))
+            if open_server is None:
+                config.verify_routes(native_config(False), after, protect_vault_admin=True)
+                continue
+            # The guard matches by path only, so an unguarded server must fail the check.
+            with self.assertRaisesRegex(ValueError, 'remain private'):
+                config.verify_routes(native_config(False), after, protect_vault_admin=True)
 
     def test_front_door_publishes_the_vault_port_once_and_accepts_the_root_host(self):
         original = {'services': {'https': {'ports': ['443:443']},
@@ -118,7 +155,7 @@ class ConfigurationTests(unittest.TestCase):
     def test_repo_compose_template_matches_the_vault_address(self):
         import yaml
         document = yaml.safe_load((ROOT / 'deploy/stack/docker-compose.yml').read_text())
-        self.assertEqual(document['services']['vaultwarden']['environment']['DOMAIN'], config.VAULT_SITE)
+        self.assertEqual(document['services']['vaultwarden']['environment']['DOMAIN'], config.VAULT_DOMAIN)
         self.assertIn(f'{config.PORTAL_HOST}:{config.VAULT_PORT}:{config.VAULT_PORT}',
                       document['services']['vault-https']['ports'])
 
@@ -626,7 +663,7 @@ class InstallationTransactionTests(unittest.TestCase):
                 if name == 'pivault-homepage':
                     return {'Mounts': [{'Destination': '/app/config', 'Source': str(homepage)}]}
                 if name == 'pivault-vaultwarden':
-                    return {'Config': {'Env': ['DOMAIN=https://192.168.4.90:8448', 'ADMIN_TOKEN=fixture-token'],
+                    return {'Config': {'Env': ['DOMAIN=https://vault.kotibot.lan', 'ADMIN_TOKEN=fixture-token'],
                         'Labels': {'com.docker.compose.service': 'vaultwarden'}},
                         'Mounts': [{'Destination': '/data', 'Source': str(vault_data)}],
                         'State': {'Running': True}}

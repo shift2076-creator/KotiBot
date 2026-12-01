@@ -13,7 +13,7 @@ import configuration
 
 
 class NativeConfigurationTests(unittest.TestCase):
-    def plan(self, *, env=None, native_config=None, vault_settings=None, domain='https://192.168.4.90:8448'):
+    def plan(self, *, env=None, native_config=None, vault_settings=None, domain='https://vault.kotibot.lan'):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         root = Path(self.temp.name)
@@ -39,10 +39,10 @@ class NativeConfigurationTests(unittest.TestCase):
         self.assertEqual(saved['vaultwarden']['origin'], 'http://vaultwarden:80')
         self.assertGreater(len(saved['vaultwarden']['admin_token']), 50)
 
-    def test_old_root_domain_is_recreated_on_the_vault_port(self):
-        plan = self.plan(domain='https://192.168.4.90')
-        self.assertEqual(plan['document']['services']['vaultwarden']['environment']['DOMAIN'], 'https://192.168.4.90:8448')
-        self.assertEqual(plan['public_url'], 'https://192.168.4.90:8448')
+    def test_ip_domain_is_recreated_on_the_lan_name(self):
+        plan = self.plan(domain='https://192.168.4.90:8448')
+        self.assertEqual(plan['document']['services']['vaultwarden']['environment']['DOMAIN'], 'https://vault.kotibot.lan')
+        self.assertEqual(plan['public_url'], 'https://vault.kotibot.lan')
         self.assertTrue(plan['needs_restart'])
 
     def test_existing_raw_admin_is_preserved_without_restart_or_public_route_change(self):

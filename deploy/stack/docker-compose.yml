@@ -95,7 +95,7 @@ services:
     image: vaultwarden/server:1.37.4
     container_name: pivault-vaultwarden
     environment:
-      DOMAIN: https://192.168.4.90:8448
+      DOMAIN: https://vault.kotibot.lan
       SIGNUPS_ALLOWED: 'false'
     volumes:
     - /srv/pi-server/config/vaultwarden:/data
