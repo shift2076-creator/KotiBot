@@ -27,8 +27,8 @@ try:
 except ImportError:
     raise SystemExit('The Pi needs its existing python3-yaml package. Nothing was installed.')
 
-from configuration import (PORTAL_HOST, PORTAL_PORT, PORTAL_SITE, SERVICE, VAULT_PORT, compose_configuration, front_door_compose,
-                           homepage_js, apps_caddyfile, portal_caddyfile, private_vault_admin, verify_routes)
+from configuration import (PORTAL_HOST, PORTAL_PORT, PORTAL_SITE, SERVICE, VAULT_PORT, compose_configuration, publish_vault_port,
+                           apps_caddyfile, portal_caddyfile, private_vault_admin, verify_routes)
 from native import vault_configuration, maintenance_units
 
 ROOT = Path('/srv/pi-server')
@@ -458,13 +458,8 @@ def install_portal():
     command = caddy.get('Config', {}).get('Cmd', [])
     if '/etc/caddy/Caddyfile' not in command:
         raise InstallError('The active Caddy process is not configured from its mounted Caddyfile.')
-    homepage = inspect('pivault-homepage')
-    homepage_config = container_path(homepage, '/app/config')
-    custom_js = homepage_config / 'custom.js'
-    before = {p: snapshot(p) for p in (COMPOSE, caddyfile, custom_js)}
+    before = {p: snapshot(p) for p in (COMPOSE, caddyfile)}
     caddy_candidate = apps_caddyfile(portal_caddyfile(caddyfile.read_text()))
-    js_candidate = homepage_js(custom_js.read_text() if custom_js.exists() else '',
-                               (SOURCE / 'deploy/stack/homepage-addon.js').read_text())
     old_container = inspect(SERVICE, missing=True)
     if old_container and (old_container.get('Config', {}).get('Labels', {}) or {}).get('org.pivault.managed') != LABEL:
         raise InstallError('An unmanaged pivault-users container already exists.')
@@ -477,7 +472,7 @@ def install_portal():
             raise InstallError('The configured vault image differs from its running image. Review that image change separately before enrollment is installed.')
     if vault_plan['protect_admin']:
         caddy_candidate = private_vault_admin(caddy_candidate, vault_plan['public_url'])
-    front_door = front_door_compose(vault_plan['document'], caddy_name)
+    front_door = publish_vault_port(vault_plan['document'], caddy_name)
     # A new published port needs the Caddy container recreated, not only reloaded.
     caddy_ports_changed = (front_door['services'][caddy_name].get('ports')
                            != original_compose['services'][caddy_name].get('ports'))
@@ -640,7 +635,6 @@ def install_portal():
             portal_probe()
             publish_root_certificate(data_dir, uid, gid)
             publish_kotibot_root_certificate()
-            write_file(custom_js, js_candidate, mode=0o644)
             runtime_path.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
             write_file(runtime_path, (SOURCE / 'subsystems/jobs/maintenance.py').read_text(), mode=0o700)
             write_file(maintenance_config, json.dumps({'cinema_enabled': bool(cinema_enabled)}, indent=2) + '\n')
@@ -722,7 +716,7 @@ def install_portal():
         say('Consolidated maintenance: 2:00 AM America/New_York. Client downloads are automatic; installing on devices stays manual.')
         say('Existing video scheduling is ' + ('included in this maintenance run.' if cinema_enabled else 'still disabled, as it was before this installation.'))
         say('Other service-wide SSO and unfinished native adapters are not enabled by this update.')
-        say('HTTPS uses the existing Caddy certificates; launcher CSS is unchanged.')
+        say('HTTPS uses the existing Caddy certificates.')
         say(bootstrap.strip())
 
 

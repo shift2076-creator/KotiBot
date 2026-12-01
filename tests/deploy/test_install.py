@@ -142,15 +142,15 @@ class ConfigurationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'remain private'):
                 config.verify_routes(native_config(False), after, protect_vault_admin=True)
 
-    def test_front_door_publishes_the_vault_port_once_and_accepts_the_root_host(self):
-        original = {'services': {'https': {'ports': ['443:443']},
-                                 'homepage': {'environment': {'HOMEPAGE_ALLOWED_HOSTS': '192.168.4.90:8086'}}}}
-        once = config.front_door_compose(original, 'https')
+    def test_the_vault_port_is_published_once_and_no_other_service_is_needed(self):
+        original = {'services': {'https': {'ports': ['443:443']}}}
+        once = config.publish_vault_port(original, 'https')
         self.assertIn('192.168.4.90:8448:8448', once['services']['https']['ports'])
-        self.assertEqual(config.front_door_compose(once, 'https'), once)
-        self.assertEqual(once['services']['homepage']['environment']['HOMEPAGE_ALLOWED_HOSTS'],
-                         '192.168.4.90:8086,192.168.4.90')
+        self.assertEqual(config.publish_vault_port(once, 'https'), once)
+        self.assertEqual(list(once['services']), ['https'])
         self.assertEqual(original['services']['https']['ports'], ['443:443'])
+        with self.assertRaisesRegex(ValueError, 'Caddy Compose service is missing'):
+            config.publish_vault_port({'services': {}}, 'https')
 
     def test_repo_compose_template_matches_the_vault_address(self):
         import yaml
@@ -182,14 +182,6 @@ class ConfigurationTests(unittest.TestCase):
     def test_incomplete_previous_marker_is_rejected(self):
         with self.assertRaises(ValueError):
             config.portal_caddyfile(CADDYFILE + config.BEGIN)
-
-    def test_javascript_preserves_existing_code_and_updates_once(self):
-        original = 'window.existingCinema = true;\n'
-        output = config.homepage_js(config.homepage_js(original, 'old();'), 'new();')
-        self.assertTrue(output.startswith(original))
-        self.assertEqual(output.count(config.JS_BEGIN), 1)
-        self.assertNotIn('old();', output)
-        self.assertIn('new();', output)
 
     def test_only_users_service_is_added_and_it_has_no_published_port(self):
         original = {'version': '3.8', 'services': {'video': {'image': 'same', 'ports': ['8096:8096']}},
@@ -613,7 +605,6 @@ class InstallationTransactionTests(unittest.TestCase):
             compose.parent.mkdir()
             original = {'version': '3.8', 'services': {
                 'https': {'image': 'existing-caddy', 'ports': ['443:443', '8443:8443/tcp']},
-                'homepage': {'image': 'existing-homepage', 'environment': {'HOMEPAGE_ALLOWED_HOSTS': '192.168.4.90:8086,192.168.4.90:8443'}},
                 'vaultwarden': {'image': 'existing-vault'},
                 'video': {'image': 'existing-video', 'ports': ['8096:8096']},
                 'pivault-users': {'image': 'previous-users', 'labels': {'org.pivault.managed': 'users-installer'}},
@@ -628,20 +619,12 @@ class InstallationTransactionTests(unittest.TestCase):
             env.write_text('PIVAULT_SECRET_KEY=' + 'existing-secret-' * 6 + '\n')
             caddyfile = config_dir / 'Caddyfile'
             caddyfile.write_text(CADDYFILE)
-            homepage = config_dir / 'homepage'
-            homepage.mkdir()
-            js = homepage / 'custom.js'
-            js.write_text('window.existingCinema=true;\n')
-            css = homepage / 'custom.css'
-            css.write_text('/* ACCEPTED CSS */')
             source = folder / 'source'
             source.mkdir()
             source.joinpath('subsystems/accounts').mkdir(parents=True)
             source.joinpath('subsystems/accounts/Dockerfile').write_text('# image fixture\n')
             source.joinpath('tests/accounts').mkdir(parents=True)
             source.joinpath('tests/accounts/__init__.py').write_text('')
-            source.joinpath('deploy/stack').mkdir(parents=True)
-            source.joinpath('deploy/stack/homepage-addon.js').write_text('window.usersAddon=true;')
             source.joinpath('subsystems/jobs').mkdir(parents=True)
             source.joinpath('subsystems/jobs/maintenance.py').write_text('# runtime fixture\n')
             vault_data = config_dir / 'vaultwarden'
@@ -650,7 +633,7 @@ class InstallationTransactionTests(unittest.TestCase):
             systemd_dir.mkdir()
             model = folder / 'model'
             model.write_text('Raspberry Pi 5 Model B')
-            snapshots = {p: p.read_bytes() for p in (compose, caddyfile, js, env, database, css)}
+            snapshots = {p: p.read_bytes() for p in (compose, caddyfile, env, database)}
             inode = caddyfile.stat().st_ino
             calls = []
             def docker_inspect(name, missing=False):
@@ -661,7 +644,7 @@ class InstallationTransactionTests(unittest.TestCase):
                             'com.docker.compose.project.config_files': str(compose)}},
                         'Mounts': [{'Destination': '/etc/caddy/Caddyfile', 'Source': str(caddyfile)}]}
                 if name == 'pivault-homepage':
-                    return {'Mounts': [{'Destination': '/app/config', 'Source': str(homepage)}]}
+                    raise AssertionError('The installer must not depend on the removed Homepage launcher.')
                 if name == 'pivault-vaultwarden':
                     return {'Config': {'Env': ['DOMAIN=https://vault.kotibot.lan', 'ADMIN_TOKEN=fixture-token'],
                         'Labels': {'com.docker.compose.service': 'vaultwarden'}},
@@ -709,7 +692,6 @@ class InstallationTransactionTests(unittest.TestCase):
                 else:
                     install.main()
             self.assertEqual(caddyfile.stat().st_ino, inode)
-            self.assertEqual(css.read_bytes(), snapshots[css])
             self.assertEqual(env.read_bytes(), snapshots[env])
             self.assertNotIn('existing-secret-', output.getvalue())
             if fail_probe:
@@ -721,7 +703,6 @@ class InstallationTransactionTests(unittest.TestCase):
                 result = yaml.safe_load(compose.read_text())
                 self.assertEqual(result['services']['video'], original['services']['video'])
                 self.assertIn(config.BEGIN, caddyfile.read_text())
-                self.assertIn(config.JS_BEGIN, js.read_text())
                 self.assertEqual(database.read_bytes(), b'NEW_DATABASE_FORMAT')
                 self.assertIn('Other service-wide SSO', output.getvalue())
                 self.assertEqual(json.loads((config_dir / 'users/maintenance.json').read_text())['cinema_enabled'], cinema_enabled)
@@ -731,7 +712,7 @@ class InstallationTransactionTests(unittest.TestCase):
     def test_failed_tls_probe_restores_files_database_and_previous_service(self):
         self.exercise(True)
 
-    def test_success_installs_only_the_portal_preserving_existing_services_and_css(self):
+    def test_success_installs_only_the_portal_preserving_existing_services(self):
         self.exercise(False)
 
     def test_enabled_video_timer_moves_to_consolidated_schedule(self):
@@ -894,7 +875,7 @@ class PackageTests(unittest.TestCase):
         for required in ('deploy/installer/install.py', 'deploy/installer/configuration.py', 'deploy/installer/native.py',
                          'subsystems/accounts/Dockerfile', 'subsystems/accounts/manage.py',
                          'subsystems/accounts/healthcheck.py', 'tests/accounts/__init__.py',
-                         'deploy/stack/homepage-addon.js', 'subsystems/jobs/maintenance.py'):
+                         'subsystems/jobs/maintenance.py'):
             self.assertIn(required, names)
         self.assertFalse([n for n in names if n.startswith(('subsystems/jobs/cinema/', 'tools/', 'deploy/stack/docker-compose'))])
 

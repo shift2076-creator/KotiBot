@@ -5,8 +5,6 @@ import re
 
 BEGIN = '# BEGIN PIVAULT USERS INSTALLER'
 END = '# END PIVAULT USERS INSTALLER'
-JS_BEGIN = '/* BEGIN PIVAULT USERS INSTALLER */'
-JS_END = '/* END PIVAULT USERS INSTALLER */'
 # The PiVault launcher and portal are the root address; Vaultwarden has its own HTTPS port.
 PORTAL_HOST = '192.168.4.90'
 PORTAL_PORT = 443
@@ -329,11 +327,6 @@ def private_vault_admin(text, site=VAULT_SITE):
     return clean[:position] + block + clean[position:]
 
 
-def homepage_js(original, addon):
-    clean = replace_managed(original, JS_BEGIN, JS_END).rstrip('\n')
-    return clean + '\n\n' + JS_BEGIN + '\n' + addon.rstrip() + '\n' + JS_END + '\n'
-
-
 def compose_configuration(original, *, image, uid, gid, network_names, radicale_config=False, music_private=False):
     result = copy.deepcopy(original)
     services = result.setdefault('services', {})
@@ -369,22 +362,16 @@ def compose_configuration(original, *, image, uid, gid, network_names, radicale_
     return result
 
 
-def front_door_compose(original, caddy_service):
-    # Caddy publishes Vaultwarden's own port, and the homepage accepts the root address.
+def publish_vault_port(original, caddy_service):
+    # Caddy publishes Vaultwarden's own port.
     result = copy.deepcopy(original)
-    services = result.get('services', {})
-    caddy = services.get(caddy_service)
-    homepage = services.get('homepage')
-    if caddy is None or homepage is None:
-        raise ValueError('The Caddy or homepage Compose service is missing.')
+    caddy = result.get('services', {}).get(caddy_service)
+    if caddy is None:
+        raise ValueError('The Caddy Compose service is missing.')
     published = f'{PORTAL_HOST}:{VAULT_PORT}:{VAULT_PORT}'
     ports = caddy.setdefault('ports', [])
     if not any(str(item).split('/')[0] == published for item in ports):
         ports.append(published)
-    environment = homepage.setdefault('environment', {})
-    if not isinstance(environment, dict):
-        raise ValueError('The homepage Compose environment must be a mapping.')
-    environment['HOMEPAGE_ALLOWED_HOSTS'] = f'{PORTAL_HOST}:8086,{PORTAL_HOST}'
     return result
 
 
