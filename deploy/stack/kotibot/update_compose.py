@@ -7,8 +7,13 @@ the kotibot service, adds only what is missing, and can be run again safely.
 
     python3 update_compose.py /home/snx/pi-services/docker-compose.yml 78bd1c602b79
 """
+import os
 import re
 import sys
+
+# KotiBot's whole folder (state, credentials, chip-tool, certificate, jobs, logs, tunnel token) lives on the SSD.
+OLD_HOME = '/srv/pi-server/config/kotibot'
+NEW_HOME = '/srv/disk1/kotibot'
 
 ENVIRONMENT = [
     ('KOTIBOT_PIVAULT_ROOT_CERT', '/opt/pivault-pki/pivault-root.crt'),
@@ -22,16 +27,15 @@ ENVIRONMENT = [
     ('KOTIBOT_LOG_DIR', '/logs'),
 ]
 VOLUMES = [
-    '/srv/pi-server/config/kotibot/pki:/opt/pivault-pki:ro',
+    NEW_HOME + '/pki:/opt/pivault-pki:ro',
     '/srv/pi-server/config/site:/site',
     '/srv/pi-server/config/notifications:/notifications',
     # Recordings go to the data disk, not the SD card. The folder must exist and belong to uid 1000.
     '/srv/disk3/kotibot-recordings:/media',
     # Job status for Settings, Jobs. KotiBot only reads it. Create the folder first, or Docker creates it owned by root.
-    '/srv/pi-server/config/kotibot/jobs:/jobs:ro',
-    # KotiBot's small application log goes to the SSD. Create the folder first (uid 1000, mode 700), or Docker
-    # creates it owned by root on whatever disk /srv/disk1 is.
-    '/srv/disk1/kotibot-logs:/logs',
+    NEW_HOME + '/jobs:/jobs:ro',
+    # KotiBot's small application log and the audit, activity and notification logs. Create the folder first.
+    NEW_HOME + '/logs:/logs',
 ]
 # Docker's own container log lives on the system card, so it is switched off; the application writes /logs itself.
 LOGGING = ['    logging:', '      driver: none']
@@ -59,7 +63,8 @@ def section_end(lines, start, end, name):
 def update(text, tag):
     if not re.fullmatch('[0-9a-f]{12}', tag):
         raise SystemExit('The image tag must be 12 hex characters.')
-    lines = text.split('\n')
+    # Anything still pointing at the old folder (data, credentials, chip-tool, tunnel token) moves to the SSD copy.
+    lines = text.replace(OLD_HOME + '/', NEW_HOME + '/').split('\n')
     start, end = service_range(lines)
     image = next(i for i in range(start, end) if lines[i].startswith('    image: pivault-kotibot:'))
     lines[image] = '    image: pivault-kotibot:' + tag
@@ -88,6 +93,8 @@ def main(argv):
     path, tag = argv[1], argv[2]
     with open(path) as stream:
         original = stream.read()
+    if OLD_HOME + '/' in original and not os.path.isdir(NEW_HOME + '/data'):
+        raise SystemExit(NEW_HOME + '/data does not exist: copy ' + OLD_HOME + ' there first (claude/todo.md).')
     changed = update(original, tag)
     if changed != original:
         with open(path, 'w') as stream:

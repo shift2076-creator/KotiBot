@@ -60,13 +60,13 @@ class UpdateComposeTests(unittest.TestCase):
     def test_the_jobs_folder_is_mounted_read_only(self):
         new = update_compose.update(OLD, '78bd1c602b79')
         self.assertIn('      KOTIBOT_JOBS_DIR: /jobs\n', new)
-        self.assertIn('    - /srv/pi-server/config/kotibot/jobs:/jobs:ro\n', new)
+        self.assertIn('    - /srv/disk1/kotibot/jobs:/jobs:ro\n', new)
 
     def test_docker_logging_is_off_and_logs_go_to_the_ssd(self):
         new = update_compose.update(OLD, '78bd1c602b79')
         block = new[new.index('  kotibot:'):new.index('  cloudflared:')]
         self.assertIn('      KOTIBOT_LOG_DIR: /logs\n', block)
-        self.assertIn('    - /srv/disk1/kotibot-logs:/logs\n', block)
+        self.assertIn('    - /srv/disk1/kotibot/logs:/logs\n', block)
         self.assertIn('    logging:\n      driver: none\n', block)
         self.assertNotIn('logging:', new[new.index('  cloudflared:'):])
 
@@ -76,6 +76,31 @@ class UpdateComposeTests(unittest.TestCase):
         new = update_compose.update(custom, '78bd1c602b79')
         self.assertEqual(new.count('logging:'), 1)
         self.assertIn('driver: local', new)
+
+    def test_old_sd_card_paths_move_to_the_ssd_folder(self):
+        old = OLD.replace('  cloudflared:\n    image: c\n',
+                          '  cloudflared:\n    image: c\n    env_file:\n    - /srv/pi-server/config/kotibot/cloudflared.env\n')
+        new = update_compose.update(old, '78bd1c602b79')
+        self.assertNotIn('/srv/pi-server/config/kotibot', new)
+        self.assertIn('    - /srv/disk1/kotibot/data:/data\n', new)
+        self.assertIn('    - /srv/disk1/kotibot/cloudflared.env\n', new)
+        self.assertEqual(new.count('/srv/disk1/kotibot/data:/data'), 1)
+        self.assertEqual(update_compose.update(new, '78bd1c602b79'), new)
+
+    def test_the_script_refuses_to_switch_paths_before_the_copy_exists(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'docker-compose.yml'
+            path.write_text(OLD)
+            real = update_compose.os.path.isdir
+            update_compose.os.path.isdir = lambda name: False
+            try:
+                with self.assertRaises(SystemExit) as raised:
+                    update_compose.main(['update_compose.py', str(path), '78bd1c602b79'])
+            finally:
+                update_compose.os.path.isdir = real
+            self.assertIn('copy', str(raised.exception))
+            self.assertEqual(path.read_text(), OLD)
 
     def test_running_it_twice_changes_nothing_more(self):
         once = update_compose.update(OLD, '78bd1c602b79')

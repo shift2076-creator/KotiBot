@@ -391,7 +391,7 @@ def publish_root_certificate(data_dir, uid, gid):
     os.chown(target, uid, gid)
 
 
-def publish_kotibot_root_certificate(config_dir=ROOT / 'config/kotibot'):
+def publish_kotibot_root_certificate(config_dir=Path('/srv/disk1/kotibot')):
     # KotiBot's Settings offers the same public root certificate. It reads it from a read-only folder, never the key.
     # A folder is mounted rather than the file, because Docker creates a directory for a missing file mount.
     # Nothing is written when KotiBot is not installed.

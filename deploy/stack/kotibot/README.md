@@ -31,10 +31,10 @@ The build clones KotiBot from GitHub and fails if the checked-out commit differs
 **Continue watching (Jellyfin).** KotiBot signs in to Jellyfin as one non-administrator account, reads that account's resume list and shows it on the Home page. Jellyfin API keys are admin-level, so none is used. The account is the shared Jellyfin login, so the shelf shows its watch history.
 
 - The container reaches Jellyfin at `KOTIBOT_JELLYFIN_URL` (`http://172.18.0.1:8096`). Jellyfin publishes `172.18.0.1:8096` on the Compose bridge gateway only, the way Radicale does, so the port is not open on the LAN. Caddy keeps serving `https://192.168.4.90:8096`.
-- Credentials are two single-line files in `/srv/pi-server/config/kotibot/credentials/` (mode 600, owner 1000): `jellyfin-username` and `jellyfin-password`. Create them with hidden prompts, never on a command line:
+- Credentials are two single-line files in `/srv/disk1/kotibot/credentials/` (mode 600, owner 1000): `jellyfin-username` and `jellyfin-password`. Create them with hidden prompts, never on a command line:
 
   ```
-  D=/srv/pi-server/config/kotibot/credentials
+  D=/srv/disk1/kotibot/credentials
   read -rp 'Jellyfin user: ' U; printf '%s\n' "$U" | sudo sh -c "umask 077; cat > $D/jellyfin-username"; unset U
   read -rsp 'Jellyfin password: ' P; echo; printf '%s\n' "$P" | sudo sh -c "umask 077; cat > $D/jellyfin-password"; unset P
   sudo chown 1000:1000 $D/jellyfin-username $D/jellyfin-password
@@ -52,7 +52,7 @@ Every link is built in the browser as `https://<current host>[:port]/<path>`, op
 - Source: `DASHBOARD_PIVAULT_TOOLS`, `DASHBOARD_ASIDE_SERVICES_TOP`, `DASHBOARD_ASIDE_SERVICES_ENTERTAINMENT` and `DASHBOARD_ASIDE_SERVICES_WIKI` in `static/js/dashboard-render.js` (KotiBot repo). Tests: `tests/dashboard/interface/test_settings_pivault_tools.py` and `test_aside_service_links.py`.
 - Icons: `file-lines`, `image`, `book`, `calendar-days` and `globe` are Font Awesome Free 6.7.2 solid icons (CC BY 4.0), registered in `static/css/kotibot-icons.css`.
 - Host rule (KotiBot `d4c6fcb`): the apps and portal pages are served by Caddy under `192.168.4.90` only. When KotiBot is opened as `https://kotibot.lan`, these links therefore use the IP (`DASHBOARD_PIVAULT_HOST` in `dashboard-render.js`, applied to any host ending in `.lan`); any other host is used as it is. Before that fix, every link here was dead from `kotibot.lan` (owner report, 2026-11-18 21:51).
-- PiVault Certificate (added 2026-11-18, KotiBot `a245671`): a Settings row that opens a window with the root certificate's SHA-256 fingerprint, a download and trust steps per device. It replaces the old Tools link to the portal's `/certificate` page. The installer copies the public root certificate (never the key) to `/srv/pi-server/config/kotibot/pki/pivault-root.crt`, and the compose file mounts that folder read-only at `/opt/pivault-pki` (`KOTIBOT_PIVAULT_ROOT_CERT`). Without the file the window says the certificate is not available yet. Run the installer first, then swap the image.
+- PiVault Certificate (added 2026-11-18, KotiBot `a245671`): a Settings row that opens a window with the root certificate's SHA-256 fingerprint, a download and trust steps per device. It replaces the old Tools link to the portal's `/certificate` page. The installer copies the public root certificate (never the key) to `/srv/disk1/kotibot/pki/pivault-root.crt`, and the compose file mounts that folder read-only at `/opt/pivault-pki` (`KOTIBOT_PIVAULT_ROOT_CERT`). Without the file the window says the certificate is not available yet. Run the installer first, then swap the image.
 - Network (KotiBot `46620fa`): a Settings row that opens a window for the two port roles and the Internet jobs switch. It replaces the portal's `/network` page and the old Tools link. The values are one JSON file, `/srv/pi-server/config/site/site-settings.json`, mounted at `/site` in both KotiBot (`KOTIBOT_SITE_SETTINGS`) and the portal (`PIVAULT_SITE_SETTINGS`), so the nightly jobs that ask the portal about offline mode read what is set here. The installer creates the folder before it recreates the portal. Saving records the choice only; it does not change the Pi's network. Values saved on the old portal page are not carried over: the file starts at the defaults (Ethernet off, Wi-Fi internet, jobs running), so check the window once after deploying.
 - Admin notifications and Android devices (KotiBot `78bd1c6`): two more Settings rows. They replace the portal's `/notifications` bell page and `/devices` page. KotiBot keeps its own small database in `/data/pivault-admin` and its own verified client downloads in `/data/pivault-clients`. The shared outbox folder `/srv/pi-server/config/notifications` is mounted at `/notifications`; KotiBot is now the only reader of its `inbox/` and writes cinema approvals to `decisions/`. The portal's `notify()` now writes to that same outbox instead of its own database, so users-flow notices appear in KotiBot too. The 2:00 AM job runs both the portal's client check (the portal still serves vault users' downloads) and `python -m subsystems.pivault_admin.maintain` in the kotibot container. The sync buttons need the helper running on the computer the phone is plugged into; the dashboard's page policy allows the browser to call `http://127.0.0.1:8765` for that. Old portal notification history and registered devices are not carried over: phones re-register on their next sync. Nothing creates `clients.update` approvals any more, so they are not ported.
 - Not checked: the navbar clips what does not fit (`.dashboard-aside` has `overflow: hidden`), so on a short or landscape phone screen the lower links may be cut off.
@@ -64,18 +64,18 @@ The Pi 5 starts with no KotiBot data. Run on pivault, one step at a time:
 1. Create the folders. The service user is uid 1000, and KotiBot requires private (700) state folders and credential files no more open than 640:
 
    ```
-   sudo install -d -m 700 -o 1000 -g 1000 /srv/pi-server/config/kotibot /srv/pi-server/config/kotibot/data /srv/pi-server/config/kotibot/credentials /srv/pi-server/config/kotibot/bin
-   sudo install -d -m 700 -o 1000 -g 1000 /srv/pi-server/config/kotibot/data/protected /srv/pi-server/config/kotibot/data/protected/matter /srv/pi-server/config/kotibot/data/protected/matter/controller
+   sudo install -d -m 700 -o 1000 -g 1000 /srv/disk1/kotibot /srv/disk1/kotibot/data /srv/disk1/kotibot/credentials /srv/disk1/kotibot/bin /srv/disk1/kotibot/pki /srv/disk1/kotibot/jobs /srv/disk1/kotibot/logs
+   sudo install -d -m 700 -o 1000 -g 1000 /srv/disk1/kotibot/data/protected /srv/disk1/kotibot/data/protected/matter /srv/disk1/kotibot/data/protected/matter/controller
    ```
 
    KotiBot refuses to start Matter without the `controller` folder, so that it never creates a replacement identity by accident.
 
-2. Credentials, in `/srv/pi-server/config/kotibot/credentials/` (mode 600, owner 1000). Do not paste values anywhere. Names only:
+2. Credentials, in `/srv/disk1/kotibot/credentials/` (mode 600, owner 1000). Do not paste values anywhere. Names only:
    - `integration-credentials.json`: required. `{"version": 1}` is enough when no integration is used.
    - `tapo-username`, `tapo-password`, `tapo-camera-username`, `tapo-camera-password`: Tapo account and camera logins, one line each. Tapo stays off until `KOTIBOT_TAPO_ENABLED` is set (it is, in Compose).
    - `firebase-service-account.json`: push notifications.
 
-3. `chip-tool` (Matter): put an arm64 build in `/srv/pi-server/config/kotibot/bin/chip-tool`. It is mounted read-only at `/opt/chip-tool`. The copy on the old Pi 4 is at `/home/shift2076/tools/connectedhomeip/out/linux-arm64-chip-tool/chip-tool`. The Dockerfile installs the libraries that build needs (checked with `ldd` on the Pi 4, 2026-11-17). Matter attestation stays on (KotiBot's default). Only if adding a device fails with an attestation error, set `KOTIBOT_MATTER_BYPASS_ATTESTATION: 'true'` in the Compose environment, knowing it skips the genuine-device check. Test the binary with `sudo docker exec kotibot /opt/chip-tool/chip-tool --help`.
+3. `chip-tool` (Matter): put an arm64 build in `/srv/disk1/kotibot/bin/chip-tool`. It is mounted read-only at `/opt/chip-tool`. The copy on the old Pi 4 is at `/home/shift2076/tools/connectedhomeip/out/linux-arm64-chip-tool/chip-tool`. The Dockerfile installs the libraries that build needs (checked with `ldd` on the Pi 4, 2026-11-17). Matter attestation stays on (KotiBot's default). Only if adding a device fails with an attestation error, set `KOTIBOT_MATTER_BYPASS_ATTESTATION: 'true'` in the Compose environment, knowing it skips the genuine-device check. Test the binary with `sudo docker exec kotibot /opt/chip-tool/chip-tool --help`.
 
 4. Start it: `cd /home/snx/pi-services && sudo docker compose -p pi-services up -d kotibot`.
 
@@ -95,8 +95,8 @@ The Pi 5 starts with no KotiBot data. Run on pivault, one step at a time:
 2. Store the token on pivault with a hidden prompt, readable by root only:
 
    ```
-   read -rsp 'Tunnel token: ' T; echo; printf 'TUNNEL_TOKEN=%s\n' "$T" | sudo sh -c 'umask 077; cat > /srv/pi-server/config/kotibot/cloudflared.env'; unset T
-   sudo ls -l /srv/pi-server/config/kotibot/cloudflared.env
+   read -rsp 'Tunnel token: ' T; echo; printf 'TUNNEL_TOKEN=%s\n' "$T" | sudo sh -c 'umask 077; cat > /srv/disk1/kotibot/cloudflared.env'; unset T
+   sudo ls -l /srv/disk1/kotibot/cloudflared.env
    ```
 
    Expect mode `-rw-------` and owner `root`.

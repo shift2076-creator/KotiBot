@@ -241,16 +241,16 @@ services:
       KOTIBOT_JOBS_DIR: /jobs
       KOTIBOT_LOG_DIR: /logs
     volumes:
-    - /srv/pi-server/config/kotibot/data:/data
-    - /srv/pi-server/config/kotibot/credentials:/credentials:ro
-    - /srv/pi-server/config/kotibot/bin:/opt/chip-tool:ro
-    - /srv/pi-server/config/kotibot/pki:/opt/pivault-pki:ro
+    - /srv/disk1/kotibot/data:/data
+    - /srv/disk1/kotibot/credentials:/credentials:ro
+    - /srv/disk1/kotibot/bin:/opt/chip-tool:ro
+    - /srv/disk1/kotibot/pki:/opt/pivault-pki:ro
     - /srv/pi-server/config/site:/site
     - /srv/pi-server/config/notifications:/notifications
     - /srv/disk3/kotibot-recordings:/media
-    - /srv/pi-server/config/kotibot/jobs:/jobs:ro
+    - /srv/disk1/kotibot/jobs:/jobs:ro
     - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
-    - /srv/disk1/kotibot-logs:/logs
+    - /srv/disk1/kotibot/logs:/logs
     logging:
       driver: none
   cloudflared:
@@ -264,4 +264,4 @@ services:
     security_opt:
     - no-new-privileges:true
     env_file:
-    - /srv/pi-server/config/kotibot/cloudflared.env
+    - /srv/disk1/kotibot/cloudflared.env

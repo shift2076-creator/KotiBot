@@ -815,7 +815,7 @@ class KotiBotStackTests(unittest.TestCase):
         self.assertTrue(service['read_only'])
         self.assertEqual(service['cap_drop'], ['ALL'])
         self.assertIn('no-new-privileges:true', service['security_opt'])
-        self.assertEqual(service['env_file'], ['/srv/pi-server/config/kotibot/cloudflared.env'])
+        self.assertEqual(service['env_file'], ['/srv/disk1/kotibot/cloudflared.env'])
         self.assertNotIn('TUNNEL_TOKEN', (HERE.parent / 'stack' / 'docker-compose.yml').read_text())
         self.assertNotIn('ports', service)
 
