@@ -44,6 +44,13 @@ from server_core.private_paths import (
     verify_private_descriptor,
 )
 
+from subsystems.security.portal_accounts import (
+    clean_portal_account,
+    django_hash_well_formed,
+    normalize_access as normalize_service_access,
+    verify_django_pbkdf2,
+)
+
 # Account roles. "none" (No access) is a status, not a role: the person stays on
 # file but cannot sign in. Accounts that predate roles are Admin, because the
 # only people who could add accounts were already trusted with everything.
@@ -1478,6 +1485,63 @@ class KotiBotSecurity:
                 "dashboard_users": self.list_dashboard_users(),
             })
 
+        @app.post("/api/security/dashboard-users/services")
+        def security_set_dashboard_user_services():
+            blocked = self.require_admin()
+            if blocked:
+                return blocked
+
+            data = request.get_json(silent=True) or {}
+            email = str(data.get("email") or "").strip().lower()
+
+            try:
+                result = self.set_dashboard_user_services(
+                    email,
+                    data.get("service_access"),
+                )
+            except LookupError as e:
+                return jsonify({"ok": False, "error": str(e)}), 404
+            except ValueError as e:
+                return jsonify({"ok": False, "error": str(e)}), 400
+
+            self.audit(
+                "dashboard_user_services_changed",
+                status=200,
+                email=result["email"],
+            )
+
+            return jsonify({
+                "ok": True,
+                **result,
+                "dashboard_users": self.list_dashboard_users(),
+            })
+
+        @app.post("/api/security/dashboard-users/import")
+        def security_import_portal_accounts():
+            blocked = self.require_admin()
+            if blocked:
+                return blocked
+
+            data = request.get_json(silent=True) or {}
+
+            try:
+                result = self.import_portal_accounts(data.get("accounts"))
+            except ValueError as e:
+                return jsonify({"ok": False, "error": str(e)}), 400
+
+            self.audit(
+                "portal_accounts_imported",
+                status=200,
+                imported=len(result["imported"]),
+                skipped=len(result["skipped"]),
+            )
+
+            return jsonify({
+                "ok": True,
+                **result,
+                "dashboard_users": self.list_dashboard_users(),
+            })
+
         @app.route("/api/security/dashboard-users", methods=["DELETE"])
         def security_remove_dashboard_user():
             blocked = self.require_admin()
@@ -1632,6 +1696,9 @@ class KotiBotSecurity:
         if not value or len(value) > 1024:
             return False
 
+        if django_hash_well_formed(value):
+            return True
+
         if value.startswith("scrypt:"):
             parts = value.split("$")
             return (
@@ -1646,6 +1713,11 @@ class KotiBotSecurity:
 
     def _verify_password_hash(self, password: str, expected_hash: str) -> bool:
         expected_hash = str(expected_hash or "")
+
+        # Hashes copied from the portal's accounts. The first successful sign-in
+        # replaces them with scrypt (see verify_dashboard_login).
+        if expected_hash.startswith("pbkdf2_sha256$"):
+            return verify_django_pbkdf2(password, expected_hash)
 
         # Werkzeug password hashes contain separators. Existing KotiBot
         # SHA-256 hashes do not, so they remain verifiable during migration.
@@ -1766,6 +1838,79 @@ class KotiBotSecurity:
             for email in self.dashboard_users()
             if self.dashboard_user_role(email) == "admin"
         ]
+
+    def set_dashboard_user_services(self, email: str, access) -> dict:
+        email = self._normalize_dashboard_email(email)
+        access = normalize_service_access(access)
+
+        with self._state_lock:
+            users = self.state.get("dashboard_users")
+            record = users.get(email) if isinstance(users, dict) else None
+
+            if not isinstance(record, dict):
+                raise LookupError("dashboard user not found")
+
+            record["service_access"] = access
+            record["updated_at"] = _now()
+            self._save_state()
+
+        return {"email": email, "service_access": access}
+
+    def import_portal_accounts(self, rows) -> dict:
+        """Copy accounts exported from the portal. Never changes an existing one."""
+        if not isinstance(rows, list) or len(rows) > 500:
+            raise ValueError("expected a list of up to 500 accounts")
+
+        imported, skipped = [], []
+
+        with self._state_lock:
+            users = self.state.setdefault("dashboard_users", {})
+
+            if not isinstance(users, dict):
+                users = {}
+                self.state["dashboard_users"] = users
+
+            for row in rows:
+                label = (
+                    str(row.get("email") or "")[:80]
+                    if isinstance(row, dict)
+                    else "?"
+                )
+
+                try:
+                    account = clean_portal_account(row)
+                except ValueError as error:
+                    skipped.append({"email": label, "reason": str(error)})
+                    continue
+
+                if account["email"] in users:
+                    skipped.append({
+                        "email": account["email"],
+                        "reason": "already has a KotiBot account",
+                    })
+                    continue
+
+                now = _now()
+                users[account["email"]] = {
+                    "password_hash": account["password_hash"],
+                    "created_at": now,
+                    "updated_at": now,
+                    "status": "active" if account["active"] else "disabled",
+                    "role": account["role"],
+                    "display_name": account["display_name"],
+                    "service_access": account["service_access"],
+                    "vault_user_id": account["vault_user_id"],
+                    "source": "portal",
+                    "session_version": 1,
+                }
+                imported.append(account["email"])
+
+            if imported:
+                self.state.pop("dashboard_email", None)
+                self.state.pop("dashboard_password_hash", None)
+                self._save_state()
+
+        return {"imported": imported, "skipped": skipped}
 
     def set_dashboard_user_access(self, email: str, access: str) -> dict:
         email = self._normalize_dashboard_email(email)
@@ -2315,6 +2460,8 @@ class KotiBotSecurity:
                 "status": record.get("status", "active"),
                 "role": self.dashboard_user_role(email),
                 "access": self.dashboard_user_access(email),
+                "display_name": record.get("display_name", ""),
+                "service_access": record.get("service_access") or {},
                 "password_rotation_recovery": (
                     self.dashboard_user_password_rotation_recovery_status(
                         email
