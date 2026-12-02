@@ -102,6 +102,24 @@ class AndroidClientRoleDetectionTests(unittest.TestCase):
         provision = load_server_provision_function(namespace)
         return provision(), security, saved_states
 
+    def test_battery_change_alone_does_not_dirty_persisted_state(self):
+        client = self.new_client()
+        register = self.runtime['register_seen_client']
+        register(client, {'battery': 80}, '/telemetry', 'camera_telemetry')
+
+        changed = register(client, {'battery': 79}, '/telemetry', 'camera_telemetry')
+
+        self.assertFalse(changed)
+        self.assertEqual(client['battery'], 79)
+
+    def test_battery_is_not_a_persisted_android_state_key(self):
+        from server_core import state
+
+        for group in ('android_home', 'android_key', 'unprovisioned'):
+            keys = state.SERVER_CLIENT_STATE_KEYS_BY_GROUP[group]
+            for name in ('battery', 'battery_low', 'battery_state'):
+                self.assertNotIn(name, keys)
+
     def test_key_telemetry_overrides_conflicting_reported_camera_role(self):
         client = self.new_client()
 

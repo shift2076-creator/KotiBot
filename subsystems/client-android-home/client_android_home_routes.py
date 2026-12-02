@@ -67,9 +67,8 @@ def register_android_home_routes(app, ctx):
 
         battery = android_battery_value_from_data(data, c.get('battery'))
 
-        if battery != c.get('battery'):
-            c['battery'] = battery
-            changed = True
+        # Battery is live telemetry kept in memory; a new level does not dirty the persisted state.
+        c['battery'] = battery
 
         c['armed'] = 1 if system_armed_value() else 0
         c['telemetry_count'] = c.get('telemetry_count', 0) + 1
@@ -86,9 +85,7 @@ def register_android_home_routes(app, ctx):
             if target is not c:
                 target_battery = android_battery_value_from_data(data, target.get('battery'))
 
-                if target_battery != target.get('battery'):
-                    target['battery'] = target_battery
-                    changed = True
+                target['battery'] = target_battery
 
             if 'version' in data:
                 target['version'] = str(data['version'] or '')

@@ -496,6 +496,7 @@ def register_android_home_telemetry(app, context):
             was_live = bool(c.get('last_seen'))
             state_dirty = register_seen_client(c, data, request.path, data.get('type')) or False
             battery = c.get('battery')
+            battery_changed = battery is not None and battery != previous_battery
 
             if battery is not None and (not was_live or battery != previous_battery):
                 wake_automations = app.config.get('KOTIBOT_AUTOMATIONS_WAKE')
@@ -617,7 +618,7 @@ def register_android_home_telemetry(app, context):
             if state_dirty:
                 save_state()
             else:
-                should_broadcast = msg_type not in routine_telemetry_types
+                should_broadcast = msg_type not in routine_telemetry_types or battery_changed
                 now_for_broadcast = now_epoch()
 
                 if (

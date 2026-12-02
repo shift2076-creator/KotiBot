@@ -363,9 +363,8 @@ def build_client_runtime(ctx):
 
         battery = data.get('battery', c.get('battery'))
 
-        if battery != c.get('battery'):
-            c['battery'] = battery
-            changed = True
+        # Battery is live telemetry kept in memory; a new level does not dirty the persisted state.
+        c['battery'] = battery
 
         c['armed'] = 1 if bool(get_system_armed()) else 0
         c['telemetry_count'] = c.get('telemetry_count', 0) + 1

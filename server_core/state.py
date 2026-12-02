@@ -174,11 +174,9 @@ TAPO_SERVER_STATE_KEYS = COMMON_CLIENT_STATE_KEYS + (
     'source',
 )
 
+# Battery level is live telemetry rebuilt from the next heartbeat; it is not persisted.
 ANDROID_SHARED_SERVER_STATE_KEYS = COMMON_CLIENT_STATE_KEYS + (
     'ip',
-    'battery',
-    'battery_low',
-    'battery_state',
     'brand',
     'androidVersion',
     'version',
@@ -193,9 +191,6 @@ ANDROID_KEY_SERVER_STATE_KEYS = ANDROID_SHARED_SERVER_STATE_KEYS
 
 UNPROVISIONED_SERVER_STATE_KEYS = COMMON_CLIENT_STATE_KEYS + (
     'ip',
-    'battery',
-    'battery_low',
-    'battery_state',
     'brand',
     'androidVersion',
     'hasDSSHW',
