@@ -1,14 +1,32 @@
-"""The one nightly KotiBot job: client downloads, then music, then video, one at a time."""
+"""The one nightly KotiBot job.
+
+``pivault-maintenance.timer`` starts this at 02:00. It runs every enabled job in the jobs folder, one at a
+time, in ``order``. A job is a folder holding ``job.json`` (name, description, order, timeout_seconds) and an
+executable ``run``. Pausing a job writes ``.state/<id>.json`` (``{"enabled": false}``); each run's result goes to
+``.runs/<id>.json`` and its output to ``.runs/<id>.log``.
+
+Who runs a job: only a job whose folder, ``run`` and ``job.json`` are owned by root and not writable by anyone
+else runs as root (the built-in jobs the installer puts there). Every other job runs as ``snx`` through
+``runuser``, so a script a person adds can never gain root.
+"""
 import hashlib
 import json
 import os
 from pathlib import Path
 import pwd
+import re
 import subprocess
 import tempfile
 from datetime import datetime, timezone
 
 CONFIG = Path('/srv/pi-server/config/users/maintenance.json')
+DEFAULT_JOBS = Path('/srv/disk1/kotibot/jobs')
+JOB_ID = re.compile(r'^[a-z0-9][a-z0-9-]{0,63}$')
+USER = 'snx'
+DEFAULT_TIMEOUT = 6 * 3600
+MAX_FILE = 16 * 1024
+MAX_LOG = 64 * 1024
+ENVIRONMENT = {'PATH': '/usr/local/bin:/usr/bin:/bin', 'HOME': '/home/snx', 'LANG': 'C.UTF-8'}
 
 
 def publish_failure(step):
@@ -44,30 +62,120 @@ def offline_mode(run=subprocess.run):
     return result.returncode == 0 and result.stdout.strip() == 'on'
 
 
-def main(run=subprocess.run, publish=publish_failure, config_path=CONFIG, offline=offline_mode):
-    config = json.loads(config_path.read_text())
+def read_object(path):
+    try:
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_FILE:
+            return {}
+        value = json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def trusted(path):
+    """Owned by root and not writable by group or others."""
+    try:
+        status = path.lstat()
+    except OSError:
+        return False
+    return status.st_uid == 0 and not status.st_mode & 0o022
+
+
+def integer(value, default, low, high):
+    return min(max(value, low), high) if isinstance(value, int) and not isinstance(value, bool) else default
+
+
+def discover(root):
+    """Every runnable job in ``root``, in the order they run."""
+    found = []
+    for folder in sorted(root.iterdir()):
+        run = folder / 'run'
+        if not JOB_ID.match(folder.name) or folder.is_symlink() or not folder.is_dir():
+            continue
+        definition = read_object(folder / 'job.json')
+        if not definition or run.is_symlink() or not run.is_file() or not os.access(run, os.X_OK):
+            continue
+        state = read_object(root / '.state' / (folder.name + '.json'))
+        found.append({'id': folder.name, 'folder': folder, 'run': run,
+            'name': str(definition.get('name') or folder.name)[:80],
+            'order': integer(definition.get('order'), 100, 0, 9999),
+            'timeout': integer(definition.get('timeout_seconds'), DEFAULT_TIMEOUT, 60, 86400),
+            'enabled': state.get('enabled', True) is not False,
+            'root': all(trusted(item) for item in (folder, run, folder / 'job.json'))})
+    return sorted(found, key=lambda job: (job['order'], job['id']))
+
+
+def write_record(runs, job_id, record):
+    runs.mkdir(mode=0o755, parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix='.run-', dir=runs)
+    try:
+        with os.fdopen(fd, 'w') as stream:
+            json.dump(record, stream, indent=2); stream.write('\n')
+        os.chmod(temporary, 0o644)
+        os.replace(temporary, runs / (job_id + '.json'))
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
+def last_line(path):
+    try:
+        lines = path.read_text(errors='replace').strip().splitlines()
+    except OSError:
+        return ''
+    return lines[-1][:300] if lines else ''
+
+
+def run_job(job, runs, run=subprocess.run):
+    """Run one job; True when it finished successfully."""
+    record = {'started': datetime.now(timezone.utc).astimezone().isoformat(timespec='seconds'), 'finished': '',
+              'result': 'running', 'summary': ''}
+    write_record(runs, job['id'], record)
+    log = runs / (job['id'] + '.log')
+    command = [str(job['run'])] if job['root'] else ['runuser', '-u', USER, '--', str(job['run'])]
+    summary = ''
+    try:
+        with log.open('wb') as stream:
+            result = run(command, cwd=job['folder'], stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT,
+                         env=ENVIRONMENT, timeout=job['timeout'], check=False)
+        ok = result.returncode == 0
+        summary = last_line(log) or ('Finished.' if ok else 'Failed with exit status ' + str(result.returncode) + '.')
+    except subprocess.TimeoutExpired:
+        ok, summary = False, 'Stopped after ' + str(job['timeout']) + ' seconds.'
+    except OSError as error:
+        ok, summary = False, 'Could not start: ' + type(error).__name__ + '.'
+    try:
+        if log.stat().st_size > MAX_LOG:
+            log.write_bytes(log.read_bytes()[-MAX_LOG:])
+    except OSError:
+        pass
+    record.update(finished=datetime.now(timezone.utc).astimezone().isoformat(timespec='seconds'),
+                  result='ok' if ok else 'failed', summary=summary)
+    write_record(runs, job['id'], record)
+    return ok
+
+
+def main(run=subprocess.run, publish=publish_failure, config_path=CONFIG, offline=offline_mode, jobs_root=None):
+    config = read_object(config_path)
     if offline():
         # Every nightly job needs the internet; offline mode pauses them silently.
         print('Offline mode is on: nightly internet jobs are paused.')
         return 0
-    # The portal still serves vault users' client downloads; KotiBot keeps its own copy for the Android
-    # devices window. Both run until the portal's user pages move to KotiBot.
-    jobs = [('client downloads', ['docker', 'exec', 'kotibot-users', 'python', 'manage.py', 'maintain_clients'], 3600),
-            ('KotiBot client downloads', ['docker', 'exec', 'kotibot', 'python', '-m', 'subsystems.pivault_admin.maintain'], 3600)]
-    if config.get('music_enabled'):
-        jobs.append(('music', ['systemctl', 'start', '--wait', 'pivault-music.service'], None))
-    if config.get('cinema_enabled'):
-        jobs.append(('cinema', ['systemctl', 'start', '--wait', 'pivault-cinema.service'], None))
+    root = Path(jobs_root or config.get('jobs_dir') or DEFAULT_JOBS)
+    try:
+        jobs = discover(root)
+    except OSError:
+        print('The jobs folder cannot be read: ' + str(root))
+        publish('jobs folder')
+        return 1
     failed = False
-    for name, command, timeout in jobs:
-        try:
-            result = run(command, timeout=timeout, check=False)
-            ok = result.returncode == 0
-        except (OSError, subprocess.TimeoutExpired):
-            ok = False
-        if not ok:
+    for job in jobs:
+        if not job['enabled']:
+            print(job['name'] + ': paused, skipped.')
+            continue
+        print(job['name'] + ': starting.')
+        if not run_job(job, root / '.runs', run):
             failed = True
-            publish(name)
+            publish(job['name'])
     return 1 if failed else 0
 
 

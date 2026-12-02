@@ -39,6 +39,9 @@ LABEL = 'users-installer'
 SOURCE = Path(__file__).resolve().parents[2]  # Repository (payload) root.
 MODEL = Path('/proc/device-tree/model')
 SYSTEMD_DIR = Path('/etc/systemd/system')
+JOBS_DIR = Path('/srv/disk1/kotibot/jobs')
+# Timers that ran nightly work on their own; the one maintenance timer replaces them all.
+LEGACY_TIMERS = ('pivault-cinema.timer', 'pivault-music.timer', 'pivault-nightly-chain.timer', 'pivault-nightly-batch.timer')
 LOCK_FILE = Path('/run/lock/pivault-users-install.lock')
 
 
@@ -365,6 +368,29 @@ def wait_healthy():
     raise InstallError('The Users portal did not become healthy.')
 
 
+def install_jobs(jobs_root, builtin, uid, gid, video_enabled):
+    """Put the built-in nightly jobs in the jobs folder, owned by root, so they alone run as root."""
+    jobs_root.mkdir(parents=True, exist_ok=True)
+    state = jobs_root / '.state'
+    state.mkdir(exist_ok=True)
+    os.chown(state, uid, gid)
+    (jobs_root / '.runs').mkdir(exist_ok=True)
+    for source in sorted(builtin.iterdir()):
+        target = jobs_root / source.name
+        target.mkdir(exist_ok=True)
+        os.chown(target, 0, 0)
+        os.chmod(target, 0o755)
+        for name, mode in (('job.json', 0o644), ('run', 0o755)):
+            write_file(target / name, (source / name).read_text(), mode=mode)
+            os.chmod(target / name, mode)
+            os.chown(target / name, 0, 0)
+    # A person who had video scheduling off keeps it off; the owner can change it in the Jobs window.
+    seed = state / 'video.json'
+    if not seed.exists():
+        write_file(seed, json.dumps({'enabled': bool(video_enabled)}) + '\n', mode=0o644)
+        os.chown(seed, uid, gid)
+
+
 def unit_flag(flag, name):
     return subprocess.run(['systemctl', flag, '--quiet', name], capture_output=True).returncode == 0
 
@@ -483,13 +509,10 @@ def install_portal():
                  *(SYSTEMD_DIR / name for name in units)]:
         before[path] = snapshot(path)
     timer_before = {name: {'enabled': unit_flag('is-enabled', name), 'active': unit_flag('is-active', name)}
-                   for name in ('pivault-cinema.timer', 'pivault-music.timer', 'pivault-maintenance.timer')}
+                   for name in (*LEGACY_TIMERS, 'pivault-maintenance.timer')}
     old_maintenance = json.loads(maintenance_config.read_text()) if maintenance_config.is_file() else {}
     cinema_enabled = (timer_before['pivault-cinema.timer']['enabled'] or
                       timer_before['pivault-cinema.timer']['active'] or old_maintenance.get('cinema_enabled', False))
-    # Music runs inside the nightly maintenance job, never from its own timer.
-    music_enabled = (timer_before['pivault-music.timer']['enabled'] or timer_before['pivault-music.timer']['active'] or
-                     old_maintenance.get('music_enabled', False) or (SYSTEMD_DIR / 'pivault-music.service').is_file())
     run(['systemd-analyze', 'calendar', '*-*-* 02:00:00 America/New_York'])
 
     fingerprint = hashlib.sha256()
@@ -640,15 +663,15 @@ def install_portal():
             publish_kotibot_root_certificate()
             runtime_path.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
             write_file(runtime_path, (SOURCE / 'subsystems/jobs/maintenance.py').read_text(), mode=0o700)
-            write_file(maintenance_config, json.dumps({'cinema_enabled': bool(cinema_enabled), 'music_enabled': bool(music_enabled)}, indent=2) + '\n')
+            write_file(maintenance_config, json.dumps({'cinema_enabled': bool(cinema_enabled), 'jobs_dir': str(JOBS_DIR)}, indent=2) + '\n')
             for name, contents in units.items():
                 write_file(SYSTEMD_DIR / name, contents, mode=0o644)
             timers_changed = True
             run(['systemctl', 'daemon-reload'])
-            if timer_before['pivault-cinema.timer']['enabled'] or timer_before['pivault-cinema.timer']['active']:
-                run(['systemctl', 'disable', '--now', 'pivault-cinema.timer'])
-            if timer_before['pivault-music.timer']['enabled'] or timer_before['pivault-music.timer']['active']:
-                run(['systemctl', 'disable', '--now', 'pivault-music.timer'])
+            install_jobs(JOBS_DIR, SOURCE / 'subsystems/jobs/builtin', uid, gid, cinema_enabled)
+            for legacy in LEGACY_TIMERS:
+                if timer_before[legacy]['enabled'] or timer_before[legacy]['active']:
+                    run(['systemctl', 'disable', '--now', legacy])
             run(['systemctl', 'enable', '--now', 'pivault-maintenance.timer'])
             try:
                 run(['docker', 'exec', SERVICE, 'python', 'manage.py', 'maintain_clients', '--check-only'], timeout=180)
@@ -719,7 +742,7 @@ def install_portal():
         except OSError as error:
             say(f'Older installer backups could not be removed ({type(error).__name__}); the installation is not affected.')
         say('Consolidated maintenance: 2:00 AM America/New_York. Client downloads are automatic; installing on devices stays manual.')
-        say('Existing video scheduling is ' + ('included in this maintenance run.' if cinema_enabled else 'still disabled, as it was before this installation.'))
+        say('One nightly job runs every enabled job in ' + str(JOBS_DIR) + ', one at a time. Video is ' + ('on.' if cinema_enabled else 'off, as it was before this installation.'))
         say('Other service-wide SSO and unfinished native adapters are not enabled by this update.')
         say('HTTPS uses the existing Caddy certificates.')
         say(bootstrap.strip())

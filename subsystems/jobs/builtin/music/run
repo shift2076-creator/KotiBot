@@ -1,0 +1,6 @@
+#!/bin/sh
+if ! /usr/bin/systemctl cat pivault-music.service >/dev/null 2>&1; then
+    echo 'Music is not installed on this machine.'
+    exit 0
+fi
+exec /usr/bin/systemctl start --wait pivault-music.service

@@ -571,7 +571,7 @@ class RelayTests(unittest.TestCase):
 
 
 class InstallationTransactionTests(unittest.TestCase):
-    def exercise(self, fail_probe, cinema_enabled=False):
+    def exercise(self, fail_probe, cinema_enabled=False, other_timers=()):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
             root = folder / 'server'
@@ -601,6 +601,9 @@ class InstallationTransactionTests(unittest.TestCase):
             source.joinpath('tests/accounts/__init__.py').write_text('')
             source.joinpath('subsystems/jobs').mkdir(parents=True)
             source.joinpath('subsystems/jobs/maintenance.py').write_text('# runtime fixture\n')
+            source.joinpath('subsystems/jobs/builtin/music').mkdir(parents=True)
+            source.joinpath('subsystems/jobs/builtin/music/job.json').write_text('{"name": "Music"}')
+            source.joinpath('subsystems/jobs/builtin/music/run').write_text('#!/bin/sh\n')
             vault_data = config_dir / 'vaultwarden'
             vault_data.mkdir()
             systemd_dir = folder / 'systemd'
@@ -637,7 +640,7 @@ class InstallationTransactionTests(unittest.TestCase):
             with contextlib.ExitStack() as stack:
                 replacements = {'ROOT': root, 'CONFIG': config_dir, 'COMPOSE': compose,
                     'SOURCE': source, 'MODEL': model, 'SYSTEMD_DIR': systemd_dir,
-                    'LOG_DIR': root / 'Downloads', 'LOCK_FILE': root / 'install.lock'}
+                    'LOG_DIR': root / 'Downloads', 'LOCK_FILE': root / 'install.lock', 'JOBS_DIR': root / 'jobs'}
                 for key, value in replacements.items():
                     stack.enter_context(patch.object(install, key, value))
                 stack.enter_context(patch.object(install.os, 'geteuid', return_value=0))
@@ -652,7 +655,7 @@ class InstallationTransactionTests(unittest.TestCase):
                 stack.enter_context(patch.object(install, 'wait_healthy'))
                 stack.enter_context(patch.object(install, 'wait_listening'))
                 stack.enter_context(patch.object(install, 'unit_flag', side_effect=lambda flag, name:
-                    cinema_enabled and name == 'pivault-cinema.timer'))
+                    (cinema_enabled and name == 'pivault-cinema.timer') or name in other_timers))
                 stack.enter_context(patch.object(install, 'publish_root_certificate'))
                 stack.enter_context(patch.object(install, 'publish_kotibot_root_certificate'))
                 stack.enter_context(patch.object(install, 'portal_probe',
@@ -678,8 +681,12 @@ class InstallationTransactionTests(unittest.TestCase):
                 self.assertEqual(database.read_bytes(), b'NEW_DATABASE_FORMAT')
                 self.assertIn('Other service-wide SSO', output.getvalue())
                 self.assertEqual(json.loads((config_dir / 'users/maintenance.json').read_text())['cinema_enabled'], cinema_enabled)
-                self.assertIs(json.loads((config_dir / 'users/maintenance.json').read_text())['music_enabled'], False)
-                self.assertEqual(any(c[:3] == ['systemctl', 'disable', '--now'] for c in calls), cinema_enabled)
+                saved = json.loads((config_dir / 'users/maintenance.json').read_text())
+                self.assertEqual(saved['jobs_dir'], str(root / 'jobs'))
+                self.assertTrue((root / 'jobs/music/run').is_file())
+                self.assertEqual(json.loads((root / 'jobs/.state/video.json').read_text()), {'enabled': cinema_enabled})
+                disabled = {c[3] for c in calls if c[:3] == ['systemctl', 'disable', '--now']}
+                self.assertEqual(disabled, set(other_timers) | ({'pivault-cinema.timer'} if cinema_enabled else set()))
                 self.assertIn('02:00:00 America/New_York', (systemd_dir / 'pivault-maintenance.timer').read_text())
 
     def test_failed_tls_probe_restores_files_database_and_previous_service(self):
@@ -690,6 +697,9 @@ class InstallationTransactionTests(unittest.TestCase):
 
     def test_enabled_video_timer_moves_to_consolidated_schedule(self):
         self.exercise(False, cinema_enabled=True)
+
+    def test_every_older_nightly_timer_is_turned_off_so_one_job_remains(self):
+        self.exercise(False, other_timers=('pivault-nightly-chain.timer', 'pivault-nightly-batch.timer', 'pivault-music.timer'))
 
 
 class StageOutputTests(unittest.TestCase):

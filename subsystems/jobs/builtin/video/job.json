@@ -1,0 +1,7 @@
+{
+  "name": "Video",
+  "description": "Adds the next approved films, within the drive limits.",
+  "schedule": "Nightly 02:00 America/New_York",
+  "order": 30,
+  "timeout_seconds": 86400
+}

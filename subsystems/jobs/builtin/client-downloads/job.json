@@ -1,0 +1,7 @@
+{
+  "name": "Client downloads (portal)",
+  "description": "Checks the official sources for new phone and browser app releases and publishes them for the portal.",
+  "schedule": "Nightly 02:00 America/New_York",
+  "order": 10,
+  "timeout_seconds": 3600
+}

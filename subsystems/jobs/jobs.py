@@ -3,7 +3,11 @@
 Each job keeps a folder under the directory named by ``KOTIBOT_JOBS_DIR``:
 
 ``job.json``       name, description and a human-readable schedule.
-``last-run.json``  started, finished, result and a short summary of the last run.
+
+Beside the job folders, the nightly runner (``subsystems/jobs/maintenance.py``) keeps two hidden folders:
+``.state/<id>.json`` (``{"enabled": false}`` when a job is paused) and ``.runs/<id>.json`` (started,
+finished, result and a short summary of the last run). A ``last-run.json`` inside a job folder is still read
+when ``.runs`` has nothing for that job.
 
 This module only reads. It never starts, stops or reschedules anything and never
 touches the machine's timers. A missing directory means the list is unavailable;
@@ -57,7 +61,9 @@ def _read_object(path):
 
 def describe_job(folder):
     definition = _read_object(folder / "job.json")
-    last = _read_object(folder / "last-run.json")
+    runs = folder.parent / ".runs" / (folder.name + ".json")
+    last = _read_object(runs) or _read_object(folder / "last-run.json")
+    state = _read_object(folder.parent / ".state" / (folder.name + ".json"))
     result = last.get("result")
 
     return {
@@ -65,6 +71,7 @@ def describe_job(folder):
         "name": _text(definition.get("name"), 80) or folder.name,
         "description": _text(definition.get("description")),
         "schedule": _text(definition.get("schedule"), 120),
+        "enabled": state.get("enabled", True) is not False,
         "last_run": {
             "started": _text(last.get("started"), 40),
             "finished": _text(last.get("finished"), 40),

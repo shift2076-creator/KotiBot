@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/bin/docker exec kotibot python -m subsystems.pivault_admin.maintain

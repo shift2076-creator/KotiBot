@@ -186,17 +186,10 @@ UNIT
     fi
     log "Installed; Music stops at $MUSIC_PERCENT% of the media drive and the whole media drive at $DISK_LIMIT_PERCENT%. Starting the real first-round test."
     if ! bash "$INSTALL_DIR/PiVault-Music.sh" test; then
-        die 'First-round test is incomplete. Music is not added to the nightly job. Fix the reported problem, then rerun install to resume.'
+        die 'First-round test is incomplete. The nightly job will still try it. Fix the reported problem, then rerun install to resume.'
         return 1
     fi
-    sudo python3 - <<'PY' || return 1
-import json, pathlib
-path = pathlib.Path('/srv/pi-server/config/users/maintenance.json')
-value = json.loads(path.read_text()) if path.is_file() else {}
-value['music_enabled'] = True
-path.write_text(json.dumps(value, indent=2) + '\n')
-PY
-    log 'First-round test passed. Music now runs inside the nightly maintenance job (02:00 America/New_York).'
+    log 'First-round test passed. The nightly maintenance job starts this service (02:00 America/New_York).'
 }
 
 # The fixed, reviewed queue is appended below. No runtime music searches.

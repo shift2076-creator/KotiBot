@@ -1,0 +1,7 @@
+{
+  "name": "Music",
+  "description": "Downloads up to 25 new recordings from archive.org; stops early if archive.org throttles.",
+  "schedule": "Nightly 02:00 America/New_York",
+  "order": 20,
+  "timeout_seconds": 86400
+}

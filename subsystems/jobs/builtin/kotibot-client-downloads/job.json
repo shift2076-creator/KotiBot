@@ -1,0 +1,7 @@
+{
+  "name": "Client downloads (KotiBot)",
+  "description": "Same check for KotiBot's Android devices window.",
+  "schedule": "Nightly 02:00 America/New_York",
+  "order": 11,
+  "timeout_seconds": 3600
+}

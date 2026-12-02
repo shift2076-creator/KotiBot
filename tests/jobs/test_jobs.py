@@ -45,6 +45,19 @@ class JobsListTests(unittest.TestCase):
         self.assertEqual(jobs[1]["last_run"]["result"], "ok")
         self.assertEqual(jobs[0]["last_run"]["result"], "failed")
 
+    def test_the_runner_files_beside_the_folders_are_read(self):
+        self.job("music", {"name": "Music"})
+        (self.root / ".runs").mkdir()
+        (self.root / ".state").mkdir()
+        (self.root / ".runs" / "music.json").write_text(json.dumps({"result": "ok", "summary": "3 new"}))
+        (self.root / ".state" / "music.json").write_text(json.dumps({"enabled": False}))
+        self.job("video", {"name": "Video"})
+        jobs = {job["id"]: job for job in list_jobs(self.root)}
+        self.assertEqual([job["id"] for job in list_jobs(self.root)], ["music", "video"])
+        self.assertEqual(jobs["music"]["last_run"]["summary"], "3 new")
+        self.assertFalse(jobs["music"]["enabled"])
+        self.assertTrue(jobs["video"]["enabled"])
+
     def test_a_job_that_has_never_run_still_appears(self):
         self.job("news", {"name": "News"})
         [job] = list_jobs(self.root)

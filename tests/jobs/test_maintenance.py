@@ -1,9 +1,11 @@
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
+import unittest.mock
 from unittest.mock import Mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'subsystems/jobs'))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'deploy/installer'))
@@ -77,17 +79,38 @@ class NativeConfigurationTests(unittest.TestCase):
 
 
 class MaintenanceTests(unittest.TestCase):
-    def execute(self, cinema, run, offline=False, music=False):
-        with tempfile.TemporaryDirectory() as folder:
-            config = Path(folder) / 'maintenance.json'
-            config.write_text(json.dumps({'cinema_enabled': cinema, 'music_enabled': music}))
-            publish = Mock()
-            result = maintenance.main(run=run, publish=publish, config_path=config, offline=lambda: offline)
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.root = Path(self.folder.name) / 'jobs'
+        self.root.mkdir()
+        self.config = Path(self.folder.name) / 'maintenance.json'
+        self.config.write_text('{}')
+
+    def job(self, name, order=100, enabled=True, executable=True):
+        folder = self.root / name
+        folder.mkdir()
+        (folder / 'job.json').write_text(json.dumps({'name': name.title(), 'order': order}))
+        (folder / 'run').write_text('#!/bin/sh\nexit 0\n')
+        (folder / 'run').chmod(0o755 if executable else 0o644)
+        if not enabled:
+            (self.root / '.state').mkdir(exist_ok=True)
+            (self.root / '.state' / (name + '.json')).write_text('{"enabled": false}')
+        return folder
+
+    def execute(self, run, offline=False):
+        publish = Mock()
+        result = maintenance.main(run=run, publish=publish, config_path=self.config, offline=lambda: offline,
+                                  jobs_root=self.root)
         return result, publish
 
+    def ran(self, run):
+        return [call.args[0][-1].split('/')[-2] for call in run.call_args_list]
+
     def test_offline_mode_pauses_every_internet_job_without_notices(self):
+        self.job('music')
         run = Mock(return_value=SimpleNamespace(returncode=1))
-        result, publish = self.execute(True, run, offline=True)
+        result, publish = self.execute(run, offline=True)
         self.assertEqual(result, 0)
         run.assert_not_called()
         publish.assert_not_called()
@@ -103,59 +126,86 @@ class MaintenanceTests(unittest.TestCase):
         maintenance.offline_mode(command)
         self.assertEqual(command.call_args.args[0][-3:], ['manage.py', 'offline_mode', '--status'])
 
-    def test_cinema_still_runs_if_client_checks_fail(self):
-        run = Mock(side_effect=[SimpleNamespace(returncode=1), SimpleNamespace(returncode=0), SimpleNamespace(returncode=0)])
-        result, publish = self.execute(True, run)
-        self.assertEqual(result, 1)
-        self.assertEqual(run.call_count, 3)
-        self.assertIn('pivault-cinema.service', run.call_args.args[0])
-        publish.assert_called_once_with('client downloads')
-
-    def test_previously_disabled_cinema_is_not_started(self):
+    def test_one_run_does_every_job_one_at_a_time_in_order(self):
+        for name, order in (('video', 30), ('music', 20), ('clients', 10)):
+            self.job(name, order)
         run = Mock(return_value=SimpleNamespace(returncode=0))
-        result, _ = self.execute(False, run)
-        self.assertEqual(result, 0); self.assertEqual(run.call_count, 2)
-        self.assertNotIn('systemctl', run.call_args.args[0])
-        self.assertEqual(run.call_args.args[0][:3], ['docker', 'exec', 'kotibot'])
-
-    def test_one_nightly_run_does_clients_then_music_then_video_in_order(self):
-        run = Mock(return_value=SimpleNamespace(returncode=0))
-        result, _ = self.execute(True, run, music=True)
+        result, publish = self.execute(run)
         self.assertEqual(result, 0)
-        commands = [call.args[0] for call in run.call_args_list]
-        self.assertEqual(len(commands), 4)
-        self.assertEqual(commands[0][:4], ['docker', 'exec', 'kotibot-users', 'python'])
-        self.assertEqual(commands[1][:3], ['docker', 'exec', 'kotibot'])
-        self.assertIn('pivault-music.service', commands[2])
-        self.assertIn('pivault-cinema.service', commands[3])
+        self.assertEqual(self.ran(run), ['clients', 'music', 'video'])
+        publish.assert_not_called()
+        record = json.loads((self.root / '.runs/music.json').read_text())
+        self.assertEqual(record['result'], 'ok')
+        self.assertTrue(record['finished'])
 
-    def test_video_still_runs_if_music_fails(self):
-        run = Mock(side_effect=[SimpleNamespace(returncode=0), SimpleNamespace(returncode=0),
-                                SimpleNamespace(returncode=1), SimpleNamespace(returncode=0)])
-        result, publish = self.execute(True, run, music=True)
-        self.assertEqual(result, 1)
-        self.assertEqual(run.call_count, 4)
-        publish.assert_called_once_with('music')
-
-    def test_music_not_installed_is_not_started(self):
+    def test_a_paused_job_is_skipped(self):
+        self.job('music', 20, enabled=False)
+        self.job('video', 30)
         run = Mock(return_value=SimpleNamespace(returncode=0))
-        self.execute(True, run, music=False)
-        self.assertFalse(any('pivault-music.service' in call.args[0] for call in run.call_args_list))
+        self.execute(run)
+        self.assertEqual(self.ran(run), ['video'])
+        self.assertFalse((self.root / '.runs/music.json').exists())
 
-    def test_cinema_failure_is_sent_to_existing_notification_outbox(self):
-        run = Mock(side_effect=[SimpleNamespace(returncode=0), SimpleNamespace(returncode=0), SimpleNamespace(returncode=1)])
-        _, publish = self.execute(True, run)
-        publish.assert_called_once_with('cinema')
+    def test_the_next_job_still_runs_when_one_fails(self):
+        self.job('music', 20)
+        self.job('video', 30)
+        run = Mock(side_effect=[SimpleNamespace(returncode=1), SimpleNamespace(returncode=0)])
+        result, publish = self.execute(run)
+        self.assertEqual(result, 1)
+        self.assertEqual(self.ran(run), ['music', 'video'])
+        publish.assert_called_once_with('Music')
+        self.assertEqual(json.loads((self.root / '.runs/music.json').read_text())['result'], 'failed')
 
-    def test_a_failing_kotibot_client_run_is_reported_under_its_own_name(self):
-        run = Mock(side_effect=[SimpleNamespace(returncode=0), SimpleNamespace(returncode=1), SimpleNamespace(returncode=0)])
-        _, publish = self.execute(True, run)
-        publish.assert_called_once_with('KotiBot client downloads')
+    def test_a_timeout_is_a_failure_and_the_run_continues(self):
+        self.job('music', 20)
+        self.job('video', 30)
+        run = Mock(side_effect=[subprocess.TimeoutExpired('run', 60), SimpleNamespace(returncode=0)])
+        result, publish = self.execute(run)
+        self.assertEqual(result, 1)
+        self.assertEqual(self.ran(run), ['music', 'video'])
+        publish.assert_called_once_with('Music')
 
-    def test_one_two_am_eastern_timer_has_no_unrequested_catchup(self):
-        units = native.maintenance_units(Path('/srv/pi-server/users/maintenance.py'))
-        self.assertEqual(len(units), 2)
-        timer = units['pivault-maintenance.timer']
-        self.assertIn('OnCalendar=*-*-* 02:00:00 America/New_York', timer)
-        self.assertIn('Persistent=false', timer)
-        self.assertNotIn('apt', ''.join(units.values()))
+    def test_a_job_that_is_not_root_owned_runs_as_snx_never_root(self):
+        self.job('mine')
+        run = Mock(return_value=SimpleNamespace(returncode=0))
+        with unittest.mock.patch.object(maintenance, 'trusted', return_value=False):
+            self.execute(run)
+        command = run.call_args.args[0]
+        self.assertEqual(command[:4], ['runuser', '-u', 'snx', '--'])
+        self.assertEqual(run.call_args.kwargs['cwd'], self.root / 'mine')
+
+    def test_a_trusted_built_in_job_runs_directly(self):
+        self.job('music')
+        run = Mock(return_value=SimpleNamespace(returncode=0))
+        with unittest.mock.patch.object(maintenance, 'trusted', return_value=True):
+            self.execute(run)
+        self.assertEqual(run.call_args.args[0], [str(self.root / 'music/run')])
+
+    def test_only_root_owned_unshared_files_run_as_root(self):
+        folder = self.job('mine')
+        with unittest.mock.patch.object(maintenance.Path, 'lstat') as lstat:
+            lstat.return_value = SimpleNamespace(st_uid=0, st_mode=0o755)
+            self.assertTrue(maintenance.trusted(folder / 'run'))
+            lstat.return_value = SimpleNamespace(st_uid=0, st_mode=0o775)
+            self.assertFalse(maintenance.trusted(folder / 'run'))
+            lstat.return_value = SimpleNamespace(st_uid=1000, st_mode=0o755)
+            self.assertFalse(maintenance.trusted(folder / 'run'))
+
+    def test_folders_without_a_runnable_script_are_ignored(self):
+        self.job('plain', executable=False)
+        (self.root / 'Bad Name').mkdir()
+        (self.root / '.state').mkdir()
+        self.job('real')
+        self.assertEqual([job['id'] for job in maintenance.discover(self.root)], ['real'])
+
+    def test_an_unreadable_jobs_folder_is_reported(self):
+        run = Mock()
+        publish = Mock()
+        result = maintenance.main(run=run, publish=publish, config_path=self.config, offline=lambda: False,
+                                  jobs_root=self.root / 'missing')
+        self.assertEqual(result, 1)
+        publish.assert_called_once_with('jobs folder')
+
+
+if __name__ == '__main__':
+    unittest.main()
