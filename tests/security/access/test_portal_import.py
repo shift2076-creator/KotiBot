@@ -142,3 +142,29 @@ class ImportTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AddWithServicesTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.security, self.app = make(self.temp.name)
+        self.security.set_dashboard_login("owner@example.com", PASSWORD)
+
+    def test_a_new_account_gets_the_portal_defaults_when_none_are_chosen(self):
+        added = self.security.add_dashboard_user("a@example.com", PASSWORD)
+        self.assertEqual(added["service_access"]["books"], "shared")
+        self.assertEqual(added["service_access"]["passwords"], "none")
+
+    def test_chosen_services_are_stored_and_bad_ones_refuse_the_account(self):
+        added = self.security.add_dashboard_user("a@example.com", PASSWORD, "user", {"music": "isolated"})
+        self.assertEqual(added["service_access"]["music"], "isolated")
+        with self.assertRaises(ValueError):
+            self.security.add_dashboard_user("b@example.com", PASSWORD, "user", {"photos": "isolated"})
+        self.assertNotIn("b@example.com", self.security.state["dashboard_users"])
+
+    def test_the_add_route_passes_service_access_through(self):
+        admin = sign_in(self.security, self.app, "owner@example.com")
+        done = admin.post("/api/security/dashboard-users", headers=SAME,
+                          json={"email": "c@example.com", "password": PASSWORD, "service_access": {"music": "shared"}})
+        self.assertEqual(done.get_json()["dashboard_user"]["service_access"]["music"], "shared")

@@ -5003,6 +5003,10 @@ window.ensureSettingsModal = function () {
                   <option value="admin">Admin: Settings and Add User</option>
                 </select>
 
+                <div id="dashboardUserServices" class="settings-bluetooth-device-list">
+                  ${dashboardServiceSelectsHtml()}
+                </div>
+
                 <div class="settings-actions settings-server-actions settings-dashboard-user-form-actions">
                   <button class="settings-item settings-dashboard-user-action" type="button" data-dashboard-action="cancel-dashboard-user-form">
                     <span>Cancel</span>
@@ -5250,6 +5254,44 @@ function dashboardSessionText(value, fallback = "Unknown") {
   return text || fallback;
 }
 
+const DASHBOARD_SERVICE_CHOICES = [
+  ["books", "Books", ["shared", "none"]],
+  ["games", "Games", ["shared", "none"]],
+  ["music", "Music", ["shared", "isolated", "none"]],
+  ["videos", "Videos", ["shared", "none"]],
+  ["documents", "Documents", ["isolated", "none"]],
+  ["wiki", "Offline Wiki", ["shared", "none"]],
+  ["passwords", "Password Manager", ["isolated", "none"]],
+  ["photos", "Photos", ["shared", "none"]],
+  ["radicale", "Calendar and Contacts", ["shared", "none"]]
+];
+const DASHBOARD_SERVICE_DEFAULTS = { books: "shared", games: "shared", videos: "shared", wiki: "shared" };
+const DASHBOARD_SERVICE_MODE_LABELS = { shared: "Shared", isolated: "Individual", none: "No access" };
+
+function dashboardServiceSelectsHtml(access = {}, attributes = "") {
+  return DASHBOARD_SERVICE_CHOICES.map(([key, label, modes]) => {
+    const current = access[key] || DASHBOARD_SERVICE_DEFAULTS[key] || "none";
+
+    return `
+      <label class="settings-bluetooth-device-row">
+        <span class="settings-bluetooth-device-copy"><span class="settings-bluetooth-device-name">${esc(label)}</span></span>
+        <select class="form-input settings-input" aria-label="${escAttr(label)}" data-service="${key}" ${attributes}>
+          ${modes.map(mode => `<option value="${mode}"${mode === current ? " selected" : ""}>${esc(DASHBOARD_SERVICE_MODE_LABELS[mode])}</option>`).join("")}
+        </select>
+      </label>`;
+  }).join("");
+}
+
+window.dashboardServiceAccessFrom = function (container) {
+  const access = {};
+
+  container?.querySelectorAll("select[data-service]").forEach(select => {
+    access[select.dataset.service] = select.value;
+  });
+
+  return access;
+};
+
 function dashboardAccessLabel(access) {
   return { admin: "Admin", user: "User", none: "No access" }[String(access || "user")] || "User";
 }
@@ -5312,6 +5354,16 @@ function renderDashboardUserRows(users = [], currentEmail = "") {
           <button
             class="settings-item settings-dashboard-user-action"
             type="button"
+            aria-expanded="false"
+            data-dashboard-action="toggle-dashboard-user-services"
+            data-dashboard-user-email="${escAttr(email)}"
+          >
+            <span>Services</span>
+          </button>
+
+          <button
+            class="settings-item settings-dashboard-user-action"
+            type="button"
             title="${recoveryBlocked ? "Resolve the protected password recovery first" : `Rotate password for ${escAttr(email)}`}"
             aria-label="${recoveryBlocked ? "Resolve the protected password recovery first" : `Rotate password for ${escAttr(email)}`}"
             data-dashboard-action="show-dashboard-password-rotation"
@@ -5356,6 +5408,10 @@ function renderDashboardUserRows(users = [], currentEmail = "") {
           >
             <span>Remove</span>
           </button>
+        </div>
+
+        <div class="settings-bluetooth-device-list" data-dashboard-user-services-panel="${escAttr(email)}" hidden>
+          ${dashboardServiceSelectsHtml(user?.service_access || {}, `data-dashboard-change="dashboard-user-service" data-dashboard-user-email="${escAttr(email)}"`)}
         </div>
       </div>
     `;

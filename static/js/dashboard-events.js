@@ -697,6 +697,10 @@
       await window.removeDashboardUserFromSettings?.(el.dataset.dashboardUserEmail);
       return true;
     },
+    "toggle-dashboard-user-services": (el) => {
+      window.toggleDashboardUserServices?.(el);
+      return true;
+    },
     "import-portal-accounts": async () => {
       await window.importPortalAccountsFromSettings?.();
       return true;
@@ -780,6 +784,10 @@
   };
 
   const dashboardChanges = {
+    "dashboard-user-service": async (el) => {
+      await window.setDashboardUserServiceFromSettings?.(el);
+      return true;
+    },
     "dashboard-user-access": async (el) => {
       await window.setDashboardUserAccessFromSettings?.(el.dataset.dashboardUserEmail, el.value);
       return true;

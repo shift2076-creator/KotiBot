@@ -26,7 +26,7 @@ class AccountRoleInterfaceTests(unittest.TestCase):
         select = select[:select.index("</select>")]
         self.assertLess(select.index('value="user"'), select.index('value="admin"'))
         self.assertIn('"/api/security/dashboard-users"', self.api)
-        self.assertIn("JSON.stringify({ email, password, role })", self.api)
+        self.assertIn("JSON.stringify({ email, password, role, service_access })", self.api)
 
     def test_each_account_row_can_switch_between_admin_user_and_no_access(self):
         self.assertIn('data-dashboard-change="dashboard-user-access"', self.render)
@@ -46,6 +46,29 @@ class AccountRoleInterfaceTests(unittest.TestCase):
         self.assertIn('"/api/security/dashboard-users/import"', self.api)
         self.assertIn('"import-portal-accounts"', self.events)
         self.assertIn("export_accounts", self.render)
+
+    def test_add_user_and_each_account_offer_the_portals_service_choices(self):
+        for label in ("Books", "Music", "Documents", "Password Manager", "Photos", "Offline Wiki"):
+            self.assertIn(f'"{label}"', self.render)
+        # Individual only where an integration can create per-person accounts.
+        self.assertIn('["documents", "Documents", ["isolated", "none"]]', self.render)
+        self.assertIn('["photos", "Photos", ["shared", "none"]]', self.render)
+        self.assertIn('id="dashboardUserServices"', self.render)
+        self.assertIn('dashboardServiceAccessFrom(document.getElementById("dashboardUserServices"))', self.actions)
+        self.assertIn('"/api/security/dashboard-users/services"', self.api)
+        for action in ("toggle-dashboard-user-services", "dashboard-user-service"):
+            self.assertIn(f'"{action}"', self.events)
+
+    def test_the_ui_choices_match_the_servers_rules(self):
+        import re
+        from subsystems.security.portal_accounts import MODES, SHARED_BY_DEFAULT
+        found = dict(
+            (key, tuple(re.findall(r'"(\w+)"', modes)))
+            for key, _, modes in re.findall(r'\["(\w+)", "([^"]+)", (\[[^\]]+\])\]', self.render)
+        )
+        self.assertEqual(found, {k: tuple(v) for k, v in MODES.items()})
+        defaults = re.search(r"DASHBOARD_SERVICE_DEFAULTS = \{([^}]+)\}", self.render).group(1)
+        self.assertEqual(set(re.findall(r"(\w+):", defaults)), set(SHARED_BY_DEFAULT))
 
 
 if __name__ == "__main__":

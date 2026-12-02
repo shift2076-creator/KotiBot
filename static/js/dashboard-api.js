@@ -771,6 +771,22 @@ window.finalizeDashboardSessionCredential = async function () {
   return data;
 };
 
+window.setDashboardUserServices = async function (email, service_access) {
+  const res = await dashboardFetch("/api/security/dashboard-users/services", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, service_access })
+  });
+
+  const data = await res.json();
+
+  if (!res.ok || data.ok === false) {
+    throw new Error(data.error || "Failed to change service access");
+  }
+
+  return data;
+};
+
 window.importPortalAccounts = async function (accounts) {
   const res = await dashboardFetch("/api/security/dashboard-users/import", {
     method: "POST",
@@ -803,11 +819,11 @@ window.setDashboardUserAccess = async function (email, access) {
   return data;
 };
 
-window.addDashboardSecurityUser = async function (email, password, role = "user") {
+window.addDashboardSecurityUser = async function (email, password, role = "user", service_access = undefined) {
   const res = await dashboardFetch("/api/security/dashboard-users", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password, role })
+    body: JSON.stringify({ email, password, role, service_access })
   });
 
   const data = await res.json();

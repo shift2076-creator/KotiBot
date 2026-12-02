@@ -6846,6 +6846,29 @@ window.cancelDashboardUserFormFromSettings = function () {
   setDashboardUserFormVisible?.(false);
 };
 
+window.toggleDashboardUserServices = function (button) {
+  const email = button?.dataset.dashboardUserEmail || "";
+  const panel = [...document.querySelectorAll("[data-dashboard-user-services-panel]")]
+    .find(el => el.dataset.dashboardUserServicesPanel === email);
+
+  if (!panel) return;
+
+  panel.hidden = !panel.hidden;
+  button.setAttribute("aria-expanded", String(!panel.hidden));
+};
+
+window.setDashboardUserServiceFromSettings = async function (select) {
+  const email = select?.dataset.dashboardUserEmail || "";
+  const panel = select?.closest("[data-dashboard-user-services-panel]");
+
+  try {
+    await setDashboardUserServices(email, dashboardServiceAccessFrom(panel));
+    setDashboardSecurityStatus?.(`Service access saved for ${email}. Existing service accounts are not changed.`);
+  } catch (err) {
+    setDashboardSecurityStatus?.(err?.message || "Failed to change service access.");
+  }
+};
+
 window.importPortalAccountsFromSettings = async function () {
   const box = document.getElementById("dashboardPortalImport");
   let accounts;
@@ -6913,7 +6936,7 @@ window.addDashboardUserFromSettings = async function () {
   }
 
   try {
-    await addDashboardSecurityUser(email, password, document.getElementById("dashboardUserRole")?.value || "user");
+    await addDashboardSecurityUser(email, password, document.getElementById("dashboardUserRole")?.value || "user", dashboardServiceAccessFrom(document.getElementById("dashboardUserServices")));
 
     setDashboardUserFormVisible?.(false);
     setDashboardSecurityStatus?.(`Dashboard user added: ${email}`);

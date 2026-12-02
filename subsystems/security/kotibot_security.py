@@ -1213,7 +1213,12 @@ class KotiBotSecurity:
             role = str(data.get("role") or "user")
 
             try:
-                user = self.add_dashboard_user(email, password, role)
+                user = self.add_dashboard_user(
+                    email,
+                    password,
+                    role,
+                    data.get("service_access"),
+                )
             except Exception as e:
                 return jsonify({"ok": False, "error": str(e)}), 400
 
@@ -1979,9 +1984,11 @@ class KotiBotSecurity:
         email: str,
         password: str,
         role: str = "user",
+        service_access=None,
     ) -> dict:
         email, password = self._validate_dashboard_user(email, password)
         role = str(role or "user").strip().lower()
+        service_access = normalize_service_access(service_access)
 
         if role not in DASHBOARD_ROLES:
             raise ValueError("role must be admin or user")
@@ -2015,6 +2022,7 @@ class KotiBotSecurity:
                 "updated_at": now,
                 "status": "active",
                 "role": role,
+                "service_access": service_access,
                 "session_version": 1,
             }
 
@@ -2028,6 +2036,7 @@ class KotiBotSecurity:
             "updated_at": now,
             "status": "active",
             "role": role,
+            "service_access": service_access,
         }
 
     def remove_dashboard_user(self, email: str) -> bool:
