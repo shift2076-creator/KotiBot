@@ -6732,7 +6732,11 @@ window.syncDashboardSecurityControls = async function () {
       window.dashboardCurrentUserEmail
     );
   }
-  if (addUserSection) addUserSection.hidden = !authenticated;
+  const isAdmin = authenticated && status?.dashboard_user_role === "admin";
+
+  window.dashboardCurrentUserRole = authenticated ? String(status?.dashboard_user_role || "") : "";
+  document.querySelectorAll("[data-dashboard-admin-only]").forEach(el => { el.hidden = !isAdmin; });
+  if (addUserSection) addUserSection.hidden = !isAdmin;
   if (sessionsSection) sessionsSection.hidden = !authenticated;
   if (rotateSessionCredential) {
     rotateSessionCredential.disabled = (
@@ -6759,7 +6763,7 @@ window.syncDashboardSecurityControls = async function () {
 
   if (authenticated) {
     await Promise.allSettled([
-      renderDashboardUsers?.(),
+      isAdmin ? renderDashboardUsers?.() : Promise.resolve(),
       renderDashboardSessions?.()
     ]);
   } else {
@@ -6842,6 +6846,17 @@ window.cancelDashboardUserFormFromSettings = function () {
   setDashboardUserFormVisible?.(false);
 };
 
+window.setDashboardUserAccessFromSettings = async function (email, access) {
+  try {
+    await setDashboardUserAccess(email, access);
+    setDashboardSecurityStatus?.(access === "none" ? `${email} can no longer sign in.` : `${email} is now ${access === "admin" ? "an Admin" : "a User"}.`);
+  } catch (err) {
+    setDashboardSecurityStatus?.(err?.message || "Failed to change access.");
+  }
+
+  renderDashboardUsers?.();
+};
+
 window.addDashboardUserFromSettings = async function () {
   const emailInput = document.getElementById("dashboardUserEmail");
   const passwordInput = document.getElementById("dashboardUserPassword");
@@ -6871,7 +6886,7 @@ window.addDashboardUserFromSettings = async function () {
   }
 
   try {
-    await addDashboardSecurityUser(email, password);
+    await addDashboardSecurityUser(email, password, document.getElementById("dashboardUserRole")?.value || "user");
 
     setDashboardUserFormVisible?.(false);
     setDashboardSecurityStatus?.(`Dashboard user added: ${email}`);

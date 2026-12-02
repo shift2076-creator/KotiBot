@@ -771,11 +771,27 @@ window.finalizeDashboardSessionCredential = async function () {
   return data;
 };
 
-window.addDashboardSecurityUser = async function (email, password) {
+window.setDashboardUserAccess = async function (email, access) {
+  const res = await dashboardFetch("/api/security/dashboard-users/access", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, access })
+  });
+
+  const data = await res.json();
+
+  if (!res.ok || data.ok === false) {
+    throw new Error(data.error || "Failed to change access");
+  }
+
+  return data;
+};
+
+window.addDashboardSecurityUser = async function (email, password, role = "user") {
   const res = await dashboardFetch("/api/security/dashboard-users", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password })
+    body: JSON.stringify({ email, password, role })
   });
 
   const data = await res.json();

@@ -776,6 +776,10 @@
   };
 
   const dashboardChanges = {
+    "dashboard-user-access": async (el) => {
+      await window.setDashboardUserAccessFromSettings?.(el.dataset.dashboardUserEmail, el.value);
+      return true;
+    },
     "set-activity-range": async (el) => {
       await window.setActivityRange?.(el);
       return true;

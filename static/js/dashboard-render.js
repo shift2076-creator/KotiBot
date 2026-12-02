@@ -4192,7 +4192,7 @@ window.ensureSettingsModal = function () {
             </div>
           </section>
 
-          <section class="modal-section">
+          <section class="modal-section" data-dashboard-admin-only>
             <h2 class="modal-section-title">System</h2>
 
             <div class="settings-list settings-control-grid">
@@ -4850,7 +4850,7 @@ window.ensureSettingsModal = function () {
               </div>
             </div>
 
-            <div class="settings-server-card settings-dashboard-users-section">
+            <div class="settings-server-card settings-dashboard-users-section" data-dashboard-admin-only>
               <div class="settings-server-card-head">
                 <span>Other User Accounts</span>
               </div>
@@ -4977,6 +4977,11 @@ window.ensureSettingsModal = function () {
                   spellcheck="false"
                   placeholder="Confirm password"
                 />
+
+                <select id="dashboardUserRole" class="form-input settings-input" aria-label="Account role">
+                  <option value="user" selected>User: sees only what they are given</option>
+                  <option value="admin">Admin: Settings and Add User</option>
+                </select>
 
                 <div class="settings-actions settings-server-actions settings-dashboard-user-form-actions">
                   <button class="settings-item settings-dashboard-user-action" type="button" data-dashboard-action="cancel-dashboard-user-form">
@@ -5225,6 +5230,10 @@ function dashboardSessionText(value, fallback = "Unknown") {
   return text || fallback;
 }
 
+function dashboardAccessLabel(access) {
+  return { admin: "Admin", user: "User", none: "No access" }[String(access || "user")] || "User";
+}
+
 function renderDashboardUserRows(users = [], currentEmail = "") {
   const normalizedCurrentEmail = String(currentEmail || "").trim().toLowerCase();
   const visibleUsers = normalizedCurrentEmail
@@ -5267,10 +5276,19 @@ function renderDashboardUserRows(users = [], currentEmail = "") {
       <div class="settings-dashboard-user-row">
         <span class="settings-dashboard-user-copy">
           <span class="settings-dashboard-user-email">${esc(email)}</span>
-          <span class="settings-dashboard-user-meta"><span class="settings-dashboard-user-status">${esc(status)}</span><span> · Updated ${esc(dashboardUserDateText(user?.updated_at || user?.created_at))}${esc(recoveryText)}</span></span>
+          <span class="settings-dashboard-user-meta"><span class="settings-dashboard-user-status">${esc(dashboardAccessLabel(user?.access))}</span><span> · Updated ${esc(dashboardUserDateText(user?.updated_at || user?.created_at))}${esc(recoveryText)}</span></span>
         </span>
 
         <div class="settings-dashboard-user-actions">
+          <select
+            class="form-input settings-input"
+            aria-label="Access for ${escAttr(email)}"
+            data-dashboard-change="dashboard-user-access"
+            data-dashboard-user-email="${escAttr(email)}"
+          >
+            ${["admin", "user", "none"].map(level => `<option value="${level}"${String(user?.access || "user") === level ? " selected" : ""}>${esc(dashboardAccessLabel(level))}</option>`).join("")}
+          </select>
+
           <button
             class="settings-item settings-dashboard-user-action"
             type="button"
