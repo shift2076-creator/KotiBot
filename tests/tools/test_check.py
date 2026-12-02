@@ -22,7 +22,7 @@ spec.loader.exec_module(report)
 class ReportTests(unittest.TestCase):
     def test_never_exports_environment_or_proxy_credentials(self):
         canary='SECRET_VALUE_MUST_NOT_APPEAR'
-        configs=[{'Name':'/pivault-vaultwarden','Config':{'Image':'vault:test',
+        configs=[{'Name':'/vaultwarden','Config':{'Image':'vault:test',
             'Env':['API_TOKEN='+canary],'Labels':{}},'Mounts':[],
             'NetworkSettings':{'Ports':{}},'HostConfig':{'NetworkMode':'test'}}]
         def run(args,timeout=15):

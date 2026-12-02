@@ -11,10 +11,10 @@ from urllib.request import HTTPSHandler, ProxyHandler, Request, build_opener
 CA_FILE = os.environ.get('PIVAULT_CA_FILE', '/srv/pi-server/config/caddy/data/caddy/pki/authorities/local/root.crt')
 
 EXPECTED = {
-    'jellyfin', 'navidrome', 'calibre-web', 'pivault-arcade', 'pivault-kiwix',
+    'jellyfin', 'navidrome', 'calibre-web', 'arcade', 'kiwix',
     'lychee', 'lychee-db',
-    'pivault-paperless', 'pivault-vaultwarden',
-    'pivault-https',
+    'paperless', 'vaultwarden',
+    'caddy',
 }
 
 
@@ -103,7 +103,7 @@ def main():
     report['containers'] = selected
 
     # Read actual Caddy routes, exporting only route matchers and upstream names.
-    code,out = run(['docker','exec','pivault-https','caddy','adapt','--config','/etc/caddy/Caddyfile','--adapter','caddyfile'])
+    code,out = run(['docker','exec','caddy','caddy','adapt','--config','/etc/caddy/Caddyfile','--adapter','caddyfile'])
     if not code:
         try:
             report['caddy_routes'] = routes(json.loads(out))

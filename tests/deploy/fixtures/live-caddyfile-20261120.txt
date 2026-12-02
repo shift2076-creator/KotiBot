@@ -9,7 +9,7 @@ https://192.168.4.90 {
     handle @pivault_users_installer {
         @pivault_users_internal path /internal /internal/*
         respond @pivault_users_internal 404
-        reverse_proxy pivault-users:8000 {
+        reverse_proxy kotibot-users:8000 {
             header_up X-Forwarded-Proto https
             header_up X-PiVault-Client-IP {remote_host}
         }
@@ -49,7 +49,7 @@ https://192.168.4.90:5232, https://calendar.kotibot.lan {
 https://192.168.4.90:8000, https://arcade.kotibot.lan {
     tls internal
     encode zstd gzip
-    reverse_proxy pivault-arcade:8000
+    reverse_proxy arcade:8000
 }
 
 https://192.168.4.90:8083, https://library.kotibot.lan {
@@ -62,13 +62,13 @@ https://192.168.4.90:8084, https://wiki.kotibot.lan {
     tls internal
     encode zstd gzip
     redir / /wiki/
-    reverse_proxy pivault-kiwix:8080
+    reverse_proxy kiwix:8080
 }
 
 https://192.168.4.90:8085, https://kotibot.lan:8085, https://paperless.kotibot.lan {
     tls internal
     encode zstd gzip
-    reverse_proxy pivault-paperless:8000
+    reverse_proxy paperless:8000
 }
 
 https://192.168.4.90:8096, https://jellyfin.kotibot.lan {
@@ -122,7 +122,7 @@ https://kotibot.lan {
     redir /smarthome /
     redir /smarthome/* /
     handle /wiki/* {
-        reverse_proxy pivault-kiwix:8080
+        reverse_proxy kiwix:8080
     }
     handle /library/* {
         reverse_proxy calibre-web:8083 {

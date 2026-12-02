@@ -15,7 +15,8 @@ VAULT_SITE = f'https://{PORTAL_HOST}:{VAULT_PORT}'
 # VAULT_SITE too, for devices that cannot resolve .lan names.
 VAULT_LAN_HOST = 'vault.kotibot.lan'
 VAULT_DOMAIN = f'https://{VAULT_LAN_HOST}'
-SERVICE = 'pivault-users'
+SERVICE = 'kotibot-users'
+LEGACY_SERVICE = 'pivault-users'
 # The root address sends visitors to KotiBot's own address, which needs no name lookup.
 KOTIBOT_HOME = f'https://{PORTAL_HOST}:8449/'
 # Radicale's config folder on the Pi. The portal mounts it read-only; it no longer writes here.
@@ -32,7 +33,7 @@ PORTAL = '''
     handle @pivault_users_installer {
         @pivault_users_internal path /internal /internal/*
         respond @pivault_users_internal 404
-        reverse_proxy pivault-users:8000 {
+        reverse_proxy kotibot-users:8000 {
             header_up X-Forwarded-Proto https
             header_up X-PiVault-Client-IP {remote_host}
         }
@@ -44,11 +45,11 @@ APPS_BEGIN = '# BEGIN PIVAULT APP HTTPS SITES'
 APPS_END = '# END PIVAULT APP HTTPS SITES'
 APP_SITES = [
     (5232, '    reverse_proxy radicale:5232\n'),
-    (8000, '    reverse_proxy pivault-arcade:8000\n'),
+    (8000, '    reverse_proxy arcade:8000\n'),
     (8083, '    reverse_proxy calibre-web:8083\n'),
     # Kiwix serves under /wiki (its --urlRootLocation), so its own port opens there.
-    (8084, '    redir / /wiki/\n    reverse_proxy pivault-kiwix:8080\n'),
-    (8085, '    reverse_proxy pivault-paperless:8000\n'),
+    (8084, '    redir / /wiki/\n    reverse_proxy kiwix:8080\n'),
+    (8085, '    reverse_proxy paperless:8000\n'),
     (8096, '    reverse_proxy jellyfin:8096\n'),
     # Lychee serves under /photos (APP_DIR). Caddy strips the prefix before the request reaches it, and these two
     # ports open at the path. Anything else on them (old bookmarks, share links) is sent to the same address under it.
@@ -91,7 +92,7 @@ KOTIBOT_LAN_BODY = (
     '    redir /smarthome /\n'
     '    redir /smarthome/* /\n'
     '    handle /wiki/* {\n'
-    '        reverse_proxy pivault-kiwix:8080\n'
+    '        reverse_proxy kiwix:8080\n'
     '    }\n'
     '    handle /library/* {\n'
     '        reverse_proxy calibre-web:8083 {\n'
@@ -293,9 +294,14 @@ def private_vault_admin(text, site=VAULT_SITE):
 def compose_configuration(original, *, image, uid, gid, network_names, radicale_config=False, music_private=False):
     result = copy.deepcopy(original)
     services = result.setdefault('services', {})
+    legacy = services.get(LEGACY_SERVICE)
+    if legacy:
+        if legacy.get('labels', {}).get('org.pivault.managed') != 'users-installer':
+            raise ValueError('An unmanaged pivault-users Compose service already exists.')
+        del services[LEGACY_SERVICE]
     existing = services.get(SERVICE)
     if existing and existing.get('labels', {}).get('org.pivault.managed') != 'users-installer':
-        raise ValueError('An unmanaged pivault-users Compose service already exists.')
+        raise ValueError('An unmanaged kotibot-users Compose service already exists.')
     volumes = [
         '/srv/pi-server/config/users/data:/data',
         '/srv/pi-server/config/notifications:/notifications',
@@ -399,7 +405,7 @@ def verify_routes(before, after, protect_vault_admin=False):
     for path in ('/join', '/users/add', '/users/sign-in', '/users/session', '/notifications', '/notifications/api',
                  '/certificate', '/devices'):
         value = terminal_handler(after, PORTAL_HOST, path, PORTAL_PORT)
-        if not value or value.get('handler') != 'reverse_proxy' or value.get('upstreams') != [{'dial': 'pivault-users:8000'}]:
+        if not value or value.get('handler') != 'reverse_proxy' or value.get('upstreams') != [{'dial': 'kotibot-users:8000'}]:
             raise ValueError('The candidate Caddy routes do not reach the portal before the existing handlers.')
         request_headers = value.get('headers', {}).get('request', {}).get('set', {})
         if request_headers.get('X-Forwarded-Proto') != ['https'] or request_headers.get('X-Pivault-Client-Ip') != ['{http.request.remote.host}']:

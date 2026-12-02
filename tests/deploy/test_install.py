@@ -59,7 +59,7 @@ def caddy_config(portal=False):
             'handle': [{'handler': 'subroute', 'routes': [
                 {'match': [{'path': ['/internal', '/internal/*']}], 'handle': [
                     {'handler': 'static_response', 'status_code': 404}]},
-                {'handle': [{'handler': 'reverse_proxy', 'upstreams': [{'dial': 'pivault-users:8000'}],
+                {'handle': [{'handler': 'reverse_proxy', 'upstreams': [{'dial': 'kotibot-users:8000'}],
                     'headers': {'request': {'set': {'X-Forwarded-Proto': ['https'],
                         'X-Pivault-Client-Ip': ['{http.request.remote.host}']}}}}]},
             ]}]})
@@ -136,14 +136,14 @@ class ConfigurationTests(unittest.TestCase):
         document = yaml.safe_load((ROOT / 'deploy/stack/docker-compose.yml').read_text())
         self.assertEqual(document['services']['vaultwarden']['environment']['DOMAIN'], config.VAULT_DOMAIN)
         self.assertIn(f'{config.PORTAL_HOST}:{config.VAULT_PORT}:{config.VAULT_PORT}',
-                      document['services']['vault-https']['ports'])
+                      document['services']['caddy']['ports'])
 
     def test_updates_do_not_duplicate_the_managed_route(self):
         first = config.portal_caddyfile(CADDYFILE)
         output = config.portal_caddyfile(first)
         self.assertEqual(first, output)
         self.assertEqual(output.count(config.BEGIN), 1)
-        self.assertEqual(output.count('reverse_proxy pivault-users:8000'), 1)
+        self.assertEqual(output.count('reverse_proxy kotibot-users:8000'), 1)
 
     def test_braces_in_comments_and_placeholders_are_not_blocks(self):
         original = CADDYFILE.replace('tls internal', '# } fake {\n    tls internal', 1)
@@ -170,24 +170,24 @@ class ConfigurationTests(unittest.TestCase):
                                               gid=1000, network_names=['private'])
         self.assertEqual(original, prior)
         self.assertEqual(output['services']['video'], original['services']['video'])
-        self.assertNotIn('ports', output['services']['pivault-users'])
-        self.assertEqual(output['services']['pivault-users']['networks'], ['private'])
-        self.assertTrue(output['services']['pivault-users']['read_only'])
+        self.assertNotIn('ports', output['services']['kotibot-users'])
+        self.assertEqual(output['services']['kotibot-users']['networks'], ['private'])
+        self.assertTrue(output['services']['kotibot-users']['read_only'])
 
     def test_radicale_config_is_mounted_read_only_only_when_configured(self):
         base = dict(image='pivault-users:test', uid=1000, gid=1000, network_names=[])
-        plain = config.compose_configuration({'services': {}}, **base)['services']['pivault-users']
+        plain = config.compose_configuration({'services': {}}, **base)['services']['kotibot-users']
         self.assertFalse([v for v in plain['volumes'] if v.endswith(':/radicale-config:ro')])
-        wired = config.compose_configuration({'services': {}}, radicale_config=True, **base)['services']['pivault-users']
+        wired = config.compose_configuration({'services': {}}, radicale_config=True, **base)['services']['kotibot-users']
         self.assertIn(config.RADICALE_CONFIG_FOLDER + ':/radicale-config:ro', wired['volumes'])
         self.assertTrue(wired['read_only'])
         self.assertEqual(wired['volumes'][-1], config.RADICALE_CONFIG_FOLDER + ':/radicale-config:ro')
 
     def test_music_private_folder_is_mounted_read_write_only_when_configured(self):
         base = dict(image='pivault-users:test', uid=1000, gid=1000, network_names=[])
-        plain = config.compose_configuration({'services': {}}, **base)['services']['pivault-users']
+        plain = config.compose_configuration({'services': {}}, **base)['services']['kotibot-users']
         self.assertFalse([v for v in plain['volumes'] if v.endswith(':/music-private')])
-        wired = config.compose_configuration({'services': {}}, music_private=True, **base)['services']['pivault-users']
+        wired = config.compose_configuration({'services': {}}, music_private=True, **base)['services']['kotibot-users']
         self.assertIn(config.MUSIC_PRIVATE_FOLDER + ':/music-private', wired['volumes'])
         self.assertTrue(wired['read_only'])
 
@@ -195,17 +195,17 @@ class ConfigurationTests(unittest.TestCase):
         # The client check parses the F-Droid index (up to 128 MB) in memory; 512m was OOM-killed.
         output = config.compose_configuration({'services': {}}, image='pivault-users:test', uid=1000,
                                               gid=1000, network_names=[])
-        self.assertEqual(output['services']['pivault-users']['mem_limit'], '1g')
+        self.assertEqual(output['services']['kotibot-users']['mem_limit'], '1g')
 
     def test_portal_shares_the_site_settings_folder_with_kotibot(self):
         service = config.compose_configuration({'services': {}}, image='pivault-users:test', uid=1000, gid=1000,
-                                               network_names=[])['services']['pivault-users']
+                                               network_names=[])['services']['kotibot-users']
         self.assertIn('/srv/pi-server/config/site:/site', service['volumes'])
         self.assertEqual(service['environment']['PIVAULT_SITE_SETTINGS'], '/site/site-settings.json')
 
     def test_unmanaged_name_collision_is_rejected(self):
         with self.assertRaises(ValueError):
-            config.compose_configuration({'services': {'pivault-users': {'image': 'somebody-elses'}}},
+            config.compose_configuration({'services': {'kotibot-users': {'image': 'somebody-elses'}}},
                 image='pivault-users:test', uid=1000, gid=1000, network_names=[])
 
     def test_native_routing_verification_accepts_only_the_private_portal(self):
@@ -259,7 +259,7 @@ class ConfigurationTests(unittest.TestCase):
     def test_kotibot_lan_serves_each_role_under_its_own_path(self):
         output = config.apps_caddyfile(config.portal_caddyfile(CADDYFILE))
         site = output[output.index('https://kotibot.lan {'):output.index(config.APPS_END)]
-        self.assertIn('handle /wiki/* {\n        reverse_proxy pivault-kiwix:8080\n', site)
+        self.assertIn('handle /wiki/* {\n        reverse_proxy kiwix:8080\n', site)
         self.assertIn('reverse_proxy calibre-web:8083 {\n            header_up X-Script-Name /library\n', site)
         self.assertIn('redir /wiki /wiki/', site)
         self.assertIn('redir /library /library/', site)
@@ -277,7 +277,7 @@ class ConfigurationTests(unittest.TestCase):
     def test_kiwix_port_opens_at_its_path(self):
         output = config.apps_caddyfile(config.portal_caddyfile(CADDYFILE))
         site = output[output.index('https://192.168.4.90:8084, https://wiki.kotibot.lan {'):output.index('https://192.168.4.90:8085, ')]
-        self.assertLess(site.index('redir / /wiki/'), site.index('reverse_proxy pivault-kiwix:8080'))
+        self.assertLess(site.index('redir / /wiki/'), site.index('reverse_proxy kiwix:8080'))
 
     def test_lychee_ports_open_at_its_path_and_send_other_addresses_there(self):
         output = config.apps_caddyfile(config.portal_caddyfile(CADDYFILE))
@@ -617,7 +617,7 @@ class InstallationTransactionTests(unittest.TestCase):
                             'com.docker.compose.project': 'pi-services',
                             'com.docker.compose.project.config_files': str(compose)}},
                         'Mounts': [{'Destination': '/etc/caddy/Caddyfile', 'Source': str(caddyfile)}]}
-                if name == 'pivault-vaultwarden':
+                if name == 'vaultwarden':
                     return {'Config': {'Env': ['DOMAIN=https://vault.kotibot.lan', 'ADMIN_TOKEN=fixture-token'],
                         'Labels': {'com.docker.compose.service': 'vaultwarden'}},
                         'Mounts': [{'Destination': '/data', 'Source': str(vault_data)}],
@@ -669,8 +669,8 @@ class InstallationTransactionTests(unittest.TestCase):
             if fail_probe:
                 for path, content in snapshots.items():
                     self.assertEqual(path.read_bytes(), content, str(path))
-                self.assertIn(['docker', 'rm', '-f', 'pivault-users'], calls)
-                self.assertTrue(any('up' in c and 'pivault-users' in c for c in calls))
+                self.assertIn(['docker', 'rm', '-f', 'kotibot-users'], calls)
+                self.assertTrue(any('up' in c and 'kotibot-users' in c for c in calls))
             else:
                 result = yaml.safe_load(compose.read_text())
                 self.assertEqual(result['services']['video'], original['services']['video'])
@@ -792,7 +792,7 @@ class KotiBotStackTests(unittest.TestCase):
         site = config.apps_caddyfile(config.portal_caddyfile(CADDYFILE))
         block = site[site.index('https://192.168.4.90:8449 {'):]
         self.assertIn('reverse_proxy 172.18.0.1:5000', block.split('}', 1)[0])
-        self.assertIn('192.168.4.90:8449:8449', self.compose()['vault-https']['ports'])
+        self.assertIn('192.168.4.90:8449:8449', self.compose()['caddy']['ports'])
 
     def test_container_origin_listen_address_and_hardening_agree_with_the_site(self):
         service = self.compose()['kotibot']

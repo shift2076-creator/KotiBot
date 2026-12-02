@@ -37,7 +37,7 @@ def publish_failure(step):
 def offline_mode(run=subprocess.run):
     """True only when the portal confirms the Admin turned offline mode on."""
     try:
-        result = run(['docker', 'exec', 'pivault-users', 'python', 'manage.py', 'offline_mode', '--status'],
+        result = run(['docker', 'exec', 'kotibot-users', 'python', 'manage.py', 'offline_mode', '--status'],
                      timeout=120, check=False, capture_output=True, text=True)
     except (OSError, subprocess.TimeoutExpired):
         return False
@@ -52,7 +52,7 @@ def main(run=subprocess.run, publish=publish_failure, config_path=CONFIG, offlin
         return 0
     # The portal still serves vault users' client downloads; KotiBot keeps its own copy for the Android
     # devices window. Both run until the portal's user pages move to KotiBot.
-    jobs = [('client downloads', ['docker', 'exec', 'pivault-users', 'python', 'manage.py', 'maintain_clients'], 3600),
+    jobs = [('client downloads', ['docker', 'exec', 'kotibot-users', 'python', 'manage.py', 'maintain_clients'], 3600),
             ('KotiBot client downloads', ['docker', 'exec', 'kotibot', 'python', '-m', 'subsystems.pivault_admin.maintain'], 3600)]
     if config.get('cinema_enabled'):
         jobs.append(('cinema', ['systemctl', 'start', '--wait', 'pivault-cinema.service'], None))

@@ -34,7 +34,7 @@ from native import vault_configuration, maintenance_units
 ROOT = Path('/srv/pi-server')
 CONFIG = ROOT / 'config'
 COMPOSE = Path('/home/snx/pi-services/docker-compose.yml')
-CADDY = 'pivault-https'
+CADDY = 'caddy'
 LABEL = 'users-installer'
 SOURCE = Path(__file__).resolve().parents[2]  # Repository (payload) root.
 MODEL = Path('/proc/device-tree/model')
@@ -462,9 +462,9 @@ def install_portal():
     caddy_candidate = apps_caddyfile(portal_caddyfile(caddyfile.read_text()))
     old_container = inspect(SERVICE, missing=True)
     if old_container and (old_container.get('Config', {}).get('Labels', {}) or {}).get('org.pivault.managed') != LABEL:
-        raise InstallError('An unmanaged pivault-users container already exists.')
+        raise InstallError('An unmanaged kotibot-users container already exists.')
 
-    vault = inspect('pivault-vaultwarden')
+    vault = inspect('vaultwarden')
     vault_plan = vault_configuration(original_compose, vault, CONFIG, container_path(vault, '/data'))
     if vault_plan['needs_restart']:
         image_reference = original_compose['services'][vault_plan['service']].get('image')

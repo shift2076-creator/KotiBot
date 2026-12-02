@@ -33,7 +33,7 @@ An offline services hub on a Raspberry Pi 5 (kotibot): media, knowledge, organiz
 
 The repository is not deployed as a folder. The installer copies what it needs:
 
-- Portal image: built from `app/`, run as container `pivault-users`.
+- Portal image: built from `app/`, run as container `kotibot-users`.
 - Compose file: `/home/snx/pi-services/docker-compose.yml`. Some services there are managed by hand, and the installer rewrites only its own. `deploy/stack/docker-compose.yml` is a reference copy and can differ by a line.
 - Configuration and data: `/srv/pi-server/config/` (root-owned).
 
