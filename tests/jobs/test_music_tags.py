@@ -52,6 +52,10 @@ class PureTests(unittest.TestCase):
         self.assertEqual(second, '/m/AC_DC_ _x_/A/T_ (2).mp3')
         self.assertEqual(tag.destination('/m', {}, taken=lambda p: False), '/m/Unknown Artist/Unknown Album/Untitled.mp3')
 
+    def test_folder_uses_the_first_of_several_artists(self):
+        got = tag.destination('/m', {'artist': 'A B;C D;E', 'album': 'X', 'title': 'T'}, taken=lambda p: False)
+        self.assertEqual(got, '/m/A B/X/T.mp3')
+
     def test_status(self):
         self.assertEqual(tag.status_of(1925, 2026), 'public-domain')
         self.assertEqual(tag.status_of(1926, 2026), 'after-1925')
@@ -97,6 +101,13 @@ class FileTests(unittest.TestCase):
         report = self.report.read_text()
         self.assertIn('Bob Smith\tDog Kennel\t1931\tafter-1925', report)
         self.assertIn("Sousa's Band\tRhapsodie hongroise no. 2\t1905\tpublic-domain", report)
+
+    def test_existing_tags_with_album_equal_to_title_are_grouped_by_collection(self):
+        path = self.root / 'ia-georgeblood/78_dog-kennel_bob-smith_gbia0034017b.mp3'
+        tag.write_tags(str(path), {'title': 'Dog Kennel', 'artist': 'Bob Smith;Ann', 'album': 'Dog Kennel', 'date': '1920'})
+        self.run_tags(limit=None)
+        self.assertTrue((self.root / 'Bob Smith/George Blood 78 RPM (Internet Archive)/Dog Kennel.mp3').is_file())
+        self.assertEqual(len(self.calls), 1)
 
     def test_dry_run_changes_nothing(self):
         self.run_tags(limit=None, dry_run=True)

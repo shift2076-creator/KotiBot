@@ -132,7 +132,8 @@ def clean(text, fallback):
 
 
 def destination(root, tags, taken=os.path.exists):
-    folder = os.path.join(root, clean(tags.get("artist"), "Unknown Artist"), clean(tags.get("album"), "Unknown Album"))
+    artist = re.split(r"\s*;\s*", str(tags.get("artist") or ""))[0]
+    folder = os.path.join(root, clean(artist, "Unknown Artist"), clean(tags.get("album"), "Unknown Album"))
     name = clean(tags.get("title"), "Untitled")
     path, number = os.path.join(folder, name + ".mp3"), 1
     while taken(path):
@@ -189,7 +190,10 @@ def main(root=ROOT, report=REPORT, limit=LIMIT, dry_run=False, get=fetch, pause=
     for lane, name, path in list(files(root)):
         have = read_tags(path)
         if have.get("title") and have.get("artist"):
-            tags = {"title": have["title"], "artist": have["artist"], "album": have.get("album") or ALBUMS[lane],
+            album = have.get("album") or ""
+            if not album or album.strip().lower() == have["title"].strip().lower():
+                album = ALBUMS[lane]  # a single record: group each artist's records in one album folder
+            tags = {"title": have["title"], "artist": have["artist"], "album": album,
                     "date": str(year_of(have.get("date") or have.get("year")) or "")}
         else:
             if limit is not None and written >= limit:
