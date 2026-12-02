@@ -817,10 +817,8 @@ def register_matter_routes(app, context):
         if not changed:
             return False
 
-        if callable(save_state):
-            save_state()
-        elif callable(broadcast_state):
-            broadcast_state()
+        # Sensor reports are live readings. Restored Matter observations are
+        # reset on load, so nothing here needs to reach the disk.
 
         if route_event:
             _record_matter_contact_activity(route_event.get("client") or {}, route_event.get("output"))
@@ -890,10 +888,8 @@ def register_matter_routes(app, context):
         if not changed:
             return False
 
-        if callable(save_state):
-            save_state()
-        elif callable(broadcast_state):
-            broadcast_state()
+        # Sensor reports are live readings. Restored Matter observations are
+        # reset on load, so nothing here needs to reach the disk.
 
         if activity_event:
             _record_matter_motion_activity(activity_event.get("client") or {}, activity_event.get("active"))
@@ -969,10 +965,8 @@ def register_matter_routes(app, context):
         if not changed:
             return False
 
-        if callable(save_state):
-            save_state()
-        elif callable(broadcast_state):
-            broadcast_state()
+        # Sensor reports are live readings. Restored Matter observations are
+        # reset on load, so nothing here needs to reach the disk.
 
         routes_changed = False
 
@@ -1069,9 +1063,7 @@ def register_matter_routes(app, context):
                 apply_locked()
         else:
             apply_locked()
-        if changed and callable(save_state):
-            save_state()
-        elif updated and callable(broadcast_state):
+        if updated and callable(broadcast_state):
             broadcast_state()
         if activity:
             _record_matter_switch_activity(activity, activity["matter_onoff"])

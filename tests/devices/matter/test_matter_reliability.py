@@ -153,6 +153,18 @@ class MatterRouteTests(unittest.TestCase):
         self.door.assert_called_once()
         self.environment.assert_called_once()
 
+    def test_sensor_reports_update_memory_without_saving_state(self):
+        self.client(contact_open=False, door_status='closed', temperature_c=20, motion_active=False)
+        self.save.reset_mock()
+        for report in (
+            self.event('contact', contact_state_value=True),
+            self.event('motion', occupancy_state_value=1),
+            self.event('temperature', temperature_raw=2300),
+            self.event('humidity', humidity_raw=4500),
+        ):
+            self.assertTrue(self.apply(report))
+        self.save.assert_not_called()
+
     def test_bulb_reports_and_quiet_reports_keep_initialized_devices_current(self):
         bulb = self.client(matter_onoff=None)
         unknown = self.client('2')
