@@ -13,10 +13,10 @@ BASE=$2/job
 MUSIC_ROOT=$2/music
 host_check() { return 0; }
 queue() {
-    printf 'classical\tone\ta\tt\t-\ti\ttrack\tr\twhy\n'
-    printf 'holiday\ttwo\ta\tt\t-\ti\ttrack\tr\twhy\n'
+    printf 'one\ta\tt\t-\ti\ttrack\tr\twhy\n'
+    printf 'two\ta\tt\t-\ti\ttrack\tr\twhy\n'
 }
-transfer() { [[ "$2" != "$FAIL_KEY" ]]; }
+transfer() { [[ "$1" != "$FAIL_KEY" ]]; }
 for key in $DONE_KEYS; do mkdir -p "$BASE/state"; : > "$BASE/state/$key.done"; done
 run_round test
 '''
@@ -31,18 +31,22 @@ class MusicRoundSummaryTests(unittest.TestCase):
                 env={'PATH': '/usr/bin:/bin', 'FAIL_KEY': fail_key, 'DONE_KEYS': done_keys},
                 capture_output=True, text=True, timeout=30)
 
-    def test_a_failed_download_does_not_mark_its_genre_complete(self):
+    def test_a_failed_download_is_reported_and_the_rest_still_download(self):
         result = self.run_round(fail_key='one')
         self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertNotIn('queue complete', result.stdout)
-        self.assertIn('1 new; 0 genres already satisfied today; 0 exhausted; 1 incomplete.', result.stdout)
+        self.assertNotIn('Queue complete', result.stdout)
+        self.assertIn('Round result: 1 new; 1 incomplete.', result.stdout)
 
-    def test_a_genre_with_nothing_left_is_reported_complete(self):
-        result = self.run_round(done_keys='one')
+    def test_every_pending_recording_is_downloaded_in_one_round(self):
+        result = self.run_round()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('classical: queue complete.', result.stdout)
-        self.assertNotIn('holiday: queue complete.', result.stdout)
-        self.assertIn('1 new; 0 genres already satisfied today; 1 exhausted; 0 incomplete.', result.stdout)
+        self.assertIn('Round result: 2 new; 0 incomplete.', result.stdout)
+
+    def test_a_finished_queue_is_reported_complete(self):
+        result = self.run_round(done_keys='one two')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Queue complete: nothing left to download.', result.stdout)
+        self.assertIn('Round result: 0 new; 0 incomplete.', result.stdout)
 
 
 if __name__ == '__main__':

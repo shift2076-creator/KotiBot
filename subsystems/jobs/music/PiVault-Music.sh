@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PiVault Music — one new curated recording per genre per Pennsylvania calendar day.
+# PiVault Music — curated recordings by consequential artists, no genres. Each night downloads every recording not yet fetched.
 # Downloads use curl from Bash. Python 3 only reads archive.org metadata.
 # MP3s are verified against the published size and MD5, never re-encoded or removed.
 
@@ -21,20 +21,10 @@ host_check() {
 
 catalogue() {
     printf 'PiVault Music — curated public-domain MP3 recordings\n\n'
-    while IFS=$'\t' read -r genre key artist title year id pick rights reason; do
-        printf '%s | %s — %s (%s) | %s\n  %s\n  Archive: https://archive.org/details/%s\n  Rights basis: %s\n' \
-            "$genre" "$artist" "$title" "$year" "$pick" "$reason" "$id" "$rights"
+    while IFS=$'\t' read -r key artist title year id pick rights reason; do
+        printf '%s — %s (%s) | %s\n  %s\n  Archive: https://archive.org/details/%s\n  Rights basis: %s\n' \
+            "$artist" "$title" "$year" "$pick" "$reason" "$id" "$rights"
     done < <(queue)
-}
-
-daily_count() {
-    local file day genre count=0
-    for file in "$BASE"/state/*.done; do
-        [[ -f "$file" ]] || continue
-        IFS=$'\t' read -r day genre < "$file"
-        if [[ "$day" == "$RUN_DAY" && "$genre" == "$1" ]]; then count=$((count+1)); fi
-    done
-    printf '%s\n' "$count"
 }
 
 valid_file() {
@@ -46,7 +36,7 @@ valid_file() {
 }
 
 transfer() {
-    local genre=$1 key=$2 artist=$3 title=$4 year=$5 id=$6 pick=$7 rights=$8
+    local key=$1 artist=$2 title=$3 year=$4 id=$5 pick=$6 rights=$7
     local metadata="$BASE/state/$key.json" incoming="$MUSIC_ROOT/.pivault-incoming/$key"
     local label folder name path size hash part have remaining=0 music disk used free
     local -a files=()
@@ -113,41 +103,34 @@ transfer() {
         [[ ! -e "$part" ]] || { die "Target appeared during download; left untouched: $folder/${name##*/}"; return 1; }
     done
     rmdir -- "$incoming" 2>/dev/null
-    printf '%s\t%s\n' "$RUN_DAY" "$genre" > "$BASE/state/$key.done.tmp" || return 1
+    printf '%s\n' "$RUN_DAY" > "$BASE/state/$key.done.tmp" || return 1
     mv -- "$BASE/state/$key.done.tmp" "$BASE/state/$key.done" || return 1
     log "Verified: $artist — $label."
 }
 
 run_round() {
-    local mode=$1 genre key artist title year id pick rights reason result
-    local failures=0 new=0 already=0 exhausted=0
+    local mode=$1 key artist title year id pick rights reason result
+    local failures=0 new=0 pending=0
     host_check || return 1
     mkdir -p -- "$BASE/state" "$MUSIC_ROOT/.pivault-incoming" || return 1
     exec 9>"$BASE/state/run.lock" || return 1
     flock -n 9 || { die 'A music round is already running.'; return 75; }
     RUN_DAY=$(date +%F)
-    declare -A chosen=() all_genres=()
-    log "Starting $mode: one new recording per genre for $RUN_DAY."
-    while IFS=$'\t' read -r genre key artist title year id pick rights reason; do
-        all_genres[$genre]=1
+    log "Starting $mode for $RUN_DAY."
+    while IFS=$'\t' read -r key artist title year id pick rights reason; do
         [[ ! -f "$BASE/state/$key.done" ]] || continue
-        chosen[$genre]=1
-        transfer "$genre" "$key" "$artist" "$title" "$year" "$id" "$pick" "$rights"
+        pending=$((pending+1))
+        transfer "$key" "$artist" "$title" "$year" "$id" "$pick" "$rights"
         result=$?
         if (( result == 0 )); then
             new=$((new+1))
         else
             failures=$((failures+1))
-            log "$genre: incomplete; its next attempt will resume the same recording."
+            log "$artist — $title: incomplete; its next attempt will resume the same recording."
         fi
     done < <(queue)
-    for genre in "${!all_genres[@]}"; do
-        if [[ -z "${chosen[$genre]:-}" ]]; then
-            log "$genre: queue complete."
-            exhausted=$((exhausted+1))
-        fi
-    done
-    log "Round result: $new new; $already genres already satisfied today; $exhausted exhausted; $failures incomplete."
+    (( pending > 0 )) || log 'Queue complete: nothing left to download.'
+    log "Round result: $new new; $failures incomplete."
     (( failures == 0 ))
 }
 
@@ -194,7 +177,7 @@ UNIT
     printf '%s\n' "$timer" | sudo tee /etc/systemd/system/pivault-music.timer >/dev/null || return 1
     sudo systemctl daemon-reload || return 1
     sudo systemctl disable --now pivault-music.timer || return 1
-    log "Installed; Music stops at $MUSIC_PERCENT% of the media drive and the whole media drive at $DISK_LIMIT_PERCENT%. Starting the real first-round test (one recording per genre)."
+    log "Installed; Music stops at $MUSIC_PERCENT% of the media drive and the whole media drive at $DISK_LIMIT_PERCENT%. Starting the real first-round test."
     if ! bash "$INSTALL_DIR/PiVault-Music.sh" test; then
         die 'First-round test is incomplete. Nightly scheduling remains disabled. Fix the reported problem, then rerun install to resume.'
         return 1
@@ -205,22 +188,22 @@ UNIT
 }
 
 # The fixed, reviewed queue is appended below. No runtime music searches.
-# Fields: genre, key, artist, title, year, archive.org identifier, track|album, rights basis, reason.
+# Fields: key, artist, title, year, archive.org identifier, track|album, rights basis, reason.
 
 queue() {
 cat <<'PIVAULT_QUEUE'
-classical	open-goldberg-variations-2012	Kimiko Ishizaka	The Open Goldberg Variations	2012	The_Open_Goldberg_Variations-11823	album	Performer's CC0 1.0 dedication: http://creativecommons.org/publicdomain/zero/1.0/	Bach's complete Goldberg Variations in a crowd-funded studio recording released to the public domain.
-classical	musopen-eroica	Musopen Symphony Orchestra	Beethoven: Symphony No. 3 "Eroica"	-	SymphonyNo.3InEFlatMajorEroicaOp.55	album	Musopen recording commissioned for public-domain release: https://en.wikipedia.org/wiki/Musopen	Beethoven's Eroica, from Musopen's crowd-funded public-domain orchestral recordings.
-classical	musopen-beethoven-5-i	Musopen	Beethoven: Symphony No. 5, I. Allegro con brio	-	SymphonyNo.5	track	Musopen performance released to the public domain; archive Public Domain Mark: https://archive.org/details/SymphonyNo.5	The most recognized opening in Western orchestral music.
-holiday	holiday-wishes-2007	United States Navy Band	Holiday Wishes	2007	HolidayWishes	album	U.S. federal government work (17 U.S.C. 105); archive Public Domain Mark: https://archive.org/details/HolidayWishes	Traditional carols and Bach for the holiday season.
-holiday	happy-holidays-2002	United States Navy Band	Happy Holidays	2002	HappyHolidays_495	album	U.S. federal government work (17 U.S.C. 105); archive Public Domain Mark: https://archive.org/details/HappyHolidays_495	Christmas and Hanukkah music from the Navy Band.
-historic	livery-stable-blues-1917	Original Dixieland Jass Band	Livery Stable Blues	1917	original-dixieland-jass-band-livery-stable-blues-victor-18255-b	track	U.S. sound recording published before 1926: https://www.copyright.gov/music-modernization/pre1972-soundrecordings/	A side of Victor 18255, the first commercially issued jazz record.
-historic	crazy-blues-1920	Mamie Smith & Her Jazz Hounds	Crazy Blues	1920	MamieSmithHerJazzHounds	track	U.S. sound recording published before 1926: https://www.copyright.gov/music-modernization/pre1972-soundrecordings/	The 1920 hit that proved the market for blues records by Black artists; OKeh 4169.
-historic	vesti-la-giubba-1907	Enrico Caruso	Vesti la giubba	1907	78_pagliacci-vesti-la-giubba-on-with-the-play_enrico-caruso-ruggiero-leoncavallo_gbia7040707a	track	U.S. sound recording published before 1926: https://www.copyright.gov/music-modernization/pre1972-soundrecordings/	Caruso's signature aria from Pagliacci on Victrola 88061.
-historic	arkansaw-traveler-1922	Henry C. Gilliland & A. C. (Eck) Robertson	Arkansaw Traveler	1922	Gilliland_and_Robertson-Arkansaw_Traveler	track	U.S. sound recording published before 1926: https://www.copyright.gov/music-modernization/pre1972-soundrecordings/	Twin fiddles from one of the earliest commercial country recordings; Victor 18956.
-historic	mabels-dream-1923	King Oliver's Creole Jazz Band	Mabel's Dream	1923	78_mabels-dream_king-olivers-creole-jazz-band-ike-smith-joe-oliver-louis-armstrong-j_gbia0039203a	track	U.S. sound recording published before 1926: https://www.copyright.gov/music-modernization/pre1972-soundrecordings/	New Orleans ensemble jazz with the young Louis Armstrong on second cornet; Paramount 20292.
-historic	tiger-rag-1918	Original Dixieland Jazz Band	Tiger Rag	1918	original-dixieland-jazz-band-tiger-rag-victor-18472-b	track	U.S. sound recording published before 1923 (public domain)	An early jazz recording by the Original Dixieland Jazz Band, whose Victor sides helped establish jazz as a commercial form.
-historic	swing-low-sweet-chariot-1909	Fisk University Jubilee Quartet	Swing Low, Sweet Chariot	1909	fisk-university-jubilee-quartet-swing-low-sweet-chariot-victor-16453-a	track	U.S. sound recording published before 1923 (public domain)	A spiritual sung by the Fisk Jubilee Singers, whose touring carried Black spirituals to a national audience.
+open-goldberg-variations-2012	Kimiko Ishizaka	The Open Goldberg Variations	2012	The_Open_Goldberg_Variations-11823	album	Performer's CC0 1.0 dedication: http://creativecommons.org/publicdomain/zero/1.0/	Bach's complete Goldberg Variations in a crowd-funded studio recording released to the public domain.
+musopen-eroica	Musopen Symphony Orchestra	Beethoven: Symphony No. 3 "Eroica"	-	SymphonyNo.3InEFlatMajorEroicaOp.55	album	Musopen recording commissioned for public-domain release: https://en.wikipedia.org/wiki/Musopen	Beethoven's Eroica, from Musopen's crowd-funded public-domain orchestral recordings.
+musopen-beethoven-5-i	Musopen	Beethoven: Symphony No. 5, I. Allegro con brio	-	SymphonyNo.5	track	Musopen performance released to the public domain; archive Public Domain Mark: https://archive.org/details/SymphonyNo.5	The most recognized opening in Western orchestral music.
+holiday-wishes-2007	United States Navy Band	Holiday Wishes	2007	HolidayWishes	album	U.S. federal government work (17 U.S.C. 105); archive Public Domain Mark: https://archive.org/details/HolidayWishes	Traditional carols and Bach for the holiday season.
+happy-holidays-2002	United States Navy Band	Happy Holidays	2002	HappyHolidays_495	album	U.S. federal government work (17 U.S.C. 105); archive Public Domain Mark: https://archive.org/details/HappyHolidays_495	Christmas and Hanukkah music from the Navy Band.
+livery-stable-blues-1917	Original Dixieland Jass Band	Livery Stable Blues	1917	original-dixieland-jass-band-livery-stable-blues-victor-18255-b	track	U.S. sound recording published before 1926: https://www.copyright.gov/music-modernization/pre1972-soundrecordings/	A side of Victor 18255, the first commercially issued jazz record.
+crazy-blues-1920	Mamie Smith & Her Jazz Hounds	Crazy Blues	1920	MamieSmithHerJazzHounds	track	U.S. sound recording published before 1926: https://www.copyright.gov/music-modernization/pre1972-soundrecordings/	The 1920 hit that proved the market for blues records by Black artists; OKeh 4169.
+vesti-la-giubba-1907	Enrico Caruso	Vesti la giubba	1907	78_pagliacci-vesti-la-giubba-on-with-the-play_enrico-caruso-ruggiero-leoncavallo_gbia7040707a	track	U.S. sound recording published before 1926: https://www.copyright.gov/music-modernization/pre1972-soundrecordings/	Caruso's signature aria from Pagliacci on Victrola 88061.
+arkansaw-traveler-1922	Henry C. Gilliland & A. C. (Eck) Robertson	Arkansaw Traveler	1922	Gilliland_and_Robertson-Arkansaw_Traveler	track	U.S. sound recording published before 1926: https://www.copyright.gov/music-modernization/pre1972-soundrecordings/	Twin fiddles from one of the earliest commercial country recordings; Victor 18956.
+mabels-dream-1923	King Oliver's Creole Jazz Band	Mabel's Dream	1923	78_mabels-dream_king-olivers-creole-jazz-band-ike-smith-joe-oliver-louis-armstrong-j_gbia0039203a	track	U.S. sound recording published before 1926: https://www.copyright.gov/music-modernization/pre1972-soundrecordings/	New Orleans ensemble jazz with the young Louis Armstrong on second cornet; Paramount 20292.
+tiger-rag-1918	Original Dixieland Jazz Band	Tiger Rag	1918	original-dixieland-jazz-band-tiger-rag-victor-18472-b	track	U.S. sound recording published before 1923 (public domain)	An early jazz recording by the Original Dixieland Jazz Band, whose Victor sides helped establish jazz as a commercial form.
+swing-low-sweet-chariot-1909	Fisk University Jubilee Quartet	Swing Low, Sweet Chariot	1909	fisk-university-jubilee-quartet-swing-low-sweet-chariot-victor-16453-a	track	U.S. sound recording published before 1923 (public domain)	A spiritual sung by the Fisk Jubilee Singers, whose touring carried Black spirituals to a national audience.
 PIVAULT_QUEUE
 }
 
@@ -233,7 +216,7 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
         *)
             printf '%s\n' 'Usage:' \
                 '  bash PiVault-Music.sh catalogue      # Read every selection and its rights basis.' \
-                '  bash PiVault-Music.sh install        # On pivault: install, test one per genre, then schedule.' \
+                '  bash PiVault-Music.sh install        # On pivault: install, test, then schedule.' \
                 '  bash ~/pi-services/music/PiVault-Music.sh test  # Resume an incomplete test.'
             ;;
     esac
