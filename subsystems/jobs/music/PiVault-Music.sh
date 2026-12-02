@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PiVault Music — curated recordings by consequential artists, no genres. Each round downloads up to NIGHTLY_LIMIT new recordings.
+# PiVault Music — curated recordings by consequential artists, no genres. Each round downloads up to NIGHTLY_LIMIT new recordings, and stops early when archive.org throttles.
 # Downloads use curl from Bash. Python 3 only reads archive.org metadata.
 # MP3s are verified against the published size and MD5, never re-encoded or removed.
 
@@ -36,16 +36,21 @@ valid_file() {
     [[ "${got%% *}" == "$hash" ]]
 }
 
+# archive.org throttles with HTTP 429 or 503, or by slowing a transfer below the speed floor (curl exit 28).
+throttled() { [[ "$1" == 429 || "$1" == 503 || "$2" == 28 ]]; }
+
 transfer() {
     local key=$1 artist=$2 title=$3 year=$4 id=$5 pick=$6 rights=$7
     local metadata="$BASE/state/$key.json" incoming="$MUSIC_ROOT/.pivault-incoming/$key"
-    local label folder name path size hash part have remaining=0 music disk used free
+    local label folder name path size hash part have remaining=0 music disk used free code rc
     local -a files=()
     if [[ "$year" == - ]]; then label=$title; else label="$title ($year)"; fi
     folder="$MUSIC_ROOT/$artist/$label"
-    curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
-        --connect-timeout 15 --max-time 60 --max-filesize 10485760 \
-        --output "$metadata" "https://archive.org/metadata/$id" || { die "Metadata unavailable for $title."; return 1; }
+    code=$(curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+        --connect-timeout 15 --max-time 60 --max-filesize 10485760 --write-out '%{http_code}' \
+        --output "$metadata" "https://archive.org/metadata/$id"); rc=$?
+    if throttled "$code" "$rc"; then log "THROTTLED: archive.org answered $code (curl $rc) for $title."; return 4; fi
+    (( rc == 0 )) || { die "Metadata unavailable for $title."; return 1; }
     mapfile -t files < <(python3 "$BASE/music-source.py" select --metadata "$metadata" --pick "$pick") || true
     (( ${#files[@]} > 0 )) || { die "No verifiable MP3 published for $title."; return 1; }
     mkdir -p -- "$incoming" || return 1
@@ -86,10 +91,12 @@ transfer() {
         fi
         if (( have < size )); then
             log "Downloading ${name##*/}."
-            curl --fail --location --show-error --proto '=https' --proto-redir '=https' \
+            code=$(curl --fail --location --show-error --proto '=https' --proto-redir '=https' \
                 --connect-timeout 30 --speed-limit 1024 --speed-time 180 \
-                --retry 3 --retry-delay 10 --max-filesize "$size" --continue-at - \
-                --output "$part" "https://archive.org/download/$id/$path" || return 1
+                --retry 3 --retry-delay 10 --max-filesize "$size" --continue-at - --write-out '%{http_code}' \
+                --output "$part" "https://archive.org/download/$id/$path"); rc=$?
+            if throttled "$code" "$rc"; then log "THROTTLED: archive.org answered $code (curl $rc) for ${name##*/}; the partial file is kept."; return 4; fi
+            (( rc == 0 )) || return 1
         fi
         valid_file "$part" "$size" "$hash" || { die "Verification failed; partial retained for inspection: $part"; return 1; }
     done
@@ -111,7 +118,7 @@ transfer() {
 
 run_round() {
     local mode=$1 key artist title year id pick rights reason result
-    local failures=0 new=0 pending=0
+    local failures=0 new=0 pending=0 throttle=0
     host_check || return 1
     mkdir -p -- "$BASE/state" "$MUSIC_ROOT/.pivault-incoming" || return 1
     exec 9>"$BASE/state/run.lock" || return 1
@@ -129,12 +136,17 @@ run_round() {
         result=$?
         if (( result == 0 )); then
             new=$((new+1))
+        elif (( result == 4 )); then
+            throttle=1
+            log 'Stopping this round: archive.org is throttling. The next round resumes where this one stopped.'
+            break
         else
             failures=$((failures+1))
             log "$artist — $title: incomplete; its next attempt will resume the same recording."
         fi
     done < <(queue)
     (( pending > 0 )) || log 'Queue complete: nothing left to download.'
+    (( throttle == 0 )) || log 'Round ended early because of throttling.'
     log "Round result: $new new; $failures incomplete."
     (( failures == 0 ))
 }
