@@ -1,6 +1,6 @@
 {
   "name": "Wikimedia music batch",
-  "description": "Public-domain recordings from the Library of Congress, the Internet Archive and Wikimedia Commons, up to 250 MB a night.",
+  "description": "Public-domain recordings from the Library of Congress, the Internet Archive and Wikimedia Commons, up to 250 MB a night, then tags new files with artist, title and year.",
   "schedule": "Nightly 02:00 America/New_York",
   "order": 40,
   "timeout_seconds": 86400

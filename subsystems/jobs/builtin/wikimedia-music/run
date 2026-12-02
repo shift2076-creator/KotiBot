@@ -1,3 +1,8 @@
 #!/bin/sh
 # Runs as snx, like the old pivault-nightly-batch service did, so the files it writes keep their owner.
-exec /usr/sbin/runuser -u snx -- /usr/bin/python3 -I "$(dirname "$0")/batch.py"
+# The batch downloads; tag.py then writes artist, title and year tags into untagged files and a rights report.
+dir="$(dirname "$0")"
+/usr/sbin/runuser -u snx -- /usr/bin/python3 -I "$dir/batch.py"
+status=$?
+/usr/sbin/runuser -u snx -- /usr/bin/python3 -I "$dir/tag.py" || status=1
+exit $status

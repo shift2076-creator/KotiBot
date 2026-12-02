@@ -108,12 +108,21 @@ def lane_commons():
         if not cont:
             return
 
+def filed():
+    # tag.py moves each file to Artist/Album/Title.mp3 and records "lane/name" here; never download those again.
+    try:
+        return set(json.load(open(os.path.join(ROOT, ".organized.json"))))
+    except (OSError, ValueError):
+        return set()
+
+FILED = filed()
+
 def process(item):
     d = os.path.join(ROOT, item["dir"])
-    os.makedirs(d, exist_ok=True)
     path = os.path.join(d, item["name"])
-    if os.path.exists(path):
+    if os.path.exists(path) or "%s/%s" % (item["dir"], item["name"]) in FILED:
         return 0, "exists"
+    os.makedirs(d, exist_ok=True)
     size = item["size"]
     if size is not None:
         with lock:
