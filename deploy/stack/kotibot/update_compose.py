@@ -19,6 +19,7 @@ ENVIRONMENT = [
     ('KOTIBOT_MEDIA_DIR', '/media'),
     ('KOTIBOT_JOBS_DIR', '/jobs'),
     ('KOTIBOT_STATUS_STREAM_LIMIT', '8'),
+    ('KOTIBOT_LOG_DIR', '/logs'),
 ]
 VOLUMES = [
     '/srv/pi-server/config/kotibot/pki:/opt/pivault-pki:ro',
@@ -28,7 +29,12 @@ VOLUMES = [
     '/srv/disk3/kotibot-recordings:/media',
     # Job status for Settings, Jobs. KotiBot only reads it. Create the folder first, or Docker creates it owned by root.
     '/srv/pi-server/config/kotibot/jobs:/jobs:ro',
+    # KotiBot's small application log goes to the SSD. Create the folder first (uid 1000, mode 700), or Docker
+    # creates it owned by root on whatever disk /srv/disk1 is.
+    '/srv/disk1/kotibot-logs:/logs',
 ]
+# Docker's own container log lives on the system card, so it is switched off; the application writes /logs itself.
+LOGGING = ['    logging:', '      driver: none']
 
 
 def service_range(lines):
@@ -67,6 +73,12 @@ def update(text, tag):
         head, stop = section_end(lines, start, end, 'volumes')
         if not any(line.strip() == '- ' + mount for line in lines[head:stop]):
             lines.insert(stop, '    - ' + mount)
+    start, end = service_range(lines)
+    if not any(line.rstrip() == '    logging:' for line in lines[start:end]):
+        stop = end
+        while stop > start + 1 and not lines[stop - 1].strip():
+            stop -= 1
+        lines[stop:stop] = LOGGING
     return '\n'.join(lines)
 
 

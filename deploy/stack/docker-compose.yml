@@ -239,6 +239,7 @@ services:
       KOTIBOT_PIVAULT_CLIENTS: /data/pivault-clients
       KOTIBOT_MEDIA_DIR: /media
       KOTIBOT_JOBS_DIR: /jobs
+      KOTIBOT_LOG_DIR: /logs
     volumes:
     - /srv/pi-server/config/kotibot/data:/data
     - /srv/pi-server/config/kotibot/credentials:/credentials:ro
@@ -249,6 +250,9 @@ services:
     - /srv/disk3/kotibot-recordings:/media
     - /srv/pi-server/config/kotibot/jobs:/jobs:ro
     - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
+    - /srv/disk1/kotibot-logs:/logs
+    logging:
+      driver: none
   cloudflared:
     image: cloudflare/cloudflared:2026.11.1
     container_name: kotibot-cloudflared

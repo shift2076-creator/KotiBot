@@ -62,6 +62,21 @@ class UpdateComposeTests(unittest.TestCase):
         self.assertIn('      KOTIBOT_JOBS_DIR: /jobs\n', new)
         self.assertIn('    - /srv/pi-server/config/kotibot/jobs:/jobs:ro\n', new)
 
+    def test_docker_logging_is_off_and_logs_go_to_the_ssd(self):
+        new = update_compose.update(OLD, '78bd1c602b79')
+        block = new[new.index('  kotibot:'):new.index('  cloudflared:')]
+        self.assertIn('      KOTIBOT_LOG_DIR: /logs\n', block)
+        self.assertIn('    - /srv/disk1/kotibot-logs:/logs\n', block)
+        self.assertIn('    logging:\n      driver: none\n', block)
+        self.assertNotIn('logging:', new[new.index('  cloudflared:'):])
+
+    def test_existing_logging_choice_is_left_alone(self):
+        custom = OLD.replace('    volumes:\n    - /srv/pi-server/config/kotibot/data:/data',
+                             '    logging:\n      driver: local\n    volumes:\n    - /srv/pi-server/config/kotibot/data:/data')
+        new = update_compose.update(custom, '78bd1c602b79')
+        self.assertEqual(new.count('logging:'), 1)
+        self.assertIn('driver: local', new)
+
     def test_running_it_twice_changes_nothing_more(self):
         once = update_compose.update(OLD, '78bd1c602b79')
         self.assertEqual(update_compose.update(once, '78bd1c602b79'), once)
