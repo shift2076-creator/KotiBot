@@ -24,11 +24,11 @@ run_round test
 
 @unittest.skipUnless(shutil.which('bash') and shutil.which('flock'), 'needs bash and flock')
 class MusicRoundSummaryTests(unittest.TestCase):
-    def run_round(self, fail_key='', done_keys=''):
+    def run_round(self, fail_key='', done_keys='', limit='25'):
         with tempfile.TemporaryDirectory() as folder:
             return subprocess.run(
                 ['bash', '-c', HARNESS, 'harness', str(SCRIPT), folder],
-                env={'PATH': '/usr/bin:/bin', 'FAIL_KEY': fail_key, 'DONE_KEYS': done_keys},
+                env={'PATH': '/usr/bin:/bin', 'FAIL_KEY': fail_key, 'DONE_KEYS': done_keys, 'NIGHTLY_LIMIT': limit},
                 capture_output=True, text=True, timeout=30)
 
     def test_a_failed_download_is_reported_and_the_rest_still_download(self):
@@ -41,6 +41,12 @@ class MusicRoundSummaryTests(unittest.TestCase):
         result = self.run_round()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('Round result: 2 new; 0 incomplete.', result.stdout)
+
+    def test_a_round_stops_at_the_nightly_limit(self):
+        result = self.run_round(limit='1')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Nightly limit of 1 reached', result.stdout)
+        self.assertIn('Round result: 1 new; 0 incomplete.', result.stdout)
 
     def test_a_finished_queue_is_reported_complete(self):
         result = self.run_round(done_keys='one two')

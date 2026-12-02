@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PiVault Music — curated recordings by consequential artists, no genres. Each night downloads every recording not yet fetched.
+# PiVault Music — curated recordings by consequential artists, no genres. Each round downloads up to NIGHTLY_LIMIT new recordings.
 # Downloads use curl from Bash. Python 3 only reads archive.org metadata.
 # MP3s are verified against the published size and MD5, never re-encoded or removed.
 
@@ -9,6 +9,7 @@ MUSIC_DISK="/srv/disk3"
 MUSIC_ROOT="$MUSIC_DISK/music"
 MUSIC_PERCENT=10        # music may use at most this share of the media drive
 DISK_LIMIT_PERCENT=90   # shared ceiling with the cinema job; the rest stays free
+NIGHTLY_LIMIT=${NIGHTLY_LIMIT:-25}   # new recordings (albums or tracks) per round
 export TZ=America/New_York
 
 log() { printf '[%s] %s\n' "$(date '+%F %T %Z')" "$*"; }
@@ -120,6 +121,10 @@ run_round() {
     while IFS=$'\t' read -r key artist title year id pick rights reason; do
         [[ ! -f "$BASE/state/$key.done" ]] || continue
         pending=$((pending+1))
+        if (( new >= NIGHTLY_LIMIT )); then
+            log "Nightly limit of $NIGHTLY_LIMIT reached; the rest wait for the next round."
+            break
+        fi
         transfer "$key" "$artist" "$title" "$year" "$id" "$pick" "$rights"
         result=$?
         if (( result == 0 )); then
