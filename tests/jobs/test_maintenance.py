@@ -77,10 +77,10 @@ class NativeConfigurationTests(unittest.TestCase):
 
 
 class MaintenanceTests(unittest.TestCase):
-    def execute(self, cinema, run, offline=False):
+    def execute(self, cinema, run, offline=False, music=False):
         with tempfile.TemporaryDirectory() as folder:
             config = Path(folder) / 'maintenance.json'
-            config.write_text(json.dumps({'cinema_enabled': cinema}))
+            config.write_text(json.dumps({'cinema_enabled': cinema, 'music_enabled': music}))
             publish = Mock()
             result = maintenance.main(run=run, publish=publish, config_path=config, offline=lambda: offline)
         return result, publish
@@ -117,6 +117,30 @@ class MaintenanceTests(unittest.TestCase):
         self.assertEqual(result, 0); self.assertEqual(run.call_count, 2)
         self.assertNotIn('systemctl', run.call_args.args[0])
         self.assertEqual(run.call_args.args[0][:3], ['docker', 'exec', 'kotibot'])
+
+    def test_one_nightly_run_does_clients_then_music_then_video_in_order(self):
+        run = Mock(return_value=SimpleNamespace(returncode=0))
+        result, _ = self.execute(True, run, music=True)
+        self.assertEqual(result, 0)
+        commands = [call.args[0] for call in run.call_args_list]
+        self.assertEqual(len(commands), 4)
+        self.assertEqual(commands[0][:4], ['docker', 'exec', 'kotibot-users', 'python'])
+        self.assertEqual(commands[1][:3], ['docker', 'exec', 'kotibot'])
+        self.assertIn('pivault-music.service', commands[2])
+        self.assertIn('pivault-cinema.service', commands[3])
+
+    def test_video_still_runs_if_music_fails(self):
+        run = Mock(side_effect=[SimpleNamespace(returncode=0), SimpleNamespace(returncode=0),
+                                SimpleNamespace(returncode=1), SimpleNamespace(returncode=0)])
+        result, publish = self.execute(True, run, music=True)
+        self.assertEqual(result, 1)
+        self.assertEqual(run.call_count, 4)
+        publish.assert_called_once_with('music')
+
+    def test_music_not_installed_is_not_started(self):
+        run = Mock(return_value=SimpleNamespace(returncode=0))
+        self.execute(True, run, music=False)
+        self.assertFalse(any('pivault-music.service' in call.args[0] for call in run.call_args_list))
 
     def test_cinema_failure_is_sent_to_existing_notification_outbox(self):
         run = Mock(side_effect=[SimpleNamespace(returncode=0), SimpleNamespace(returncode=0), SimpleNamespace(returncode=1)])

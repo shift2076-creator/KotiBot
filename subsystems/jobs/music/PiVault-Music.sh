@@ -152,7 +152,7 @@ run_round() {
 }
 
 install_music() {
-    local service timer
+    local service
     host_check || return 1
     mkdir -p -- "$INSTALL_DIR/state" "$INSTALL_DIR/rights-evidence" "$MUSIC_ROOT" || return 1
     if [[ "$BASE/PiVault-Music.sh" != "$INSTALL_DIR/PiVault-Music.sh" ]]; then
@@ -176,32 +176,27 @@ ExecStart=/usr/bin/bash /home/snx/pi-services/music/PiVault-Music.sh run
 TimeoutStartSec=infinity
 UNIT
     )
-    timer=$(cat <<'UNIT'
-[Unit]
-Description=PiVault music daily at 03:00 America/New_York
-
-[Timer]
-OnCalendar=*-*-* 03:00:00 America/New_York
-AccuracySec=1s
-Persistent=false
-Unit=pivault-music.service
-
-[Install]
-WantedBy=timers.target
-UNIT
-    )
     printf '%s\n' "$service" | sudo tee /etc/systemd/system/pivault-music.service >/dev/null || return 1
-    printf '%s\n' "$timer" | sudo tee /etc/systemd/system/pivault-music.timer >/dev/null || return 1
     sudo systemctl daemon-reload || return 1
-    sudo systemctl disable --now pivault-music.timer || return 1
+    # Music has no timer of its own: the nightly maintenance job starts pivault-music.service.
+    if [[ -f /etc/systemd/system/pivault-music.timer ]]; then
+        sudo systemctl disable --now pivault-music.timer || return 1
+        sudo rm -f /etc/systemd/system/pivault-music.timer || return 1
+        sudo systemctl daemon-reload || return 1
+    fi
     log "Installed; Music stops at $MUSIC_PERCENT% of the media drive and the whole media drive at $DISK_LIMIT_PERCENT%. Starting the real first-round test."
     if ! bash "$INSTALL_DIR/PiVault-Music.sh" test; then
-        die 'First-round test is incomplete. Nightly scheduling remains disabled. Fix the reported problem, then rerun install to resume.'
+        die 'First-round test is incomplete. Music is not added to the nightly job. Fix the reported problem, then rerun install to resume.'
         return 1
     fi
-    sudo systemctl enable --now pivault-music.timer || return 1
-    log 'First-round test passed. Daily downloads are enabled for 03:00 America/New_York.'
-    systemctl list-timers --all pivault-music.timer --no-pager
+    sudo python3 - <<'PY' || return 1
+import json, pathlib
+path = pathlib.Path('/srv/pi-server/config/users/maintenance.json')
+value = json.loads(path.read_text()) if path.is_file() else {}
+value['music_enabled'] = True
+path.write_text(json.dumps(value, indent=2) + '\n')
+PY
+    log 'First-round test passed. Music now runs inside the nightly maintenance job (02:00 America/New_York).'
 }
 
 # The fixed, reviewed queue is appended below. No runtime music searches.

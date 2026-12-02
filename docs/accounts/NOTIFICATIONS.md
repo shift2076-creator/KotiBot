@@ -56,7 +56,7 @@ Run `python manage.py test portal` and `python manage.py check` using the existi
 
 Client releases download automatically. Each nightly run fetches the newest stable release from its official source, checks size, SHA-256 and archive structure, and publishes it atomically. Downloads never install on devices; installs stay manual. A failed check or verification retains the current local copy and notifies Admins; the next run retries. Older releases never replace a newer published copy. The Add User page displays current/latest versions and last check time.
 
-`pivault-maintenance.timer` runs at 2:00 AM America/New_York, without catch-up runs. Its coordinator checks for new client releases, downloads and publishes them, then starts the existing cinema service when video scheduling was already enabled. A client-check failure does not suppress the cinema step. Disabled cinema scheduling stays disabled. The existing cinema filesize approvals, quota and cap are unchanged. No automatic OS, container or device-app upgrades are included.
+`pivault-maintenance.timer` runs at 2:00 AM America/New_York, without catch-up runs. Its coordinator checks for new client releases, downloads and publishes them, then starts the music service and the cinema service, one after the other, when each was already enabled. A failure in one step does not suppress the next. Disabled music or cinema scheduling stays disabled. The existing cinema filesize approvals, quota and cap are unchanged. No automatic OS, container or device-app upgrades are included.
 
 ## Maintained copies
 

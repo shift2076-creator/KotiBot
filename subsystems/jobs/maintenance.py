@@ -1,4 +1,4 @@
-"""One local systemd run for approved client copies, release checks and cinema."""
+"""The one nightly KotiBot job: client downloads, then music, then video, one at a time."""
 import hashlib
 import json
 import os
@@ -54,6 +54,8 @@ def main(run=subprocess.run, publish=publish_failure, config_path=CONFIG, offlin
     # devices window. Both run until the portal's user pages move to KotiBot.
     jobs = [('client downloads', ['docker', 'exec', 'kotibot-users', 'python', 'manage.py', 'maintain_clients'], 3600),
             ('KotiBot client downloads', ['docker', 'exec', 'kotibot', 'python', '-m', 'subsystems.pivault_admin.maintain'], 3600)]
+    if config.get('music_enabled'):
+        jobs.append(('music', ['systemctl', 'start', '--wait', 'pivault-music.service'], None))
     if config.get('cinema_enabled'):
         jobs.append(('cinema', ['systemctl', 'start', '--wait', 'pivault-cinema.service'], None))
     failed = False

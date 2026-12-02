@@ -678,6 +678,7 @@ class InstallationTransactionTests(unittest.TestCase):
                 self.assertEqual(database.read_bytes(), b'NEW_DATABASE_FORMAT')
                 self.assertIn('Other service-wide SSO', output.getvalue())
                 self.assertEqual(json.loads((config_dir / 'users/maintenance.json').read_text())['cinema_enabled'], cinema_enabled)
+                self.assertIs(json.loads((config_dir / 'users/maintenance.json').read_text())['music_enabled'], False)
                 self.assertEqual(any(c[:3] == ['systemctl', 'disable', '--now'] for c in calls), cinema_enabled)
                 self.assertIn('02:00:00 America/New_York', (systemd_dir / 'pivault-maintenance.timer').read_text())
 

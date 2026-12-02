@@ -483,10 +483,13 @@ def install_portal():
                  *(SYSTEMD_DIR / name for name in units)]:
         before[path] = snapshot(path)
     timer_before = {name: {'enabled': unit_flag('is-enabled', name), 'active': unit_flag('is-active', name)}
-                   for name in ('pivault-cinema.timer', 'pivault-maintenance.timer')}
+                   for name in ('pivault-cinema.timer', 'pivault-music.timer', 'pivault-maintenance.timer')}
     old_maintenance = json.loads(maintenance_config.read_text()) if maintenance_config.is_file() else {}
     cinema_enabled = (timer_before['pivault-cinema.timer']['enabled'] or
                       timer_before['pivault-cinema.timer']['active'] or old_maintenance.get('cinema_enabled', False))
+    # Music runs inside the nightly maintenance job, never from its own timer.
+    music_enabled = (timer_before['pivault-music.timer']['enabled'] or timer_before['pivault-music.timer']['active'] or
+                     old_maintenance.get('music_enabled', False) or (SYSTEMD_DIR / 'pivault-music.service').is_file())
     run(['systemd-analyze', 'calendar', '*-*-* 02:00:00 America/New_York'])
 
     fingerprint = hashlib.sha256()
@@ -637,13 +640,15 @@ def install_portal():
             publish_kotibot_root_certificate()
             runtime_path.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
             write_file(runtime_path, (SOURCE / 'subsystems/jobs/maintenance.py').read_text(), mode=0o700)
-            write_file(maintenance_config, json.dumps({'cinema_enabled': bool(cinema_enabled)}, indent=2) + '\n')
+            write_file(maintenance_config, json.dumps({'cinema_enabled': bool(cinema_enabled), 'music_enabled': bool(music_enabled)}, indent=2) + '\n')
             for name, contents in units.items():
                 write_file(SYSTEMD_DIR / name, contents, mode=0o644)
             timers_changed = True
             run(['systemctl', 'daemon-reload'])
             if timer_before['pivault-cinema.timer']['enabled'] or timer_before['pivault-cinema.timer']['active']:
                 run(['systemctl', 'disable', '--now', 'pivault-cinema.timer'])
+            if timer_before['pivault-music.timer']['enabled'] or timer_before['pivault-music.timer']['active']:
+                run(['systemctl', 'disable', '--now', 'pivault-music.timer'])
             run(['systemctl', 'enable', '--now', 'pivault-maintenance.timer'])
             try:
                 run(['docker', 'exec', SERVICE, 'python', 'manage.py', 'maintain_clients', '--check-only'], timeout=180)
