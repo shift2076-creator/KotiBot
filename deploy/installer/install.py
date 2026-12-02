@@ -380,10 +380,13 @@ def install_jobs(jobs_root, builtin, uid, gid, video_enabled):
         target.mkdir(exist_ok=True)
         os.chown(target, 0, 0)
         os.chmod(target, 0o755)
-        for name, mode in (('job.json', 0o644), ('run', 0o755)):
-            write_file(target / name, (source / name).read_text(), mode=mode)
-            os.chmod(target / name, mode)
-            os.chown(target / name, 0, 0)
+        for part in sorted(source.iterdir()):
+            if not part.is_file():
+                continue
+            mode = 0o755 if part.name == 'run' else 0o644
+            write_file(target / part.name, part.read_text(), mode=mode)
+            os.chmod(target / part.name, mode)
+            os.chown(target / part.name, 0, 0)
     # A person who had video scheduling off keeps it off; the owner can change it in the Jobs window.
     seed = state / 'video.json'
     if not seed.exists():

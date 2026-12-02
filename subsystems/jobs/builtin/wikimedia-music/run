@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs as snx, like the old pivault-nightly-batch service did, so the files it writes keep their owner.
+exec /usr/sbin/runuser -u snx -- /usr/bin/python3 -I "$(dirname "$0")/batch.py"

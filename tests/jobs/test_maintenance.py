@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -76,6 +77,28 @@ class NativeConfigurationTests(unittest.TestCase):
         self.assertEqual(first, configuration.private_vault_admin(first, configuration.VAULT_SITE))
         self.assertIn('path /admin /admin/*', first)
         self.assertIn('reverse_proxy vaultwarden:80', first)
+
+
+class BuiltInJobTests(unittest.TestCase):
+    ROOT = Path(__file__).resolve().parents[2] / 'subsystems/jobs/builtin'
+
+    def test_every_built_in_job_is_complete(self):
+        names = sorted(path.name for path in self.ROOT.iterdir())
+        self.assertEqual(names, ['client-downloads', 'kotibot-client-downloads', 'music', 'video', 'wikimedia-music'])
+        orders = []
+        for name in names:
+            definition = json.loads((self.ROOT / name / 'job.json').read_text())
+            self.assertTrue(definition['name'] and definition['description'], name)
+            orders.append(definition['order'])
+            run = self.ROOT / name / 'run'
+            self.assertTrue(run.read_text().startswith('#!/bin/sh\n'), name)
+            self.assertTrue(os.access(run, os.X_OK), name)
+        self.assertEqual(len(set(orders)), len(orders))
+
+    def test_the_wikimedia_batch_runs_as_snx_not_root(self):
+        run = (self.ROOT / 'wikimedia-music/run').read_text()
+        self.assertIn('runuser -u snx', run)
+        self.assertTrue((self.ROOT / 'wikimedia-music/batch.py').is_file())
 
 
 class MaintenanceTests(unittest.TestCase):
