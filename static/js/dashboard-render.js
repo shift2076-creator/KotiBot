@@ -4717,6 +4717,24 @@ window.ensureSettingsModal = function () {
               ${'<div class="settings-bluetooth-device-row dashboard-jobs-row is-pending" aria-hidden="true"></div>'.repeat(3)}
             </div>
           </div>
+
+          <div id="dashboardJobsPending" class="modal-section" hidden>
+            <h2 class="modal-section-title">Waiting for approval</h2>
+            <div class="settings-bluetooth-device-list dashboard-jobs-pending-list"></div>
+          </div>
+
+          <div id="dashboardJobsAdd" class="modal-section" hidden>
+            <h2 class="modal-section-title">Add a script</h2>
+            <div class="settings-bluetooth-device-row">
+              <span class="settings-bluetooth-device-copy">
+                <span class="settings-bluetooth-device-meta">A script you add here does nothing until you approve it on the Pi. It then runs every night as the snx user after the built-in jobs, never as root. Start it with #!/bin/sh, #!/bin/bash or #!/usr/bin/env python3.</span>
+              </span>
+            </div>
+            <input id="dashboardJobName" class="form-input settings-input" type="text" maxlength="80" placeholder="Name" autocomplete="off" />
+            <input id="dashboardJobDescription" class="form-input settings-input" type="text" maxlength="300" placeholder="What it does" autocomplete="off" />
+            <textarea id="dashboardJobScript" class="form-input settings-input" rows="8" maxlength="65536" spellcheck="false" placeholder="#!/bin/sh"></textarea>
+            <button class="settings-item settings-dashboard-user-action" type="button" data-dashboard-action="dashboard-job-submit"><span>Save for approval</span></button>
+          </div>
         </div>
       </div>
     </div>

@@ -517,6 +517,18 @@
       window.hideDashboardJobsModal?.();
       return true;
     },
+    "dashboard-job-toggle": async (el) => {
+      await window.toggleDashboardJob?.(el.dataset.jobId, el.dataset.enabled === "1");
+      return true;
+    },
+    "dashboard-job-discard": async (el) => {
+      await window.discardDashboardJob?.(el.dataset.jobId);
+      return true;
+    },
+    "dashboard-job-submit": async () => {
+      await window.submitDashboardJob?.();
+      return true;
+    },
     "show-pivault-notifications": async () => {
       await window.showDashboardNotificationsModal?.();
       return true;

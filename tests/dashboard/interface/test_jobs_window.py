@@ -48,9 +48,12 @@ class JobsWindowTests(unittest.TestCase):
     def test_job_text_is_escaped_and_ids_do_not_reach_attributes(self):
         row = self.actions[self.actions.index("function dashboardJobsRowHtml"):]
         row = row[:row.index("function dashboardJobsRender")]
-        for field in ("job.name", "job.schedule", "note", "label", "when"):
+        for field in ("job.name", "job.schedule", "note", "when"):
             self.assertIn(f"esc({field})", row)
+        self.assertIn('esc(job.enabled === false ? "Paused" : label)', row)
+        # Ids reach attributes only through dashboardPivaultAction, which escapes them.
         self.assertNotIn("job.id}", row)
+        self.assertNotIn('data-job-id="${', row)
 
     def test_unknown_results_show_as_not_run_yet(self):
         self.assertIn('"Not run yet"', self.actions)
@@ -61,6 +64,28 @@ class JobsWindowTests(unittest.TestCase):
         load = load[:load.index("window.hideDashboardJobsModal")]
         self.assertIn('dashboardPivaultJson("/api/jobs")', load)
         self.assertNotIn("method", load)
+
+    def test_controls_follow_what_the_server_says_is_possible(self):
+        row = self.actions[self.actions.index("function dashboardJobsRowHtml"):]
+        row = row[:row.index("function dashboardJobsPendingHtml")]
+        self.assertIn("controls && controls.pause", row)
+        self.assertIn('"dashboard-job-toggle"', row)
+        render = self.actions[self.actions.index("function dashboardJobsRender"):]
+        self.assertIn("adding.hidden = !controls.submit", render)
+
+    def test_adding_a_script_is_explained_and_goes_through_approval(self):
+        self.assertIn('id="dashboardJobsAdd"', self.modal)
+        self.assertIn("does nothing until you approve it on the Pi", self.modal)
+        self.assertIn("never as root", self.modal)
+        self.assertIn('data-dashboard-action="dashboard-job-submit"', self.modal)
+        self.assertIn('id="dashboardJobsPending"', self.modal)
+        for url in ("/api/jobs/submit", "/enabled", "/discard"):
+            self.assertIn(url, self.actions)
+        for action in ("dashboard-job-toggle", "dashboard-job-discard", "dashboard-job-submit"):
+            self.assertIn(f'"{action}"', self.events)
+
+    def test_the_script_box_reuses_the_standard_input_classes(self):
+        self.assertIn('<textarea id="dashboardJobScript" class="form-input settings-input"', self.modal)
 
 
 if __name__ == "__main__":

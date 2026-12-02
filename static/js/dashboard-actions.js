@@ -8368,7 +8368,7 @@ window.hideDashboardNotificationsModal = function () {
   dashboardPivaultCloseModal("dashboardNotificationsModal");
 };
 
-// Jobs: a read-only list from GET /api/jobs (each job's folder holds job.json and last-run.json).
+// Jobs: the list from GET /api/jobs, pause and resume, and scripts waiting for approval on the Pi.
 const DASHBOARD_JOBS_ICONS = { music: "music_note", cinema: "movie" };
 const DASHBOARD_JOBS_RESULTS = { ok: "OK", failed: "Failed", running: "Running" };
 
@@ -8382,7 +8382,7 @@ function dashboardJobsWhen(text) {
   return sameDay ? `Today ${time}` : `${when.toLocaleDateString([], { month: "short", day: "numeric" })} ${time}`;
 }
 
-function dashboardJobsRowHtml(job) {
+function dashboardJobsRowHtml(job, controls) {
   const last = job.last_run || {};
   const result = DASHBOARD_JOBS_RESULTS[last.result] ? last.result : "none";
   const label = DASHBOARD_JOBS_RESULTS[result] || "Not run yet";
@@ -8399,10 +8399,19 @@ function dashboardJobsRowHtml(job) {
         ${note ? `<span class="settings-bluetooth-device-meta" data-result="${result}">${esc(note)}</span>` : ""}
       </span>
       <span class="dashboard-jobs-result">
-        <span class="dashboard-jobs-pill" data-result="${result}">${esc(label)}</span>
+        <span class="dashboard-jobs-pill" data-result="${result}">${esc(job.enabled === false ? "Paused" : label)}</span>
         ${when ? `<span class="settings-bluetooth-device-meta">${esc(when)}</span>` : ""}
       </span>
+      ${controls && controls.pause ? `<span class="settings-bluetooth-device-actions">${dashboardPivaultAction(job.enabled === false ? "Resume" : "Pause", "dashboard-job-toggle", { "job-id": job.id, enabled: job.enabled === false ? "1" : "0" })}</span>` : ""}
     </div>`;
+}
+
+function dashboardJobsPendingHtml(row) {
+  return dashboardPivaultRow(
+    row.name,
+    `Waiting. On the Pi: sudo python3 /srv/pi-server/users/maintenance.py approve ${row.id}`,
+    dashboardPivaultAction("Discard", "dashboard-job-discard", { "job-id": row.id })
+  );
 }
 
 function dashboardJobsRender(data) {
@@ -8427,18 +8436,35 @@ function dashboardJobsRender(data) {
 
   if (!list) return;
 
+  const controls = data.controls || {};
+
   list.innerHTML = jobs.length
-    ? jobs.map(dashboardJobsRowHtml).join("")
+    ? jobs.map(job => dashboardJobsRowHtml(job, controls)).join("")
     : dashboardPivaultRow("No jobs yet", "Jobs appear here once they have a folder with a job.json");
   list.removeAttribute("aria-busy");
   window.dashboardFadeIn?.(list);
+
+  const pending = Array.isArray(data.pending) ? data.pending : [];
+  const waiting = document.getElementById("dashboardJobsPending");
+  const adding = document.getElementById("dashboardJobsAdd");
+
+  if (waiting) {
+    waiting.hidden = !pending.length;
+    const holder = waiting.querySelector(".dashboard-jobs-pending-list");
+    if (holder) holder.innerHTML = pending.map(dashboardJobsPendingHtml).join("");
+  }
+
+  if (adding) adding.hidden = !controls.submit;
 }
 
 window.showDashboardJobsModal = async function () {
   if (!dashboardPivaultOpenModal("dashboardJobsModal")) return;
 
   dashboardPivaultSay("dashboardJobsStatus", "");
+  await dashboardJobsLoad();
+};
 
+async function dashboardJobsLoad() {
   try {
     const { ok, data } = await dashboardPivaultJson("/api/jobs");
 
@@ -8456,6 +8482,39 @@ window.showDashboardJobsModal = async function () {
   } catch (err) {
     dashboardJobsUnavailable("Jobs could not be loaded.", "error");
   }
+}
+
+async function dashboardJobsPost(url, body, done) {
+  try {
+    const { ok, data } = await dashboardPivaultJson(url, body || {});
+
+    dashboardPivaultSay("dashboardJobsStatus", ok ? done : (data.error || "That did not work."), ok ? "" : "error");
+    if (ok) await dashboardJobsLoad();
+
+    return ok;
+  } catch (err) {
+    dashboardPivaultSay("dashboardJobsStatus", "That did not work.", "error");
+    return false;
+  }
+}
+
+window.toggleDashboardJob = function (id, enabled) {
+  return dashboardJobsPost(`/api/jobs/${encodeURIComponent(id)}/enabled`, { enabled }, enabled ? "Resumed. It runs tonight." : "Paused. It will not run until you resume it.");
+};
+
+window.discardDashboardJob = function (id) {
+  return dashboardJobsPost(`/api/jobs/pending/${encodeURIComponent(id)}/discard`, {}, "Removed.");
+};
+
+window.submitDashboardJob = async function () {
+  const field = id => document.getElementById(id);
+  const ok = await dashboardJobsPost("/api/jobs/submit", {
+    name: field("dashboardJobName")?.value || "",
+    description: field("dashboardJobDescription")?.value || "",
+    script: field("dashboardJobScript")?.value || ""
+  }, "Saved. It runs nightly once you approve it on the Pi (command shown under Waiting for approval).");
+
+  if (ok) ["dashboardJobName", "dashboardJobDescription", "dashboardJobScript"].forEach(id => { const el = field(id); if (el) el.value = ""; });
 };
 
 function dashboardJobsUnavailable(text, status) {
