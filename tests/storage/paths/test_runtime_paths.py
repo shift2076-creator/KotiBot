@@ -58,6 +58,41 @@ class RuntimePathTests(unittest.TestCase):
                 paths.security_audit_file.resolve().parents,
             )
 
+    def test_log_dir_moves_every_log_destination_off_the_data_root(self):
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            source_root = root / "source"
+            source_root.mkdir()
+
+            with patch.dict(
+                os.environ,
+                {
+                    "KOTIBOT_DATA_DIR": str(root / "app-data"),
+                    "KOTIBOT_LOG_DIR": str(root / "ssd-logs"),
+                },
+                clear=True,
+            ):
+                paths = build_runtime_paths(source_root)
+
+            logs = (root / "ssd-logs").resolve()
+            self.assertEqual(paths.log_root, logs)
+            self.assertEqual(paths.security_audit_file, logs / "security" / "security_audit.jsonl")
+            self.assertEqual(paths.activity_state_file, logs / "activity" / "activity_state.json")
+            self.assertEqual(paths.notification_queue_file, logs / "notifications" / "notification_queue.jsonl")
+
+    def test_relative_log_dir_is_rejected(self):
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / "source").mkdir()
+
+            with patch.dict(
+                os.environ,
+                {"KOTIBOT_DATA_DIR": str(root / "d"), "KOTIBOT_LOG_DIR": "logs"},
+                clear=True,
+            ):
+                with self.assertRaises(RuntimeError):
+                    build_runtime_paths(root / "source")
+
     def test_prepare_creates_private_log_directories(self):
         with TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)

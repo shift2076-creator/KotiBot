@@ -193,6 +193,24 @@ def _configured_media_root(data_root: Path) -> Path:
     return data_root / "state" / "media" / "recordings"
 
 
+def _configured_log_root(data_root: Path) -> Path:
+    configured = str(
+        os.environ.get("KOTIBOT_LOG_DIR", "")
+    ).strip()
+
+    if configured:
+        path = Path(configured).expanduser()
+
+        if not path.is_absolute():
+            raise RuntimeError(
+                "KOTIBOT_LOG_DIR must be an absolute path"
+            )
+
+        return path
+
+    return data_root / "logs"
+
+
 def _is_within(path: Path, parent: Path) -> bool:
     path = path.resolve(strict=False)
     parent = parent.resolve(strict=False)
@@ -208,6 +226,7 @@ class RuntimePaths:
     temporary_root: Path | None = None
     package_root: Path | None = None
     media_root: Path | None = None
+    log_root: Path | None = None
 
     def __post_init__(self) -> None:
         source_root = Path(self.source_root)
@@ -238,6 +257,12 @@ class RuntimePaths:
             else data_root / "state" / "media" / "recordings"
         )
 
+        log_root = (
+            Path(self.log_root)
+            if self.log_root is not None
+            else data_root / "logs"
+        )
+
         object.__setattr__(self, "source_root", source_root)
         object.__setattr__(self, "data_root", data_root)
         object.__setattr__(self, "cache_root", cache_root)
@@ -245,6 +270,7 @@ class RuntimePaths:
         object.__setattr__(self, "temporary_root", temporary_root)
         object.__setattr__(self, "package_root", package_root)
         object.__setattr__(self, "media_root", media_root)
+        object.__setattr__(self, "log_root", log_root)
 
     @property
     def environment_cache_dir(self) -> Path:
@@ -281,10 +307,6 @@ class RuntimePaths:
     @property
     def rss_state_file(self) -> Path:
         return self.state_root / "rss" / "feeds.json"
-
-    @property
-    def log_root(self) -> Path:
-        return self.data_root / "logs"
 
     @property
     def protected_state_root(self) -> Path:
@@ -470,6 +492,9 @@ def build_runtime_paths(source_root: Path) -> RuntimePaths:
     media_root = _configured_media_root(
         data_root
     ).resolve(strict=False)
+    log_root = _configured_log_root(
+        data_root
+    ).resolve(strict=False)
 
     return RuntimePaths(
         source_root=Path(source_root).resolve(strict=False),
@@ -479,6 +504,7 @@ def build_runtime_paths(source_root: Path) -> RuntimePaths:
         temporary_root=temporary_root,
         package_root=package_root,
         media_root=media_root,
+        log_root=log_root,
     ).validate()
 
 def prepare_runtime_directories(paths: RuntimePaths) -> None:
