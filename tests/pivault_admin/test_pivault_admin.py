@@ -249,8 +249,8 @@ class RouteTests(Base):
 
     def test_helper_routes_need_a_token_and_use_helper_policy(self):
         self.assertEqual(request_policy("POST", "/api/pivault/devices/helper/identify"), "helper")
-        self.assertEqual(request_policy("GET", "/api/pivault/devices"), "dashboard")
-        self.assertEqual(request_policy("GET", "/api/pivault/devices/sync.py"), "dashboard")
+        self.assertEqual(request_policy("GET", "/api/pivault/devices"), "admin")
+        self.assertEqual(request_policy("GET", "/api/pivault/devices/sync.py"), "admin")
         self.assertEqual(self.client.get("/api/pivault/devices/helper/manifest").status_code, 401)
         header = {"Authorization": "Bearer " + devices.issue_token()}
         self.assertEqual(self.client.get("/api/pivault/devices/helper/manifest", headers=header).status_code, 200)

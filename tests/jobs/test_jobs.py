@@ -136,7 +136,7 @@ class JobsRouteTests(unittest.TestCase):
 
     def test_read_only_and_behind_the_dashboard_session(self):
         self.assertEqual(client_for(str(self.root)).post(ROUTE, json={}).status_code, 405)
-        self.assertEqual(request_policy("GET", ROUTE), "dashboard")
+        self.assertEqual(request_policy("GET", ROUTE), "admin")
 
 
 class JobsControlTests(unittest.TestCase):
@@ -217,7 +217,7 @@ class JobsControlTests(unittest.TestCase):
 
     def test_the_controls_sit_behind_the_dashboard_session(self):
         for path in ("/api/jobs/music/enabled", "/api/jobs/submit", "/api/jobs/pending/x/discard"):
-            self.assertEqual(request_policy("POST", path), "dashboard", path)
+            self.assertEqual(request_policy("POST", path), "admin", path)
 
 
 if __name__ == "__main__":

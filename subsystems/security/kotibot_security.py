@@ -44,6 +44,12 @@ from server_core.private_paths import (
     verify_private_descriptor,
 )
 
+# Account roles. "none" (No access) is a status, not a role: the person stays on
+# file but cannot sign in. Accounts that predate roles are Admin, because the
+# only people who could add accounts were already trusted with everything.
+DASHBOARD_ROLES = ("admin", "user")
+DASHBOARD_ACCESS_LEVELS = ("admin", "user", "none")
+
 DASHBOARD_COOKIE = "kotibot_session"
 MAX_CLOCK_SKEW_SECONDS = 300
 
@@ -718,6 +724,7 @@ class KotiBotSecurity:
                 "enabled": True,
                 "dashboard_authenticated": True,
                 "dashboard_user_email": self.dashboard_session_email(),
+                "dashboard_user_role": self.dashboard_session_role(),
                 "dashboard_session_type": (
                     self.dashboard_session_principal_type()
                 ),
@@ -1177,7 +1184,7 @@ class KotiBotSecurity:
         
         @app.route("/api/security/dashboard-users", methods=["GET"])
         def security_list_dashboard_users():
-            blocked = self.require_dashboard()
+            blocked = self.require_admin()
             if blocked:
                 return blocked
 
@@ -1189,16 +1196,17 @@ class KotiBotSecurity:
 
         @app.route("/api/security/dashboard-users", methods=["POST"])
         def security_add_dashboard_user():
-            blocked = self.require_dashboard()
+            blocked = self.require_admin()
             if blocked:
                 return blocked
 
             data = request.get_json(silent=True) or {}
             email = str(data.get("email") or "").strip()
             password = str(data.get("password") or "")
+            role = str(data.get("role") or "user")
 
             try:
-                user = self.add_dashboard_user(email, password)
+                user = self.add_dashboard_user(email, password, role)
             except Exception as e:
                 return jsonify({"ok": False, "error": str(e)}), 400
 
@@ -1217,6 +1225,10 @@ class KotiBotSecurity:
 
             data = request.get_json(silent=True) or {}
             email = str(data.get("email") or "").strip().lower()
+
+            blocked = self.require_admin_or_self(email)
+            if blocked:
+                return blocked
             password = str(data.get("password") or "")
 
             if data.get("confirmation") != (
@@ -1298,6 +1310,10 @@ class KotiBotSecurity:
             data = request.get_json(silent=True) or {}
             email = str(data.get("email") or "").strip().lower()
 
+            blocked = self.require_admin_or_self(email)
+            if blocked:
+                return blocked
+
             if data.get("confirmation") != (
                 "rollback-dashboard-user-password"
             ):
@@ -1376,6 +1392,10 @@ class KotiBotSecurity:
             data = request.get_json(silent=True) or {}
             email = str(data.get("email") or "").strip().lower()
 
+            blocked = self.require_admin_or_self(email)
+            if blocked:
+                return blocked
+
             if data.get("confirmation") != (
                 "finalize-dashboard-user-password"
             ):
@@ -1426,9 +1446,41 @@ class KotiBotSecurity:
             )
             return jsonify({"ok": True, **result})
 
+        @app.post("/api/security/dashboard-users/access")
+        def security_set_dashboard_user_access():
+            blocked = self.require_admin()
+            if blocked:
+                return blocked
+
+            data = request.get_json(silent=True) or {}
+            email = str(data.get("email") or "").strip().lower()
+
+            try:
+                result = self.set_dashboard_user_access(
+                    email,
+                    data.get("access"),
+                )
+            except LookupError as e:
+                return jsonify({"ok": False, "error": str(e)}), 404
+            except ValueError as e:
+                return jsonify({"ok": False, "error": str(e)}), 400
+
+            self.audit(
+                "dashboard_user_access_changed",
+                status=200,
+                email=result["email"],
+                access=result["access"],
+            )
+
+            return jsonify({
+                "ok": True,
+                **result,
+                "dashboard_users": self.list_dashboard_users(),
+            })
+
         @app.route("/api/security/dashboard-users", methods=["DELETE"])
         def security_remove_dashboard_user():
-            blocked = self.require_dashboard()
+            blocked = self.require_admin()
             if blocked:
                 return blocked
 
@@ -1665,6 +1717,88 @@ class KotiBotSecurity:
             and str(self.state.get("dashboard_password_hash") or "").strip()
         )
 
+    def dashboard_user_role(self, email: str) -> str:
+        """Role of an account: "admin", "user", or "" when there is none."""
+        email = self._normalize_dashboard_email(email)
+
+        if not email:
+            return ""
+
+        record = self.dashboard_users(include_disabled=True).get(email)
+
+        if record is None:
+            legacy = self._normalize_dashboard_email(
+                self.state.get("dashboard_email")
+            )
+
+            return "admin" if legacy and legacy == email else ""
+
+        role = str(record.get("role") or "").strip().lower()
+
+        if not role:
+            return "admin"
+
+        return role if role in DASHBOARD_ROLES else "user"
+
+    def dashboard_user_access(self, email: str) -> str:
+        email = self._normalize_dashboard_email(email)
+        record = self.dashboard_users(include_disabled=True).get(email)
+
+        if record and str(record.get("status") or "active").lower() != "active":
+            return "none"
+
+        return self.dashboard_user_role(email) or "none"
+
+    def dashboard_session_role(self) -> str:
+        session = self.current_dashboard_session()
+
+        if not session:
+            return ""
+
+        if self._dashboard_session_principal_type(session[1]) != "dashboard_user":
+            return "user"
+
+        return self.dashboard_user_role(session[1].get("email"))
+
+    def _active_admins_unlocked(self) -> list[str]:
+        return [
+            email
+            for email in self.dashboard_users()
+            if self.dashboard_user_role(email) == "admin"
+        ]
+
+    def set_dashboard_user_access(self, email: str, access: str) -> dict:
+        email = self._normalize_dashboard_email(email)
+        access = str(access or "").strip().lower()
+
+        if access not in DASHBOARD_ACCESS_LEVELS:
+            raise ValueError("access must be admin, user or none")
+
+        with self._state_lock:
+            users = self.state.get("dashboard_users")
+            record = users.get(email) if isinstance(users, dict) else None
+
+            if not isinstance(record, dict):
+                raise LookupError("dashboard user not found")
+
+            admins = self._active_admins_unlocked()
+
+            if access != "admin" and admins == [email]:
+                raise ValueError("cannot remove the last admin")
+
+            if access == "none":
+                record["status"] = "disabled"
+            else:
+                record["status"] = "active"
+                record["role"] = access
+
+            record["updated_at"] = _now()
+            # A changed role or a switched-off account takes effect at once.
+            self._revoke_user_sessions_unlocked(email)
+            self._save_state()
+
+        return {"email": email, "access": access}
+
     def set_dashboard_login(self, email: str, password: str) -> None:
         email, password = self._validate_dashboard_user(email, password)
         now = _now()
@@ -1686,6 +1820,7 @@ class KotiBotSecurity:
                     "created_at": now,
                     "updated_at": now,
                     "status": "active",
+                    "role": "admin",
                     "session_version": 1,
                 }
             }
@@ -1694,8 +1829,18 @@ class KotiBotSecurity:
             self.state.pop("dashboard_password_hash", None)
             self._save_state()
 
-    def add_dashboard_user(self, email: str, password: str) -> dict:
+    def add_dashboard_user(
+        self,
+        email: str,
+        password: str,
+        role: str = "user",
+    ) -> dict:
         email, password = self._validate_dashboard_user(email, password)
+        role = str(role or "user").strip().lower()
+
+        if role not in DASHBOARD_ROLES:
+            raise ValueError("role must be admin or user")
+
         now = _now()
 
         with self._state_lock:
@@ -1724,6 +1869,7 @@ class KotiBotSecurity:
                 "created_at": now,
                 "updated_at": now,
                 "status": "active",
+                "role": role,
                 "session_version": 1,
             }
 
@@ -1736,6 +1882,7 @@ class KotiBotSecurity:
             "created_at": now,
             "updated_at": now,
             "status": "active",
+            "role": role,
         }
 
     def remove_dashboard_user(self, email: str) -> bool:
@@ -1756,6 +1903,9 @@ class KotiBotSecurity:
                 raise ValueError(
                     "cannot remove the last dashboard user"
                 )
+
+            if self._active_admins_unlocked() == [email]:
+                raise ValueError("cannot remove the last admin")
 
             recovery_status = (
                 self.dashboard_user_password_rotation_recovery_status(
@@ -2163,6 +2313,8 @@ class KotiBotSecurity:
                 "created_at": record.get("created_at"),
                 "updated_at": record.get("updated_at"),
                 "status": record.get("status", "active"),
+                "role": self.dashboard_user_role(email),
+                "access": self.dashboard_user_access(email),
                 "password_rotation_recovery": (
                     self.dashboard_user_password_rotation_recovery_status(
                         email
@@ -2179,6 +2331,8 @@ class KotiBotSecurity:
                 "created_at": None,
                 "updated_at": None,
                 "status": "legacy",
+                "role": "admin",
+                "access": "admin",
             })
 
         return output
@@ -3161,6 +3315,30 @@ class KotiBotSecurity:
             return None
 
         return self.error("dashboard_auth_required", 401)
+
+    def require_admin(self):
+        """Dashboard session that belongs to an Admin account."""
+        blocked = self.require_dashboard()
+
+        if blocked:
+            return blocked
+
+        if self.dashboard_session_role() != "admin":
+            return self.error("admin_required", 403)
+
+        return None
+
+    def require_admin_or_self(self, email: str):
+        """Admins act on anyone; everyone else only on their own account."""
+        if self.dashboard_session_role() == "admin":
+            return None
+
+        own = self.dashboard_session_email()
+
+        if own and own == self._normalize_dashboard_email(email):
+            return None
+
+        return self.error("admin_required", 403)
 
     def normalize_device_id(self, device_id) -> str:
         device_id = str(device_id or "").strip()

@@ -82,7 +82,6 @@ class SecurityPolicyTests(unittest.TestCase):
             "/api/status",
             "/api/status/stream",
             "/api/automation-routes",
-            "/api/bluetooth/status",
             "/api/notifications/recent",
             "/api/notifications/test-fcm",
             "/get-home-client-app",

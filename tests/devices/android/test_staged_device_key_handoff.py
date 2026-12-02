@@ -323,13 +323,13 @@ class Sec0062StagedDeviceKeyHandoffTests(unittest.TestCase):
             security.device_key_handoff_payload("device")
         )
 
-    def test_handoff_stage_route_fails_closed_to_dashboard_policy(self):
+    def test_handoff_stage_route_fails_closed_to_admin_policy(self):
         self.assertEqual(
             request_policy(
                 "POST",
                 "/api/security/device-key/handoff-stage",
             ),
-            "dashboard",
+            "admin",
         )
 
 

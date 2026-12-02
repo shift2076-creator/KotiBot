@@ -70,7 +70,7 @@ class PivaultCertificateTests(unittest.TestCase):
             self.assertIsNone(read_certificate(str(link)))
 
     def test_routes_need_the_dashboard_login(self):
-        self.assertEqual(request_policy("GET", STATUS_ROUTE), "dashboard")
+        self.assertEqual(request_policy("GET", STATUS_ROUTE), "admin")
         self.assertEqual(request_policy("GET", DOWNLOAD_ROUTE), "dashboard")
 
 

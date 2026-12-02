@@ -36,6 +36,28 @@ DEVICE_SIGNED_PREFIXES = (
 # its own short-lived token (subsystems/pivault_admin/devices.py).
 HELPER_TOKEN_PREFIX = '/api/pivault/devices/helper/'
 
+# Settings windows and account administration. Everything else a signed-in
+# person can reach stays available to the User role. New routes under these
+# prefixes are admin-only by default.
+ADMIN_PREFIXES = (
+    '/api/pivault/',
+    '/api/jobs',
+    '/api/bluetooth/',
+    '/api/security/dashboard-users',
+    '/api/security/device-key',
+    '/api/security/revoke-device-key',
+    '/api/security/device-enrollment',
+    '/api/restart-server',
+    '/api/provision-client',
+    '/api/remove-client',
+    '/api/re-enroll-client',
+)
+
+# Inside an admin prefix but needed by any signed-in person.
+USER_PATHS = {
+    '/api/pivault/certificate/ca.crt',
+}
+
 UNSAFE_METHODS = {'POST', 'PUT', 'PATCH', 'DELETE'}
 
 LOGIN_BODY_LIMIT = 16 * 1024
@@ -78,6 +100,12 @@ def request_policy(method, path):
         or any(path.startswith(prefix) for prefix in DEVICE_SIGNED_PREFIXES)
     ):
         return 'device'
+
+    if path not in USER_PATHS and any(
+        path == prefix.rstrip('/') or path.startswith(prefix)
+        for prefix in ADMIN_PREFIXES
+    ):
+        return 'admin'
 
     # Every route not explicitly identified above is authenticated dashboard
     # traffic. New routes therefore fail closed without another allowlist edit.
@@ -217,7 +245,11 @@ def register_security_routes(app, context):
             g.kotibot_device_id = deviceID
             return None
 
-        blocked = security.require_dashboard()
+        if policy == 'admin':
+            blocked = security.require_admin()
+        else:
+            blocked = security.require_dashboard()
+
         if blocked:
             return blocked
 

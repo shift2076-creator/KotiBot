@@ -86,6 +86,8 @@ def load_request_policy():
         'DEVICE_SIGNED_PATHS',
         'DEVICE_SIGNED_PREFIXES',
         'HELPER_TOKEN_PREFIX',
+        'ADMIN_PREFIXES',
+        'USER_PATHS',
     }
     body = [
         node
@@ -453,10 +455,10 @@ class ControlReenrollmentContractTests(unittest.TestCase):
         end = source.index(end_marker, start)
         return source[start:end]
 
-    def test_route_defaults_to_authenticated_same_origin_dashboard_policy(self):
+    def test_route_defaults_to_authenticated_same_origin_admin_policy(self):
         self.assertEqual(
             load_request_policy()('POST', '/api/re-enroll-client'),
-            'dashboard',
+            'admin',
         )
 
     def test_production_route_preserves_client_and_never_returns_credentials(self):

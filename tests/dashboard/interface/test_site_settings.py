@@ -63,8 +63,8 @@ class SiteSettingsTests(unittest.TestCase):
         self.assertEqual(self.post(client, ethernet="off", wifi="internet", jobs="running").status_code, 503)
 
     def test_needs_the_dashboard_login(self):
-        self.assertEqual(request_policy("GET", ROUTE), "dashboard")
-        self.assertEqual(request_policy("POST", ROUTE), "dashboard")
+        self.assertEqual(request_policy("GET", ROUTE), "admin")
+        self.assertEqual(request_policy("POST", ROUTE), "admin")
 
 
 if __name__ == "__main__":
