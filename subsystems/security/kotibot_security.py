@@ -50,6 +50,8 @@ MAX_CLOCK_SKEW_SECONDS = 300
 # An authenticated browser remains signed in for 90 days. Opening the
 # authenticated dashboard renews that server-side session.
 SESSION_SECONDS = 90 * 24 * 60 * 60
+# A page load extends the stored expiry (and rewrites the state file) at most this often.
+SESSION_PERSIST_SECONDS = 24 * 60 * 60
 MAX_SESSIONS_PER_USER = 10
 DASHBOARD_SESSION_ROTATION_RECOVERY_KEY = (
     "dashboard_session_rotation_recovery"
@@ -345,6 +347,9 @@ class KotiBotSecurity:
         self._audit_lock = RLock()
         self._nonces = {}
         self._rate_limits = {}
+        # Latest sighting per dashboard session (time and client details),
+        # kept in memory so ordinary page loads do not rewrite the state file.
+        self._session_seen = {}
         self.state = self._load_state()
         self._ensure_state()
 
@@ -2525,6 +2530,10 @@ class KotiBotSecurity:
                 client_kind = str(
                     record.get("client_kind") or "unknown"
                 )[:32]
+                seen = self._session_seen.get(session_key)
+
+                if isinstance(seen, dict) and int(seen.get("last_seen_at", 0) or 0) > last_seen_at:
+                    last_seen_at = int(seen["last_seen_at"])
 
                 if is_current:
                     last_seen_at = now
@@ -2718,14 +2727,33 @@ class KotiBotSecurity:
             if not isinstance(record, dict):
                 return False
 
-            record["last_seen_at"] = now
-            record["expires_at"] = now + SESSION_SECONDS
-            record["last_seen_ip"] = client["ip"]
-            record["browser"] = client["browser"]
-            record["os"] = client["os"]
-            record["device"] = client["device"]
-            record["client_kind"] = client["client_kind"]
-            self._save_state()
+            seen = {
+                "last_seen_at": now,
+                "last_seen_ip": client["ip"],
+                "browser": client["browser"],
+                "os": client["os"],
+                "device": client["device"],
+                "client_kind": client["client_kind"],
+            }
+            self._session_seen[session_key] = seen
+
+            try:
+                extended_at = int(record.get("expires_at", 0) or 0) - SESSION_SECONDS
+            except (TypeError, ValueError):
+                extended_at = 0
+
+            details_changed = any(
+                record.get(name) != value
+                for name, value in seen.items()
+                if name != "last_seen_at"
+            )
+
+            # Persist only when the stored expiry needs extending or the
+            # client details changed; otherwise the sighting stays in memory.
+            if details_changed or now - extended_at >= SESSION_PERSIST_SECONDS:
+                record.update(seen)
+                record["expires_at"] = now + SESSION_SECONDS
+                self._save_state()
 
         token = f"{session_id}.{self._session_signature(session_id)}"
         self._write_dashboard_cookie(response, token)

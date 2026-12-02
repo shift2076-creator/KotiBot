@@ -109,6 +109,57 @@ class DashboardSessionManagementTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         return response.get_json()["dashboard_sessions"]
 
+    def test_page_loads_do_not_rewrite_state_until_expiry_needs_extending(self):
+        from unittest import mock
+        from subsystems.security import kotibot_security as module
+
+        client = self._client()
+        self._login(client)
+        headers = {"User-Agent": self.ANDROID_WEBVIEW_UA}
+        real_now = module._now()
+
+        with mock.patch.object(self.security, "_save_state") as save:
+            with mock.patch.object(module, "_now", return_value=real_now + 60):
+                for _ in range(3):
+                    response = client.get(
+                        "/",
+                        base_url=self.BASE_URL,
+                        headers=headers,
+                        environ_overrides={"REMOTE_ADDR": "192.0.2.44"},
+                    )
+                    self.assertEqual(response.status_code, 200)
+
+            save.assert_not_called()
+            seen = self.security._session_seen
+            self.assertEqual({v["last_seen_at"] for v in seen.values()}, {real_now + 60})
+
+            later = real_now + module.SESSION_PERSIST_SECONDS + 60
+            with mock.patch.object(module, "_now", return_value=later):
+                client.get(
+                    "/",
+                    base_url=self.BASE_URL,
+                    headers=headers,
+                    environ_overrides={"REMOTE_ADDR": "192.0.2.44"},
+                )
+
+            save.assert_called_once()
+
+    def test_changed_client_details_are_persisted_immediately(self):
+        from unittest import mock
+
+        client = self._client()
+        self._login(client)
+
+        with mock.patch.object(self.security, "_save_state") as save:
+            client.get(
+                "/",
+                base_url=self.BASE_URL,
+                headers={"User-Agent": self.FIREFOX_UA},
+                environ_overrides={"REMOTE_ADDR": "192.0.2.99"},
+            )
+
+        save.assert_called_once()
+
     def test_delete_endpoint_fails_closed_without_dashboard_session(self):
         response = self._delete(
             self._client(),
