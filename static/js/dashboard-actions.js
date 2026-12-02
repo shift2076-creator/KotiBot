@@ -6846,6 +6846,33 @@ window.cancelDashboardUserFormFromSettings = function () {
   setDashboardUserFormVisible?.(false);
 };
 
+window.importPortalAccountsFromSettings = async function () {
+  const box = document.getElementById("dashboardPortalImport");
+  let accounts;
+
+  try {
+    const parsed = JSON.parse(String(box?.value || ""));
+    accounts = Array.isArray(parsed) ? parsed : parsed.accounts;
+  } catch (_) {
+    setDashboardSecurityStatus?.("That is not the output of export_accounts.");
+    return;
+  }
+
+  try {
+    const data = await importPortalAccounts(accounts);
+    const skipped = (data.skipped || []).map(item => `${item.email}: ${item.reason}`);
+
+    if (box) box.value = "";
+    setDashboardSecurityStatus?.(
+      `Imported ${data.imported.length}.` + (skipped.length ? ` Skipped ${skipped.length}: ${skipped.join("; ")}` : "")
+    );
+  } catch (err) {
+    setDashboardSecurityStatus?.(err?.message || "Failed to import accounts.");
+  }
+
+  renderDashboardUsers?.();
+};
+
 window.setDashboardUserAccessFromSettings = async function (email, access) {
   try {
     await setDashboardUserAccess(email, access);

@@ -771,6 +771,22 @@ window.finalizeDashboardSessionCredential = async function () {
   return data;
 };
 
+window.importPortalAccounts = async function (accounts) {
+  const res = await dashboardFetch("/api/security/dashboard-users/import", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ accounts })
+  });
+
+  const data = await res.json();
+
+  if (!res.ok || data.ok === false) {
+    throw new Error(data.error || "Failed to import accounts");
+  }
+
+  return data;
+};
+
 window.setDashboardUserAccess = async function (email, access) {
   const res = await dashboardFetch("/api/security/dashboard-users/access", {
     method: "POST",

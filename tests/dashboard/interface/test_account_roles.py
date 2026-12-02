@@ -38,6 +38,15 @@ class AccountRoleInterfaceTests(unittest.TestCase):
     def test_the_account_list_is_only_requested_for_an_admin(self):
         self.assertIn("isAdmin ? renderDashboardUsers?.()", self.actions)
 
+    def test_portal_accounts_can_be_imported_by_an_admin(self):
+        self.assertIn('id="dashboardPortalImport"', self.render)
+        self.assertIn('data-dashboard-action="import-portal-accounts"', self.render)
+        card = self.render[self.render.index("Import Portal Accounts") - 200:]
+        self.assertIn("data-dashboard-admin-only", card[:260])
+        self.assertIn('"/api/security/dashboard-users/import"', self.api)
+        self.assertIn('"import-portal-accounts"', self.events)
+        self.assertIn("export_accounts", self.render)
+
 
 if __name__ == "__main__":
     unittest.main()

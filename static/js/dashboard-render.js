@@ -4938,6 +4938,26 @@ window.ensureSettingsModal = function () {
               </div>
             </div>
 
+            <div class="settings-server-card settings-dashboard-users-section" data-dashboard-admin-only>
+              <div class="settings-server-card-head">
+                <span>Import Portal Accounts</span>
+              </div>
+
+              <div class="settings-bluetooth-device-row">
+                <span class="settings-bluetooth-device-copy">
+                  <span class="settings-bluetooth-device-meta">On the Pi run: sudo docker exec kotibot-users python manage.py export_accounts. Paste its output here. People with a KotiBot account already are skipped. Imported people sign in with their portal password.</span>
+                </span>
+              </div>
+
+              <textarea id="dashboardPortalImport" class="form-input settings-input" rows="4" spellcheck="false" autocomplete="off" placeholder='{"accounts": [...]}'></textarea>
+
+              <div class="settings-actions settings-server-actions">
+                <button class="settings-item settings-dashboard-user-action" type="button" data-dashboard-action="import-portal-accounts">
+                  <span>Import</span>
+                </button>
+              </div>
+            </div>
+
             <div id="dashboardAddUserSection" class="settings-server-card settings-dashboard-users-section settings-dashboard-add-user-section" hidden>
               <div class="settings-server-card-head">
                 <span>Add User Account</span>

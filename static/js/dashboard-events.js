@@ -697,6 +697,10 @@
       await window.removeDashboardUserFromSettings?.(el.dataset.dashboardUserEmail);
       return true;
     },
+    "import-portal-accounts": async () => {
+      await window.importPortalAccountsFromSettings?.();
+      return true;
+    },
     "refresh-dashboard-users": async () => {
       await window.renderDashboardUsers?.();
       return true;
