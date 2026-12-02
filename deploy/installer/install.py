@@ -374,6 +374,11 @@ def install_jobs(jobs_root, builtin, uid, gid, video_enabled):
     state = jobs_root / '.state'
     state.mkdir(exist_ok=True)
     os.chown(state, uid, gid)
+    # Scripts submitted from the Jobs window wait here until the owner approves them on the Pi; nothing runs from it.
+    pending = jobs_root / '.pending'
+    pending.mkdir(exist_ok=True)
+    os.chown(pending, uid, gid)
+    os.chmod(pending, 0o700)
     (jobs_root / '.runs').mkdir(exist_ok=True)
     for source in sorted(builtin.iterdir()):
         target = jobs_root / source.name

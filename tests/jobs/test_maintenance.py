@@ -7,6 +7,7 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 import unittest.mock
+from unittest import mock
 from unittest.mock import Mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'subsystems/jobs'))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'deploy/installer'))
@@ -99,6 +100,54 @@ class BuiltInJobTests(unittest.TestCase):
         run = (self.ROOT / 'wikimedia-music/run').read_text()
         self.assertIn('runuser -u snx', run)
         self.assertTrue((self.ROOT / 'wikimedia-music/batch.py').is_file())
+
+
+class ApprovalTests(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.root = Path(self.folder.name)
+        (self.root / '.pending/mine').mkdir(parents=True)
+        (self.root / '.pending/mine/run').write_text('#!/bin/sh\necho hi\n')
+        (self.root / '.pending/mine/job.json').write_text(json.dumps({'name': 'Mine', 'description': 'd', 'order': 100}))
+        self.lines = []
+        self.owners = []
+        patcher = mock.patch.object(maintenance.os, 'chown', lambda path, uid, gid: self.owners.append((Path(path).name, uid, gid)))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        pwd_patch = mock.patch.object(maintenance.pwd, 'getpwnam', lambda name: mock.Mock(pw_uid=1000, pw_gid=1000))
+        pwd_patch.start()
+        self.addCleanup(pwd_patch.stop)
+
+    def test_approving_shows_the_script_then_moves_it_owned_by_snx(self):
+        done = maintenance.approve('mine', self.root, ask=lambda prompt: 'mine', out=self.lines.append)
+        self.assertTrue(done)
+        self.assertIn('echo hi', '\n'.join(self.lines))
+        self.assertTrue((self.root / 'mine/run').is_file())
+        self.assertFalse((self.root / '.pending/mine').exists())
+        self.assertEqual({(name, uid) for name, uid, _ in self.owners}, {('mine', 1000), ('run', 1000), ('job.json', 1000)})
+        self.assertEqual(os.stat(self.root / 'mine/run').st_mode & 0o777, 0o750)
+
+    def test_a_wrong_answer_changes_nothing(self):
+        self.assertFalse(maintenance.approve('mine', self.root, ask=lambda prompt: 'yes', out=self.lines.append))
+        self.assertTrue((self.root / '.pending/mine/run').is_file())
+        self.assertFalse((self.root / 'mine').exists())
+
+    def test_it_refuses_symlinks_odd_ids_and_existing_jobs(self):
+        (self.root / '.pending/linked').mkdir()
+        (self.root / '.pending/linked/run').symlink_to('/etc/passwd')
+        (self.root / '.pending/linked/job.json').write_text('{}')
+        for job_id in ('linked', '../x', 'missing'):
+            with self.assertRaises(SystemExit):
+                maintenance.approve(job_id, self.root, ask=lambda prompt: job_id, out=self.lines.append)
+        (self.root / 'mine').mkdir()
+        with self.assertRaises(SystemExit):
+            maintenance.approve('mine', self.root, ask=lambda prompt: 'mine', out=self.lines.append)
+
+    def test_list_and_reject(self):
+        self.assertEqual(maintenance.list_pending(self.root, out=self.lines.append), ['mine'])
+        maintenance.reject('mine', self.root, out=self.lines.append)
+        self.assertEqual(maintenance.list_pending(self.root, out=self.lines.append), [])
 
 
 class MaintenanceTests(unittest.TestCase):

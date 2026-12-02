@@ -684,6 +684,7 @@ class InstallationTransactionTests(unittest.TestCase):
                 saved = json.loads((config_dir / 'users/maintenance.json').read_text())
                 self.assertEqual(saved['jobs_dir'], str(root / 'jobs'))
                 self.assertTrue((root / 'jobs/music/run').is_file())
+                self.assertTrue((root / 'jobs/.pending').is_dir())
                 self.assertEqual(json.loads((root / 'jobs/.state/video.json').read_text()), {'enabled': cinema_enabled})
                 disabled = {c[3] for c in calls if c[:3] == ['systemctl', 'disable', '--now']}
                 self.assertEqual(disabled, set(other_timers) | ({'pivault-cinema.timer'} if cinema_enabled else set()))

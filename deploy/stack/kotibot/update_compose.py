@@ -34,6 +34,9 @@ VOLUMES = [
     '/srv/disk3/kotibot-recordings:/media',
     # Job status for Settings, Jobs. KotiBot only reads it. Create the folder first, or Docker creates it owned by root.
     NEW_HOME + '/jobs:/jobs:ro',
+    # Pause and resume (.state) and scripts waiting for approval (.pending) are the only writable parts of the jobs folder.
+    NEW_HOME + '/jobs/.state:/jobs/.state',
+    NEW_HOME + '/jobs/.pending:/jobs/.pending',
     # KotiBot's small application log and the audit, activity and notification logs. Create the folder first.
     NEW_HOME + '/logs:/logs',
 ]

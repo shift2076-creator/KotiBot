@@ -179,5 +179,79 @@ def main(run=subprocess.run, publish=publish_failure, config_path=CONFIG, offlin
     return 1 if failed else 0
 
 
+def pending_folder(jobs_root, job_id):
+    folder = Path(jobs_root) / '.pending' / job_id
+    if not JOB_ID.match(job_id) or folder.is_symlink() or not folder.is_dir():
+        raise SystemExit('No script waiting with that id. List them with: list-pending')
+    for name in ('run', 'job.json'):
+        part = folder / name
+        if part.is_symlink() or not part.is_file() or part.stat().st_size > 64 * 1024:
+            raise SystemExit('The waiting folder is not a plain run and job.json: not approving it.')
+    return folder
+
+
+def list_pending(jobs_root=None, out=print):
+    root = Path(jobs_root or DEFAULT_JOBS)
+    folder = root / '.pending'
+    rows = sorted(e.name for e in folder.iterdir() if JOB_ID.match(e.name) and e.is_dir()) if folder.is_dir() else []
+    for job_id in rows:
+        definition = read_object(folder / job_id / 'job.json')
+        out('%s  %s' % (job_id, definition.get('name', '')))
+    if not rows:
+        out('No scripts are waiting.')
+    return rows
+
+
+def approve(job_id, jobs_root=None, ask=input, out=print):
+    """Show a waiting script, then move it into the jobs folder when the owner types its id.
+
+    It keeps the web user's owner, so `trusted()` is false and the nightly run uses `snx`, never root.
+    """
+    root = Path(jobs_root or DEFAULT_JOBS)
+    folder = pending_folder(root, job_id)
+    script = (folder / 'run').read_bytes()
+    definition = read_object(folder / 'job.json')
+    out('Name: %s' % definition.get('name', ''))
+    out('Description: %s' % definition.get('description', ''))
+    out('Runs nightly as %s, after the built-in jobs (order %s). sha256 %s' % (
+        USER, definition.get('order', 100), hashlib.sha256(script).hexdigest()))
+    out('----- script -----')
+    out(script.decode('utf-8', 'replace'))
+    out('------------------')
+    if (root / job_id).exists():
+        raise SystemExit('A job named %s already exists; remove it first.' % job_id)
+    if ask('Type %s to approve it: ' % job_id).strip() != job_id:
+        out('Not approved. Nothing changed.')
+        return False
+    uid = pwd.getpwnam(USER).pw_uid
+    gid = pwd.getpwnam(USER).pw_gid
+    for part in (folder, folder / 'run', folder / 'job.json'):
+        os.chown(part, uid, gid)
+    os.chmod(folder, 0o755 & ~0o022)
+    os.chmod(folder / 'run', 0o750)
+    os.rename(folder, root / job_id)
+    out('Approved. %s runs from tonight.' % job_id)
+    return True
+
+
+def reject(job_id, jobs_root=None, out=print):
+    import shutil
+    shutil.rmtree(pending_folder(Path(jobs_root or DEFAULT_JOBS), job_id))
+    out('Removed the waiting script %s.' % job_id)
+
+
 if __name__ == '__main__':
-    raise SystemExit(main())
+    import sys
+    arguments = sys.argv[1:]
+    if not arguments:
+        raise SystemExit(main())
+    if os.geteuid() != 0:
+        raise SystemExit('Run this with sudo.')
+    if arguments == ['list-pending']:
+        list_pending()
+    elif len(arguments) == 2 and arguments[0] == 'approve':
+        approve(arguments[1])
+    elif len(arguments) == 2 and arguments[0] == 'reject':
+        reject(arguments[1])
+    else:
+        raise SystemExit('Usage: maintenance.py [list-pending | approve <id> | reject <id>]')

@@ -61,6 +61,9 @@ class UpdateComposeTests(unittest.TestCase):
         new = update_compose.update(OLD, '78bd1c602b79')
         self.assertIn('      KOTIBOT_JOBS_DIR: /jobs\n', new)
         self.assertIn('    - /srv/disk1/kotibot/jobs:/jobs:ro\n', new)
+        # Only pause state and waiting scripts are writable inside the read-only jobs folder.
+        self.assertIn('    - /srv/disk1/kotibot/jobs/.state:/jobs/.state\n', new)
+        self.assertIn('    - /srv/disk1/kotibot/jobs/.pending:/jobs/.pending\n', new)
 
     def test_docker_logging_is_off_and_logs_go_to_the_ssd(self):
         new = update_compose.update(OLD, '78bd1c602b79')
