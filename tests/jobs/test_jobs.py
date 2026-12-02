@@ -139,5 +139,86 @@ class JobsRouteTests(unittest.TestCase):
         self.assertEqual(request_policy("GET", ROUTE), "dashboard")
 
 
+class JobsControlTests(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.root = Path(self.folder.name)
+        (self.root / "music").mkdir()
+        (self.root / "music/job.json").write_text(json.dumps({"name": "Music"}))
+        (self.root / ".state").mkdir()
+        (self.root / ".pending").mkdir()
+        self.client = client_for(str(self.root))
+
+    SCRIPT = "#!/bin/sh\necho hello\n"
+
+    def submit(self, **fields):
+        body = {"name": "Backup notes", "description": "Copies notes.", "script": self.SCRIPT}
+        body.update(fields)
+        return self.client.post("/api/jobs/submit", json=body)
+
+    def test_pause_and_resume_write_the_state_file(self):
+        self.assertEqual(self.client.post("/api/jobs/music/enabled", json={"enabled": False}).status_code, 200)
+        state = json.loads((self.root / ".state/music.json").read_text())
+        self.assertEqual(state, {"enabled": False})
+        body = self.client.get(ROUTE).get_json()
+        self.assertFalse(body["jobs"][0]["enabled"])
+        self.client.post("/api/jobs/music/enabled", json={"enabled": True})
+        self.assertTrue(self.client.get(ROUTE).get_json()["jobs"][0]["enabled"])
+
+    def test_pause_refuses_unknown_jobs_bad_values_and_odd_ids(self):
+        self.assertEqual(self.client.post("/api/jobs/nope/enabled", json={"enabled": False}).status_code, 404)
+        self.assertEqual(self.client.post("/api/jobs/music/enabled", json={"enabled": "no"}).status_code, 400)
+        self.assertEqual(self.client.post("/api/jobs/..%2Fx/enabled", json={"enabled": False}).status_code, 404)
+        self.assertFalse(list((self.root / ".state").iterdir()))
+
+    def test_controls_are_off_and_refused_without_writable_folders(self):
+        (self.root / ".state").rmdir()
+        (self.root / ".pending").rmdir()
+        body = self.client.get(ROUTE).get_json()
+        self.assertEqual(body["controls"], {"pause": False, "submit": False})
+        self.assertEqual(self.client.post("/api/jobs/music/enabled", json={"enabled": False}).status_code, 403)
+        self.assertEqual(self.submit().status_code, 403)
+
+    def test_a_submitted_script_waits_and_never_becomes_a_job(self):
+        reply = self.submit()
+        self.assertEqual(reply.status_code, 201)
+        self.assertEqual(reply.get_json()["id"], "backup-notes")
+        waiting = self.root / ".pending/backup-notes"
+        self.assertEqual((waiting / "run").read_text(), self.SCRIPT)
+        self.assertEqual(os.stat(waiting / "run").st_mode & 0o777, 0o750)
+        definition = json.loads((waiting / "job.json").read_text())
+        self.assertEqual((definition["name"], definition["order"]), ("Backup notes", 100))
+        self.assertFalse((self.root / "backup-notes").exists())
+        body = self.client.get(ROUTE).get_json()
+        self.assertEqual([j["id"] for j in body["jobs"]], ["music"])
+        self.assertEqual(body["pending"], [{"id": "backup-notes", "name": "Backup notes", "description": "Copies notes."}])
+
+    def test_bad_scripts_are_refused(self):
+        for script in ("", "echo hi\n", "#!/usr/bin/perl\n", "#!/bin/sh\n\x00", "#!/bin/sh\n" + "x" * 70000):
+            self.assertEqual(self.submit(script=script).status_code, 400, script[:12])
+        self.assertEqual(self.submit(name="!!!").status_code, 400)
+        self.assertEqual(self.submit(script=None).status_code, 400)
+        self.assertFalse(list((self.root / ".pending").iterdir()))
+
+    def test_a_name_in_use_is_refused(self):
+        self.assertEqual(self.submit(name="Music").status_code, 409)
+        self.assertEqual(self.submit().status_code, 201)
+        self.assertEqual(self.submit().status_code, 409)
+
+    def test_waiting_scripts_are_capped_and_can_be_discarded(self):
+        for number in range(16):
+            self.assertEqual(self.submit(name="job %d" % number).status_code, 201)
+        self.assertEqual(self.submit(name="one more").status_code, 403)
+        self.assertEqual(self.client.post("/api/jobs/pending/job-3/discard").status_code, 200)
+        self.assertFalse((self.root / ".pending/job-3").exists())
+        self.assertEqual(self.client.post("/api/jobs/pending/job-3/discard").status_code, 404)
+        self.assertEqual(self.client.post("/api/jobs/pending/music/discard").status_code, 404)
+
+    def test_the_controls_sit_behind_the_dashboard_session(self):
+        for path in ("/api/jobs/music/enabled", "/api/jobs/submit", "/api/jobs/pending/x/discard"):
+            self.assertEqual(request_policy("POST", path), "dashboard", path)
+
+
 if __name__ == "__main__":
     unittest.main()
