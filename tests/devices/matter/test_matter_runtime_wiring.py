@@ -255,6 +255,25 @@ class MatterRuntimeStorageWiringTests(unittest.TestCase):
         )
         self.assertIn("1", self.runtime.read_state()["nodes"])
 
+    def test_chip_tool_output_stays_in_memory_and_is_never_written(self):
+        completed = mock.Mock(returncode=0, stdout="x" * 5000, stderr="")
+
+        with mock.patch.object(matter_runtime, "write_json_atomic") as writer, \
+                mock.patch.object(matter_runtime.subprocess, "run", return_value=completed):
+            result = self.runtime._run_chip_tool(["onoff", "on", "1", "1"])
+
+        self.assertTrue(result["ok"])
+        writer.assert_not_called()
+        self.assertEqual(self.runtime.read_state()["last_command"]["stdout"], "x" * 5000)
+
+    def test_state_writes_drop_a_stale_last_command(self):
+        with mock.patch.object(matter_runtime, "write_json_atomic") as writer:
+            self.runtime.write_state({"nodes": {}, "last_command": {"stdout": "old"}})
+
+        written = writer.call_args.args[1]
+        self.assertNotIn("last_command", written)
+        self.assertEqual(written["nodes"], {})
+
     def test_commissioning_passes_the_paa_trust_store_unless_bypassed(self):
         store = self.root / "paa"
         store.mkdir()

@@ -583,6 +583,9 @@ class MatterRuntime:
         self.now_epoch = now_epoch
         self._subscription_lock = Lock()
         self._subscription_processes = set()
+        # Diagnostic only: the last chip-tool result (with its verbose output)
+        # lives in memory and is never written to the state file.
+        self._last_command: dict[str, Any] = {}
 
     def chip_tool_path(self) -> str:
         configured = str(os.environ.get("KOTIBOT_MATTER_CHIP_TOOL", "")).strip()
@@ -695,8 +698,7 @@ class MatterRuntime:
         if isinstance(loaded.get("nodes"), dict):
             state["nodes"] = loaded["nodes"]
 
-        if isinstance(loaded.get("last_command"), dict):
-            state["last_command"] = loaded["last_command"]
+        state["last_command"] = self._last_command
 
         default_settings = state.get("settings") if isinstance(state.get("settings"), dict) else {}
         loaded_settings = loaded.get("settings") if isinstance(loaded.get("settings"), dict) else {}
@@ -721,7 +723,12 @@ class MatterRuntime:
         return state
 
     def write_state(self, state: dict[str, Any]) -> None:
-        _write_json_object(self.state_file, state)
+        # last_command is runtime-only; older files that still hold it lose it
+        # on their next write.
+        _write_json_object(
+            self.state_file,
+            {key: value for key, value in state.items() if key != "last_command"},
+        )
 
     def _run_chip_tool(
         self,
@@ -788,8 +795,7 @@ class MatterRuntime:
         finally:
             ensure_private_tree(selected_storage_dir)
 
-        state["last_command"] = result
-        self.write_state(state)
+        self._last_command = result
 
         return result
 
