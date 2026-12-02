@@ -71,3 +71,44 @@ class AddUserWizardTests(TestCase):
         markup = self.client.get('/users/sign-in', secure=True).content.decode()
         self.assertNotIn('add-wizard.js', markup)
         self.assertNotIn('class="wizard-steps"', markup)
+
+
+class AddUserPrefillTests(TestCase):
+    """KotiBot's Accounts window links to Add user with the person's name, role and service choices."""
+
+    def setUp(self):
+        self.admin = User.objects.create_user(username='admin-id', email='admin@example.com',
+            password='Existing-good-password-928!', display_name='Owner', role='admin')
+        self.client.force_login(self.admin)
+
+    def checked(self, markup, key):
+        import re
+        found = re.search(rf'name="service_{key}" value="(\w+)"[^>]*aria-label="[^"]*"[^>]* checked', markup)
+        return found.group(1) if found else None
+
+    def test_name_and_role_arrive_filled_in(self):
+        markup = self.client.get('/users/add?name=Sam%20Rivera&role=admin', secure=True).content.decode()
+        self.assertIn('value="Sam Rivera"', markup)
+        self.assertRegex(markup, r'name="role" value="admin" checked')
+
+    def test_a_service_choice_is_used_only_when_that_service_offers_it(self):
+        with patch.dict(ADAPTERS, {}, clear=False):
+            markup = self.client.get('/users/add?service_books=none&service_games=isolated', secure=True).content.decode()
+        self.assertEqual(self.checked(markup, 'books'), 'none')
+        # Games has no per-user choice, so the page keeps its default (Shared).
+        self.assertEqual(self.checked(markup, 'games'), 'shared')
+
+    def test_a_long_or_markup_name_is_cut_and_escaped(self):
+        markup = self.client.get('/users/add?name=' + '<b>' + 'x' * 200, secure=True).content.decode()
+        self.assertNotIn('<b>x', markup)
+        self.assertNotIn('x' * 81, markup)
+
+    def test_the_prefill_is_ignored_on_other_pages(self):
+        self.client.logout()
+        markup = self.client.get('/users/sign-in?name=Sam&role=admin', secure=True).content.decode()
+        self.assertNotIn('value="Sam"', markup)
+
+    def test_nothing_is_created_by_opening_the_link(self):
+        before = User.objects.count()
+        self.client.get('/users/add?name=Sam&role=admin&service_books=none', secure=True)
+        self.assertEqual(User.objects.count(), before)

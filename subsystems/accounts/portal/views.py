@@ -40,7 +40,12 @@ def page(request, mode, **context):
         category, subtitle = SERVICE_DETAILS.get(key, ('Tools', ''))
         fixed = fixed_mode(key)
         offered = {fixed} if fixed else supported | {'none'}
-        selected = fixed or (request.POST.get(f'service_{key}', 'none') if request.method == 'POST' else invitation_default(key))
+        if request.method == 'POST':
+            selected = fixed or request.POST.get(f'service_{key}', 'none')
+        else:
+            # KotiBot's Accounts window links here with the person's choices already filled in. Only offered values count.
+            asked = request.GET.get(f'service_{key}') if mode == 'admin' else None
+            selected = fixed or (asked if asked in offered else invitation_default(key))
         services.append({'key': key, 'label': label, 'category': category, 'subtitle': subtitle,
                          'fixed': bool(fixed),
                          'cells': [{'value': value, 'label': title, 'available': value in offered, 'checked': value == selected}
@@ -48,8 +53,9 @@ def page(request, mode, **context):
     groups = [{'name': name, 'services': [s for s in services if s['category'] == name]} for name in CATEGORY_ORDER]
     groups = [group for group in groups if group['services']]
     return render(request, 'users.html', {'mode': mode, 'services': services, 'groups': groups,
-                  'name': request.POST.get('name', ''),
-                  'selected_role': request.POST.get('role', 'user'), **context}, status=status)
+                  'name': (request.POST if request.method == 'POST' else request.GET if mode == 'admin' else {}).get('name', '')[:80],
+                  'selected_role': (request.POST if request.method == 'POST' else request.GET if mode == 'admin' else {}).get('role', 'user'),
+                  **context}, status=status)
 
 
 def error_text(error):
