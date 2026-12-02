@@ -111,5 +111,28 @@ class WindPrecipTests(unittest.TestCase):
         self.assertIsNone(out["precip_chance_percent"])
 
 
+    def test_weather_cache_is_kept_in_memory_and_never_written(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(flush_json_writes)
+        root = Path(tmp.name)
+        handlers = er.register_environment_routes(Flask(__name__), {
+            "state_file": root / "env.json", "matter_state_file": root / "matter.json",
+            "now_epoch": lambda: 1})
+        er.write_json_atomic(root / "env.json", {"settings": {
+            "zip_code": "12345", "weather_source": "noaa",
+            "air_quality_source": "none", "refresh_seconds": 900}})
+        responses = base_responses({}, {"properties": {"periods": [{"probabilityOfPrecipitation": {"value": 5}}]}})
+        with patch.object(er.REMOTE_OPENER, "open", routes(responses)), \
+                patch.object(er, "write_json_atomic") as writer:
+            handlers["refresh_weather"]()
+        self.assertEqual(handlers["snapshot"]()["outdoor"]["precip_chance_percent"], 5)
+        saved = [call.args[1] for call in writer.call_args_list]
+        self.assertTrue(saved)
+        for document in saved:
+            self.assertNotIn("weather_cache", document)
+            self.assertEqual(document["settings"]["zip_code"], "12345")
+
+
 if __name__ == "__main__":
     unittest.main()

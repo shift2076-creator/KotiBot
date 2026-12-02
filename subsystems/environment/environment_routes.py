@@ -125,28 +125,32 @@ def register_environment_routes(app, context):
             "refresh_seconds": clean_refresh(data.get("refresh_seconds") or data.get("refreshSeconds") or DEFAULT_REFRESH_SECONDS),
         }
 
+    weather_memory = {"cache": {}}
+
     def read_state_unlocked():
         state = default_state()
 
         try:
             data = read_json_object(state_file)
         except JsonStateReadError:
+            state["weather_cache"] = weather_memory["cache"]
             return state
 
         if isinstance(data, dict):
             if isinstance(data.get("settings"), dict):
                 state["settings"].update(data["settings"])
-            if isinstance(data.get("weather_cache"), dict):
-                state["weather_cache"] = data["weather_cache"]
 
+        # The weather cache is live data rebuilt by the refresh loop, so it is
+        # held in memory and never written to (or trusted from) the state file.
+        state["weather_cache"] = weather_memory["cache"]
         state["settings"] = clean_settings(state.get("settings"))
         return state
 
     def write_state_unlocked(state):
         state = state if isinstance(state, dict) else default_state()
         state["settings"] = clean_settings(state.get("settings"))
-        state["weather_cache"] = state.get("weather_cache") if isinstance(state.get("weather_cache"), dict) else {}
-        write_json_atomic(state_file, state)
+        weather_memory["cache"] = state.get("weather_cache") if isinstance(state.get("weather_cache"), dict) else {}
+        write_json_atomic(state_file, {"settings": state["settings"]})
 
     def ensure_state_file():
         if json_exists(state_file):
