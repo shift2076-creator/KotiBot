@@ -70,6 +70,14 @@ class AccountRoleInterfaceTests(unittest.TestCase):
         defaults = re.search(r"DASHBOARD_SERVICE_DEFAULTS = \{([^}]+)\}", self.render).group(1)
         self.assertEqual(set(re.findall(r"(\w+):", defaults)), set(SHARED_BY_DEFAULT))
 
+    def test_each_account_links_to_the_portal_add_user_page_with_its_choices(self):
+        self.assertIn("window.dashboardPortalAddUserUrl", self.render)
+        self.assertIn("/users/add?", self.render)
+        self.assertIn("service_${key}", self.render)
+        link = self.render[self.render.index("Create service accounts") - 330:]
+        self.assertIn('rel="noopener noreferrer"', link[:330])
+        self.assertIn("escAttr(window.dashboardPortalAddUserUrl(user))", link[:330])
+
 
 if __name__ == "__main__":
     unittest.main()

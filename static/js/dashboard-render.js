@@ -5292,6 +5292,18 @@ window.dashboardServiceAccessFrom = function (container) {
   return access;
 };
 
+// The portal's Add user page creates the person's service accounts and the invitation. It lives on the same machine without KotiBot's port.
+window.dashboardPortalAddUserUrl = function (user) {
+  const query = new URLSearchParams({
+    name: String(user?.display_name || String(user?.email || "").split("@")[0]).slice(0, 80),
+    role: user?.role === "admin" ? "admin" : "user"
+  });
+
+  Object.entries(user?.service_access || {}).forEach(([key, mode]) => query.set(`service_${key}`, mode));
+
+  return `${location.protocol}//${location.hostname}/users/add?${query.toString()}`;
+};
+
 function dashboardAccessLabel(access) {
   return { admin: "Admin", user: "User", none: "No access" }[String(access || "user")] || "User";
 }
@@ -5412,6 +5424,9 @@ function renderDashboardUserRows(users = [], currentEmail = "") {
 
         <div class="settings-bluetooth-device-list" data-dashboard-user-services-panel="${escAttr(email)}" hidden>
           ${dashboardServiceSelectsHtml(user?.service_access || {}, `data-dashboard-change="dashboard-user-service" data-dashboard-user-email="${escAttr(email)}"`)}
+          <a class="settings-item settings-dashboard-user-action" href="${escAttr(window.dashboardPortalAddUserUrl(user))}" target="_blank" rel="noopener noreferrer">
+            <span>Create service accounts</span>
+          </a>
         </div>
       </div>
     `;
