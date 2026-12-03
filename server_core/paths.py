@@ -313,6 +313,10 @@ class RuntimePaths:
         return self.data_root / "protected"
 
     @property
+    def contacts_database(self) -> Path:
+        return self.protected_state_root / "contacts" / "contacts.sqlite3"
+
+    @property
     def security_state_dir(self) -> Path:
         return self.protected_state_root / "security"
 

@@ -1178,6 +1178,7 @@ _SUBSYSTEM_RUNTIME = build_subsystem_runtime({
     'base_dir': BASE_DIR,
     'activity_state_file': ACTIVITY_STATE_FILE,
     'rss_state_file': RSS_STATE_FILE,
+    'contacts_database': RUNTIME_PATHS.contacts_database,
     'controller_apk_dir': CONTROLLER_APK_DIR,
     'monitor_apk_dir': MONITOR_APK_DIR,
     'file_server_dir': FILE_SERVER_DIR,

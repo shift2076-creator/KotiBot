@@ -1,6 +1,6 @@
 # KotiBot tests
 
-Twelve suites, grouped by responsibility. Each suite contains focused modules
+Thirteen suites, grouped by responsibility. Each suite contains focused modules
 and individually selectable test cases. The suite names are the everyday entry
 points; keeping the individual cases gives failures useful, precise names.
 
@@ -54,7 +54,7 @@ still require deployment checks. Slow Scene requests emit numeric timing only.
 
 | Scope | Command |
 | --- | --- |
-| Show the 12 suites and counts | `python -m tests --list` |
+| Show the 13 suites and counts | `python -m tests --list` |
 | Full suite | `python -m tests` |
 | One category | `python -m tests devices` |
 | One suite | `python -m tests devices.matter` |
@@ -89,6 +89,7 @@ test setup. Any platform-specific unittest skips remain visible in the result.
 | Dashboard | `dashboard.accounts` | Account UI, sessions, provenance and dashboard credential rotation |
 | Storage | `storage.state` | Typed reads, atomic writes, recovery copies, private permissions and authentication state |
 | Storage | `storage.paths` | External runtime roots for cache, media, notifications, packages and temporary files |
+| Contacts | `contacts` | Phone sync (CardDAV), device passwords, per-account separation and import |
 | Maintenance | `maintenance.migrations` | Retained migration/cutover tools and their rejection/recovery paths |
 | Maintenance | `maintenance.cleanup` | Source-write detection, cleanup, credential maintenance, inventories and test runner |
 

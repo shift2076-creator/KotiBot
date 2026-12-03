@@ -86,6 +86,8 @@ def load_request_policy():
         'DEVICE_SIGNED_PATHS',
         'DEVICE_SIGNED_PREFIXES',
         'HELPER_TOKEN_PREFIX',
+        'DAV_PREFIX',
+        'DAV_DISCOVERY_PATHS',
         'ADMIN_PREFIXES',
         'USER_PATHS',
     }

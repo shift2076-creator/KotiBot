@@ -647,6 +647,14 @@ class KotiBotSecurity:
         """Audit mutations and rejected reads without logging camera traffic."""
         status = int(response.status_code or 0)
 
+        # A sync app's first request, before it offers its password, is not an event.
+        if (
+            status == 401
+            and request.path.startswith("/dav/")
+            and not request.headers.get("Authorization")
+        ):
+            return
+
         if (
             request.path in HIGH_FREQUENCY_AUDIT_PATHS
             and status < 400
