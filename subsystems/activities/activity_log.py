@@ -1,4 +1,7 @@
 import heapq
+import json
+import logging
+import os
 import time
 from pathlib import Path
 from threading import Lock
@@ -7,7 +10,11 @@ from server_core.io import (
     JsonStateReadError,
     read_json_object,
     write_json_atomic,
+    write_json_atomic_sync,
 )
+from server_core.private_paths import PRIVATE_FILE_MODE, verify_private_descriptor
+
+_LOGGER = logging.getLogger('kotibot.activity')
 
 class KotiBotActivityLog:
     CATEGORIES = ('automation', 'security', 'system', 'users')
@@ -21,9 +28,12 @@ class KotiBotActivityLog:
         'day_6_six_days_ago',
     )
     BUCKET_SECONDS = 24 * 60 * 60
+    # New entries are appended here; the whole history is rewritten only when this fills up or at start.
+    JOURNAL_LIMIT_BYTES = 128 * 1024
 
     def __init__(self, state_file, max_events=200, clients=None):
         self.state_file = Path(state_file)
+        self.journal_file = self.state_file.with_name(f'{self.state_file.stem}.journal.jsonl')
         try:
             self.max_events = max(1, int(max_events or 200))
         except Exception:
@@ -33,11 +43,16 @@ class KotiBotActivityLog:
         self.lock = Lock()
         self.state_file.parent.mkdir(parents=True, exist_ok=True)
 
-        # Read and migrate once. Later appends and reads reuse this compact
-        # in-memory state; the JSON file remains the durable snapshot.
+        # Read and migrate once. Later reads reuse this compact in-memory state;
+        # the JSON snapshot plus the journal are the durable copy.
         with self.lock:
             self._state = self._load_locked()
-            self._save_locked()
+
+            if self.journal_file.exists():
+                self._replay_journal_locked()
+                self._compact_locked()
+            else:
+                self._save_locked()
 
     def _empty_events(self):
         return {
@@ -479,7 +494,7 @@ class KotiBotActivityLog:
         except JsonStateReadError:
             return self._empty_state()
 
-    def _save_locked(self):
+    def _regroup_locked(self):
         self._state['events'] = self._group_events(
             self._state.get('events')
         )
@@ -487,7 +502,72 @@ class KotiBotActivityLog:
             self._state.get('last_signatures') or {}
         )
 
+    def _save_locked(self):
+        self._regroup_locked()
         write_json_atomic(self.state_file, self._state)
+
+    def _compact_locked(self):
+        self._regroup_locked()
+        # On disk before the journal goes, so a power cut cannot lose entries.
+        write_json_atomic_sync(self.state_file, self._state)
+        self.journal_file.unlink(missing_ok=True)
+
+    def _journal_locked(self, entry):
+        self._regroup_locked()
+        line = json.dumps(entry, separators=(',', ':')) + '\n'
+        flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, 'O_CLOEXEC', 0) | getattr(os, 'O_NOFOLLOW', 0)
+
+        try:
+            with os.fdopen(os.open(self.journal_file, flags, PRIVATE_FILE_MODE), 'a', encoding='utf-8') as journal:
+                verify_private_descriptor(journal.fileno(), directory=False)
+                journal.write(line)
+                size = journal.tell()
+
+            if size >= self.JOURNAL_LIMIT_BYTES:
+                self._compact_locked()
+        except OSError:
+            _LOGGER.exception('Activity journal write failed')
+
+    def _replay_journal_locked(self):
+        try:
+            lines = self.journal_file.read_text(encoding='utf-8', errors='replace').splitlines()
+        except OSError:
+            _LOGGER.exception('Activity journal read failed')
+            raise
+
+        for line in lines:
+            try:
+                entry = json.loads(line)
+                signature = entry.get('sig')
+
+                if signature:
+                    key, value = signature
+
+                    if value is None:
+                        self._state['last_signatures'].pop(key, None)
+                    else:
+                        self._state['last_signatures'][key] = value
+
+                item = self._compact_event(entry.get('event'))
+
+                if item is None:
+                    continue
+
+                category, kind = entry['category'], entry['kind']
+                bucket = self._bucket_for_timestamp(item['ts'])
+
+                if bucket is None:
+                    continue
+
+                items = self._state['events'][bucket][category].setdefault(kind, [])
+
+                # The snapshot may already hold it if a compaction was interrupted.
+                if item not in items:
+                    items.append(item)
+                    items.sort(key=lambda event: event['ts'], reverse=True)
+            except (ValueError, TypeError, KeyError, AttributeError):
+                # A line cut short by a power cut.
+                continue
 
     def _append_event_locked(self, event, category, kind):
         bucket = self._bucket_for_timestamp(event.get('ts'))
@@ -569,7 +649,7 @@ class KotiBotActivityLog:
             signatures[signature_key] = signature
 
             if previous is None and not record_initial:
-                self._save_locked()
+                self._journal_locked({'sig': [signature_key, signature]})
                 return None
 
             item = {
@@ -583,7 +663,12 @@ class KotiBotActivityLog:
                 clean_category,
                 clean_kind,
             )
-            self._save_locked()
+            self._journal_locked({
+                'sig': [signature_key, signature],
+                'category': clean_category,
+                'kind': clean_kind,
+                'event': item,
+            })
 
         return self._presentation_fields(
             item,
@@ -641,7 +726,11 @@ class KotiBotActivityLog:
                 clean_category,
                 clean_kind,
             )
-            self._save_locked()
+            self._journal_locked({
+                'category': clean_category,
+                'kind': clean_kind,
+                'event': item,
+            })
 
         return self._presentation_fields(
             item,
@@ -669,7 +758,7 @@ class KotiBotActivityLog:
                 return False
 
             signatures.pop(signature_key, None)
-            self._save_locked()
+            self._journal_locked({'sig': [signature_key, None]})
 
         return True
     
