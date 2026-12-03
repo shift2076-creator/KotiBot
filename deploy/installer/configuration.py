@@ -68,6 +68,8 @@ APP_SITES = [
 APP_PORTS = {port for port, _ in APP_SITES}
 # Further names that reach the same app (kotibot.lan names, 2026-11-20). They share the port's site block, so
 # rebuilding that block here must keep them, or the names stop working and the TLS check below refuses the change.
+CALENDAR_URL = 'https://calendar.kotibot.lan'
+
 APP_EXTRA_NAMES = {
     5232: ('calendar.kotibot.lan',),
     8000: ('arcade.kotibot.lan',),

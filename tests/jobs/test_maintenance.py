@@ -72,6 +72,14 @@ class NativeConfigurationTests(unittest.TestCase):
         self.assertEqual(saved['public_urls']['videos'], 'https://video.example.com')
         self.assertTrue(plan['protect_admin'])
 
+    def test_a_configured_calendar_gets_its_address_and_keeps_one_already_set(self):
+        for saved_urls, expected in (({}, configuration.CALENDAR_URL),
+                                     ({'radicale': 'https://cal.example.com'}, 'https://cal.example.com')):
+            plan = self.plan(native_config={'radicale': {'users_file': '/radicale-config/users'},
+                                            'public_urls': dict(saved_urls)})
+            saved = next(json.loads(v) for k, v in plan['files'].items() if k.name == 'native.json')
+            self.assertEqual(saved['public_urls']['radicale'], expected)
+
     def test_private_admin_block_is_idempotent(self):
         source = 'https://192.168.4.90:8448 {\n tls internal\n reverse_proxy vaultwarden:80\n}\n'
         first = configuration.private_vault_admin(source, configuration.VAULT_SITE)

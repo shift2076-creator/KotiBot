@@ -5,7 +5,7 @@ from pathlib import Path
 import secrets
 from urllib.parse import urlsplit
 
-from configuration import VAULT_DOMAIN
+from configuration import CALENDAR_URL, VAULT_DOMAIN
 
 
 def environment(container):
@@ -48,6 +48,9 @@ def vault_configuration(document, container, config_root, mounted_data):
         raise ValueError('The vault internal port is invalid.')
     origin = 'http://' + service + ':' + port
     native.setdefault('public_urls', {})['passwords'] = public_url
+    if 'radicale' in native:
+        # A personal calendar login saved to a vault needs the address it signs in to.
+        native['public_urls'].setdefault('radicale', CALENDAR_URL)
     protect = not bool(existing) or native.get('vaultwarden', {}).get('private_admin', False)
     native['vaultwarden'] = {'origin': origin, 'admin_token': raw, 'private_admin': protect}
     changes[native_path] = json.dumps(native, indent=2) + '\n'
