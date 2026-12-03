@@ -3340,6 +3340,29 @@ a.dashboard-home-media-link:focus-visible {
   object-fit: contain;
 }
 
+/* Resume, Restart and Remove stay on one row; narrow buttons, same circles. */
+.dashboard-home .dashboard-home-nowplaying-controls {
+  flex-wrap: nowrap;
+}
+
+.dashboard-home .dashboard-home-nowplaying-controls .dashboard-home-light-btn {
+  flex: 0 1 var(--dashboard-home-mode-button-width);
+  inline-size: auto;
+  min-inline-size: 0;
+  padding-inline: 0;
+}
+
+/* The shared circle buttons are white, which disappears on the light card. */
+[data-theme="light"] .dashboard-home .dashboard-home-nowplaying-controls .dashboard-home-light-btn.settings-item {
+  color: var(--text);
+}
+
+[data-theme="light"] .dashboard-home .dashboard-home-nowplaying-controls .dashboard-home-light-btn:not(.is-primary):not(:hover) :is(.dashboard-home-mode-circle, .dashboard-home-mode-icon) {
+  --ui-icon-circle-color: var(--text);
+  --koti-icon-color: var(--text);
+  color: var(--text);
+}
+
 .dashboard-home-nowplaying-poster {
   position: relative;
   flex: 0 0 clamp(7rem, 32%, 10rem);
