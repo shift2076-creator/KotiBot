@@ -66,5 +66,25 @@ class MusicRoundSummaryTests(unittest.TestCase):
         self.assertIn('Round result: 0 new; 0 incomplete.', result.stdout)
 
 
+@unittest.skipUnless(shutil.which('bash'), 'needs bash')
+class MusicQueueTests(unittest.TestCase):
+    def test_every_queue_line_is_complete_unique_and_dated_within_its_rights_basis(self):
+        result = subprocess.run(['bash', '-c', 'source "$1"; queue', 'harness', str(SCRIPT)],
+                                capture_output=True, text=True, timeout=30, check=True)
+        rows = [line.split('\t') for line in result.stdout.splitlines()]
+        for row in rows:
+            self.assertEqual(len(row), 8, row)
+            key, artist, title, year, archive_id, pick, rights, _ = row
+            self.assertRegex(key, r'^[a-z0-9-]+$')
+            self.assertRegex(archive_id, r'^[A-Za-z0-9._-]+$')
+            self.assertIn(pick, ('track', 'album'), key)
+            self.assertNotIn('/', artist + title, key)
+            if 'before 1926' in rights:
+                self.assertLess(int(year), 1926, key)
+        for column in (0, 4):
+            values = [row[column] for row in rows]
+            self.assertEqual(len(values), len(set(values)))
+
+
 if __name__ == '__main__':
     unittest.main()
