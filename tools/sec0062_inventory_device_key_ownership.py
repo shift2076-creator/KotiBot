@@ -536,7 +536,7 @@ def render_summary(summary: dict[str, int]) -> list[str]:
         "",
         "KEY RECORDS BY CLIENT TYPE",
         count("KotiBot Monitor", "group_android_home"),
-        count("KotiBot Control", "group_android_key"),
+        count("KotiBot Key", "group_android_key"),
         count("Tapo", "group_tapo"),
         count("Matter", "group_matter"),
         count("Orphaned", "group_orphaned"),
@@ -583,7 +583,7 @@ def render_summary(summary: dict[str, int]) -> list[str]:
             indent=4,
         ),
         count(
-            "KotiBot Control without active key",
+            "KotiBot Key without active key",
             "first_party_without_active_key_android_key",
             indent=4,
         ),

@@ -68,13 +68,13 @@ class DashboardClientMetaRenderTests(unittest.TestCase):
             "window.render = function (data)",
         )
 
-        self.assertIn('label = "Control Clients";', clients_modal_source)
+        self.assertIn('label = "KotiBot Keys";', clients_modal_source)
         self.assertIn(
-            'const aControlClients = labelA.toLowerCase() === "control clients";',
+            'const aControlClients = labelA.toLowerCase() === "kotibot keys";',
             clients_modal_source,
         )
         self.assertIn(
-            'const bControlClients = labelB.toLowerCase() === "control clients";',
+            'const bControlClients = labelB.toLowerCase() === "kotibot keys";',
             clients_modal_source,
         )
         self.assertNotIn('label = "Key Clients";', clients_modal_source)

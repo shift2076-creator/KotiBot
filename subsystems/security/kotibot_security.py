@@ -2840,7 +2840,7 @@ class KotiBotSecurity:
                     ):
                         continue
 
-                    username = "KotiBot Control"
+                    username = "KotiBot Key"
                 elif principal_type == "dashboard_user":
                     email = self._normalize_dashboard_email(
                         record.get("email")

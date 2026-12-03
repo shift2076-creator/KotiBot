@@ -3626,7 +3626,7 @@ window.renderDashboardClientsModal = function (
       : dashboardRegistryClientType(client);
 
     if (groupByRoom && label.toLowerCase() === "unassigned") {
-      label = "Control Clients";
+      label = "KotiBot Keys";
     }
 
     if (!clientsByGroup.has(label)) {
@@ -3639,8 +3639,8 @@ window.renderDashboardClientsModal = function (
   const groups = [...clientsByGroup.entries()].sort(
     ([labelA], [labelB]) => {
       if (groupByRoom) {
-        const aControlClients = labelA.toLowerCase() === "control clients";
-        const bControlClients = labelB.toLowerCase() === "control clients";
+        const aControlClients = labelA.toLowerCase() === "kotibot keys";
+        const bControlClients = labelB.toLowerCase() === "kotibot keys";
 
         if (aControlClients !== bControlClients) {
           return aControlClients ? -1 : 1;
@@ -3982,7 +3982,7 @@ function dashboardApkDownloadItem(kind, icon, label) {
 function dashboardApkDownloadItemsHtml() {
   return [
     dashboardApkDownloadItem("home", "mobile_screen", "Home Client"),
-    dashboardApkDownloadItem("key", "key", "Key Client")
+    dashboardApkDownloadItem("key", "key", "KotiBot Key")
   ].join("");
 }
 

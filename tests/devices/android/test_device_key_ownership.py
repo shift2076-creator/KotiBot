@@ -131,7 +131,7 @@ class Sec0062DeviceKeyOwnershipTests(unittest.TestCase):
         rendered = "\n".join(render_summary(summary))
 
         self.assertIn("KotiBot Monitor", rendered)
-        self.assertIn("KotiBot Control", rendered)
+        self.assertIn("KotiBot Key", rendered)
         self.assertIn(
             "KotiBot Monitor without active key        1",
             rendered,

@@ -187,7 +187,7 @@ class KeyClientDashboardSessionTests(unittest.TestCase):
         self.assertEqual(sessions_response.status_code, 200)
         sessions = sessions_response.get_json()["dashboard_sessions"]
         self.assertEqual(len(sessions), 1)
-        self.assertEqual(sessions[0]["username"], "KotiBot Control")
+        self.assertEqual(sessions[0]["username"], "KotiBot Key")
         self.assertTrue(sessions[0]["current"])
 
         for forbidden in (

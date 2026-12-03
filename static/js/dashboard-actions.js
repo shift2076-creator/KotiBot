@@ -635,7 +635,7 @@ function dashboardHomeArmingKeyTargets() {
         deviceID: String(client.deviceID || "").trim(),
         label: name,
         icon: window.dashboardDeviceIconName(client),
-        room: dashboardHomeClientRoom(client) || "Key Clients",
+        room: dashboardHomeClientRoom(client) || "KotiBot Keys",
         clientName: name,
         choiceKind: "key"
       };
@@ -1433,7 +1433,7 @@ function dashboardHomeArmingNotificationTargetLabel(route) {
   ).trim();
 
   if (!targetID || targetID === "__all_key_clients__") {
-    return "All Key Clients";
+    return "All KotiBot Keys";
   }
 
   return dashboardHomeArmingClientLabel(targetID);
@@ -1997,7 +1997,7 @@ function renderDashboardHomeArmingTargetStep(mode, actionType) {
       : action.actionType === "sound"
         ? dashboardHomeArmingSoundChoiceHtml(draft.soundFile, draft.soundVolumePercent)
         : action.actionType === "notification"
-          ? dashboardHomeArmingGroupedChoiceHtml(keyTargets, "notification", draft.targetIDs, "key clients")
+          ? dashboardHomeArmingGroupedChoiceHtml(keyTargets, "notification", draft.targetIDs, "KotiBot Keys")
           : "";
 
   dashboardHomeArmingWizardStep = "target";
@@ -2008,7 +2008,7 @@ function renderDashboardHomeArmingTargetStep(mode, actionType) {
       <div class="modal-subtitle">
         ${action.actionType === "device_on" ? "Choose target(s) to power on" : ""}
         ${action.actionType === "sound" ? "Sound to play..." : ""}
-        ${action.actionType === "notification" ? "Choose key client(s) to notify" : ""}
+        ${action.actionType === "notification" ? "Choose KotiBot Key(s) to notify" : ""}
         ${action.actionType === "recording" ? "Choose camera(s) to record" : ""}
       </div>
     </section>
@@ -5739,7 +5739,7 @@ window.renderDashboardClientMenu = function (deviceID) {
   const provisionTitle = isTapoProvisionClient
     ? "New Tapo Device"
     : isControlProvisionClient
-      ? "New KotiBot Control Client"
+      ? "New KotiBot Key"
       : isMonitorProvisionClient
         ? "New KotiBot Monitor Client"
         : "New Android Client";

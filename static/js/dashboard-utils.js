@@ -592,7 +592,7 @@ const DASHBOARD_DEVICE_TYPE_NAMES = Object.freeze({
   hub: "Hub",
   bridge: "Bridge",
   humidity: "Humidity Sensor",
-  key: "Key Client",
+  key: "KotiBot Key",
   lightstrip: "Light Strip",
   matter: "Matter Device",
   motion: "Motion Sensor",
@@ -853,7 +853,7 @@ window.dashboardDeviceTypeName = function (client = {}) {
   }
 
   if (androidProfile.clientClass === "control") {
-    return "KotiBot Control Client";
+    return "KotiBot Key";
   }
 
   if (androidProfile.clientClass === "monitor") {

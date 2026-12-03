@@ -23,7 +23,7 @@ def register_android_key_routes(app, ctx):
         with state_lock:
             c = clients.get(deviceID)
             if not c or not client_has_role(c, client_role_key):
-                return jsonify({'ok': False, 'error': 'Key client not found'}), 404
+                return jsonify({'ok': False, 'error': 'KotiBot Key not found'}), 404
 
         items = []
         for index, item in enumerate(push_queue.recent(200)):

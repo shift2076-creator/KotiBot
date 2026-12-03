@@ -343,7 +343,7 @@ class AndroidClientRoleDetectionTests(unittest.TestCase):
             '    ${isProvisioned && hasCam ? `',
         )
 
-        self.assertIn('return "KotiBot Control Client";', utils_source)
+        self.assertIn('return "KotiBot Key";', utils_source)
         self.assertIn('return "KotiBot Monitor Client";', utils_source)
         self.assertIn('window.dashboardAndroidClientProfile = function', utils_source)
         self.assertIn('client?.detectedRole || client?.detected_role', utils_source)
@@ -355,7 +355,7 @@ class AndroidClientRoleDetectionTests(unittest.TestCase):
             'window.dashboardAndroidClientProfile(client)',
             menu_source,
         )
-        self.assertIn('"New KotiBot Control Client"', menu_source)
+        self.assertIn('"New KotiBot Key"', menu_source)
         self.assertIn('"New KotiBot Monitor Client"', menu_source)
         self.assertIn(
             'manufacturer ? `Android - ${manufacturer}` : "Android"',
