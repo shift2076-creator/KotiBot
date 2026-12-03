@@ -925,7 +925,6 @@ def register_environment_routes(app, context):
             summary["error"] = exc.reason
             return summary
 
-        last_command = data.get("last_command") if isinstance(data, dict) else {}
         nodes = data.get("nodes") if isinstance(data, dict) else {}
         children = []
 
@@ -950,13 +949,6 @@ def register_environment_routes(app, context):
 
         summary.update({
             "enabled": data.get("enabled") if isinstance(data, dict) else None,
-            "last_command": {
-                "command": last_command.get("command") if isinstance(last_command, dict) else None,
-                "ok": last_command.get("ok") if isinstance(last_command, dict) else None,
-                "returncode": last_command.get("returncode") if isinstance(last_command, dict) else None,
-                "stdout_tail": str(last_command.get("stdout") or "")[-1200:] if isinstance(last_command, dict) else "",
-                "stderr_tail": str(last_command.get("stderr") or "")[-1200:] if isinstance(last_command, dict) else "",
-            },
             "children": children,
         })
         return summary
