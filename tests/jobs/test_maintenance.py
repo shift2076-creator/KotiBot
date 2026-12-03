@@ -80,6 +80,12 @@ class NativeConfigurationTests(unittest.TestCase):
             saved = next(json.loads(v) for k, v in plan['files'].items() if k.name == 'native.json')
             self.assertEqual(saved['public_urls']['radicale'], expected)
 
+    def test_a_configured_photos_service_gets_its_address(self):
+        plan = self.plan(native_config={'lychee': {'origin': 'http://lychee:8000'}})
+        saved = next(json.loads(v) for k, v in plan['files'].items() if k.name == 'native.json')
+        self.assertEqual(saved['public_urls']['photos'], configuration.PHOTOS_URL)
+        self.assertNotIn('radicale', saved['public_urls'])
+
     def test_private_admin_block_is_idempotent(self):
         source = 'https://192.168.4.90:8448 {\n tls internal\n reverse_proxy vaultwarden:80\n}\n'
         first = configuration.private_vault_admin(source, configuration.VAULT_SITE)

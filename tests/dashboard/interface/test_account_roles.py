@@ -54,7 +54,7 @@ class AccountRoleInterfaceTests(unittest.TestCase):
         self.assertIn('["documents", "Documents", ["isolated", "none"]]', self.render)
         self.assertIn('["passwords", "Password Manager", ["isolated"]]', self.render)
         self.assertIn('["radicale", "Calendar and Contacts", ["shared", "isolated", "none"]]', self.render)
-        self.assertIn('["photos", "Photos", ["shared", "none"]]', self.render)
+        self.assertIn('["photos", "Photos", ["shared", "isolated", "none"]]', self.render)
         self.assertIn('id="dashboardUserServices"', self.render)
         self.assertIn('dashboardServiceAccessFrom(document.getElementById("dashboardUserServices"))', self.actions)
         self.assertIn('"/api/security/dashboard-users/services"', self.api)

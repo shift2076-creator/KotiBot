@@ -14,7 +14,9 @@ TOKEN = 'admin-token-for-tests'
 class FakeLychee:
     """Stands in for Lychee's admin API. Records every call and its bearer token."""
 
-    def __init__(self, rows=None, fail=False):
+    def __init__(self, rows=None, fail=False, create=None):
+        self.create = {'id': 7} if create is None else create
+        self.sent = []
         self.rows = [dict(r) for r in (rows or [])]
         self.fail = fail
         self.calls = []
@@ -30,13 +32,16 @@ class FakeLychee:
                 fake.calls.append((method, path, self.headers.get('Authorization')))
                 if fake.fail:
                     raise NativeError('Photos')
+                if method != 'GET':
+                    fake.sent.append(data)
+                    return fake.create if method == 'POST' else None
                 return {'data': [dict(r) for r in fake.rows]}
 
         return Client
 
 
 class LycheeAdapterTests(TestCase):
-    """Photos is shared or none: one Lychee account for everyone, never a per-person account."""
+    """Shared creates nothing; individual creates one ordinary account and never touches another."""
 
     def setUp(self):
         self.fake = FakeLychee(rows=[{'id': 1, 'username': 'shared-photos@example.com', 'may_administrate': False}])
@@ -51,9 +56,28 @@ class LycheeAdapterTests(TestCase):
         self.assertIsNone(self.adapter.provision(user=self.user, password='Sam-passphrase-42', mode='shared'))
         self.assertEqual(self.fake.calls, [])
 
-    def test_per_user_mode_is_refused(self):
-        with self.assertRaisesMessage(ValidationError, 'shared or none'):
+    def test_individual_creates_an_ordinary_account_and_rollback_deletes_only_it(self):
+        receipt = self.adapter.provision(user=self.user, password='Sam-passphrase-42', mode='isolated')
+        self.assertEqual(self.fake.sent, [{'username': 'sam@example.com', 'password': 'Sam-passphrase-42',
+                                           'may_upload': True, 'may_edit_own_settings': True}])
+        receipt.rollback()
+        self.assertEqual(self.fake.calls[-1][:2], ('DELETE', '/api/v2/UserManagement'))
+        self.assertEqual(self.fake.sent[-1], {'id': 7})
+
+    def test_an_existing_account_is_never_adopted(self):
+        self.fake.rows.append({'id': 2, 'username': 'Sam@Example.com'})
+        with self.assertRaisesMessage(ValidationError, 'already exists'):
             self.adapter.provision(user=self.user, password='Sam-passphrase-42', mode='isolated')
+        self.assertEqual(self.fake.sent, [])
+
+    def test_an_unreadable_create_answer_asks_for_cleanup(self):
+        self.fake.create = {'unexpected': True}
+        with self.assertRaisesMessage(ValidationError, 'cleanup'):
+            self.adapter.provision(user=self.user, password='Sam-passphrase-42', mode='isolated')
+
+    def test_an_overlong_password_is_refused_before_any_call(self):
+        with self.assertRaisesMessage(ValidationError, '100'):
+            self.adapter.provision(user=self.user, password='x' * 101, mode='isolated')
         self.assertEqual(self.fake.calls, [])
 
     def test_unreadable_account_list_is_reported(self):
@@ -61,7 +85,7 @@ class LycheeAdapterTests(TestCase):
         with self.assertRaises(NativeError):
             self.adapter.list_accounts()
 
-    def test_photos_row_offers_shared_or_none_once_configured(self):
+    def test_photos_row_offers_all_modes_once_configured(self):
         from portal.services import ADAPTERS
         admin = User.objects.create_user(username='admin-id', email='admin@example.com',
             password='Existing-good-password-928!', display_name='Owner', role='admin')
@@ -70,4 +94,4 @@ class LycheeAdapterTests(TestCase):
             markup = self.client.get('/users/add', secure=True).content.decode()
         row = markup.split('data-service="photos"', 1)[1].split('</div>', 1)[0]
         self.assertIn('value="shared"', row)
-        self.assertNotIn('value="isolated"', row)
+        self.assertIn('value="isolated"', row)

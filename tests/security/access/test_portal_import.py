@@ -49,7 +49,7 @@ class ServiceAccessTests(unittest.TestCase):
     def test_each_service_only_offers_what_its_integration_can_do(self):
         self.assertEqual(pa.normalize_access({"music": "isolated", "documents": "isolated",
                                               "passwords": "isolated"})["music"], "isolated")
-        for key, mode in (("photos", "isolated"), ("kotibot_monitor", "shared"), ("videos", "isolated"),
+        for key, mode in (("wiki", "isolated"), ("kotibot_monitor", "shared"), ("videos", "isolated"),
                           ("documents", "shared"), ("passwords", "shared"), ("books", "isolated")):
             with self.assertRaises(ValueError, msg=f"{key} {mode}"):
                 pa.normalize_access({key: mode})
@@ -128,7 +128,7 @@ class ImportTests(unittest.TestCase):
                         json={"email": "helper@example.com", "service_access": {"music": "shared"}}, headers=SAME)
         self.assertEqual(ok.get_json()["service_access"]["music"], "shared")
         bad = admin.post("/api/security/dashboard-users/services",
-                         json={"email": "helper@example.com", "service_access": {"photos": "isolated"}}, headers=SAME)
+                         json={"email": "helper@example.com", "service_access": {"wiki": "isolated"}}, headers=SAME)
         self.assertEqual(bad.status_code, 400)
         missing = admin.post("/api/security/dashboard-users/services",
                              json={"email": "nobody@example.com", "service_access": {}}, headers=SAME)
@@ -161,7 +161,7 @@ class AddWithServicesTests(unittest.TestCase):
         added = self.security.add_dashboard_user("a@example.com", PASSWORD, "user", {"music": "isolated"})
         self.assertEqual(added["service_access"]["music"], "isolated")
         with self.assertRaises(ValueError):
-            self.security.add_dashboard_user("b@example.com", PASSWORD, "user", {"photos": "isolated"})
+            self.security.add_dashboard_user("b@example.com", PASSWORD, "user", {"wiki": "isolated"})
         self.assertNotIn("b@example.com", self.security.state["dashboard_users"])
 
     def test_the_add_route_passes_service_access_through(self):

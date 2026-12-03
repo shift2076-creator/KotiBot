@@ -20,7 +20,7 @@ bash ~/Downloads/PiVault-Users-Install.sh
 ## Accounts and access
 
 - Admins assign name, role and service access in the six-step Add User wizard.
-- Service access: Books, Games, Videos and Photos are Shared or No access. Music and Radicale are Shared, Per user or No access (a per-user Radicale login is one bcrypt line the portal adds to Radicale's login file). Documents is Per user or No access. Password Manager is always per person.
+- Service access: Books, Games and Videos are Shared or No access. Music, Photos and Radicale are Shared, Per user or No access (a per-user Radicale login is one bcrypt line the portal adds to Radicale's login file). Documents is Per user or No access. Password Manager is always per person.
 - Shared logins are one entry per service, held in the Admin's own Vaultwarden. Joining copies the entry into the new vault through a sealed copy. The QR code carries the key, so the typed code alone cannot complete a join that needs shared logins. Details are in `docs/VAULT.md`.
 - Per-person Vaultwarden accounts use the same password as KotiBot. Key generation and encryption run in the browser. The server does not store the KotiBot password in plain text.
 - Only the main KotiBot account is an administrator. Jellyfin, Navidrome and Paperless sub-accounts are never administrators.

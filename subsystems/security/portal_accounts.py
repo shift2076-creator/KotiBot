@@ -21,9 +21,8 @@ SERVICES = HOME_KEYS + (
 )
 
 # What each service can offer one person. The portal's adapters decide this
-# for the apps (Navidrome and Radicale shared or individual; Paperless and
-# Vaultwarden individual only; the rest shared only). Individual Photos needs
-# new adapter work (accounts plan phase 3), so it is not offered here yet.
+# for the apps (Navidrome, Lychee and Radicale shared or individual; Paperless
+# and Vaultwarden individual only; the rest shared only).
 MODES = {
     "kotibot_controls": ("off", "on"),
     "kotibot_monitor": ("off", "on"),
@@ -34,7 +33,7 @@ MODES = {
     "documents": ("isolated", "none"),
     "wiki": ("shared", "none"),
     "passwords": ("isolated",),
-    "photos": ("shared", "none"),
+    "photos": ("shared", "isolated", "none"),
     "radicale": ("shared", "isolated", "none"),
 }
 
