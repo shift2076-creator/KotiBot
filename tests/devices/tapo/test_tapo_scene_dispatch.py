@@ -91,7 +91,7 @@ class SceneTransportTests(unittest.TestCase):
         self.assertEqual(len(self.device.writes), 1)
 
     def test_explicit_expiry_renews_session_and_resends_only_rejected_write(self):
-        for kind in ('SESSION_TIMEOUT', 'SESSION_EXPIRED'):
+        for kind in ('SESSION_TIMEOUT', 'SESSION_EXPIRED', 'TPAP_SESSION_INVALID'):
             with self.subTest(kind=kind):
                 self.device.writes.clear()
                 self.device.failure = expired_session(kind)
