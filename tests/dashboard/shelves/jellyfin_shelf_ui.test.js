@@ -96,6 +96,8 @@ test('shows one title: year after it, overview, length and time left, poster', a
   const [bar] = findAll(section, 'dashboard-home-media-progress');
   assert.equal(bar.attrs['aria-valuenow'], '25');
   assert.equal(findAll(section, 'dashboard-home-nowplaying-brand').length, 1);
+  const marks = findAll(section, 'dashboard-home-nowplaying-mark');
+  assert.deepEqual(marks.map(m => [m.src, m.alt]), [['/static/img/jellyfin-icon.svg', 'Jellyfin']]);
 });
 
 test('controls reuse the Scenes circle component', async () => {

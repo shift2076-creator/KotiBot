@@ -149,7 +149,11 @@
     const title = el("h2", "dashboard-home-nowplaying-title", item.title);
     const afterTitle = item.year ? String(item.year) : item.subtitle;
 
-    brand.appendChild(icon("circle-play", "dashboard-home-mode-icon"));
+    const mark = el("img", "dashboard-home-nowplaying-mark");
+
+    mark.alt = "Jellyfin";
+    mark.src = "/static/img/jellyfin-icon.svg";
+    brand.appendChild(mark);
     head.appendChild(brand);
     head.appendChild(title);
 

@@ -1,0 +1,6 @@
+jellyfin-icon.svg is the unmodified logos/SVG/jellyfin-icon--color-on-dark.svg
+from https://github.com/jellyfin/jellyfin-ux (commit 69a2b7b1237732a134dd501ff55b9404cf2d1601).
+Copyright the Jellyfin project. License: CC BY-SA 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/).
+The Jellyfin name and logo are used only to mark content that comes from Jellyfin:
+https://jellyfin.org/docs/general/contributing/branding
