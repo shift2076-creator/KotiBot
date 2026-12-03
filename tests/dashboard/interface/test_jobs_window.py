@@ -47,10 +47,10 @@ class JobsWindowTests(unittest.TestCase):
 
     def test_job_text_is_escaped_and_ids_do_not_reach_attributes(self):
         row = self.actions[self.actions.index("function dashboardJobsRowHtml"):]
-        row = row[:row.index("function dashboardJobsRender")]
+        row = row[:row.index("function dashboardJobsRunHtml")]
         for field in ("job.name", "job.schedule", "note", "when"):
             self.assertIn(f"esc({field})", row)
-        self.assertIn('esc(job.enabled === false ? "Paused" : label)', row)
+        self.assertIn('esc(queued ? "Queued" : job.enabled === false && result !== "running" ? "Paused" : label)', row)
         # Ids reach attributes only through dashboardPivaultAction, which escapes them.
         self.assertNotIn("job.id}", row)
         self.assertNotIn('data-job-id="${', row)
@@ -72,6 +72,16 @@ class JobsWindowTests(unittest.TestCase):
         self.assertIn('"dashboard-job-toggle"', row)
         render = self.actions[self.actions.index("function dashboardJobsRender"):]
         self.assertIn("adding.hidden = !controls.submit", render)
+
+    def test_run_now_is_the_round_row_button_and_greyed_while_busy(self):
+        button = self.actions[self.actions.index("function dashboardJobsRunHtml"):]
+        button = button[:button.index("function dashboardJobsWatch")]
+        self.assertIn('class="settings-room-order-btn"', button)
+        self.assertIn('"play_arrow"', button)
+        self.assertIn('busy ? " disabled" : ""', button)
+        self.assertIn('data-job-id="${escAttr(job.id)}"', button)
+        self.assertIn("controls.run ?", self.actions)
+        self.assertIn('"dashboard-job-run"', self.events)
 
     def test_adding_a_script_is_explained_and_goes_through_approval(self):
         self.assertIn('id="dashboardJobsAdd"', self.modal)

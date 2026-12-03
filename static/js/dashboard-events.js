@@ -525,6 +525,10 @@
       await window.toggleDashboardJob?.(el.dataset.jobId, el.dataset.enabled === "1");
       return true;
     },
+    "dashboard-job-run": async (el) => {
+      await window.runDashboardJob?.(el.dataset.jobId);
+      return true;
+    },
     "dashboard-job-discard": async (el) => {
       await window.discardDashboardJob?.(el.dataset.jobId);
       return true;

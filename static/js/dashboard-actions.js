@@ -8476,6 +8476,7 @@ function dashboardJobsWhen(text) {
 function dashboardJobsRowHtml(job, controls) {
   const last = job.last_run || {};
   const result = DASHBOARD_JOBS_RESULTS[last.result] ? last.result : "none";
+  const queued = job.requested && result !== "running";
   const label = DASHBOARD_JOBS_RESULTS[result] || "Not run yet";
   const when = result === "none" ? "" : dashboardJobsWhen(last.finished || last.started);
   const note = last.summary || job.description || "";
@@ -8490,11 +8491,31 @@ function dashboardJobsRowHtml(job, controls) {
         ${note ? `<span class="settings-bluetooth-device-meta" data-result="${result}">${esc(note)}</span>` : ""}
       </span>
       <span class="dashboard-jobs-result">
-        <span class="dashboard-jobs-pill" data-result="${result}">${esc(job.enabled === false ? "Paused" : label)}</span>
+        <span class="dashboard-jobs-pill" data-result="${queued ? "none" : result}">${esc(queued ? "Queued" : job.enabled === false && result !== "running" ? "Paused" : label)}</span>
         ${when ? `<span class="settings-bluetooth-device-meta">${esc(when)}</span>` : ""}
       </span>
-      ${controls && controls.pause ? `<span class="settings-bluetooth-device-actions">${dashboardPivaultAction(job.enabled === false ? "Resume" : "Pause", "dashboard-job-toggle", { "job-id": job.id, enabled: job.enabled === false ? "1" : "0" })}</span>` : ""}
+      ${controls && controls.pause ? `<span class="settings-bluetooth-device-actions">${controls.run ? dashboardJobsRunHtml(job, queued || result === "running") : ""}${dashboardPivaultAction(job.enabled === false ? "Resume" : "Pause", "dashboard-job-toggle", { "job-id": job.id, enabled: job.enabled === false ? "1" : "0" })}</span>` : ""}
     </div>`;
+}
+
+function dashboardJobsRunHtml(job, busy) {
+  const label = escAttr(`Run ${job.name} now`);
+
+  return `<button class="settings-room-order-btn" type="button" title="${label}" aria-label="${label}" data-dashboard-action="dashboard-job-run" data-job-id="${escAttr(job.id)}"${busy ? " disabled" : ""}>${window.dashboardIconHtml("play_arrow")}</button>`;
+}
+
+// While a job waits or runs, the open window reads the list again every few seconds.
+let dashboardJobsTimer = null;
+
+function dashboardJobsWatch(jobs) {
+  clearTimeout(dashboardJobsTimer);
+
+  if (!jobs.some(job => job.requested || (job.last_run && job.last_run.result === "running"))) return;
+
+  dashboardJobsTimer = setTimeout(() => {
+    const modal = document.getElementById("dashboardJobsModal");
+    if (modal && !modal.hidden) dashboardJobsLoad();
+  }, 5000);
 }
 
 function dashboardJobsPendingHtml(row) {
@@ -8521,19 +8542,25 @@ function dashboardJobsRender(data) {
       : state === "paused" ? "Internet jobs are paused. Change this under Network."
       : "Internet jobs: not known. Check this under Network.";
     internet.dataset.state = state || "unknown";
+    if (internet.classList.contains("is-pending")) window.dashboardFadeIn?.(internet);
     internet.classList.remove("is-pending");
-    window.dashboardFadeIn?.(internet);
   }
 
   if (!list) return;
 
   const controls = data.controls || {};
 
-  list.innerHTML = jobs.length
+  const first = list.hasAttribute("aria-busy");
+  const html = jobs.length
     ? jobs.map(job => dashboardJobsRowHtml(job, controls)).join("")
     : dashboardPivaultRow("No jobs yet", "Jobs appear here once they have a folder with a job.json");
+
+  // Reading again must not redraw rows that have not changed.
+  if (first || !list.children.length || html !== list.dashboardJobsHtml) list.innerHTML = html;
+  list.dashboardJobsHtml = html;
   list.removeAttribute("aria-busy");
-  window.dashboardFadeIn?.(list);
+  if (first) window.dashboardFadeIn?.(list);
+  dashboardJobsWatch(jobs);
 
   const pending = Array.isArray(data.pending) ? data.pending : [];
   const waiting = document.getElementById("dashboardJobsPending");
@@ -8591,6 +8618,10 @@ async function dashboardJobsPost(url, body, done) {
 
 window.toggleDashboardJob = function (id, enabled) {
   return dashboardJobsPost(`/api/jobs/${encodeURIComponent(id)}/enabled`, { enabled }, enabled ? "Resumed. It runs tonight." : "Paused. It will not run until you resume it.");
+};
+
+window.runDashboardJob = function (id) {
+  return dashboardJobsPost(`/api/jobs/${encodeURIComponent(id)}/run`, {}, "Asked the Pi to run it.");
 };
 
 window.discardDashboardJob = function (id) {

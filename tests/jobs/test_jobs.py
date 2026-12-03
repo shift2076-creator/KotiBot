@@ -172,11 +172,26 @@ class JobsControlTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/jobs/..%2Fx/enabled", json={"enabled": False}).status_code, 404)
         self.assertFalse(list((self.root / ".state").iterdir()))
 
+    def test_run_now_leaves_one_empty_request_for_the_host(self):
+        self.assertEqual(self.client.post("/api/jobs/music/run").status_code, 403)
+        (self.root / ".runs").mkdir(exist_ok=True)
+        (self.root / ".runs/run-now-ready").write_text("")
+        self.assertTrue(self.client.get(ROUTE).get_json()["controls"]["run"])
+        self.assertEqual(self.client.post("/api/jobs/nope/run").status_code, 404)
+        self.assertEqual(self.client.post("/api/jobs/music/run").status_code, 202)
+        self.assertEqual((self.root / ".state/music.run").read_bytes(), b"")
+        self.assertTrue(self.client.get(ROUTE).get_json()["jobs"][0]["requested"])
+        self.assertEqual(self.client.post("/api/jobs/music/run").status_code, 409)
+        (self.root / ".state/music.run").unlink()
+        with mock.patch("subsystems.jobs.jobs.internet_jobs_state", return_value="paused"):
+            self.assertEqual(self.client.post("/api/jobs/music/run").status_code, 403)
+        self.assertFalse((self.root / ".state/music.run").exists())
+
     def test_controls_are_off_and_refused_without_writable_folders(self):
         (self.root / ".state").rmdir()
         (self.root / ".pending").rmdir()
         body = self.client.get(ROUTE).get_json()
-        self.assertEqual(body["controls"], {"pause": False, "submit": False})
+        self.assertEqual(body["controls"], {"pause": False, "submit": False, "run": False})
         self.assertEqual(self.client.post("/api/jobs/music/enabled", json={"enabled": False}).status_code, 403)
         self.assertEqual(self.submit().status_code, 403)
 

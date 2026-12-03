@@ -9,9 +9,12 @@ Beside the job folders, the nightly runner (``subsystems/jobs/maintenance.py``) 
 finished, result and a short summary of the last run). A ``last-run.json`` inside a job folder is still read
 when ``.runs`` has nothing for that job.
 
+Run now leaves an empty ``.state/<id>.run`` for the host to pick up. It is offered only when the installer has left
+``.runs/run-now-ready``, which says the host is watching.
+
 Controls (pause, resume, submit) work only when the matching hidden folder is mounted read-write into the
-container: `.state` for pause and resume, `.pending` for submitted scripts. Otherwise they are reported as off and
-refused. Nothing here starts a job or touches the machine's timers.
+container: `.state` for pause, resume and Run now, `.pending` for submitted scripts. Otherwise they are reported as
+off and refused. Nothing here starts a job itself or touches the machine's timers.
 
 A submitted script is only stored in `.pending/<id>/` and never runs from there. It becomes a nightly job when the
 owner approves it on the Pi (`sudo python3 /srv/pi-server/users/maintenance.py approve <id>`), which shows the script
@@ -71,6 +74,10 @@ def _read_object(path):
     return value if isinstance(value, dict) else {}
 
 
+def request_file(root, job_id):
+    return Path(root) / ".state" / (job_id + ".run")
+
+
 def describe_job(folder):
     definition = _read_object(folder / "job.json")
     runs = folder.parent / ".runs" / (folder.name + ".json")
@@ -84,6 +91,7 @@ def describe_job(folder):
         "description": _text(definition.get("description")),
         "schedule": _text(definition.get("schedule"), 120),
         "enabled": state.get("enabled", True) is not False,
+        "requested": os.path.lexists(request_file(folder.parent, folder.name)),
         "last_run": {
             "started": _text(last.get("started"), 40),
             "finished": _text(last.get("finished"), 40),
@@ -103,7 +111,12 @@ def writable(folder):
 
 def controls(root):
     root = Path(root)
-    return {"pause": writable(root / ".state"), "submit": writable(root / ".pending")}
+    pause = writable(root / ".state")
+    return {
+        "pause": pause,
+        "submit": writable(root / ".pending"),
+        "run": pause and (root / ".runs" / "run-now-ready").is_file(),
+    }
 
 
 def pending_jobs(root):
@@ -148,6 +161,23 @@ def set_enabled(root, job_id, enabled):
         if os.path.exists(temporary):
             os.remove(temporary)
         raise
+
+
+def request_run(root, job_id):
+    """Ask the host to run a job now. The empty file's name is all the host reads."""
+    root = Path(root)
+    folder = root / job_id
+
+    if not JOB_ID.match(job_id) or folder.is_symlink() or not folder.is_dir():
+        raise LookupError("No such job.")
+
+    if not controls(root)["run"]:
+        raise PermissionError("Run now is not set up on this machine.")
+
+    try:
+        os.close(os.open(request_file(root, job_id), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644))
+    except FileExistsError:
+        raise FileExistsError("That job is already waiting to run.") from None
 
 
 def submit_script(root, name, description, script, now=time.time):
@@ -291,6 +321,17 @@ def register_jobs_routes(app, context=None):
 
             set_enabled(root, job_id, enabled)
             return jsonify({"ok": True, "enabled": enabled})
+
+        return guarded(run)
+
+    @app.post(ROUTE + "/<job_id>/run")
+    def api_jobs_run(job_id):
+        def run(root):
+            if internet_jobs_state() == "paused":
+                raise PermissionError("Internet jobs are paused. Change this under Network.")
+
+            request_run(root, job_id)
+            return jsonify({"ok": True}), 202
 
         return guarded(run)
 
