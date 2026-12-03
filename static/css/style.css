@@ -815,7 +815,6 @@ body.debug-off .card .debug-area { display: none; }
   padding: 0 calc(var(--inner-space) * .75);
   color: var(--text);
   font: inherit;
-  font-size: calc(var(--font-size) * .9);
   line-height: 1;
   white-space: nowrap;
   background: var(--theme-color-052);
@@ -1811,7 +1810,6 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
   --icon-size: 1.9rem;
 }
 
-/* em, not var(--font-size): that custom property is not defined anywhere. */
 .dashboard-home-environment-section .dashboard-home-environment-metric-hero .dashboard-home-environment-value {
   font-size: 1.4em;
   white-space: nowrap;
@@ -1896,14 +1894,12 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
 
 .dashboard-home-environment-value-slot .dashboard-value-placeholder {
   color: var(--text);
-  font-size: calc(var(--font-size) * 1.28);
   font-weight: 700;
   line-height: 1;
 }
 
 .dashboard-home-environment-label-slot .dashboard-value-placeholder {
   color: var(--muted);
-  font-size: calc(var(--font-size) * .82);
   line-height: 1.15;
 }
 
@@ -2032,13 +2028,11 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
 
 .dashboard-home-environment-label {
   color: var(--muted);
-  font-size: calc(var(--font-size) * .82);
   line-height: 1.15;
 }
 
 .dashboard-home-environment-value {
   color: var(--text);
-  font-size: calc(var(--font-size) * 1.28);
   font-weight: 700;
   line-height: 1;
 }
