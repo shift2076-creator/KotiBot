@@ -4145,6 +4145,17 @@ window.ensureSettingsModal = function () {
                 <span>Client Info</span>
                 <span id="dashboardInfoToggleLabel" class="settings-row-value">Show Info</span>
               </button>
+
+              <button
+                id="dashboardThemeToggle"
+                class="settings-item settings-row"
+                type="button"
+                data-dashboard-action="toggle-dashboard-theme"
+              >
+                ${window.dashboardIconHtml("dark_mode")}
+                <span>Theme</span>
+                <span id="dashboardThemeToggleLabel" class="settings-row-value">System</span>
+              </button>
             </div>
           </section>
 

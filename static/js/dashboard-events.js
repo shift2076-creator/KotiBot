@@ -477,6 +477,10 @@
       window.toggleDashboardTextSize?.();
       return true;
     },
+    "toggle-dashboard-theme": () => {
+      window.cycleDashboardTheme?.();
+      return true;
+    },
     "show-dashboard-users-settings": async () => {
       await window.showDashboardUsersSettingsModal?.();
       return true;

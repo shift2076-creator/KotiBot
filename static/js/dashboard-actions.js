@@ -6361,6 +6361,31 @@ window.toggleDashboardTextSize = function () {
   setDashboardTextSize(current === "accessible" ? "normal" : "accessible");
 };
 
+window.cycleDashboardTheme = function () {
+  const order = ["system", "dark", "light"];
+  const next = order[(order.indexOf(dashboardThemeMode()) + 1) % order.length];
+
+  if (next === "system") localStorage.removeItem("dashboardTheme");
+  else localStorage.setItem("dashboardTheme", next);
+
+  applyDashboardSystemTheme?.();
+  syncDashboardThemeControls?.();
+};
+
+window.syncDashboardThemeControls = function () {
+  const mode = dashboardThemeMode();
+  const name = { system: "System", dark: "Dark", light: "Light" }[mode];
+  const btn = document.getElementById("dashboardThemeToggle");
+  const label = document.getElementById("dashboardThemeToggleLabel");
+
+  if (btn) {
+    btn.title = `Theme: ${name}`;
+    btn.setAttribute("aria-label", `Theme: ${name}`);
+  }
+
+  if (label) label.textContent = name;
+};
+
 window.syncDashboardTextSizeControls = function () {
   const clean = dashboardCleanTextSizeMode(document.body.dataset.dashboardTextSize || localStorage.getItem("dashboardTextSize"));
   const btn = document.getElementById("dashboardTextSizeToggle");
@@ -6611,6 +6636,7 @@ window.syncServerViewControls = function () {
   syncSettingsServerInfo?.();
   syncSettingsSystemSummaries?.();
   syncDashboardTextSizeControls?.();
+  syncDashboardThemeControls?.();
   setDashboardSecurityStatus?.("");
 };
 

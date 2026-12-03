@@ -176,8 +176,19 @@ window.loadDashboardThemeCss = function (theme) {
   window.kotibotApplyAndroidSystemBars?.();
 };
 
+// "system" follows the device; "dark" or "light" is this browser's own choice.
+window.dashboardThemeMode = function () {
+  try {
+    const stored = localStorage.getItem("dashboardTheme");
+    if (["dark", "light"].includes(stored)) return stored;
+  } catch (_) {}
+
+  return "system";
+};
+
 window.applyDashboardSystemTheme = function () {
-  const theme = resolveDashboardSystemTheme?.() || "dark";
+  const mode = dashboardThemeMode();
+  const theme = mode === "system" ? resolveDashboardSystemTheme?.() || "dark" : mode;
   loadDashboardThemeCss?.(theme);
   return theme;
 };
