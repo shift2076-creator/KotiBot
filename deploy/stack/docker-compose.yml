@@ -139,7 +139,7 @@ services:
     - /home/snx/radicale/data:/data
     - /home/snx/radicale/config:/config:ro
   kotibot-users:
-    image: pivault-users:caa0c507be874686
+    image: kotibot-users:caa0c507be874686
     container_name: kotibot-users
     restart: unless-stopped
     user: 1000:1000
@@ -208,7 +208,7 @@ services:
     volumes:
     - /srv/photos/lychee/db:/var/lib/mysql
   kotibot:
-    image: pivault-kotibot:7338f3baced3
+    image: kotibot:7338f3baced3
     container_name: kotibot
     restart: unless-stopped
     network_mode: host
@@ -232,11 +232,11 @@ services:
       KOTIBOT_JELLYFIN_URL: http://172.18.0.1:8096
       KOTIBOT_PAPERLESS_URL: http://172.18.0.1:8010
       KOTIBOT_STATUS_STREAM_LIMIT: 8
-      KOTIBOT_PIVAULT_ROOT_CERT: /opt/pivault-pki/pivault-root.crt
+      KOTIBOT_PIVAULT_ROOT_CERT: /opt/kotibot-pki/kotibot-root.crt
       KOTIBOT_SITE_SETTINGS: /site/site-settings.json
       KOTIBOT_PIVAULT_NOTIFICATIONS: /notifications
-      KOTIBOT_PIVAULT_ADMIN_DIR: /data/pivault-admin
-      KOTIBOT_PIVAULT_CLIENTS: /data/pivault-clients
+      KOTIBOT_PIVAULT_ADMIN_DIR: /data/kotibot-admin
+      KOTIBOT_PIVAULT_CLIENTS: /data/kotibot-clients
       KOTIBOT_MEDIA_DIR: /media
       KOTIBOT_JOBS_DIR: /jobs
       KOTIBOT_LOG_DIR: /logs
@@ -246,7 +246,7 @@ services:
     - /srv/disk1/kotibot/data:/data
     - /srv/disk1/kotibot/credentials:/credentials:ro
     - /srv/disk1/kotibot/bin:/opt/chip-tool:ro
-    - /srv/disk1/kotibot/pki:/opt/pivault-pki:ro
+    - /srv/disk1/kotibot/pki:/opt/kotibot-pki:ro
     - /srv/pi-server/config/site:/site
     - /srv/pi-server/config/notifications:/notifications
     - /srv/disk3/kotibot-recordings:/media

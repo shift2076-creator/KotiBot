@@ -13,7 +13,7 @@ OLD = """services:
     volumes:
     - /a:/a
   kotibot:
-    image: pivault-kotibot:fae56d35acf3
+    image: kotibot:fae56d35acf3
     environment:
       TZ: America/New_York
       KOTIBOT_JELLYFIN_URL: http://172.18.0.1:8096
@@ -33,7 +33,7 @@ class UpdateComposeTests(unittest.TestCase):
     def test_adds_what_is_missing_to_the_kotibot_service_only(self):
         new = update_compose.update(OLD, '78bd1c602b79')
         block = new[new.index('  kotibot:'):new.index('  cloudflared:')]
-        self.assertIn('image: pivault-kotibot:78bd1c602b79', block)
+        self.assertIn('image: kotibot:78bd1c602b79', block)
         for key, value in update_compose.ENVIRONMENT:
             self.assertIn('      %s: %s' % (key, value), block)
         for mount in update_compose.VOLUMES:
@@ -121,9 +121,23 @@ class UpdateComposeTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             update_compose.update('services:\n  a:\n    image: x\n', '78bd1c602b79')
 
+    def test_values_under_the_old_product_name_are_renamed(self):
+        old = OLD.replace('image: kotibot:', 'image: pivault-kotibot:').replace(
+            '      TZ: America/New_York\n',
+            '      TZ: America/New_York\n      KOTIBOT_PIVAULT_ROOT_CERT: /opt/pivault-pki/pivault-root.crt\n'
+            '      KOTIBOT_PIVAULT_ADMIN_DIR: /data/pivault-admin\n'
+            '      KOTIBOT_PIVAULT_CLIENTS: /data/pivault-clients\n').replace(
+            '    - /run/dbus', '    - /srv/disk1/kotibot/pki:/opt/pivault-pki:ro\n    - /run/dbus')
+        new = update_compose.update(old, '78bd1c602b79')
+        self.assertIn('    image: kotibot:78bd1c602b79\n', new)
+        self.assertIn('KOTIBOT_PIVAULT_ROOT_CERT: /opt/kotibot-pki/kotibot-root.crt\n', new)
+        self.assertEqual(new.count(':/opt/kotibot-pki:ro'), 1)
+        for gone in ('pivault-pki', 'pivault-root', '/data/pivault-', 'pivault-kotibot'):
+            self.assertNotIn(gone, new)
+
     def test_repo_compose_file_already_matches(self):
         text = (ROOT / 'stack/docker-compose.yml').read_text()
-        tag = text[text.index('pivault-kotibot:') + 16:][:12]
+        tag = text.split('image: kotibot:', 1)[1][:12]
         self.assertEqual(update_compose.update(text, tag), text)
 
 

@@ -397,9 +397,9 @@ class PublishKotibotRootCertificateTests(unittest.TestCase):
             with patch.object(install, 'inspect', return_value=self.caddy(caddy_data)):
                 install.publish_kotibot_root_certificate(Path(config))
             folder = Path(config, 'pki')
-            self.assertEqual(sorted(p.name for p in folder.iterdir()), ['pivault-root.crt'])
-            self.assertEqual(Path(folder, 'pivault-root.crt').read_text(), 'public root')
-            self.assertEqual(Path(folder, 'pivault-root.crt').stat().st_mode & 0o777, 0o644)
+            self.assertEqual(sorted(p.name for p in folder.iterdir()), ['kotibot-root.crt'])
+            self.assertEqual(Path(folder, 'kotibot-root.crt').read_text(), 'public root')
+            self.assertEqual(Path(folder, 'kotibot-root.crt').stat().st_mode & 0o777, 0o644)
 
     def test_does_nothing_when_kotibot_is_not_installed(self):
         with tempfile.TemporaryDirectory() as caddy_data, tempfile.TemporaryDirectory() as parent:
@@ -845,7 +845,7 @@ class KotiBotStackTests(unittest.TestCase):
         dockerfile = (HERE.parent / 'stack' / 'kotibot' / 'Dockerfile').read_text()
         import re
         commit = re.search(r'^ARG KOTIBOT_REF=([0-9a-f]{40})$', dockerfile, re.M).group(1)
-        self.assertEqual(self.compose()['kotibot']['image'], 'pivault-kotibot:' + commit[:12])
+        self.assertEqual(self.compose()['kotibot']['image'], 'kotibot:' + commit[:12])
         self.assertIn('--build-arg KOTIBOT_REF=' + commit, (HERE.parent / 'stack' / 'kotibot' / 'README.md').read_text())
 
 

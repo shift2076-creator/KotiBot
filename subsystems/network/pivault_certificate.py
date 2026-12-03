@@ -26,7 +26,7 @@ LOGGER = logging.getLogger(__name__)
 PATH_ENVIRONMENT = "KOTIBOT_PIVAULT_ROOT_CERT"
 STATUS_ROUTE = "/api/pivault/certificate"
 DOWNLOAD_ROUTE = "/api/pivault/certificate/ca.crt"
-DOWNLOAD_NAME = "pivault-root.crt"
+DOWNLOAD_NAME = "kotibot-root.crt"
 MAX_BYTES = 64 * 1024
 
 

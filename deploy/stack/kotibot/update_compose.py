@@ -14,13 +14,21 @@ import sys
 # KotiBot's whole folder (state, credentials, chip-tool, certificate, jobs, logs, tunnel token) lives on the SSD.
 OLD_HOME = '/srv/pi-server/config/kotibot'
 NEW_HOME = '/srv/disk1/kotibot'
+# Values already in a live compose file that carry the old product name. The data folders are renamed by KotiBot
+# itself at start; the certificate is written under its new name by the installer, so run that first.
+RENAMED = (
+    ('/opt/pivault-pki/pivault-root.crt', '/opt/kotibot-pki/kotibot-root.crt'),
+    (':/opt/pivault-pki:ro', ':/opt/kotibot-pki:ro'),
+    ('/data/pivault-admin', '/data/kotibot-admin'),
+    ('/data/pivault-clients', '/data/kotibot-clients'),
+)
 
 ENVIRONMENT = [
-    ('KOTIBOT_PIVAULT_ROOT_CERT', '/opt/pivault-pki/pivault-root.crt'),
+    ('KOTIBOT_PIVAULT_ROOT_CERT', '/opt/kotibot-pki/kotibot-root.crt'),
     ('KOTIBOT_SITE_SETTINGS', '/site/site-settings.json'),
     ('KOTIBOT_PIVAULT_NOTIFICATIONS', '/notifications'),
-    ('KOTIBOT_PIVAULT_ADMIN_DIR', '/data/pivault-admin'),
-    ('KOTIBOT_PIVAULT_CLIENTS', '/data/pivault-clients'),
+    ('KOTIBOT_PIVAULT_ADMIN_DIR', '/data/kotibot-admin'),
+    ('KOTIBOT_PIVAULT_CLIENTS', '/data/kotibot-clients'),
     ('KOTIBOT_MEDIA_DIR', '/media'),
     ('KOTIBOT_JOBS_DIR', '/jobs'),
     ('KOTIBOT_STATUS_STREAM_LIMIT', '8'),
@@ -30,7 +38,7 @@ ENVIRONMENT = [
     ('PULSE_SERVER', 'unix:/audio/native'),
 ]
 VOLUMES = [
-    NEW_HOME + '/pki:/opt/pivault-pki:ro',
+    NEW_HOME + '/pki:/opt/kotibot-pki:ro',
     '/srv/pi-server/config/site:/site',
     '/srv/pi-server/config/notifications:/notifications',
     # Recordings go to the data disk, not the SD card. The folder must exist and belong to uid 1000.
@@ -72,10 +80,13 @@ def update(text, tag):
     if not re.fullmatch('[0-9a-f]{12}', tag):
         raise SystemExit('The image tag must be 12 hex characters.')
     # Anything still pointing at the old folder (data, credentials, chip-tool, tunnel token) moves to the SSD copy.
-    lines = text.replace(OLD_HOME + '/', NEW_HOME + '/').split('\n')
+    text = text.replace(OLD_HOME + '/', NEW_HOME + '/')
+    for old, new in RENAMED:
+        text = text.replace(old, new)
+    lines = text.split('\n')
     start, end = service_range(lines)
-    image = next(i for i in range(start, end) if lines[i].startswith('    image: pivault-kotibot:'))
-    lines[image] = '    image: pivault-kotibot:' + tag
+    image = next(i for i in range(start, end) if re.match(r'    image: (pivault-)?kotibot:', lines[i]))
+    lines[image] = '    image: kotibot:' + tag
     for key, value in ENVIRONMENT:
         start, end = service_range(lines)
         head, stop = section_end(lines, start, end, 'environment')

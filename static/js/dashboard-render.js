@@ -4014,28 +4014,28 @@ function dashboardPivaultToolItemsHtml() {
 const DASHBOARD_CERTIFICATE_STEPS = [
   ["Firefox on desktop", [
     "Open Settings, then Privacy &amp; Security, then Certificates, then View Certificates.",
-    "On the Authorities tab, choose Import, select pivault-root.crt, and tick \"Trust this CA to identify websites\".",
+    "On the Authorities tab, choose Import, select kotibot-root.crt, and tick \"Trust this CA to identify websites\".",
     "Reload the page."
   ]],
   ["Chrome or Chromium on Linux", [
     "Open Settings, then Privacy and security, then Security, then Manage certificates.",
-    "On the Authorities tab, choose Import, select pivault-root.crt, and tick \"Trust this certificate for identifying websites\".",
+    "On the Authorities tab, choose Import, select kotibot-root.crt, and tick \"Trust this certificate for identifying websites\".",
     "Reload the page."
   ]],
   ["Chrome or Edge on Windows", [
-    "Open pivault-root.crt and choose Install Certificate.",
+    "Open kotibot-root.crt and choose Install Certificate.",
     "Choose Current User, then Place all certificates in the following store, then Browse, then Trusted Root Certification Authorities, then Finish.",
     "Restart the browser and reload the page."
   ]],
   ["Chrome or Safari on macOS", [
-    "Open pivault-root.crt. Keychain Access adds it to the login keychain.",
+    "Open kotibot-root.crt. Keychain Access adds it to the login keychain.",
     "Open the certificate whose name starts with Caddy Local Authority, expand Trust, and set \"When using this certificate\" to Always Trust.",
     "Reload the page."
   ]],
   ["Android", [
     "Download the file on the phone.",
     "Open Settings, then Security (or Security and privacy), then Encryption and credentials, then Install a certificate, then CA certificate. Menu names vary by phone.",
-    "Select pivault-root.crt from Downloads and confirm."
+    "Select kotibot-root.crt from Downloads and confirm."
   ]],
   ["iPhone or iPad", [
     "Open the download link in Safari and allow the configuration profile download.",
@@ -4043,7 +4043,7 @@ const DASHBOARD_CERTIFICATE_STEPS = [
     "Open Settings, then General, then About, then Certificate Trust Settings, and turn on full trust for the Caddy root."
   ]],
   ["Any other browser or device", [
-    "Look in the browser's settings for \"certificates\" or \"authorities\" and import pivault-root.crt. Choose \"identifying websites\" if asked.",
+    "Look in the browser's settings for \"certificates\" or \"authorities\" and import kotibot-root.crt. Choose \"identifying websites\" if asked.",
     "If the browser has no such option, it uses the system store: install the file through the operating system instead.",
     "Check the fingerprint above, then reload the page."
   ]]
@@ -4570,11 +4570,11 @@ window.ensureSettingsModal = function () {
                 id="settingsCertificateDownload"
                 class="settings-item settings-row"
                 href="/api/pivault/certificate/ca.crt"
-                download="pivault-root.crt"
+                download="kotibot-root.crt"
                 hidden
               >
                 ${window.dashboardIconHtml("security")}
-                <span>Download pivault-root.crt</span>
+                <span>Download kotibot-root.crt</span>
               </a>
             </div>
 
@@ -4769,7 +4769,7 @@ window.ensureSettingsModal = function () {
           <div class="modal-section">
             <h2 class="modal-section-title">Sync helper</h2>
 
-            <p>Run the helper on the computer the phone is plugged into. That computer needs adb (Android platform-tools) on its PATH. The download carries a sign-in token that expires after two hours. Run it with --cafile pivault-root.crt.</p>
+            <p>Run the helper on the computer the phone is plugged into. That computer needs adb (Android platform-tools) on its PATH. The download carries a sign-in token that expires after two hours. Run it with --cafile kotibot-root.crt.</p>
 
             <div class="settings-list settings-control-grid">
               <a class="settings-item settings-row" href="/api/pivault/devices/sync.py" download>

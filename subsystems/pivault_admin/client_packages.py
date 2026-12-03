@@ -39,7 +39,7 @@ MAX_SIZE = 256 * 1024 * 1024
 
 
 def cache_root():
-    return Path(os.environ.get('KOTIBOT_PIVAULT_CLIENTS', '/data/pivault-clients'))
+    return store.adopt_old_folder(Path(os.environ.get('KOTIBOT_PIVAULT_CLIENTS', '/data/kotibot-clients')))
 
 
 def safe_url(url, *, download=False):

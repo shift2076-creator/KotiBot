@@ -209,7 +209,7 @@ class CertificateDownloadTests(DeviceTestCase):
             response = self.client.get('/certificate/ca.crt', secure=True)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response['Content-Type'], 'application/x-x509-ca-cert')
-        self.assertIn('attachment; filename="pivault-root.crt"', response['Content-Disposition'])
+        self.assertIn('attachment; filename="kotibot-root.crt"', response['Content-Disposition'])
         self.assertEqual(b''.join(response.streaming_content), b'-----BEGIN CERTIFICATE-----\nfixture\n-----END CERTIFICATE-----\n')
 
 

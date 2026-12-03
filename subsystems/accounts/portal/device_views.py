@@ -291,5 +291,5 @@ def ca_certificate(request):
     path = root_certificate()
     if path is None:
         raise Http404('The KotiBot root certificate has not been installed yet.')
-    return FileResponse(path.open('rb'), as_attachment=True, filename='pivault-root.crt',
+    return FileResponse(path.open('rb'), as_attachment=True, filename='kotibot-root.crt',
                         content_type='application/x-x509-ca-cert')

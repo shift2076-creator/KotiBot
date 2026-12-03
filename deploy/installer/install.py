@@ -440,7 +440,7 @@ def publish_kotibot_root_certificate(config_dir=Path('/srv/disk1/kotibot')):
     folder = config_dir / 'pki'
     folder.mkdir(mode=0o755, exist_ok=True)
     os.chmod(folder, 0o755)
-    target = folder / 'pivault-root.crt'
+    target = folder / 'kotibot-root.crt'
     target.write_bytes(caddy_root_certificate().read_bytes())
     os.chmod(target, 0o644)
 
@@ -544,7 +544,7 @@ def install_portal():
     fingerprint = hashlib.sha256()
     for name, path in portal_files(SOURCE):
         fingerprint.update(name.encode() + b'\0' + path.read_bytes())
-    image = 'pivault-users:' + fingerprint.hexdigest()[:16]
+    image = 'kotibot-users:' + fingerprint.hexdigest()[:16]
     # Radicale's folder is mounted only once its portal entry exists in native.json.
     native_path = CONFIG / 'users/native.json'
     native_now = json.loads(native_path.read_text()) if native_path.is_file() else {}

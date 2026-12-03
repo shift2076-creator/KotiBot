@@ -81,9 +81,27 @@ _INIT_LOCK = threading.Lock()
 _READY = set()
 
 
+def adopt_old_folder(folder: Path) -> Path:
+    """Rename a data folder saved under the old product name, once.
+
+    A link stays under the old name, so an older image still finds the data.
+    """
+    old = folder.with_name(folder.name.replace("kotibot-", "pivault-", 1))
+
+    if old != folder and not os.path.lexists(folder) and old.is_dir() and not old.is_symlink():
+        try:
+            os.rename(old, folder)
+            os.symlink(folder.name, old)
+        except OSError:
+            if not folder.is_dir():
+                raise
+
+    return folder
+
+
 def root(path=None):
     value = path or os.environ.get(ROOT_ENVIRONMENT, "").strip()
-    return Path(value) if value else None
+    return adopt_old_folder(Path(value)) if value else None
 
 
 def database_path(path=None):

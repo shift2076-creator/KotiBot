@@ -46,7 +46,7 @@ class PivaultCertificateTests(unittest.TestCase):
             response = client.get(DOWNLOAD_ROUTE)
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.data, cert.read_bytes())
-            self.assertIn('filename="pivault-root.crt"', response.headers["Content-Disposition"])
+            self.assertIn('filename="kotibot-root.crt"', response.headers["Content-Disposition"])
             self.assertEqual(response.mimetype, "application/x-x509-ca-cert")
 
     def test_missing_unset_or_bad_file_is_not_ready(self):
