@@ -343,8 +343,11 @@ def register_server_routes(app, ctx):
                     'Documents bootstrap failed'
                 )
 
+        home_access = getattr(security, 'dashboard_session_home_access', None)
+
         return render_template(
             'index.html',
+            home_access=home_access() if home_access else {'controls': True, 'monitor': True},
             tapo_enabled=ctx['tapo_enabled'],
             static_version=ctx['static_version'],
             dashboard_bootstrap=dashboard_bootstrap,

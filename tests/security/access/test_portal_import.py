@@ -42,13 +42,14 @@ class ServiceAccessTests(unittest.TestCase):
         access = pa.normalize_access({})
         self.assertEqual({k: v for k, v in access.items() if v == "shared"},
                          {"books": "shared", "games": "shared", "videos": "shared", "wiki": "shared"})
-        self.assertEqual(access["passwords"], "none")
+        self.assertEqual(access["passwords"], "isolated")
+        self.assertEqual((access["kotibot_controls"], access["kotibot_monitor"]), ("off", "off"))
         self.assertEqual(access["documents"], "none")
 
     def test_each_service_only_offers_what_its_integration_can_do(self):
         self.assertEqual(pa.normalize_access({"music": "isolated", "documents": "isolated",
                                               "passwords": "isolated"})["music"], "isolated")
-        for key, mode in (("photos", "isolated"), ("radicale", "isolated"), ("videos", "isolated"),
+        for key, mode in (("photos", "isolated"), ("kotibot_monitor", "shared"), ("videos", "isolated"),
                           ("documents", "shared"), ("passwords", "shared"), ("books", "isolated")):
             with self.assertRaises(ValueError, msg=f"{key} {mode}"):
                 pa.normalize_access({key: mode})
@@ -154,7 +155,7 @@ class AddWithServicesTests(unittest.TestCase):
     def test_a_new_account_gets_the_portal_defaults_when_none_are_chosen(self):
         added = self.security.add_dashboard_user("a@example.com", PASSWORD)
         self.assertEqual(added["service_access"]["books"], "shared")
-        self.assertEqual(added["service_access"]["passwords"], "none")
+        self.assertEqual(added["service_access"]["passwords"], "isolated")
 
     def test_chosen_services_are_stored_and_bad_ones_refuse_the_account(self):
         added = self.security.add_dashboard_user("a@example.com", PASSWORD, "user", {"music": "isolated"})

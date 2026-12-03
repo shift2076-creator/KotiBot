@@ -6024,3 +6024,10 @@ button:hover,
     overflow: visible !important;
   }
 }
+
+/* KotiBot Smart Home Controls or Monitor off for this account. The server
+ * refuses the requests; this only takes the entry points away. */
+body[data-no-controls] :is([data-dashboard-action="aside-render-controls"], .dashboard-home-pair),
+body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
+  display: none !important;
+}

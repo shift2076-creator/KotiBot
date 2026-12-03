@@ -52,6 +52,8 @@ class AccountRoleInterfaceTests(unittest.TestCase):
             self.assertIn(f'"{label}"', self.render)
         # Individual only where an integration can create per-person accounts.
         self.assertIn('["documents", "Documents", ["isolated", "none"]]', self.render)
+        self.assertIn('["passwords", "Password Manager", ["isolated"]]', self.render)
+        self.assertIn('["radicale", "Calendar and Contacts", ["shared", "isolated", "none"]]', self.render)
         self.assertIn('["photos", "Photos", ["shared", "none"]]', self.render)
         self.assertIn('id="dashboardUserServices"', self.render)
         self.assertIn('dashboardServiceAccessFrom(document.getElementById("dashboardUserServices"))', self.actions)
@@ -61,14 +63,15 @@ class AccountRoleInterfaceTests(unittest.TestCase):
 
     def test_the_ui_choices_match_the_servers_rules(self):
         import re
-        from subsystems.security.portal_accounts import MODES, SHARED_BY_DEFAULT
+        from subsystems.security.portal_accounts import MODES, default_mode
         found = dict(
             (key, tuple(re.findall(r'"(\w+)"', modes)))
             for key, _, modes in re.findall(r'\["(\w+)", "([^"]+)", (\[[^\]]+\])\]', self.render)
         )
         self.assertEqual(found, {k: tuple(v) for k, v in MODES.items()})
         defaults = re.search(r"DASHBOARD_SERVICE_DEFAULTS = \{([^}]+)\}", self.render).group(1)
-        self.assertEqual(set(re.findall(r"(\w+):", defaults)), set(SHARED_BY_DEFAULT))
+        self.assertEqual(dict(re.findall(r'(\w+): "(\w+)"', defaults)),
+                         {k: default_mode(k) for k in MODES if default_mode(k) != "none"})
 
     def test_each_account_links_to_the_portal_add_user_page_with_its_choices(self):
         self.assertIn("window.dashboardPortalAddUserUrl", self.render)

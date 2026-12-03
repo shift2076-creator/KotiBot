@@ -11,30 +11,62 @@ import hmac
 DJANGO_PBKDF2 = "pbkdf2_sha256"
 MAX_ITERATIONS = 5_000_000
 
-# Same order the portal shows them in.
-SERVICES = (
+# KotiBot's own two pages. Unlike the app services, KotiBot enforces these.
+HOME_KEYS = ("kotibot_controls", "kotibot_monitor")
+
+# KotiBot's own pages first, then the apps in the order the portal shows them.
+SERVICES = HOME_KEYS + (
     "books", "games", "music", "videos", "documents", "wiki",
     "passwords", "photos", "radicale",
 )
 
 # What each service can offer one person. The portal's adapters decide this
-# today (Navidrome shared or individual; Paperless and Vaultwarden individual
-# only; the rest shared only). Individual Photos and Radicale need new adapter
-# work (accounts plan phase 3), so they are not offered here yet.
+# for the apps (Navidrome and Radicale shared or individual; Paperless and
+# Vaultwarden individual only; the rest shared only). Individual Photos needs
+# new adapter work (accounts plan phase 3), so it is not offered here yet.
 MODES = {
+    "kotibot_controls": ("off", "on"),
+    "kotibot_monitor": ("off", "on"),
     "books": ("shared", "none"),
     "games": ("shared", "none"),
     "music": ("shared", "isolated", "none"),
     "videos": ("shared", "none"),
     "documents": ("isolated", "none"),
     "wiki": ("shared", "none"),
-    "passwords": ("isolated", "none"),
+    "passwords": ("isolated",),
     "photos": ("shared", "none"),
-    "radicale": ("shared", "none"),
+    "radicale": ("shared", "isolated", "none"),
 }
 
-# Start on Shared in a new account; everything else starts on No access.
+# Start on Shared in a new account. KotiBot's pages start Off, Password Manager
+# is always Individual, and everything else starts on No access.
 SHARED_BY_DEFAULT = ("books", "games", "videos", "wiki")
+
+
+def default_mode(key) -> str:
+    if key in HOME_KEYS:
+        return "off"
+
+    if key == "passwords":
+        return "isolated"
+
+    return "shared" if key in SHARED_BY_DEFAULT else "none"
+
+
+def saved_access(values) -> dict:
+    """An existing account's choices as they apply today.
+
+    Accounts saved before KotiBot's pages had a setting keep both on, and an
+    older "none" for Password Manager now reads as Individual.
+    """
+    result = {key: "on" for key in HOME_KEYS}
+
+    if isinstance(values, dict):
+        result.update(values)
+
+    result["passwords"] = "isolated"
+
+    return result
 
 
 def normalize_access(values) -> dict:
@@ -53,8 +85,10 @@ def normalize_access(values) -> dict:
     result = {}
 
     for key in SERVICES:
-        default = "shared" if key in SHARED_BY_DEFAULT else "none"
-        mode = values.get(key, default)
+        mode = values.get(key, default_mode(key))
+
+        if key == "passwords" and mode == "none":
+            mode = "isolated"
 
         if mode not in MODES[key]:
             raise ValueError(f"{key}: {mode} is not available")

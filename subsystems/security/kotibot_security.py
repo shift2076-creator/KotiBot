@@ -48,6 +48,8 @@ from subsystems.security.portal_accounts import (
     clean_portal_account,
     django_hash_well_formed,
     normalize_access as normalize_service_access,
+    saved_access as saved_service_access,
+    HOME_KEYS,
     verify_django_pbkdf2,
 )
 
@@ -1826,6 +1828,33 @@ class KotiBotSecurity:
 
         return self.dashboard_user_role(email) or "none"
 
+    def dashboard_session_home_access(self) -> dict:
+        """Which of KotiBot's own pages the signed-in person may use.
+
+        Admins and paired Control devices have both.
+        """
+        access = {"controls": True, "monitor": True}
+        session = self.current_dashboard_session()
+
+        if not session or self._dashboard_session_principal_type(session[1]) != "dashboard_user":
+            return access
+
+        email = self._normalize_dashboard_email(session[1].get("email"))
+
+        if self.dashboard_user_role(email) == "admin":
+            return access
+
+        record = self.dashboard_users(include_disabled=True).get(email) or {}
+        saved = saved_service_access(record.get("service_access"))
+
+        return {area: saved["kotibot_" + area] == "on" for area in access}
+
+    def require_home_area(self, area: str):
+        if self.dashboard_session_home_access().get(area):
+            return None
+
+        return self.error(f"{area}_access_off", 403)
+
     def dashboard_session_role(self) -> str:
         session = self.current_dashboard_session()
 
@@ -1846,7 +1875,7 @@ class KotiBotSecurity:
 
     def set_dashboard_user_services(self, email: str, access) -> dict:
         email = self._normalize_dashboard_email(email)
-        access = normalize_service_access(access)
+        normalize_service_access(access)
 
         with self._state_lock:
             users = self.state.get("dashboard_users")
@@ -1854,6 +1883,13 @@ class KotiBotSecurity:
 
             if not isinstance(record, dict):
                 raise LookupError("dashboard user not found")
+
+            # A page setting the request leaves out stays as it is.
+            current = saved_service_access(record.get("service_access"))
+            access = normalize_service_access({
+                **{key: current[key] for key in HOME_KEYS},
+                **(access or {}),
+            })
 
             record["service_access"] = access
             record["updated_at"] = _now()
@@ -2470,7 +2506,7 @@ class KotiBotSecurity:
                 "role": self.dashboard_user_role(email),
                 "access": self.dashboard_user_access(email),
                 "display_name": record.get("display_name", ""),
-                "service_access": record.get("service_access") or {},
+                "service_access": saved_service_access(record.get("service_access")),
                 "password_rotation_recovery": (
                     self.dashboard_user_password_rotation_recovery_status(
                         email

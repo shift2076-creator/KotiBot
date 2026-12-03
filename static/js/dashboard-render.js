@@ -5272,18 +5272,20 @@ function dashboardSessionText(value, fallback = "Unknown") {
 }
 
 const DASHBOARD_SERVICE_CHOICES = [
+  ["kotibot_controls", "KotiBot Smart Home Controls", ["off", "on"]],
+  ["kotibot_monitor", "KotiBot Smart Home Monitor", ["off", "on"]],
   ["books", "Books", ["shared", "none"]],
   ["games", "Games", ["shared", "none"]],
   ["music", "Music", ["shared", "isolated", "none"]],
   ["videos", "Videos", ["shared", "none"]],
   ["documents", "Documents", ["isolated", "none"]],
   ["wiki", "Offline Wiki", ["shared", "none"]],
-  ["passwords", "Password Manager", ["isolated", "none"]],
+  ["passwords", "Password Manager", ["isolated"]],
   ["photos", "Photos", ["shared", "none"]],
-  ["radicale", "Calendar and Contacts", ["shared", "none"]]
+  ["radicale", "Calendar and Contacts", ["shared", "isolated", "none"]]
 ];
-const DASHBOARD_SERVICE_DEFAULTS = { books: "shared", games: "shared", videos: "shared", wiki: "shared" };
-const DASHBOARD_SERVICE_MODE_LABELS = { shared: "Shared", isolated: "Individual", none: "No access" };
+const DASHBOARD_SERVICE_DEFAULTS = { kotibot_controls: "off", kotibot_monitor: "off", passwords: "isolated", books: "shared", games: "shared", videos: "shared", wiki: "shared" };
+const DASHBOARD_SERVICE_MODE_LABELS = { off: "Off", on: "On", shared: "Shared", isolated: "Individual", none: "No access" };
 
 function dashboardServiceSelectsHtml(access = {}, attributes = "") {
   return DASHBOARD_SERVICE_CHOICES.map(([key, label, modes]) => {

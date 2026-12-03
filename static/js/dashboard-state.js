@@ -79,8 +79,15 @@ function savedDashboardPage() {
 
 window.savedDashboardPage = savedDashboardPage;
 
+// The server marks the body when this account has Controls or Monitor off.
+function dashboardAllowedPage(page) {
+  const off = { controls: "data-no-controls", monitor: "data-no-monitor" }[page];
+
+  return off && document.body?.hasAttribute(off) ? "home" : page;
+}
+
 window.setDashboardPageState = function (page, options = {}) {
-  const cleanPage = cleanDashboardPage(page);
+  const cleanPage = dashboardAllowedPage(cleanDashboardPage(page));
   const persist = options.persist !== false;
   const syncDocument = options.syncDocument !== false;
 
@@ -217,7 +224,7 @@ const initialGroupByRoom = true;
 const initialCardDebug = dashboardPref("cardDebugInfo") === "on" ? "on" : "off";
 const initialInfoShown = initialCardDebug === "on";
 const initialDashboardTextSize = cleanDashboardPref(dashboardPref("dashboardTextSize"), ["normal", "accessible"], "normal");
-const initialDashboardPage = savedDashboardPage();
+const initialDashboardPage = dashboardAllowedPage(savedDashboardPage());
 const initialRenderHomepage = initialDashboardPage === "home";
 const initialRenderControls = initialDashboardPage === "controls";
 const initialRenderMonitors = initialDashboardPage === "monitor";

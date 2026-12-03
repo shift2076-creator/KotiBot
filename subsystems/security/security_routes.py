@@ -58,6 +58,40 @@ USER_PATHS = {
     '/api/pivault/certificate/ca.crt',
 }
 
+# KotiBot Smart Home Monitor off: cameras, recordings and talk are refused.
+MONITOR_PREFIXES = (
+    '/video_feed/',
+    '/api/video-file/',
+    '/api/preview-viewer',
+    '/api/camera-talk/',
+    '/api/voice/',
+    '/api/tapo/camera-hls/',
+)
+
+# KotiBot Smart Home Controls off: nothing that changes the home is accepted.
+CONTROL_PREFIXES = (
+    '/api/tapo/',
+    '/api/matter/',
+    '/api/client-command',
+    '/api/client-metadata',
+    '/api/system-arm',
+    '/api/routes',
+    '/api/automation',
+    '/api/test-sound',
+    '/api/recalibrate',
+    '/api/environment/settings',
+)
+
+# Posts under those prefixes that only read or refresh what is shown.
+CONTROL_READ_PATHS = {
+    '/api/tapo/refresh',
+    '/api/tapo/energy/refresh',
+    '/api/matter/inspect',
+    '/api/matter/read',
+    '/api/matter/snapshot',
+    '/api/matter/sync',
+}
+
 UNSAFE_METHODS = {'POST', 'PUT', 'PATCH', 'DELETE'}
 
 LOGIN_BODY_LIMIT = 16 * 1024
@@ -110,6 +144,23 @@ def request_policy(method, path):
     # Every route not explicitly identified above is authenticated dashboard
     # traffic. New routes therefore fail closed without another allowlist edit.
     return 'dashboard'
+
+
+def home_area(method, path):
+    """The KotiBot page a signed-in request belongs to, or None."""
+    path = str(path or '')
+
+    if path.startswith(MONITOR_PREFIXES):
+        return 'monitor'
+
+    if (
+        normalized_method(method) in UNSAFE_METHODS
+        and path not in CONTROL_READ_PATHS
+        and path.startswith(CONTROL_PREFIXES)
+    ):
+        return 'controls'
+
+    return None
 
 
 def request_body_limit(path):
@@ -249,6 +300,10 @@ def register_security_routes(app, context):
             blocked = security.require_admin()
         else:
             blocked = security.require_dashboard()
+            area = home_area(request.method, request.path)
+
+            if not blocked and area:
+                blocked = security.require_home_area(area)
 
         if blocked:
             return blocked

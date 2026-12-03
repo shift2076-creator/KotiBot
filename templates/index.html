@@ -32,7 +32,7 @@
   <meta name="theme-color" content="#01CFFF">
 </head>
 
-<body>
+<body{% if home_access is defined and not home_access.controls %} data-no-controls{% endif %}{% if home_access is defined and not home_access.monitor %} data-no-monitor{% endif %}>
   <div id="appShell" class="app-shell">
     <aside id="dashboardAside" class="dashboard-aside" aria-label="Dashboard navigation"></aside>
 
