@@ -5858,7 +5858,8 @@ button:hover,
   .dashboard-aside {
     container: koti-footer / inline-size;
     order: 2;
-    position: static;
+    position: sticky;
+    inset-block: auto 0;
     inline-size: 100%;
     max-inline-size: none;
     block-size: auto;
