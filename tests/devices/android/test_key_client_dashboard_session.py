@@ -268,19 +268,36 @@ class KeyClientDashboardSessionTests(unittest.TestCase):
             401,
         )
 
-    def test_reexchange_replaces_prior_session_for_same_device(self):
-        first = self._exchange(nonce="first-exchange")
-        second = self._exchange(nonce="second-exchange")
+    def test_reexchange_keeps_only_the_newest_earlier_session(self):
+        cookies = []
 
-        self.assertEqual(first.status_code, 200)
-        self.assertEqual(second.status_code, 200)
-        self.assertNotEqual(
-            first.headers.get("Set-Cookie"),
-            second.headers.get("Set-Cookie"),
+        for nonce in ("first-exchange", "second-exchange"):
+            response = self._exchange(nonce=nonce)
+            self.assertEqual(response.status_code, 200)
+            cookies.append(
+                response.headers["Set-Cookie"].split(";", 1)[0]
+            )
+
+        def status(cookie):
+            client = self.app.test_client()
+            name, value = cookie.split("=", 1)
+            client.set_cookie(name, value, domain="kotibot.example")
+
+            return client.get(
+                "/api/security/status",
+                base_url=self.BASE_URL,
+            ).status_code
+
+        # The app may keep either cookie when its two requests cross.
+        self.assertEqual([status(c) for c in cookies], [200, 200])
+
+        self.assertEqual(
+            self._exchange(nonce="third-exchange").status_code,
+            200,
         )
         self.assertEqual(
             len(self.security.state["dashboard_sessions"]),
-            1,
+            2,
         )
 
     def test_server_owner_gate_requires_provisioned_first_party_key_role(self):

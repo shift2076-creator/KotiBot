@@ -3025,12 +3025,14 @@ class KotiBotSecurity:
             sessions = self.state.setdefault("dashboard_sessions", {})
             self._prune_sessions_unlocked()
 
-            # The native Control app exchanges on startup. Keep one bounded
-            # dashboard session for this authenticated device instead of
-            # accumulating a new server-side session on every launch.
-            for existing_key, record in list(sessions.items()):
-                if (
-                    isinstance(record, dict)
+            # The key app exchanges on startup, sometimes twice at once, and may
+            # keep either cookie. Keep the newest earlier session for this
+            # device beside the new one, never more.
+            earlier = sorted(
+                (
+                    (existing_key, record)
+                    for existing_key, record in sessions.items()
+                    if isinstance(record, dict)
                     and self._dashboard_session_principal_type(record)
                     == "key_client"
                     and _safe_eq(
@@ -3039,8 +3041,12 @@ class KotiBotSecurity:
                         ),
                         device_id,
                     )
-                ):
-                    sessions.pop(existing_key, None)
+                ),
+                key=lambda item: int(item[1].get("created_at", 0) or 0),
+            )
+
+            for existing_key, _ in earlier[:-1]:
+                sessions.pop(existing_key, None)
 
             sessions[session_key] = {
                 "principal_type": "key_client",
