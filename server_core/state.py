@@ -15,6 +15,7 @@ releasing their mutation lock. A save accepts one complete logical snapshot;
 dashboard publication is best-effort and cannot prevent persistence.
 """
 
+import json
 import logging
 from pathlib import Path
 from threading import RLock
@@ -22,6 +23,7 @@ from threading import RLock
 from server_core.io import (
     JsonStateInvalidError,
     JsonStateMissingError,
+    JsonStateReadError,
     json_backup_path,
     json_exists,
     read_json_object,
@@ -161,6 +163,26 @@ MATTER_DEVICE_STATE_KEYS = (
     'matter_battery_replacement_needed',
     'matter_battery_low',
 )
+
+# Readings that move on their own. A change to nothing but these does not rewrite a device state file; they are
+# saved along with the next real change, and are re-read from the device after a restart.
+DEVICE_READING_KEYS = frozenset((
+    'rssi', 'signal_level', 'matter_last_sync_at',
+    'temperature_raw', 'temperature_c', 'humidity_raw', 'humidity_percent',
+))
+
+
+def without_readings(value):
+    """A comparable form of saved device state with the moving readings left out."""
+    def strip(item):
+        if isinstance(item, dict):
+            return {key: strip(entry) for key, entry in item.items() if key not in DEVICE_READING_KEYS}
+        if isinstance(item, (list, tuple)):
+            return [strip(entry) for entry in item]
+        return item
+
+    return json.dumps(strip(value), sort_keys=True)
+
 
 COMMON_CLIENT_STATE_KEYS = (
     'deviceID',
@@ -608,10 +630,21 @@ def build_state_runtime(ctx):
                 if not store:
                     client.pop('automations', None)
 
+    def _skip_reading_only_changes(documents):
+        for path in (tapo_device_state_file, matter_device_state_file):
+            try:
+                saved = read_json_object(path)
+            except JsonStateReadError:
+                continue
+
+            if without_readings(saved) == without_readings(documents[path]):
+                del documents[path]
+
     def save_state():
         try:
             with state_lock:
                 documents = _state_documents(clients, routes, _system_state_values())
+                _skip_reading_only_changes(documents)
                 write_json_batch_atomic(documents)
                 _clear_migrated_recharge(clients)
         except Exception as error:
