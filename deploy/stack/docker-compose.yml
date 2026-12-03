@@ -240,6 +240,7 @@ services:
       KOTIBOT_MEDIA_DIR: /media
       KOTIBOT_JOBS_DIR: /jobs
       KOTIBOT_LOG_DIR: /logs
+      KOTIBOT_SOUND_DEVICE: bluealsa
     volumes:
     - /srv/disk1/kotibot/data:/data
     - /srv/disk1/kotibot/credentials:/credentials:ro

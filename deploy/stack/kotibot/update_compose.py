@@ -25,6 +25,8 @@ ENVIRONMENT = [
     ('KOTIBOT_JOBS_DIR', '/jobs'),
     ('KOTIBOT_STATUS_STREAM_LIMIT', '8'),
     ('KOTIBOT_LOG_DIR', '/logs'),
+    # Soundboard output: the host's BlueALSA service, reached over the D-Bus socket.
+    ('KOTIBOT_SOUND_DEVICE', 'bluealsa'),
 ]
 VOLUMES = [
     NEW_HOME + '/pki:/opt/pivault-pki:ro',
