@@ -139,7 +139,7 @@ services:
     - /home/snx/radicale/data:/data
     - /home/snx/radicale/config:/config:ro
   kotibot-users:
-    image: kotibot-users:caa0c507be874686
+    image: kotibot-users:ae763c23661f1e56
     container_name: kotibot-users
     restart: unless-stopped
     user: 1000:1000
