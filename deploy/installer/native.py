@@ -85,8 +85,8 @@ def vault_configuration(document, container, config_root, mounted_data):
 
 def maintenance_units(runtime_path):
     return {
-        'pivault-maintenance.service': '''[Unit]
-Description=PiVault consolidated nightly maintenance
+        'kotibot-maintenance.service': '''[Unit]
+Description=KotiBot consolidated nightly maintenance
 Wants=network-online.target
 After=network-online.target docker.service
 Requires=docker.service
@@ -96,14 +96,14 @@ Type=oneshot
 ExecStart=/usr/bin/python3 ''' + str(runtime_path) + '''
 TimeoutStartSec=infinity
 ''',
-        'pivault-maintenance.timer': '''[Unit]
-Description=PiVault maintenance daily at 02:00 America/New_York
+        'kotibot-maintenance.timer': '''[Unit]
+Description=KotiBot maintenance daily at 02:00 America/New_York
 
 [Timer]
 OnCalendar=*-*-* 02:00:00 America/New_York
 AccuracySec=1s
 Persistent=false
-Unit=pivault-maintenance.service
+Unit=kotibot-maintenance.service
 
 [Install]
 WantedBy=timers.target

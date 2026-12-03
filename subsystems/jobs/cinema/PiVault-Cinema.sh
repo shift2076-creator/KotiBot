@@ -309,25 +309,25 @@ Description=PiVault cinema daily at 02:00 America/New_York
 OnCalendar=*-*-* 02:00:00 America/New_York
 AccuracySec=1s
 Persistent=false
-Unit=pivault-cinema.service
+Unit=kotibot-cinema.service
 
 [Install]
 WantedBy=timers.target
 UNIT
     )
-    printf '%s\n' "$service" | sudo tee /etc/systemd/system/pivault-cinema.service >/dev/null || return 1
-    printf '%s\n' "$timer" | sudo tee /etc/systemd/system/pivault-cinema.timer >/dev/null || return 1
+    printf '%s\n' "$service" | sudo tee /etc/systemd/system/kotibot-cinema.service >/dev/null || return 1
+    printf '%s\n' "$timer" | sudo tee /etc/systemd/system/kotibot-cinema.timer >/dev/null || return 1
     sudo systemctl daemon-reload || return 1
-    sudo systemctl disable --now pivault-cinema.timer || return 1
+    sudo systemctl disable --now kotibot-cinema.timer || return 1
     preview
     log "Installed with a $cap GiB Videos cap. Starting the real first-round test (up to 17 films)."
     if ! bash "$INSTALL_DIR/PiVault-Cinema.sh" test; then
         die 'First-round test is incomplete. Nightly scheduling remains disabled. Fix the reported problem, then rerun install with the same cap to resume.'
         return 1
     fi
-    sudo systemctl enable --now pivault-cinema.timer || return 1
+    sudo systemctl enable --now kotibot-cinema.timer || return 1
     log 'First-round test passed. Daily downloads are enabled for 02:00 America/New_York.'
-    systemctl list-timers --all pivault-cinema.timer --no-pager
+    systemctl list-timers --all kotibot-cinema.timer --no-pager
 }
 
 # The fixed, reviewed title queue is appended below. No runtime movie searches.

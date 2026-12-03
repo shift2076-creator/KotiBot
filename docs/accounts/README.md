@@ -14,7 +14,7 @@ bash ~/Downloads/PiVault-Users-Install.sh
 - It connects to `snx@192.168.4.90`, by IP only. It needs key access for that user, or it asks for the account password once and reuses it for SSH and sudo. No Docker or sudo runs on the deploy machine.
 - Before any live route changes, it builds the image, runs the backend tests without network access, validates the candidate Compose and Caddy configuration, and backs up the configuration and the Users database. A failed start or failed HTTPS probe rolls back.
 - It rewrites only its own marked blocks: the portal Caddy routes, the app HTTPS sites and the `kotibot-users` Compose service.
-- It installs one systemd timer and coordinator, `pivault-maintenance`, which runs nightly at 2:00 AM America/New_York. It is the only nightly job: it runs each enabled job in `/srv/disk1/kotibot/jobs` one at a time (client downloads, music, video, then any a person adds). The installer turns off every older nightly timer; a disabled video job stays off.
+- It installs one systemd timer and coordinator, `kotibot-maintenance`, which runs nightly at 2:00 AM America/New_York. It is the only nightly job: it runs each enabled job in `/srv/disk1/kotibot/jobs` one at a time (client downloads, music, video, then any a person adds). The installer turns off every older nightly timer; a disabled video job stays off.
 - The first successful install prints a 30-minute first-Admin invitation for `snx` when no Users identity exists. Reinstalls keep existing accounts.
 
 ## Accounts and access

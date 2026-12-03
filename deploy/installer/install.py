@@ -41,8 +41,14 @@ MODEL = Path('/proc/device-tree/model')
 SYSTEMD_DIR = Path('/etc/systemd/system')
 JOBS_DIR = Path('/srv/disk1/kotibot/jobs')
 # Timers that ran nightly work on their own; the one maintenance timer replaces them all.
-LEGACY_TIMERS = ('pivault-cinema.timer', 'pivault-music.timer', 'pivault-nightly-chain.timer', 'pivault-nightly-batch.timer')
-LOCK_FILE = Path('/run/lock/pivault-users-install.lock')
+LEGACY_TIMERS = ('pivault-maintenance.timer', 'pivault-cinema.timer', 'pivault-music.timer', 'kotibot-cinema.timer',
+                 'kotibot-music.timer', 'pivault-nightly-chain.timer', 'pivault-nightly-batch.timer')
+MAINTENANCE_TIMER = 'kotibot-maintenance.timer'
+# Units under the old product name. The maintenance pair and the old timers are removed; the Music and Video
+# services were installed on the Pi by their own scripts, so they are carried over to the new name.
+RETIRED_UNITS = ('pivault-maintenance.service', 'pivault-maintenance.timer', 'pivault-cinema.timer', 'pivault-music.timer')
+RENAMED_SERVICES = (('pivault-music.service', 'kotibot-music.service'), ('pivault-cinema.service', 'kotibot-cinema.service'))
+LOCK_FILE = Path('/run/lock/kotibot-users-install.lock')
 
 
 BACKUPS_KEPT = 5
@@ -439,6 +445,17 @@ def publish_kotibot_root_certificate(config_dir=Path('/srv/disk1/kotibot')):
     os.chmod(target, 0o644)
 
 
+def retire_old_units():
+    for old, new in RENAMED_SERVICES:
+        source, target = SYSTEMD_DIR / old, SYSTEMD_DIR / new
+        if source.is_file():
+            if not target.exists():
+                write_file(target, source.read_text(), mode=0o644)
+            source.unlink()
+    for name in RETIRED_UNITS:
+        (SYSTEMD_DIR / name).unlink(missing_ok=True)
+
+
 def wait_listening(port, timeout=60):
     # "docker compose up" returns when Caddy has started, not when it accepts connections.
     deadline = time.monotonic() + timeout
@@ -514,13 +531,14 @@ def install_portal():
     maintenance_config = CONFIG / 'users/maintenance.json'
     units = maintenance_units(runtime_path)
     for path in [*vault_plan['files'], runtime_path, maintenance_config,
-                 *(SYSTEMD_DIR / name for name in units)]:
+                 *(SYSTEMD_DIR / name for name in (*units, *RETIRED_UNITS,
+                                                   *(name for pair in RENAMED_SERVICES for name in pair)))]:
         before[path] = snapshot(path)
     timer_before = {name: {'enabled': unit_flag('is-enabled', name), 'active': unit_flag('is-active', name)}
-                   for name in (*LEGACY_TIMERS, 'pivault-maintenance.timer')}
+                   for name in (*LEGACY_TIMERS, MAINTENANCE_TIMER)}
     old_maintenance = json.loads(maintenance_config.read_text()) if maintenance_config.is_file() else {}
-    cinema_enabled = (timer_before['pivault-cinema.timer']['enabled'] or
-                      timer_before['pivault-cinema.timer']['active'] or old_maintenance.get('cinema_enabled', False))
+    cinema_enabled = (any(flag for name in ('pivault-cinema.timer', 'kotibot-cinema.timer')
+                          for flag in timer_before[name].values()) or old_maintenance.get('cinema_enabled', False))
     run(['systemd-analyze', 'calendar', '*-*-* 02:00:00 America/New_York'])
 
     fingerprint = hashlib.sha256()
@@ -680,7 +698,9 @@ def install_portal():
             for legacy in LEGACY_TIMERS:
                 if timer_before[legacy]['enabled'] or timer_before[legacy]['active']:
                     run(['systemctl', 'disable', '--now', legacy])
-            run(['systemctl', 'enable', '--now', 'pivault-maintenance.timer'])
+            retire_old_units()
+            run(['systemctl', 'daemon-reload'])
+            run(['systemctl', 'enable', '--now', MAINTENANCE_TIMER])
             try:
                 run(['docker', 'exec', SERVICE, 'python', 'manage.py', 'maintain_clients', '--check-only'], timeout=180)
             except InstallError:
@@ -705,6 +725,10 @@ def install_portal():
                                 os.chown(path, uid, gid)
                 except Exception:
                     recovery_errors.append('Users database')
+            if timers_changed and not before[SYSTEMD_DIR / MAINTENANCE_TIMER]:
+                # Disabled while its unit file still exists.
+                with contextlib.suppress(Exception):
+                    run(['systemctl', 'disable', '--now', MAINTENANCE_TIMER])
             for path, value in before.items():
                 try:
                     restore_file(path, value)
@@ -714,6 +738,8 @@ def install_portal():
                 try:
                     run(['systemctl', 'daemon-reload'])
                     for name, state in timer_before.items():
+                        if not any(state.values()) and not (SYSTEMD_DIR / name).is_file():
+                            continue
                         run(['systemctl', 'enable' if state['enabled'] else 'disable', name])
                         run(['systemctl', 'start' if state['active'] else 'stop', name])
                 except Exception:

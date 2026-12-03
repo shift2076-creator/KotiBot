@@ -176,12 +176,12 @@ ExecStart=/usr/bin/bash /home/snx/pi-services/music/PiVault-Music.sh run
 TimeoutStartSec=infinity
 UNIT
     )
-    printf '%s\n' "$service" | sudo tee /etc/systemd/system/pivault-music.service >/dev/null || return 1
+    printf '%s\n' "$service" | sudo tee /etc/systemd/system/kotibot-music.service >/dev/null || return 1
     sudo systemctl daemon-reload || return 1
-    # Music has no timer of its own: the nightly maintenance job starts pivault-music.service.
-    if [[ -f /etc/systemd/system/pivault-music.timer ]]; then
-        sudo systemctl disable --now pivault-music.timer || return 1
-        sudo rm -f /etc/systemd/system/pivault-music.timer || return 1
+    # Music has no timer of its own: the nightly maintenance job starts kotibot-music.service.
+    if [[ -f /etc/systemd/system/kotibot-music.timer ]]; then
+        sudo systemctl disable --now kotibot-music.timer || return 1
+        sudo rm -f /etc/systemd/system/kotibot-music.timer || return 1
         sudo systemctl daemon-reload || return 1
     fi
     log "Installed; Music stops at $MUSIC_PERCENT% of the media drive and the whole media drive at $DISK_LIMIT_PERCENT%. Starting the real first-round test."

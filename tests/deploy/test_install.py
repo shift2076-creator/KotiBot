@@ -688,7 +688,7 @@ class InstallationTransactionTests(unittest.TestCase):
                 self.assertEqual(json.loads((root / 'jobs/.state/video.json').read_text()), {'enabled': cinema_enabled})
                 disabled = {c[3] for c in calls if c[:3] == ['systemctl', 'disable', '--now']}
                 self.assertEqual(disabled, set(other_timers) | ({'pivault-cinema.timer'} if cinema_enabled else set()))
-                self.assertIn('02:00:00 America/New_York', (systemd_dir / 'pivault-maintenance.timer').read_text())
+                self.assertIn('02:00:00 America/New_York', (systemd_dir / 'kotibot-maintenance.timer').read_text())
 
     def test_failed_tls_probe_restores_files_database_and_previous_service(self):
         self.exercise(True)
@@ -698,6 +698,16 @@ class InstallationTransactionTests(unittest.TestCase):
 
     def test_enabled_video_timer_moves_to_consolidated_schedule(self):
         self.exercise(False, cinema_enabled=True)
+
+    def test_units_under_the_old_name_are_retired_or_carried_over(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(install, 'SYSTEMD_DIR', Path(folder)), \
+                patch.object(install.os, 'chown'):
+            units = Path(folder)
+            for name in ('pivault-maintenance.service', 'pivault-maintenance.timer', 'pivault-music.service'):
+                (units / name).write_text(name)
+            install.retire_old_units()
+            self.assertEqual(sorted(p.name for p in units.iterdir()), ['kotibot-music.service'])
+            self.assertEqual((units / 'kotibot-music.service').read_text(), 'pivault-music.service')
 
     def test_every_older_nightly_timer_is_turned_off_so_one_job_remains(self):
         self.exercise(False, other_timers=('pivault-nightly-chain.timer', 'pivault-nightly-batch.timer', 'pivault-music.timer'))

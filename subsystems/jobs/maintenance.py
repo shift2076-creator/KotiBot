@@ -1,6 +1,6 @@
 """The one nightly KotiBot job.
 
-``pivault-maintenance.timer`` starts this at 02:00. It runs every enabled job in the jobs folder, one at a
+``kotibot-maintenance.timer`` starts this at 02:00. It runs every enabled job in the jobs folder, one at a
 time, in ``order``. A job is a folder holding ``job.json`` (name, description, order, timeout_seconds) and an
 executable ``run``. Pausing a job writes ``.state/<id>.json`` (``{"enabled": false}``); each run's result goes to
 ``.runs/<id>.json`` and its output to ``.runs/<id>.log``.
