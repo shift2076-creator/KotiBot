@@ -25,7 +25,7 @@ PROFILE_IDENTITY = 'kotibot-identity'
 PROFILE_UPLINK = 'kotibot-eth-uplink'
 PROFILE_LOCAL = 'kotibot-eth-local'
 SHARED_DNSMASQ_FILE = '/etc/NetworkManager/dnsmasq-shared.d/kotibot-local.conf'
-# NetworkManager's shared DHCP only: its own DNS is off (pivault-dns keeps port 53) and clients are told to use pivault-dns.
+# NetworkManager's shared DHCP only: its own DNS is off (kotibot-dns keeps port 53) and clients are told to use kotibot-dns.
 SHARED_DNSMASQ_CONTENT = 'port=0\ndhcp-option=6,' + IDENTITY_ADDRESS + '\n'
 GRACE_SECONDS = 120
 
@@ -60,7 +60,7 @@ def unsupported(ethernet, wifi):
 
 
 def identity_steps():
-    """A dummy interface that holds the identity address, so Docker and pivault-dns can bind without Wi-Fi."""
+    """A dummy interface that holds the identity address, so Docker and kotibot-dns can bind without Wi-Fi."""
     return [
         _nm('connection', 'delete', 'id', PROFILE_IDENTITY, tolerate=True),
         _nm('connection', 'add', 'type', 'dummy', 'ifname', IDENTITY_INTERFACE, 'con-name', PROFILE_IDENTITY,
