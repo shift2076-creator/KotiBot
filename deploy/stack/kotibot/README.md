@@ -19,7 +19,7 @@ KotiBot (smart-home dashboard, `github.com/shift2076-creator/KotiBot`) runs as t
 On pivault, from a checkout of this repository. The image tag is the first 12 characters of the commit:
 
 ```
-sudo docker build -t kotibot:42e385f7c46c --build-arg KOTIBOT_REF=42e385f7c46ce45eea31754149f923e07e382510 deploy/stack/kotibot
+sudo docker build -t kotibot:8c11f4d3ba53 --build-arg KOTIBOT_REF=8c11f4d3ba531fe14c6e3c83121f7db7fb1a6a5f deploy/stack/kotibot
 ```
 
 The build clones KotiBot from GitHub and fails if the checked-out commit differs from `KOTIBOT_REF`. To update KotiBot, change `KOTIBOT_REF` here, the tag in `deploy/stack/docker-compose.yml`, and the command above together.
