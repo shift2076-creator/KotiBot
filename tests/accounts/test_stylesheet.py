@@ -10,13 +10,13 @@ def portal_folder():
 
 
 TEMPLATES = portal_folder() / 'templates'
-LINK = '<link rel="stylesheet" href="/users/pivault.css">'
+LINK = '<link rel="stylesheet" href="/users/kotibot.css">'
 PAGES = ('users', 'certificate', 'complete', 'devices', 'network', 'notifications', 'vault-repair')
 
 
 class SharedStylesheetTests(TestCase):
     def test_stylesheet_is_served_publicly_as_css(self):
-        response = self.client.get('/users/pivault.css', secure=True)
+        response = self.client.get('/users/kotibot.css', secure=True)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response['Content-Type'], 'text/css; charset=utf-8')
         self.assertIn(b'--pv-accent', response.content)

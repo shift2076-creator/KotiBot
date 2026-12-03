@@ -25,7 +25,7 @@ An offline services hub on a Raspberry Pi 5 (kotibot): media, knowledge, organiz
 
 - `app/manage.py`: Django commands, including `migrate`, `test portal`, `first_admin`, `list_accounts` and `offline_mode`.
 - `app/settings.py`: portal settings. `app/urls.py`: every portal route.
-- `subsystems/accounts/portal/`: views and logic, with `integrations/`, `static/portal/` (browser scripts and the shared `pivault.css`), `templates/` (`base.html` is the shell every page extends), `tests/`, `management/commands/` and `migrations/`. Background docs are in `app/docs/`, including `PORTAL-UI.md` for the page shell.
+- `subsystems/accounts/portal/`: views and logic, with `integrations/`, `static/portal/` (browser scripts and the shared `kotibot.css`), `templates/` (`base.html` is the shell every page extends), `tests/`, `management/commands/` and `migrations/`. Background docs are in `app/docs/`, including `PORTAL-UI.md` for the page shell.
 - `deploy/installer/build.py` produces `PiVault-Users-Install.sh`. `deploy/installer/install.py` is what that installer runs on kotibot.
 - `subsystems/jobs/maintenance.py` is installed to `/srv/pi-server/users/maintenance.py`. `subsystems/jobs/cinema/PiVault-Cinema.sh` is installed to `/home/snx/pi-services/cinema/`.
 

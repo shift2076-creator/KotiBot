@@ -1,5 +1,5 @@
 /* PiVault portal pages: one shell, one set of components.
-   Every page extends templates/base.html and loads this file at /users/pivault.css.
+   Every page extends templates/base.html and loads this file at /users/kotibot.css.
    Nothing here is specific to one page; pages only supply their content. */
 
 :root {
