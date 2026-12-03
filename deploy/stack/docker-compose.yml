@@ -161,7 +161,7 @@ services:
     - /srv/pi-server/config/notifications:/notifications
     - /srv/pi-server/config/users/native.json:/native.json:ro
     - /srv/pi-server/config/site:/site
-    - /home/snx/radicale/config:/radicale-config:ro
+    - /home/snx/radicale/config:/radicale-config
     - /srv/disk3/music-private:/music-private
     labels:
       org.pivault.managed: users-installer

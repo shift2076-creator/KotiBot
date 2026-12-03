@@ -16,7 +16,7 @@ FIXED_MODES = {'passwords': 'isolated'}
 # Tools that start on Shared in a new invitation. Admins can still choose No access for them on Add user.
 SHARED_BY_DEFAULT = ('books', 'games', 'videos', 'wiki')
 # Shared services use one login for everyone. The admin's vault holds it, and joining copies it into each new vault.
-# Nothing is created per person for these. Videos, Photos and Radicale are shared or none; Music is shared or per user.
+# Nothing is created per person for these. Videos and Photos are shared or none; Music and Radicale are shared or per user.
 SHARED_LOGIN = ('books', 'games', 'music', 'videos', 'photos', 'radicale')
 
 

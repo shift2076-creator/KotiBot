@@ -309,8 +309,8 @@ def compose_configuration(original, *, image, uid, gid, network_names, radicale_
         SITE_FOLDER + ':/site',
     ]
     if radicale_config:
-        # The portal no longer writes Radicale's login file (owner decision, todo 1.5), so the mount is read-only.
-        volumes.append(RADICALE_CONFIG_FOLDER + ':/radicale-config:ro')
+        # Individual Calendar and contacts logins are added to Radicale's login file by the portal.
+        volumes.append(RADICALE_CONFIG_FOLDER + ':/radicale-config')
     if music_private:
         # Per-user Music folders are created by the portal, so the private root is mounted read-write.
         volumes.append(MUSIC_PRIVATE_FOLDER + ':/music-private')

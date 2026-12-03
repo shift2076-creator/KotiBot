@@ -17,7 +17,7 @@ def row(markup, key):
 
 
 class RadicaleAdapterTests(TestCase):
-    """Calendar and contacts are shared or none: one login for everyone, never a per-person entry."""
+    """Shared writes nothing; individual adds one login and touches no other."""
 
     def setUp(self):
         self.folder = tempfile.mkdtemp()
@@ -40,9 +40,33 @@ class RadicaleAdapterTests(TestCase):
         self.assertIsNone(self.adapter.provision(user=self.user, password='Shared-passphrase-2', mode='shared'))
         self.assertEqual(self.lines(), [f'snx:{self.existing}'])
 
-    def test_per_user_mode_is_refused(self):
-        with self.assertRaisesMessage(ValidationError, 'shared or none'):
+    def test_individual_adds_one_bcrypt_login_and_rollback_removes_only_it(self):
+        receipt = self.adapter.provision(user=self.user, password='Sam-passphrase-42', mode='isolated')
+        first, added = self.lines()
+        self.assertEqual(first, f'snx:{self.existing}')
+        name, _, hashed = added.partition(':')
+        self.assertEqual(name, 'sam@example.com')
+        self.assertTrue(bcrypt.checkpw(b'Sam-passphrase-42', hashed.encode()))
+        receipt.rollback()
+        self.assertEqual(self.lines(), [f'snx:{self.existing}'])
+
+    def test_an_existing_login_is_never_overwritten(self):
+        self.adapter.provision(user=self.user, password='Sam-passphrase-42', mode='isolated')
+        before = self.lines()
+        with self.assertRaisesMessage(ValidationError, 'already exists'):
+            self.adapter.provision(user=self.user, password='Other-passphrase-43', mode='isolated')
+        self.assertEqual(self.lines(), before)
+
+    def test_individual_is_not_offered_beside_other_hash_types(self):
+        with open(self.path, 'w', encoding='utf-8') as handle:
+            handle.write('snx:plain-or-md5\n')
+        self.assertEqual(self.adapter.modes, ('shared',))
+        with self.assertRaisesMessage(ValidationError, 'access mode'):
             self.adapter.provision(user=self.user, password='Sam-passphrase-42', mode='isolated')
+
+    def test_an_overlong_password_is_refused_before_writing(self):
+        with self.assertRaisesMessage(ValidationError, '72'):
+            self.adapter.provision(user=self.user, password='x' * 73, mode='isolated')
         self.assertEqual(self.lines(), [f'snx:{self.existing}'])
 
     def test_missing_login_file_is_reported_not_created(self):
@@ -51,7 +75,7 @@ class RadicaleAdapterTests(TestCase):
             self.adapter.list_accounts()
         self.assertFalse(os.path.exists(self.path))
 
-    def test_radicale_row_offers_shared_or_none_once_configured(self):
+    def test_radicale_row_offers_all_modes_once_configured(self):
         from portal.services import ADAPTERS
         admin = User.objects.create_user(username='admin-id', email='admin@example.com',
             password='Existing-good-password-928!', display_name='Owner', role='admin')
@@ -62,4 +86,4 @@ class RadicaleAdapterTests(TestCase):
             markup = self.client.get('/users/add', secure=True).content.decode()
         self.assertIn('value="shared"', row(markup, 'radicale'))
         self.assertIn('value="none"', row(markup, 'radicale'))
-        self.assertNotIn('value="isolated"', row(markup, 'radicale'))
+        self.assertIn('value="isolated"', row(markup, 'radicale'))

@@ -174,14 +174,14 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(output['services']['kotibot-users']['networks'], ['private'])
         self.assertTrue(output['services']['kotibot-users']['read_only'])
 
-    def test_radicale_config_is_mounted_read_only_only_when_configured(self):
+    def test_radicale_config_is_mounted_only_when_configured(self):
         base = dict(image='pivault-users:test', uid=1000, gid=1000, network_names=[])
         plain = config.compose_configuration({'services': {}}, **base)['services']['kotibot-users']
-        self.assertFalse([v for v in plain['volumes'] if v.endswith(':/radicale-config:ro')])
+        self.assertFalse([v for v in plain['volumes'] if ':/radicale-config' in v])
         wired = config.compose_configuration({'services': {}}, radicale_config=True, **base)['services']['kotibot-users']
-        self.assertIn(config.RADICALE_CONFIG_FOLDER + ':/radicale-config:ro', wired['volumes'])
+        self.assertIn(config.RADICALE_CONFIG_FOLDER + ':/radicale-config', wired['volumes'])
         self.assertTrue(wired['read_only'])
-        self.assertEqual(wired['volumes'][-1], config.RADICALE_CONFIG_FOLDER + ':/radicale-config:ro')
+        self.assertEqual(wired['volumes'][-1], config.RADICALE_CONFIG_FOLDER + ':/radicale-config')
 
     def test_music_private_folder_is_mounted_read_write_only_when_configured(self):
         base = dict(image='pivault-users:test', uid=1000, gid=1000, network_names=[])
