@@ -51,6 +51,11 @@ def user_key(email):
     return hashlib.sha256(("kotibot-rss-user:" + text).encode("utf-8")).hexdigest()[:16]
 
 
+def valid_key(key):
+    """Whether a stored bucket name is one user_key can produce."""
+    return key == SHARED_USER or bool(_USER.fullmatch(str(key)))
+
+
 def item_id(link, title_key):
     """The id of a feed item: its link, or its normalised title when it has none."""
     return hashlib.sha256((link or title_key).encode("utf-8")).hexdigest()[:16]

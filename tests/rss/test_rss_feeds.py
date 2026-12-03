@@ -148,6 +148,77 @@ class StreamTests(unittest.TestCase):
         self.assertEqual(rss.build_items([a]), [])
 
 
+class PerUserFeedTests(unittest.TestCase):
+    OLD = {"id": "0123456789ab", "title": "Old", "url": "https://old.test/f", "enabled": True}
+
+    def setUp(self):
+        rss._CACHE.clear()
+        self.addCleanup(rss._CACHE.clear)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / "feeds.json"
+        self.path.write_text(json.dumps({"feeds": [self.OLD]}))
+        self.roles = {"admin@home.lan": "admin", "bo@home.lan": "user"}
+        self.email = "admin@home.lan"
+        security = mock.Mock()
+        security.dashboard_session_email.side_effect = lambda: self.email
+        security.dashboard_session_role.side_effect = lambda: self.roles.get(self.email, "user")
+        security.dashboard_user_role.side_effect = lambda email: self.roles[email]
+        security.dashboard_users.side_effect = lambda: dict.fromkeys(self.roles)
+        app = Flask(__name__)
+        rss.register_rss_routes(app, {"path": self.path, "security": security})
+        self.client = app.test_client()
+        patch = mock.patch.object(rss, "_get", lambda url, deadline: RSS.replace(b"{new}", now_rfc().encode()))
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def urls(self):
+        return [feed["url"] for feed in self.client.get("/api/rss/feeds").get_json()["feeds"]]
+
+    def add(self, url):
+        return self.client.post("/api/rss/feeds", json={"url": url})
+
+    def test_only_admins_start_with_the_earlier_list(self):
+        self.assertEqual(self.urls(), [self.OLD["url"]])
+        self.email = "bo@home.lan"
+        self.assertEqual(self.urls(), [])
+        self.assertEqual(self.client.get("/api/rss/items").get_json()["items"], [])
+        self.email = ""
+        self.assertEqual(self.urls(), [])
+
+    def test_changes_stay_with_the_user_who_made_them(self):
+        before = self.path.read_text()
+        self.email = "bo@home.lan"
+        self.add("https://bo.test/f")
+        self.assertEqual(self.urls(), ["https://bo.test/f"])
+        self.email = "admin@home.lan"
+        self.assertEqual(self.urls(), [self.OLD["url"]])
+        self.client.post(f"/api/rss/feeds/{self.OLD['id']}/remove", json={})
+        self.assertEqual(self.urls(), [])
+        self.email = "bo@home.lan"
+        self.assertEqual(self.urls(), ["https://bo.test/f"])
+        self.assertEqual(self.path.read_text(), before)
+        stored = self.path.with_name("user-feeds.json").read_text()
+        self.assertNotIn("home.lan", stored)
+
+    def test_one_user_cannot_change_or_read_another_users_feed(self):
+        self.email = "bo@home.lan"
+        self.assertEqual(self.client.post(f"/api/rss/feeds/{self.OLD['id']}/remove", json={}).status_code, 404)
+        self.assertEqual(self.client.post(f"/api/rss/feeds/{self.OLD['id']}", json={"title": "x"}).status_code, 404)
+
+    def test_the_background_refresh_covers_every_users_feeds_once(self):
+        self.email = "bo@home.lan"
+        self.add("https://bo.test/f")
+        rss._CACHE.clear()
+        asked = []
+        with mock.patch.object(rss, "_refresh", lambda feed: asked.append(feed["url"])), \
+                mock.patch.object(rss, "Thread") as thread:
+            with self.client.application.test_request_context():
+                self.client.application.extensions["kotibot_rss_bootstrap"]()
+            thread.call_args.kwargs["target"]()
+        self.assertEqual(sorted(asked[-2:]), ["https://bo.test/f", self.OLD["url"]])
+
+
 class RouteTests(unittest.TestCase):
     def setUp(self):
         rss._CACHE.clear()

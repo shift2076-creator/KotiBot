@@ -58,6 +58,12 @@ class HomeColumnsAndNewsFeedsTests(unittest.TestCase):
         self.assertIn('"rss-feed-kind"', self.actions)
         self.assertIn('["auto", "video", "audio", "article"]', self.actions)
 
+    def test_news_feeds_has_its_own_section_that_every_user_sees(self):
+        row = self.render.index('data-dashboard-action="show-rss-feeds"')
+        section = self.render[self.render.rindex("<section", 0, row):row]
+        self.assertIn(">News</h2>", section)
+        self.assertNotIn("data-dashboard-admin-only", section)
+
     def test_settings_has_a_news_feeds_window_with_working_actions(self):
         self.assertIn('data-dashboard-action="show-rss-feeds"', self.render)
         modal = self.render[self.render.index('<div id="dashboardRssModal"'):]

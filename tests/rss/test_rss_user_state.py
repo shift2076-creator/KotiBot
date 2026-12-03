@@ -115,6 +115,7 @@ class HideTests(Base):
         ident = self.items()["items"][0]["id"]
         self.client.post(f"/api/rss/items/{ident}/hide")
         self.email = "bo@home.lan"
+        self.client.post("/api/rss/feeds", json={"url": "https://e.test/feed.xml"})
         self.assertEqual(self.items()["items"][0]["id"], ident)
         self.assertEqual(self.items()["hidden_count"], 0)
         self.email = "ANN@home.lan "
@@ -123,6 +124,7 @@ class HideTests(Base):
     def test_a_session_with_no_email_uses_one_shared_bucket(self):
         ident = self.items()["items"][0]["id"]
         self.email = ""
+        self.client.post("/api/rss/feeds", json={"url": "https://e.test/feed.xml"})
         self.client.post(f"/api/rss/items/{ident}/hide")
         self.assertEqual(self.items()["hidden_count"], 1)
         self.email = "ann@home.lan"

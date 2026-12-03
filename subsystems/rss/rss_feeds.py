@@ -1,6 +1,8 @@
 """RSS and Atom news feeds for the dashboard Home page.
 
-The Admin keeps a short list of feeds in Settings. KotiBot fetches them, never
+Each dashboard user keeps their own short list of feeds in Settings. A user starts
+with none; the single list from before lists were per user stays with Admin
+accounts until they change it. KotiBot fetches feeds, never
 the browser, so no page script talks to a feed host and every request stays
 behind the dashboard login. Feed text is untrusted: it is reduced to plain text,
 links are limited to http(s), and the browser builds the cards with textContent.
@@ -394,13 +396,32 @@ def parse(body):
 
 # --- stored feed list -------------------------------------------------------
 
-def _read(path):
+def _load(path):
     try:
         value = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return []
+        return {}
 
-    rows = value.get("feeds") if isinstance(value, dict) else None
+    return value if isinstance(value, dict) else {}
+
+
+def _read(path):
+    """The list kept from before feed lists were per user."""
+    return _clean_feeds(_load(path).get("feeds"))
+
+
+def _read_users(path):
+    """Each user's own list, by user key."""
+    users = _load(path).get("users")
+
+    return {
+        key: _clean_feeds(rows)
+        for key, rows in (users.items() if isinstance(users, dict) else [])
+        if user_state.valid_key(key)
+    }
+
+
+def _clean_feeds(rows):
     clean = []
 
     for row in rows if isinstance(rows, list) else []:
@@ -422,14 +443,14 @@ def _read(path):
     return clean[:MAX_FEEDS]
 
 
-def _write(path, feeds):
+def _write(path, users):
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     handle, name = tempfile.mkstemp(dir=target.parent, prefix=".feeds-")
 
     try:
         with os.fdopen(handle, "w", encoding="utf-8") as out:
-            json.dump({"feeds": feeds}, out, indent=2)
+            json.dump({"users": users}, out, indent=2)
             out.write("\n")
 
         os.replace(name, target)
@@ -672,12 +693,51 @@ def fetch_icon(host):
 def register_rss_routes(app, context):
     path = context["path"]
     security = context.get("security")
+    user_path = Path(context.get("user_feeds_path") or Path(path).with_name("user-feeds.json"))
     state = user_state.UserState(context.get("user_state_path") or Path(path).with_name("user-state.json"))
 
     def current_user():
         email = security.dashboard_session_email() if security else ""
 
         return user_state.user_key(email)
+
+    def feeds_for(user, admin):
+        users = _read_users(user_path)
+
+        if user in users:
+            return users[user]
+
+        return _read(path) if admin else []
+
+    def my_feeds():
+        admin = security is None or security.dashboard_session_role() == "admin"
+
+        return feeds_for(current_user(), admin)
+
+    def keep(feeds):
+        """Store the signed-in user's list. The caller holds _LOCK."""
+        users = _read_users(user_path)
+        users[current_user()] = feeds
+
+        if len(users) > user_state.MAX_USERS:
+            return jsonify({"ok": False, "error": "Too many users are stored."}), 400
+
+        _write(user_path, users)
+
+        return None
+
+    def everyones_feeds():
+        """Every enabled feed any user shows, once per address. Needs no request."""
+        users = _read_users(user_path)
+        lists = list(users.values())
+
+        if security is None or any(
+            security.dashboard_user_role(email) == "admin" and user_state.user_key(email) not in users
+            for email in security.dashboard_users()
+        ):
+            lists.append(_read(path))
+
+        return list({feed["url"]: feed for rows in lists for feed in rows if feed["enabled"]}.values())
 
     def refresh_stale(feeds):
         stale = [feed for feed in feeds if _stale(feed)]
@@ -698,7 +758,7 @@ def register_rss_routes(app, context):
         return [{**item, "folder": folders.get(item["id"], "")} for item in items]
 
     def listing():
-        return jsonify({"ok": True, "feeds": _read(path)})
+        return jsonify({"ok": True, "feeds": my_feeds()})
 
     @app.route("/api/rss/feeds", methods=["GET"])
     def api_rss_feeds_get():
@@ -713,7 +773,7 @@ def register_rss_routes(app, context):
             return jsonify({"ok": False, "error": "Enter a full web address that starts with http:// or https://."}), 400
 
         with _LOCK:
-            feeds = _read(path)
+            feeds = my_feeds()
 
             if len(feeds) >= MAX_FEEDS:
                 return jsonify({"ok": False, "error": f"You can add up to {MAX_FEEDS} feeds."}), 400
@@ -729,7 +789,11 @@ def register_rss_routes(app, context):
             title = _text(data.get("title"), MAX_TITLE_LENGTH) or found_title or urlparse.urlsplit(url).hostname
             kind = data.get("kind") if data.get("kind") in FEED_KINDS else AUTO
             feeds.append({"id": _feed_id(url), "title": title, "url": url, "enabled": True, "kind": kind})
-            _write(path, feeds)
+            refused = keep(feeds)
+
+            if refused:
+                return refused
+
             _CACHE[url] = {"items": items, "at": time.monotonic(), "ok": True}
 
         return listing()
@@ -739,7 +803,7 @@ def register_rss_routes(app, context):
         data = request.get_json(silent=True) or {}
 
         with _LOCK:
-            feeds = _read(path)
+            feeds = my_feeds()
             feed = next((row for row in feeds if row["id"] == feed_id), None)
 
             if feed is None:
@@ -762,22 +826,22 @@ def register_rss_routes(app, context):
 
                 feed["kind"] = data["kind"]
 
-            _write(path, feeds)
+            refused = keep(feeds)
 
-        return listing()
+        return refused or listing()
 
     @app.route("/api/rss/feeds/<feed_id>/remove", methods=["POST"])
     def api_rss_feeds_remove(feed_id):
         with _LOCK:
-            feeds = _read(path)
+            feeds = my_feeds()
             kept = [row for row in feeds if row["id"] != feed_id]
 
             if len(kept) == len(feeds):
                 return jsonify({"ok": False, "error": "That feed is not in the list."}), 404
 
-            _write(path, kept)
+            refused = keep(kept)
 
-        return listing()
+        return refused or listing()
 
     def page_arguments():
         def number(name, default, low, high):
@@ -816,7 +880,7 @@ def register_rss_routes(app, context):
             return
 
         try:
-            refresh_stale([feed for feed in _read(path) if feed["enabled"]])
+            refresh_stale(everyones_feeds())
         finally:
             _REFRESHING.release()
 
@@ -827,7 +891,7 @@ def register_rss_routes(app, context):
         background. {"ready": False} means a feed has never been fetched, so the browser
         asks for the page itself.
         """
-        feeds = [feed for feed in _read(path) if feed["enabled"]]
+        feeds = [feed for feed in my_feeds() if feed["enabled"]]
 
         if any(_stale(feed) for feed in feeds):
             Thread(target=refresh_quietly, name="rss-refresh", daemon=True).start()
@@ -859,7 +923,7 @@ def register_rss_routes(app, context):
 
     @app.route("/api/rss/items", methods=["GET"])
     def api_rss_items():
-        feeds = [feed for feed in _read(path) if feed["enabled"]]
+        feeds = [feed for feed in my_feeds() if feed["enabled"]]
         refresh_stale(feeds)
         warm_icons(feeds)
         mine = state.view(current_user())
@@ -900,7 +964,7 @@ def register_rss_routes(app, context):
         data = request.get_json(silent=True) or {}
         found = next((
             {**item, "id": item_id, "feed": feed["title"]}
-            for feed in _read(path) if feed["enabled"]
+            for feed in my_feeds() if feed["enabled"]
             for item in _CACHE.get(feed["url"], {}).get("items", [])
             if re.fullmatch(r"[0-9a-f]{16}", item_id) and item_ident(item) == item_id
         ), None)
@@ -919,7 +983,7 @@ def register_rss_routes(app, context):
         host = host.lower()
         known = {
             host_of(item["link"])
-            for feed in _read(path) if feed["enabled"]
+            for feed in my_feeds() if feed["enabled"]
             for item in _CACHE.get(feed["url"], {}).get("items", [])
         }
 

@@ -4149,6 +4149,22 @@ window.ensureSettingsModal = function () {
           </section>
 
           <section class="modal-section settings-narrow-section">
+            <h2 class="modal-section-title">News</h2>
+
+            <div class="settings-list settings-control-grid">
+              <button
+                class="settings-item settings-row"
+                type="button"
+                data-dashboard-action="show-rss-feeds"
+              >
+                ${window.dashboardIconHtml("koti-fa-globe")}
+                <span>News feeds</span>
+                <span id="settingsRssSummary" class="settings-row-value"></span>
+              </button>
+            </div>
+          </section>
+
+          <section class="modal-section settings-narrow-section">
             <h2 class="modal-section-title">Automations</h2>
 
             <div class="settings-list settings-control-grid">
@@ -4251,16 +4267,6 @@ window.ensureSettingsModal = function () {
                 ${window.dashboardIconHtml("schedule")}
                 <span>Jobs</span>
                 <span id="settingsJobsSummary" class="settings-row-value"></span>
-              </button>
-
-              <button
-                class="settings-item settings-row"
-                type="button"
-                data-dashboard-action="show-rss-feeds"
-              >
-                ${window.dashboardIconHtml("koti-fa-globe")}
-                <span>News feeds</span>
-                <span id="settingsRssSummary" class="settings-row-value"></span>
               </button>
 
               <button
