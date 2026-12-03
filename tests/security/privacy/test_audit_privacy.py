@@ -167,36 +167,6 @@ class SecurityAuditPrivacyTests(unittest.TestCase):
             self.assertEqual(record["deviceID"], "[private]")
             self.assertNotIn(device_id, text)
 
-    def test_audit_uses_coarse_key_client_dashboard_actor(self):
-        app = Flask(__name__)
-
-        with TemporaryDirectory() as temp_dir:
-            root = Path(temp_dir)
-            security = self.build_security(root)
-            audit_file = security.config.audit_file
-            device_id = "control-client-private-003"
-            security.dashboard_session_email = lambda: ""
-            security.dashboard_session_principal_type = (
-                lambda: "key_client"
-            )
-
-            with app.test_request_context(
-                "/api/test",
-                method="POST",
-                base_url="https://kotibot.example",
-            ):
-                self.assertTrue(security.audit(
-                    "key_client_dashboard_test",
-                    status=200,
-                    deviceID=device_id,
-                ))
-
-            record, text = self.read_only_record(audit_file)
-
-            self.assertEqual(record["actor"], "key-client-dashboard")
-            self.assertEqual(record["deviceID"], "[private]")
-            self.assertNotIn(device_id, text)
-
     def test_verifier_runs_directly_outside_repository_cwd(self):
         with TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)

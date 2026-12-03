@@ -577,8 +577,6 @@ class KotiBotSecurity:
 
             if dashboard_email:
                 record["actor"] = "dashboard"
-            elif dashboard_principal == "key_client":
-                record["actor"] = "key-client-dashboard"
             elif authenticated_device_id:
                 record["actor"] = "device"
             elif claimed_device_id:
@@ -757,90 +755,6 @@ class KotiBotSecurity:
                     )
                 ),
             })
-
-        @app.post("/api/security/keyclient-session")
-        def key_client_dashboard_session():
-            device_id = self.normalize_device_id(
-                getattr(g, "kotibot_device_id", "")
-            )
-            key_id = str(
-                request.headers.get("X-Koti-Key-ID") or ""
-            ).strip()
-
-            if (
-                not device_id
-                or not self.device_key_is_current(
-                    device_id,
-                    key_id,
-                )
-            ):
-                self.audit(
-                    "key_client_dashboard_session_rejected",
-                    status=403,
-                    reason="current_device_key_required",
-                )
-                return self.error(
-                    "current_device_key_required",
-                    403,
-                )
-
-            authorizer = app.config.get(
-                "KOTIBOT_KEY_CLIENT_SESSION_AUTHORIZER"
-            )
-
-            if not callable(authorizer):
-                self.audit(
-                    "key_client_dashboard_session_unavailable",
-                    status=503,
-                )
-                return self.error(
-                    "key_client_session_unavailable",
-                    503,
-                )
-
-            try:
-                authorized = bool(authorizer(device_id))
-            except Exception:
-                logging.getLogger(__name__).exception(
-                    "Key-client dashboard authorization failed"
-                )
-                authorized = False
-
-            if not authorized:
-                self.audit(
-                    "key_client_dashboard_session_rejected",
-                    status=403,
-                    reason="key_client_not_authorized",
-                )
-                return self.error(
-                    "key_client_not_authorized",
-                    403,
-                )
-
-            response = jsonify({"ok": True})
-
-            try:
-                self.set_key_client_dashboard_cookie(
-                    response,
-                    device_id,
-                    key_id,
-                )
-            except ValueError:
-                self.audit(
-                    "key_client_dashboard_session_rejected",
-                    status=403,
-                    reason="current_device_key_required",
-                )
-                return self.error(
-                    "current_device_key_required",
-                    403,
-                )
-
-            self.audit(
-                "key_client_dashboard_session_issued",
-                status=200,
-            )
-            return response
 
         @app.get("/api/security/dashboard-sessions")
         def security_list_dashboard_sessions():
@@ -2596,21 +2510,6 @@ class KotiBotSecurity:
 
         return principal_type
 
-    def _key_client_dashboard_session_valid(
-        self,
-        record: dict,
-    ) -> bool:
-        device_id = self.normalize_device_id(
-            record.get("device_id")
-        )
-        key_id = str(record.get("key_id") or "").strip()
-
-        return bool(
-            device_id
-            and key_id
-            and self.device_key_is_current(device_id, key_id)
-        )
-
     def _session_from_token(self, token: str):
         token = str(token or "")
 
@@ -2640,10 +2539,7 @@ class KotiBotSecurity:
                 record
             )
 
-            if principal_type == "key_client":
-                if not self._key_client_dashboard_session_valid(record):
-                    return None
-            elif principal_type == "dashboard_user":
+            if principal_type == "dashboard_user":
                 email = self._normalize_dashboard_email(
                     record.get("email")
                 )
@@ -2834,14 +2730,7 @@ class KotiBotSecurity:
                 if expires_at < now:
                     continue
 
-                if principal_type == "key_client":
-                    if not self._key_client_dashboard_session_valid(
-                        record
-                    ):
-                        continue
-
-                    username = "KotiBot Key"
-                elif principal_type == "dashboard_user":
+                if principal_type == "dashboard_user":
                     email = self._normalize_dashboard_email(
                         record.get("email")
                     )
@@ -2993,68 +2882,6 @@ class KotiBotSecurity:
                 "user_version": int(
                     user.get("session_version", 1) or 1
                 ),
-                "created_ip": client["ip"],
-                "last_seen_ip": client["ip"],
-                "browser": client["browser"],
-                "os": client["os"],
-                "device": client["device"],
-                "client_kind": client["client_kind"],
-            }
-            self._save_state()
-
-        token = f"{session_id}.{self._session_signature(session_id)}"
-        self._write_dashboard_cookie(response, token)
-
-    def set_key_client_dashboard_cookie(
-        self,
-        response,
-        device_id: str,
-        key_id: str,
-    ) -> None:
-        device_id = self.normalize_device_id(device_id)
-        key_id = str(key_id or "").strip()
-        now = _now()
-        session_id = secrets.token_urlsafe(32)
-        session_key = self._session_key(session_id)
-        client = self._dashboard_request_client_metadata()
-
-        with self._state_lock:
-            if not self.device_key_is_current(device_id, key_id):
-                raise ValueError("current device key is required")
-
-            sessions = self.state.setdefault("dashboard_sessions", {})
-            self._prune_sessions_unlocked()
-
-            # The key app exchanges on startup, sometimes twice at once, and may
-            # keep either cookie. Keep the newest earlier session for this
-            # device beside the new one, never more.
-            earlier = sorted(
-                (
-                    (existing_key, record)
-                    for existing_key, record in sessions.items()
-                    if isinstance(record, dict)
-                    and self._dashboard_session_principal_type(record)
-                    == "key_client"
-                    and _safe_eq(
-                        self.normalize_device_id(
-                            record.get("device_id")
-                        ),
-                        device_id,
-                    )
-                ),
-                key=lambda item: int(item[1].get("created_at", 0) or 0),
-            )
-
-            for existing_key, _ in earlier[:-1]:
-                sessions.pop(existing_key, None)
-
-            sessions[session_key] = {
-                "principal_type": "key_client",
-                "device_id": device_id,
-                "key_id": key_id,
-                "created_at": now,
-                "last_seen_at": now,
-                "expires_at": now + SESSION_SECONDS,
                 "created_ip": client["ip"],
                 "last_seen_ip": client["ip"],
                 "browser": client["browser"],
@@ -3490,11 +3317,6 @@ class KotiBotSecurity:
             principal_type = self._dashboard_session_principal_type(
                 record
             )
-
-            if principal_type == "key_client":
-                if not self._key_client_dashboard_session_valid(record):
-                    sessions.pop(key, None)
-                continue
 
             email = self._normalize_dashboard_email(
                 record.get("email")

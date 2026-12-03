@@ -103,7 +103,6 @@ class SecurityPolicyTests(unittest.TestCase):
             "/upload_video",
             "/api/key-notifications",
             "/api/notifications/fcm-token",
-            "/api/security/keyclient-session",
             "/api/voice/client/test",
             "/api/camera-talk/client/test",
         )
@@ -116,7 +115,7 @@ class SecurityPolicyTests(unittest.TestCase):
         for path in (
             "/api/voice/clientish/test",
             "/api/camera-talk/clients/test",
-            "/api/security/keyclient-session-extra",
+            "/api/key-notifications-extra",
         ):
             with self.subTest(path=path):
                 self.assertEqual(request_policy("POST", path), "dashboard")

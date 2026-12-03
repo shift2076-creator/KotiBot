@@ -82,7 +82,7 @@ test setup. Any platform-specific unittest skips remain visible in the result.
 | Security | `security.access` | Route protection, signing policy, origins, trusted hosts, markup policy |
 | Security | `security.credentials` | Protected credential readers and application integration contracts |
 | Security | `security.privacy` | Audit output, notification history, status and dashboard data sanitization |
-| Devices | `devices.android` | Roles, signed uploads, key-client sessions, re-enrollment and key handoff |
+| Devices | `devices.android` | Roles, signed uploads, re-enrollment and key handoff |
 | Devices | `devices.matter` | Startup state, freshness, subscriptions, event delivery and protected storage wiring |
 | Devices | `devices.tapo` | Command integrity, persistence, streams and preview lifecycle |
 | Dashboard | `dashboard.interface` | Metadata editing/rendering, camera talk, recording indicators and navigation |
