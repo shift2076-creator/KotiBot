@@ -44,6 +44,9 @@ JOBS_DIR = Path('/srv/disk1/kotibot/jobs')
 LEGACY_TIMERS = ('pivault-maintenance.timer', 'pivault-cinema.timer', 'pivault-music.timer', 'kotibot-cinema.timer',
                  'kotibot-music.timer', 'pivault-nightly-chain.timer', 'pivault-nightly-batch.timer')
 MAINTENANCE_TIMER = 'kotibot-maintenance.timer'
+RUN_NOW_PATH = 'kotibot-run-now.path'
+# Tells the Jobs window that the host watches for Run now requests.
+RUN_NOW_MARKER = '.runs/run-now-ready'
 # Units under the old product name. The maintenance pair and the old timers are removed; the Music and Video
 # services were installed on the Pi by their own scripts, so they are carried over to the new name.
 RETIRED_UNITS = ('pivault-maintenance.service', 'pivault-maintenance.timer', 'pivault-cinema.timer', 'pivault-music.timer')
@@ -529,13 +532,13 @@ def install_portal():
                            != original_compose['services'][caddy_name].get('ports'))
     runtime_path = ROOT / 'users/maintenance.py'
     maintenance_config = CONFIG / 'users/maintenance.json'
-    units = maintenance_units(runtime_path)
-    for path in [*vault_plan['files'], runtime_path, maintenance_config,
+    units = maintenance_units(runtime_path, JOBS_DIR)
+    for path in [*vault_plan['files'], runtime_path, maintenance_config, JOBS_DIR / RUN_NOW_MARKER,
                  *(SYSTEMD_DIR / name for name in (*units, *RETIRED_UNITS,
                                                    *(name for pair in RENAMED_SERVICES for name in pair)))]:
         before[path] = snapshot(path)
     timer_before = {name: {'enabled': unit_flag('is-enabled', name), 'active': unit_flag('is-active', name)}
-                   for name in (*LEGACY_TIMERS, MAINTENANCE_TIMER)}
+                   for name in (*LEGACY_TIMERS, MAINTENANCE_TIMER, RUN_NOW_PATH)}
     old_maintenance = json.loads(maintenance_config.read_text()) if maintenance_config.is_file() else {}
     cinema_enabled = (any(flag for name in ('pivault-cinema.timer', 'kotibot-cinema.timer')
                           for flag in timer_before[name].values()) or old_maintenance.get('cinema_enabled', False))
@@ -701,6 +704,8 @@ def install_portal():
             retire_old_units()
             run(['systemctl', 'daemon-reload'])
             run(['systemctl', 'enable', '--now', MAINTENANCE_TIMER])
+            run(['systemctl', 'enable', '--now', RUN_NOW_PATH])
+            write_file(JOBS_DIR / RUN_NOW_MARKER, '', mode=0o644)
             try:
                 run(['docker', 'exec', SERVICE, 'python', 'manage.py', 'maintain_clients', '--check-only'], timeout=180)
             except InstallError:
@@ -725,10 +730,11 @@ def install_portal():
                                 os.chown(path, uid, gid)
                 except Exception:
                     recovery_errors.append('Users database')
-            if timers_changed and not before[SYSTEMD_DIR / MAINTENANCE_TIMER]:
-                # Disabled while its unit file still exists.
-                with contextlib.suppress(Exception):
-                    run(['systemctl', 'disable', '--now', MAINTENANCE_TIMER])
+            for name in (MAINTENANCE_TIMER, RUN_NOW_PATH):
+                if timers_changed and not before[SYSTEMD_DIR / name]:
+                    # Disabled while its unit file still exists.
+                    with contextlib.suppress(Exception):
+                        run(['systemctl', 'disable', '--now', name])
             for path, value in before.items():
                 try:
                     restore_file(path, value)

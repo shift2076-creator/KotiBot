@@ -193,6 +193,36 @@ class MaintenanceTests(unittest.TestCase):
     def ran(self, run):
         return [call.args[0][-1].split('/')[-2] for call in run.call_args_list]
 
+    def request(self, name):
+        (self.root / '.state').mkdir(exist_ok=True)
+        (self.root / '.state' / name).write_text('ignored')
+
+    def requested(self, run, offline=False):
+        return maintenance.run_requested(run=run, publish=Mock(), config_path=self.config,
+                                         offline=lambda: offline, jobs_root=self.root)
+
+    def test_run_now_runs_only_the_asked_job_even_when_paused(self):
+        self.job('music', enabled=False)
+        self.job('video')
+        self.request('music.run')
+        run = Mock(return_value=SimpleNamespace(returncode=0))
+        self.assertEqual(self.requested(run), 0)
+        self.assertEqual(self.ran(run), ['music'])
+        self.assertEqual(list(self.root.glob('.state/*.run')), [])
+        self.assertEqual((self.root / '.runs/.lock').stat().st_mode & 0o777, 0o600)
+
+    def test_requests_that_cannot_run_are_still_removed(self):
+        self.job('music')
+        for name in ('nope.run', 'Bad Name.run'):
+            self.request(name)
+        (self.root / '.state/folder.run').mkdir()
+        run = Mock()
+        self.assertEqual(self.requested(run), 0)
+        self.request('music.run')
+        self.assertEqual(self.requested(run, offline=True), 0)
+        run.assert_not_called()
+        self.assertEqual(list(self.root.glob('.state/*.run')), [])
+
     def test_offline_mode_pauses_every_internet_job_without_notices(self):
         self.job('music')
         run = Mock(return_value=SimpleNamespace(returncode=1))

@@ -83,7 +83,7 @@ def vault_configuration(document, container, config_root, mounted_data):
             'protect_admin': protect}
 
 
-def maintenance_units(runtime_path):
+def maintenance_units(runtime_path, jobs_dir):
     return {
         'kotibot-maintenance.service': '''[Unit]
 Description=KotiBot consolidated nightly maintenance
@@ -107,4 +107,25 @@ Unit=kotibot-maintenance.service
 
 [Install]
 WantedBy=timers.target
+''',
+        'kotibot-run-now.service': '''[Unit]
+Description=KotiBot job asked for from the Jobs window
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 ''' + str(runtime_path) + ''' run-requested
+TimeoutStartSec=infinity
+''',
+        'kotibot-run-now.path': '''[Unit]
+Description=KotiBot watches for jobs asked for from the Jobs window
+RequiresMountsFor=''' + str(jobs_dir) + '''
+
+[Path]
+PathExistsGlob=''' + str(jobs_dir) + '''/.state/*.run
+Unit=kotibot-run-now.service
+
+[Install]
+WantedBy=paths.target
 '''}

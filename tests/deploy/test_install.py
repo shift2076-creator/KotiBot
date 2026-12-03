@@ -672,6 +672,8 @@ class InstallationTransactionTests(unittest.TestCase):
             if fail_probe:
                 for path, content in snapshots.items():
                     self.assertEqual(path.read_bytes(), content, str(path))
+                self.assertFalse((root / 'jobs/.runs/run-now-ready').exists())
+                self.assertFalse((systemd_dir / 'kotibot-run-now.path').exists())
                 self.assertIn(['docker', 'rm', '-f', 'kotibot-users'], calls)
                 self.assertTrue(any('up' in c and 'kotibot-users' in c for c in calls))
             else:
@@ -689,6 +691,9 @@ class InstallationTransactionTests(unittest.TestCase):
                 disabled = {c[3] for c in calls if c[:3] == ['systemctl', 'disable', '--now']}
                 self.assertEqual(disabled, set(other_timers) | ({'pivault-cinema.timer'} if cinema_enabled else set()))
                 self.assertIn('02:00:00 America/New_York', (systemd_dir / 'kotibot-maintenance.timer').read_text())
+                self.assertIn('/.state/*.run', (systemd_dir / 'kotibot-run-now.path').read_text())
+                self.assertIn(['systemctl', 'enable', '--now', 'kotibot-run-now.path'], calls)
+                self.assertTrue((root / 'jobs/.runs/run-now-ready').is_file())
 
     def test_failed_tls_probe_restores_files_database_and_previous_service(self):
         self.exercise(True)

@@ -5,16 +5,23 @@ time, in ``order``. A job is a folder holding ``job.json`` (name, description, o
 executable ``run``. Pausing a job writes ``.state/<id>.json`` (``{"enabled": false}``); each run's result goes to
 ``.runs/<id>.json`` and its output to ``.runs/<id>.log``.
 
+Run now: the Jobs window leaves an empty ``.state/<id>.run``; ``kotibot-run-now.path`` sees it and starts
+``maintenance.py run-requested``. Only the file name is used, and only to pick a job already in the folder.
+One lock keeps it and the nightly run from running jobs at the same time.
+
 Who runs a job: only a job whose folder, ``run`` and ``job.json`` are owned by root and not writable by anyone
 else runs as root (the built-in jobs the installer puts there). Every other job runs as ``snx`` through
 ``runuser``, so a script a person adds can never gain root.
 """
+import contextlib
+import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
 import pwd
 import re
+import shutil
 import subprocess
 import tempfile
 from datetime import datetime, timezone
@@ -154,6 +161,56 @@ def run_job(job, runs, run=subprocess.run):
     return ok
 
 
+@contextlib.contextmanager
+def one_run_at_a_time(runs):
+    """Only root can open the lock file, so the web container cannot hold it."""
+    runs.mkdir(mode=0o755, parents=True, exist_ok=True)
+    handle = os.open(runs / '.lock', os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(handle)
+
+
+def take_request(path):
+    """Remove a request; True only for a plain one that was still there. Anything left would retrigger the unit."""
+    try:
+        path.unlink()
+    except FileNotFoundError:
+        return False
+    except OSError:
+        shutil.rmtree(path)
+        return False
+    return True
+
+
+def run_requested(run=subprocess.run, publish=publish_failure, config_path=CONFIG, offline=offline_mode, jobs_root=None):
+    """Run the jobs asked for from the Jobs window, paused or not."""
+    root = Path(jobs_root or read_object(config_path).get('jobs_dir') or DEFAULT_JOBS)
+    failed = False
+    while True:
+        waiting = sorted((root / '.state').glob('*.run'))
+        if not waiting:
+            return 1 if failed else 0
+        # The request stays until the lock is ours, so the window shows it as queued behind the nightly run.
+        with one_run_at_a_time(root / '.runs'):
+            if not take_request(waiting[0]):
+                continue
+            job_id = waiting[0].name[:-len('.run')]
+            if offline():
+                print('Offline mode is on: ' + job_id + ' was not run.')
+                continue
+            job = next((job for job in discover(root) if job['id'] == job_id), None)
+            if job is None:
+                print('No runnable job called ' + job_id + '.')
+                continue
+            print(job['name'] + ': starting.')
+            if not run_job(job, root / '.runs', run):
+                failed = True
+                publish(job['name'])
+
+
 def main(run=subprocess.run, publish=publish_failure, config_path=CONFIG, offline=offline_mode, jobs_root=None):
     config = read_object(config_path)
     if offline():
@@ -168,14 +225,15 @@ def main(run=subprocess.run, publish=publish_failure, config_path=CONFIG, offlin
         publish('jobs folder')
         return 1
     failed = False
-    for job in jobs:
-        if not job['enabled']:
-            print(job['name'] + ': paused, skipped.')
-            continue
-        print(job['name'] + ': starting.')
-        if not run_job(job, root / '.runs', run):
-            failed = True
-            publish(job['name'])
+    with one_run_at_a_time(root / '.runs'):
+        for job in jobs:
+            if not job['enabled']:
+                print(job['name'] + ': paused, skipped.')
+                continue
+            print(job['name'] + ': starting.')
+            if not run_job(job, root / '.runs', run):
+                failed = True
+                publish(job['name'])
     return 1 if failed else 0
 
 
@@ -235,7 +293,6 @@ def approve(job_id, jobs_root=None, ask=input, out=print):
 
 
 def reject(job_id, jobs_root=None, out=print):
-    import shutil
     shutil.rmtree(pending_folder(Path(jobs_root or DEFAULT_JOBS), job_id))
     out('Removed the waiting script %s.' % job_id)
 
@@ -247,7 +304,9 @@ if __name__ == '__main__':
         raise SystemExit(main())
     if os.geteuid() != 0:
         raise SystemExit('Run this with sudo.')
-    if arguments == ['list-pending']:
+    if arguments == ['run-requested']:
+        raise SystemExit(run_requested())
+    elif arguments == ['list-pending']:
         list_pending()
     elif len(arguments) == 2 and arguments[0] == 'approve':
         approve(arguments[1])
