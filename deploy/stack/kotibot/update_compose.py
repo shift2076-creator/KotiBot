@@ -25,8 +25,9 @@ ENVIRONMENT = [
     ('KOTIBOT_JOBS_DIR', '/jobs'),
     ('KOTIBOT_STATUS_STREAM_LIMIT', '8'),
     ('KOTIBOT_LOG_DIR', '/logs'),
-    # Soundboard output: the host's BlueALSA service, reached over the D-Bus socket.
-    ('KOTIBOT_SOUND_DEVICE', 'bluealsa'),
+    # Soundboard output: the host's PipeWire (PulseAudio protocol) through a socket made for KotiBot.
+    ('KOTIBOT_SOUND_OUTPUT', 'pulse'),
+    ('PULSE_SERVER', 'unix:/audio/native'),
 ]
 VOLUMES = [
     NEW_HOME + '/pki:/opt/pivault-pki:ro',
@@ -41,6 +42,8 @@ VOLUMES = [
     NEW_HOME + '/jobs/.pending:/jobs/.pending',
     # KotiBot's small application log and the audit, activity and notification logs. Create the folder first.
     NEW_HOME + '/logs:/logs',
+    # The sound socket pipewire-pulse creates for KotiBot. Create the folder first.
+    NEW_HOME + '/audio:/audio:ro',
 ]
 # Docker's own container log lives on the system card, so it is switched off; the application writes /logs itself.
 LOGGING = ['    logging:', '      driver: none']

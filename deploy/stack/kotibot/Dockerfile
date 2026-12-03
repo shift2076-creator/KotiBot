@@ -5,11 +5,9 @@ FROM python:3.13-slim-trixie
 # ffmpeg: Tapo camera streaming and recording. ca-certificates and git: fetching the pinned source.
 # bluez: provides bluetoothctl, which KotiBot runs for Bluetooth. It talks to the host's bluetoothd over the host D-Bus
 # socket (mounted in the Compose file); no daemon runs in the container.
-# libasound2-plugin-bluez: the ALSA "bluealsa" device, which reaches the host's BlueALSA service over the same socket
-# (soundboard output to a Bluetooth speaker).
 # The rest are the shared libraries chip-tool needs (from ldd on the Pi 4 build, 2026-11-17). It uses no Avahi.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates git ffmpeg bluez libasound2-plugin-bluez \
+ && apt-get install -y --no-install-recommends ca-certificates git ffmpeg bluez \
     libssl3t64 libglib2.0-0t64 libevent-core-2.1-7t64 libevent-pthreads-2.1-7t64 libstdc++6 libatomic1 \
  && rm -rf /var/lib/apt/lists/*
 

@@ -240,7 +240,8 @@ services:
       KOTIBOT_MEDIA_DIR: /media
       KOTIBOT_JOBS_DIR: /jobs
       KOTIBOT_LOG_DIR: /logs
-      KOTIBOT_SOUND_DEVICE: bluealsa
+      KOTIBOT_SOUND_OUTPUT: pulse
+      PULSE_SERVER: unix:/audio/native
     volumes:
     - /srv/disk1/kotibot/data:/data
     - /srv/disk1/kotibot/credentials:/credentials:ro
@@ -254,6 +255,7 @@ services:
     - /srv/disk1/kotibot/jobs/.pending:/jobs/.pending
     - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
     - /srv/disk1/kotibot/logs:/logs
+    - /srv/disk1/kotibot/audio:/audio:ro
     logging:
       driver: none
   cloudflared:

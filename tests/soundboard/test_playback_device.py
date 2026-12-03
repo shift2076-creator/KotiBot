@@ -31,18 +31,18 @@ class PlaybackDeviceTests(unittest.TestCase):
                 routes['play_wav_file']('Bells/bell.wav', volume=volume)
             return [call.args[0] for call in run.call_args_list]
 
-    def test_a_named_device_plays_through_ffmpeg_at_the_category_volume(self):
-        (command,) = self.commands({'KOTIBOT_SOUND_DEVICE': 'bluealsa'})
+    def test_the_sound_server_plays_through_ffmpeg_at_the_category_volume(self):
+        (command,) = self.commands({'KOTIBOT_SOUND_OUTPUT': 'pulse'})
         self.assertEqual(command[0], 'ffmpeg')
         self.assertIn('volume=0.25', command)
-        self.assertEqual(command[-3:], ['-f', 'alsa', 'bluealsa'])
+        self.assertEqual(command[-3:], ['-f', 'pulse', 'KotiBot'])
 
     def test_a_requested_volume_is_applied(self):
-        (command,) = self.commands({'KOTIBOT_SOUND_DEVICE': 'bluealsa'}, volume=60)
+        (command,) = self.commands({'KOTIBOT_SOUND_OUTPUT': 'pulse'}, volume=60)
         self.assertIn('volume=0.60', command)
 
     def test_without_a_device_the_desktop_players_are_unchanged(self):
-        (command,) = self.commands({'KOTIBOT_SOUND_DEVICE': ''})
+        (command,) = self.commands({'KOTIBOT_SOUND_OUTPUT': ''})
         self.assertEqual(command[0], 'ffplay')
 
 

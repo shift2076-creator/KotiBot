@@ -111,16 +111,14 @@ def register_soundboard_routes(app, context):
                     ['aplay', '-q', str(wav_path)],
                     ['paplay', str(wav_path)],
                 )
-                device = os.environ.get('KOTIBOT_SOUND_DEVICE', '').strip()
-
-                if device:
-                    # A named ALSA device (bluealsa in the container): ffmpeg applies the
-                    # volume and exits non-zero when the speaker cannot be opened.
+                if os.environ.get('KOTIBOT_SOUND_OUTPUT', '').strip() == 'pulse':
+                    # The host's sound server, named by PULSE_SERVER: ffmpeg applies the
+                    # volume and exits non-zero when the server cannot be reached.
                     players = ([
                         'ffmpeg', '-nostdin', '-hide_banner', '-loglevel', 'error',
                         '-i', str(wav_path),
                         '-filter:a', f'volume={volume:.2f}',
-                        '-f', 'alsa', device,
+                        '-f', 'pulse', 'KotiBot',
                     ],)
 
                 last_error = ''
