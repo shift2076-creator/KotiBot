@@ -10,7 +10,7 @@ services:
     - /srv/disk3/videos:/media/videos:ro
     restart: unless-stopped
   navidrome:
-    image: pivault-music-pinned:82838e7fadf89382
+    image: kotibot-music:82838e7fadf89382
     container_name: navidrome
     user: 1000:1000
     volumes:
