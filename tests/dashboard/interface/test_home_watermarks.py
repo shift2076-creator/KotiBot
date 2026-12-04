@@ -20,9 +20,10 @@ class HomeBackgroundTests(unittest.TestCase):
         self.dark = (ROOT / "static/css/theme-dark.css").read_text(encoding="utf-8")
         self.light = (ROOT / "static/css/theme-light.css").read_text(encoding="utf-8")
 
-    def test_dark_theme_sets_black_page_and_card_tokens(self):
+    def test_dark_theme_sets_a_black_page_and_cards_match_the_footer(self):
         self.assertIn("--dashboard-home-bg: #000;", self.dark)
-        self.assertIn("--dashboard-home-card-bg: #0c0c0d;", self.dark)
+        self.assertNotIn("--dashboard-home-card-bg", self.dark)
+        self.assertIn("--dashboard-aside-bg: #030606;", self.dark)
 
     def test_light_theme_is_untouched(self):
         self.assertNotIn("--dashboard-home-bg", self.light)

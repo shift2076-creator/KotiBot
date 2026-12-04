@@ -3420,6 +3420,12 @@ a.dashboard-home-media-link:focus-visible {
   object-fit: contain;
 }
 
+/* No rings: Scenes and Security lose the faint one (the selected mode keeps its own), Now playing loses all. */
+.dashboard-home :is(.dashboard-home-light-btn, .dashboard-home-arm-btn):not(:hover, .active) .dashboard-home-mode-circle,
+.dashboard-home .dashboard-home-nowplaying-controls .dashboard-home-light-btn .dashboard-home-mode-circle {
+  --ui-icon-circle-border-color: transparent;
+}
+
 /* Resume, Restart and Remove stay on one row; narrow buttons, same circles. */
 .dashboard-home .dashboard-home-nowplaying-controls {
   flex-wrap: nowrap;
@@ -3458,7 +3464,6 @@ a.dashboard-home-media-link:focus-visible {
   gap: calc(var(--inner-space) * .5);
   margin: var(--outer-space) calc(var(--outer-space) * -1) 0;
   padding-inline: calc(var(--inner-space) * .5);
-  border-block-start: 1px solid var(--border);
 }
 
 .dashboard-home-nowplaying-step,
@@ -5950,7 +5955,6 @@ button:hover,
     block-size: auto;
     margin-block-start: calc(var(--outer-space) * 2);
     padding: calc(var(--outer-space) * 2) var(--outer-space);
-    border-block-start: 1px solid var(--border);
     overflow: visible;
   }
 
