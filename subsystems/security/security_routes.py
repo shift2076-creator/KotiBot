@@ -103,6 +103,9 @@ JSON_BODY_LIMIT = 1024 * 1024
 FRAME_BODY_LIMIT = 8 * 1024 * 1024
 VIDEO_BODY_LIMIT = 64 * 1024 * 1024
 DAV_BODY_LIMIT = 8 * 1024 * 1024
+# Exported contacts carry photos, so one import can be far larger than a request of JSON.
+CONTACTS_IMPORT_PATH = '/api/contacts/import'
+CONTACTS_IMPORT_BODY_LIMIT = 32 * 1024 * 1024
 
 
 def normalized_method(method):
@@ -183,6 +186,9 @@ def request_body_limit(path):
 
     if path.startswith(DAV_PREFIX):
         return DAV_BODY_LIMIT
+
+    if path == CONTACTS_IMPORT_PATH:
+        return CONTACTS_IMPORT_BODY_LIMIT
 
     if request.is_json:
         return JSON_BODY_LIMIT

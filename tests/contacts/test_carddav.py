@@ -12,7 +12,8 @@ from subsystems.contacts import carddav, maintain, vcard
 from subsystems.contacts.routes import FAILURE_LIMIT, register_contacts_routes
 from subsystems.contacts.store import ContactStore
 from subsystems.security.kotibot_security import KotiBotSecurity, SecurityConfig, _parse_proxy_networks
-from subsystems.security.security_routes import register_security_routes, request_policy
+from subsystems.security.security_routes import (
+    CONTACTS_IMPORT_BODY_LIMIT, register_security_routes, request_body_limit, request_policy)
 
 PASSWORD = "Str0ng!Passw0rd"
 BASE = "https://kotibot.lan"
@@ -251,6 +252,38 @@ class DeviceApiTests(Case):
         self.assertEqual(other.delete(url, headers=SAME, base_url=BASE).status_code, 404)
         self.assertEqual(client.delete(url, headers=SAME, base_url=BASE).status_code, 200)
         self.assertEqual(self.dav("GET", "/dav/", auth).status_code, 401)
+
+
+class ImportApiTests(Case):
+    URL = "/api/contacts/import"
+
+    def post(self, client, body, headers=SAME):
+        return client.post(self.URL, data=body, headers=headers, content_type="text/vcard", base_url=BASE)
+
+    def signed_in(self, email):
+        return DeviceApiTests.signed_in(self, email)
+
+    def test_files_sent_end_to_end_import_into_the_signed_in_account_only(self):
+        client = self.signed_in(BOB)
+        body = ("\ufeff" + card("1") + "\n\ufeff" + card("2", "Two")).encode()
+        first = self.post(client, body).get_json()
+        self.assertEqual((first["added"], first["present"], first["rejected"]), (2, 0, 0))
+        self.assertEqual(self.post(client, body).get_json()["present"], 2)
+        self.assertEqual(len(self.store.cards(BOB)), 2)
+        self.assertEqual(self.store.cards(ADA), [])
+
+    def test_import_needs_a_signed_in_person_on_this_site(self):
+        body = card("1").encode()
+        self.assertEqual(self.post(self.app.test_client(), body).status_code, 401)
+        self.assertEqual(self.post(self.app.test_client(), body, {**SAME, **self.ada}).status_code, 401)
+        self.assertEqual(self.post(self.signed_in(ADA), body, {}).status_code, 403)
+        self.assertEqual(self.store.cards(ADA), [])
+
+    def test_a_file_without_contacts_and_an_oversized_one_are_refused(self):
+        client = self.signed_in(ADA)
+        self.assertEqual(self.post(client, b"not a contact").get_json()["error"], "no_contacts_found")
+        self.assertEqual(request_body_limit(self.URL), CONTACTS_IMPORT_BODY_LIMIT)
+        self.assertEqual(self.post(client, b"x" * (CONTACTS_IMPORT_BODY_LIMIT + 1)).status_code, 413)
 
 
 class ImportTests(unittest.TestCase):

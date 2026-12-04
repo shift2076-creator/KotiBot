@@ -196,4 +196,27 @@ def register_contacts_routes(app, context):
         security.audit("contacts_device_removed", status=200)
         return jsonify({"ok": True})
 
+    @app.post("/api/contacts/import")
+    def contacts_import():
+        """The body is the text of one or more exported .vcf files, end to end."""
+        email, created = person()
+
+        if created is None:
+            return security.error("account_required", 403)
+
+        text = request.get_data(cache=False).decode("utf-8", errors="replace")
+        # Files joined end to end can each start with a byte order mark.
+        text = text.replace("\ufeffBEGIN:", "BEGIN:")
+
+        try:
+            counts = store.import_cards(email, [text])
+        except Full:
+            return security.error("too_many_contacts", 409)
+
+        if not any(counts.values()):
+            return security.error("no_contacts_found", 400)
+
+        security.audit("contacts_imported", status=200)
+        return jsonify({"ok": True, **counts})
+
     return {"store": store}
