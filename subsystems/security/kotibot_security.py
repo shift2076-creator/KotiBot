@@ -762,7 +762,9 @@ class KotiBotSecurity:
             if blocked:
                 return blocked
 
-            sessions = self.list_dashboard_sessions()
+            sessions = self.list_dashboard_sessions(
+                only_email=self.dashboard_session_scope()
+            )
 
             return jsonify({
                 "ok": True,
@@ -787,7 +789,9 @@ class KotiBotSecurity:
                     )
 
                 revoked_count = (
-                    self.revoke_other_dashboard_sessions()
+                    self.revoke_other_dashboard_sessions(
+                        only_email=self.dashboard_session_scope()
+                    )
                 )
 
                 self.audit(
@@ -812,7 +816,8 @@ class KotiBotSecurity:
                 )
 
             result = self.revoke_dashboard_session_ref(
-                session_ref
+                session_ref,
+                only_email=self.dashboard_session_scope(),
             )
 
             if result == "current":
@@ -842,7 +847,7 @@ class KotiBotSecurity:
             "/api/security/dashboard-session-credential/rotate"
         )
         def security_rotate_dashboard_session_credential():
-            blocked = self.require_dashboard()
+            blocked = self.require_admin()
             if blocked:
                 return blocked
 
@@ -891,7 +896,7 @@ class KotiBotSecurity:
             "/api/security/dashboard-session-credential/rollback"
         )
         def security_rollback_dashboard_session_credential():
-            blocked = self.require_dashboard()
+            blocked = self.require_admin()
             if blocked:
                 return blocked
 
@@ -945,7 +950,7 @@ class KotiBotSecurity:
             "/api/security/dashboard-session-credential/finalize"
         )
         def security_finalize_dashboard_session_credential():
-            blocked = self.require_dashboard()
+            blocked = self.require_admin()
             if blocked:
                 return blocked
 
@@ -2681,7 +2686,22 @@ class KotiBotSecurity:
             ).digest()
         )
 
-    def list_dashboard_sessions(self) -> list[dict]:
+    def dashboard_session_scope(self):
+        """None for Admins (every session); otherwise the caller's own email."""
+        if self.dashboard_session_role() == "admin":
+            return None
+
+        return self._normalize_dashboard_email(self.dashboard_session_email())
+
+    def _session_in_scope(self, record, only_email) -> bool:
+        if only_email is None:
+            return True
+
+        return bool(only_email) and isinstance(record, dict) and (
+            self._normalize_dashboard_email(record.get("email")) == only_email
+        )
+
+    def list_dashboard_sessions(self, only_email=None) -> list[dict]:
         current = self.current_dashboard_session()
         current_key = (
             self._session_key(current[0])
@@ -2708,6 +2728,9 @@ class KotiBotSecurity:
 
             for session_key, record in sessions.items():
                 if not isinstance(record, dict):
+                    continue
+
+                if not self._session_in_scope(record, only_email):
                     continue
 
                 principal_type = (
@@ -2966,7 +2989,7 @@ class KotiBotSecurity:
             samesite="Strict",
         )
 
-    def revoke_other_dashboard_sessions(self) -> int:
+    def revoke_other_dashboard_sessions(self, only_email=None) -> int:
         current = self.current_dashboard_session()
 
         if not current:
@@ -2985,8 +3008,9 @@ class KotiBotSecurity:
 
             revoked_keys = [
                 session_key
-                for session_key in sessions
+                for session_key, record in sessions.items()
                 if session_key != current_key
+                and self._session_in_scope(record, only_email)
             ]
 
             for session_key in revoked_keys:
@@ -3000,6 +3024,7 @@ class KotiBotSecurity:
     def revoke_dashboard_session_ref(
         self,
         session_ref: str,
+        only_email=None,
     ) -> str:
         session_ref = str(session_ref or "").strip()
 
@@ -3030,6 +3055,9 @@ class KotiBotSecurity:
                     ),
                 ):
                     continue
+
+                if not self._session_in_scope(sessions[session_key], only_email):
+                    return "not_found"
 
                 if session_key == current_key:
                     return "current"

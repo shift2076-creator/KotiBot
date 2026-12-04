@@ -109,6 +109,49 @@ class DashboardSessionManagementTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         return response.get_json()["dashboard_sessions"]
 
+    def test_a_user_account_sees_and_signs_out_only_its_own_sessions(self):
+        admin = self._client()
+        self._login(admin)
+        member = self._client()
+        self._login(member, self.USER_B, self.PASSWORD_B, remote_addr="192.0.2.45")
+        member_other = self._client()
+        self._login(member_other, self.USER_B, self.PASSWORD_B, remote_addr="192.0.2.46")
+
+        listed = self._sessions(member)
+        self.assertEqual({s["username"] for s in listed}, {self.USER_B})
+        admin_rows = self._sessions(admin)
+        self.assertEqual(len(admin_rows), 3)
+        admin_ref = next(s["session_ref"] for s in admin_rows if s["current"])
+
+        response = self._delete(member, {"session_ref": admin_ref})
+        self.assertEqual(response.status_code, 404)
+
+        response = self._delete(member, {"scope": "others"})
+        self.assertEqual(response.get_json()["revoked_count"], 1)
+        self.assertEqual(len(self._sessions(admin)), 2)
+
+    def test_a_user_account_cannot_touch_the_session_credential(self):
+        member = self._client()
+        self._login(member, self.USER_B, self.PASSWORD_B)
+
+        for step in ("rotate", "rollback", "finalize"):
+            response = member.post(
+                f"/api/security/dashboard-session-credential/{step}",
+                base_url=self.BASE_URL,
+                json={"confirmation": f"{step}-dashboard-session-credential"},
+                headers={"Origin": self.BASE_URL},
+            )
+            self.assertEqual(response.status_code, 403, step)
+            self.assertEqual(response.get_json()["error"], "admin_required", step)
+
+    def test_the_credential_controls_are_hidden_from_user_accounts(self):
+        root = Path(__file__).resolve().parents[3]
+        render = (root / "static/js/dashboard-render.js").read_text(encoding="utf-8")
+        wrapper = '<div data-dashboard-admin-only class="settings-server-section">'
+        self.assertLess(render.index(wrapper), render.index('id="dashboardRotateSessionCredential"'))
+        css = (root / "static/css/modals.css").read_text(encoding="utf-8")
+        self.assertIn(".settings-server-section[hidden] {\n  display: none;", css)
+
     def test_page_loads_do_not_rewrite_state_until_expiry_needs_extending(self):
         from unittest import mock
         from subsystems.security import kotibot_security as module
