@@ -8011,27 +8011,18 @@ window.showSettingsModal = function () {
   window.syncSettingsAccount?.();
   syncSettingsServerInfo?.();
 
-  syncSettingsRecentActivity?.();
-
   Promise.allSettled([
     refreshStatusData?.(),
-    refreshRecentActivities?.({
-      limit: 3,
-      fromHours: 0,
-      toHours: 0,
-      category: "all"
-    }),
     refreshSecurityStatus?.()
   ])
     .then(results => {
-      const securityResult = results[2];
+      const securityResult = results[1];
       if (securityResult?.status === "fulfilled" && securityResult.value) {
         window.dashboardSecurityStatus = securityResult.value;
         window.syncSettingsAccount?.();
       }
 
       const statusResult = results[0];
-      const activityResult = results[1];
       const data = statusResult?.status === "fulfilled" ? statusResult.value : null;
 
       if (data) {
@@ -8039,13 +8030,9 @@ window.showSettingsModal = function () {
       }
 
       syncSettingsServerInfo?.();
-      syncSettingsRecentActivity?.(
-        activityResult?.status === "fulfilled" ? activityResult.value : []
-      );
     })
     .catch(() => {
       syncSettingsServerInfo?.();
-      syncSettingsRecentActivity?.([]);
     });
 };
 

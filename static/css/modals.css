@@ -1490,8 +1490,8 @@ body.modal-open .modal .camera-preview {
   gap: calc(var(--inner-space) * .5);
   inline-size: 100%;
 }
-#settingsModal :is(.settings-tile, .settings-account, .settings-activity-head .icon-menu),
-#settingsModal :is(.settings-tile, .settings-account, .settings-activity-head .icon-menu):hover {
+#settingsModal :is(.settings-tile, .settings-account),
+#settingsModal :is(.settings-tile, .settings-account):hover {
   border: 0;
   box-shadow: none;
 }
@@ -1601,23 +1601,6 @@ body.modal-open .modal .camera-preview {
   gap: calc(var(--inner-space) * 2);
   margin: 0;
   padding-block: var(--inner-space);
-}
-#settingsModal .settings-activity-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--inner-space);
-  inline-size: 100%;
-  margin-block-end: var(--inner-space);
-}
-#settingsModal #settingsRecentActivity {
-  padding-inline: 0;
-}
-#settingsModal #settingsRecentActivity .dashboard-activity-item {
-  max-inline-size: 100%;
-}
-#settingsModal #settingsRecentActivity .dashboard-activity-item::before {
-  content: none;
 }
 @media (max-aspect-ratio: 2/3) {
   .modal {

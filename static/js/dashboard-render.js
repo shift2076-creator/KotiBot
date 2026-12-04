@@ -518,20 +518,6 @@ function dashboardActivityItemsHtml({
   }).join("");
 }
 
-function dashboardSettingsActivityItemsHtml(items = S.recentActivity) {
-  return dashboardActivityItemsHtml({
-    items,
-    limit: 3
-  });
-}
-
-window.syncSettingsRecentActivity = function (items = S.recentActivity) {
-  const container = document.getElementById("settingsRecentActivity");
-  if (!container) return;
-
-  container.innerHTML = dashboardSettingsActivityItemsHtml(items);
-};
-
 function dashboardActivityAgeLabel(hours) {
   const cleanHours = Math.max(
     0,
@@ -4067,17 +4053,6 @@ function dashboardSettingsBodyHtml() {
       tile({ action: "show-rss-feeds", icon: "koti-fa-globe", label: "News Feeds", valueId: "settingsRssSummary" }),
       dashboardPivaultToolTileHtml("Passwords")
     ])}
-    <section class="modal-section settings-group settings-activity-section">
-      <div class="settings-activity-head">
-        <h2 class="modal-section-title">Recent Activity</h2>
-        <button class="icon-menu" type="button" title="View all activity" aria-label="View all activity" data-dashboard-action="aside-show-activity">
-          ${window.dashboardIconHtml("more_vert")}
-        </button>
-      </div>
-      <div id="settingsRecentActivity" class="dashboard-activity-list">
-        ${dashboardSettingsActivityItemsHtml()}
-      </div>
-    </section>
     ${dashboardSettingsGroupHtml("Server", [
       tile({ action: "show-dashboard-jobs", icon: "schedule", label: "Jobs", valueId: "settingsJobsSummary" }),
       tile({ action: "show-pivault-network", icon: "koti-fa-network-wired", label: "Network" }),

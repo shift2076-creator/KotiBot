@@ -62,7 +62,7 @@ class SettingsPivaultToolsTests(unittest.TestCase):
             self.assertIn(action, body)
         for value in ("dashboardInfoToggleLabel", "dashboardTextSizeToggleLabel", "dashboardThemeToggleLabel",
                       "settingsRssSummary", "settingsJobsSummary", "settingsNotificationsSummary",
-                      "settingsRecentActivity", "settingsServerUptime", "settingsServerIp"):
+                      "settingsServerUptime", "settingsServerIp"):
             self.assertIn(value, body)
         for tool in ('ToolTileHtml("Add User")', 'ToolTileHtml("Passwords")'):
             self.assertIn(tool, body)
@@ -179,11 +179,16 @@ class SettingsPivaultToolsTests(unittest.TestCase):
         actions = (ROOT / "static/js/dashboard-actions.js").read_text(encoding="utf-8")
         opener = actions[actions.index("window.showSettingsModal"):actions.index("window.hideSettingsModal")]
         calls = opener[opener.index("Promise.allSettled(["):opener.index("])\n    .then")]
-        order = [calls.index(name) for name in ("refreshStatusData", "refreshRecentActivities", "refreshSecurityStatus")]
-        self.assertEqual(order, sorted(order))
+        self.assertLess(calls.index("refreshStatusData"), calls.index("refreshSecurityStatus"))
         self.assertNotIn("getBluetoothStatus", calls)
-        self.assertIn("const activityResult = results[1];", opener)
-        self.assertIn("const securityResult = results[2];", opener)
+        self.assertNotIn("refreshRecentActivities", calls)
+        self.assertIn("const securityResult = results[1];", opener)
+        self.assertIn("const statusResult = results[0];", opener)
+
+    def test_activity_is_a_link_with_no_list_on_the_settings_page(self):
+        self.assertIn('action: "aside-show-activity", icon: "history", label: "Activity"', self.settings_body())
+        self.assertNotIn("Recent Activity</h2>", self.settings_body())
+        self.assertNotIn("settingsRecentActivity", self.render)
 
     def test_the_other_device_icons_have_no_sublabels(self):
         body = self.settings_body()
