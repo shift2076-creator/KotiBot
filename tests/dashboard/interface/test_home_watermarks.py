@@ -57,25 +57,14 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
         self.assertIn("--icon-size: 8rem;", icon[:icon.index("}")])
         self.assertEqual(self.css.count("--icon-size: 8rem;"), 1)
 
-    def test_each_card_sits_under_a_title_outside_the_card(self):
-        markup = self.render[self.render.index("const homeControlsMarkup = `"):]
-        markup = markup[:markup.index("`;")]
-        for title in ("Weather", "News", "Scenes", "Security", "Continue watching"):
-            block = f'<div class="dashboard-home-block">\n    <h2 class="dashboard-home-block-title">{title}</h2>'
-            self.assertIn(block, markup)
-        # The title is a sibling of the card, never inside it.
+    def test_no_card_has_a_title_outside_it(self):
+        self.assertNotIn("dashboard-home-block-title", self.render)
+        self.assertNotIn("dashboard-home-block-title", self.css)
         self.assertNotIn("dashboard-home-section-title", self.envjs)
         self.assertNotIn("dashboard-home-section-head", self.envjs)
 
-    def test_a_hidden_card_takes_its_title_with_it(self):
+    def test_a_hidden_card_hides_its_block(self):
         self.assertIn(".dashboard-home-block:has(> .dashboard-home-card[hidden]) {\n  display: none;", self.css)
-
-    def test_title_is_top_left_above_the_card(self):
-        title = self.css[self.css.index(".dashboard-home-block-title {"):]
-        title = title[:title.index("}")]
-        self.assertIn("margin: 0 0 ", title)
-        block = self.css[self.css.index(".dashboard-home-block {"):]
-        self.assertIn("flex-direction: column;", block[:block.index("}")])
 
     def test_now_playing_tile_has_no_watermark(self):
         self.assertNotIn("koti-fa-film", self.media)

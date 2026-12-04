@@ -1656,7 +1656,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
   padding-inline: var(--inner-space);
 }
 
-/* Home cards are clipped to their rounded corners; Scenes and Security carry a watermark, and titles sit above the cards. */
+/* Home cards are clipped to their rounded corners; Scenes and Security carry a watermark, */
 .dashboard-home :is(.dashboard-home-environment-section, .dashboard-home-light-section, .dashboard-home-arm-section, .dashboard-home-media-section) {
   position: relative;
   overflow: hidden;
@@ -2995,19 +2995,11 @@ a.dashboard-home-media-link:focus-visible {
   min-inline-size: 0;
 }
 
-.dashboard-home-block-title {
-  margin: 0 0 calc(var(--inner-space) * .5) calc(var(--inner-space) * .25);
-  color: var(--text);
-  font-size: 1em;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
 .dashboard-home-block > .dashboard-home-card {
   flex: 1 1 auto;
 }
 
-/* A shelf with nothing to show hides its card; its title goes with it. */
+/* A shelf with nothing to show hides its whole block. */
 .dashboard-home-block:has(> .dashboard-home-card[hidden]) {
   display: none;
 }
