@@ -700,6 +700,14 @@
     const saved = toggle("folder", "Saved articles", () => setMode("saved"));
     const hidden = toggle("eye-slash", "Hidden articles", () => setMode("hidden"));
 
+    // Card title, in the same format as Documents and Now playing.
+    const head = el("div", "dashboard-home-nowplaying-head");
+    const brand = el("span", "ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand");
+
+    brand.appendChild(el("span", "koti-icon koti-fa-rss dashboard-home-mode-icon"));
+    head.appendChild(brand);
+    head.appendChild(el("h2", "dashboard-home-nowplaying-title", "Feed"));
+
     list.setAttribute("role", "list");
     toast.hidden = true;
     toast.setAttribute("role", "status");
@@ -744,7 +752,7 @@
     bar.appendChild(saved.button);
     bar.appendChild(hidden.button);
 
-    section.replaceChildren(list, toast, bar);
+    section.replaceChildren(head, list, toast, bar);
     ui = {
       section, list, toast, toastText, undoButton, input, bar,
       savedButton: saved.button, savedCount: saved.count,

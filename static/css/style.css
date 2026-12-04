@@ -3385,6 +3385,15 @@ a.dashboard-home-media-link:focus-visible {
   --ui-icon-circle-border-color: var(--border);
 }
 
+/* Scenes and Security cards are padded less at the sides; their titles line up with the other cards'. */
+.dashboard-home-pair .dashboard-home-nowplaying-head {
+  padding-inline-start: calc(var(--outer-space) - var(--inner-space));
+}
+
+[data-theme="light"] .dashboard-home .dashboard-home-nowplaying-brand:not(a:hover) {
+  --ui-icon-circle-color: var(--text);
+}
+
 /* Both service marks are links, with the cyan circle on hover. */
 .dashboard-home a.dashboard-home-nowplaying-brand:is(:hover, :focus-visible) {
   --ui-icon-circle-bg: #1295b5;

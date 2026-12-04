@@ -2568,6 +2568,10 @@ window.renderDashboardHome = function () {
     <div class="dashboard-home-block">
     <section class="dashboard-home-card dashboard-home-light-section" aria-label="Scenes">
       <span class="dashboard-home-watermark dashboard-home-watermark-scenes" aria-hidden="true">${window.dashboardIconHtml("emoji_objects")}</span>
+      <div class="dashboard-home-nowplaying-head">
+        <span class="ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand" aria-hidden="true">${window.dashboardIconHtml("emoji_objects", "dashboard-home-mode-icon")}</span>
+        <h2 class="dashboard-home-nowplaying-title">Scenes</h2>
+      </div>
       <div class="dashboard-home-light-row">
         <button class="settings-item dashboard-home-light-btn power-toggle" type="button" data-dashboard-action="set-home-light-mode" data-mode="day">
           <span class="ui-icon-circle dashboard-home-mode-circle">${window.dashboardIconHtml("wb_sunny", "dashboard-home-mode-icon")}</span>
@@ -2592,6 +2596,10 @@ window.renderDashboardHome = function () {
     <div class="dashboard-home-block">
     <section class="dashboard-home-card dashboard-home-arm-section" aria-label="Security">
       <span class="dashboard-home-watermark dashboard-home-watermark-security" aria-hidden="true">${window.dashboardIconHtml("security")}</span>
+      <div class="dashboard-home-nowplaying-head">
+        <span class="ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand" aria-hidden="true">${window.dashboardIconHtml("security", "dashboard-home-mode-icon")}</span>
+        <h2 class="dashboard-home-nowplaying-title">Security</h2>
+      </div>
       <div class="dashboard-home-arm-row">
         <button class="settings-item dashboard-home-arm-btn power-toggle" type="button" data-dashboard-action="set-home-arm-mode" data-mode="day">
           <span class="ui-icon-circle dashboard-home-mode-circle">${window.dashboardIconHtml("wb_sunny", "dashboard-home-mode-icon")}</span>

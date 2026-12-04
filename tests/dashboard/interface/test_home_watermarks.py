@@ -63,6 +63,12 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
         self.assertNotIn("dashboard-home-section-title", self.envjs)
         self.assertNotIn("dashboard-home-section-head", self.envjs)
 
+    def test_cards_carry_their_title_inside_beside_the_circle(self):
+        for title in ("Scenes", "Security"):
+            self.assertIn(f'<h2 class="dashboard-home-nowplaying-title">{title}</h2>', self.render)
+        self.assertIn('el("h2", "dashboard-home-nowplaying-title", "Feed")', self.news)
+        self.assertIn("koti-fa-rss", self.news)
+
     def test_a_hidden_card_hides_its_block(self):
         self.assertIn(".dashboard-home-block:has(> .dashboard-home-card[hidden]) {\n  display: none;", self.css)
 
