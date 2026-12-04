@@ -56,7 +56,7 @@ class NewsCardLayoutTests(unittest.TestCase):
 
     def test_card_order_is_list_then_message_then_search_bar_at_the_bottom(self):
         built = self.js[self.js.index("section.replaceChildren("):]
-        self.assertTrue(built.startswith("section.replaceChildren(list, toast, bar);"))
+        self.assertTrue(built.startswith("section.replaceChildren(head, list, toast, bar);"))
         self.assertIn('"dashboard-home-news-search-input"', self.js)
         self.assertIn('input.placeholder = "Search feed";', self.js)
 
