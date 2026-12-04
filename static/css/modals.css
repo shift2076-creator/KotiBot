@@ -1490,12 +1490,12 @@ body.modal-open .modal .camera-preview {
   gap: calc(var(--inner-space) * .5);
   inline-size: 100%;
 }
-#settingsModal :is(.settings-tile, .settings-account),
-#settingsModal :is(.settings-tile, .settings-account):hover {
+#settingsModal .settings-tile,
+#settingsModal .settings-tile:hover {
   border: 0;
   box-shadow: none;
 }
-#settingsModal :is(.settings-tile, .settings-account) {
+#settingsModal .settings-tile {
   display: flex;
   align-items: center;
   min-inline-size: 0;
@@ -1506,10 +1506,10 @@ body.modal-open .modal .camera-preview {
   text-decoration: none;
   cursor: pointer;
 }
-#settingsModal :is(.settings-tile, .settings-account)[hidden] {
+#settingsModal .settings-tile[hidden] {
   display: none;
 }
-#settingsModal :is(.settings-tile, .settings-account):is(:hover, :focus-visible) {
+#settingsModal .settings-tile:is(:hover, :focus-visible) {
   background: color-mix(in srgb, var(--text) 6%, transparent);
   color: var(--text);
 }
@@ -1542,7 +1542,7 @@ body.modal-open .modal .camera-preview {
 #settingsModal .settings-tile-danger .settings-tile-circle {
   color: var(--text-error-strong);
 }
-#settingsModal :is(.settings-row-value, .settings-account-meta, .settings-footer) {
+#settingsModal .settings-row-value {
   color: color-mix(in srgb, var(--text) 60%, transparent);
   font-size: .85em;
 }
@@ -1555,13 +1555,6 @@ body.modal-open .modal .camera-preview {
 }
 #settingsModal #settingsJobsSummary[data-status="warning"] {
   color: var(--text-error-strong);
-}
-#settingsModal .settings-account > .koti-icon {
-  --icon-size: 1em;
-  flex: 0 0 1em;
-  inline-size: 1em;
-  block-size: 1em;
-  font-size: 1em;
 }
 #settingsModal .settings-tile-badge {
   position: absolute;
@@ -1577,30 +1570,6 @@ body.modal-open .modal .camera-preview {
 }
 #settingsModal .settings-tile-badge:empty {
   display: none;
-}
-#settingsModal .settings-account {
-  gap: var(--inner-space);
-  inline-size: 100%;
-  text-align: start;
-}
-#settingsModal .settings-account-copy {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: calc(var(--inner-space) * .25);
-  min-inline-size: 0;
-}
-#settingsModal .settings-account-name {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-#settingsModal .settings-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: calc(var(--inner-space) * 2);
-  margin: 0;
-  padding-block: var(--inner-space);
 }
 @media (max-aspect-ratio: 2/3) {
   .modal {

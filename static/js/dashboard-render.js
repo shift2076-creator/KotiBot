@@ -4019,24 +4019,15 @@ function dashboardSettingsBodyHtml() {
   const tile = dashboardSettingsTileHtml;
 
   return `
-    <button class="settings-account" type="button" data-dashboard-action="show-dashboard-users-settings">
-      <span class="settings-tile-circle">${window.dashboardIconHtml("koti-fa-circle-user")}</span>
-      <span class="settings-account-copy">
-        <span id="settingsAccountName" class="settings-account-name">Your account</span>
-        <span id="settingsAccountMeta" class="settings-account-meta">Password and sign out</span>
-      </span>
-      ${window.dashboardIconHtml("chevron_right")}
-    </button>
     ${dashboardSettingsGroupHtml("Appearance", [
       tile({ id: "dashboardInfoToggle", action: "toggle-dashboard-info", icon: "info", label: "Client Info", valueId: "dashboardInfoToggleLabel", value: "Shown" }),
       tile({ id: "dashboardTextSizeToggle", action: "toggle-dashboard-text-size", icon: "format_size", label: "Text Size", valueId: "dashboardTextSizeToggleLabel", value: "Normal" }),
       tile({ id: "dashboardThemeToggle", action: "toggle-dashboard-theme", icon: "dark_mode", label: "Theme", valueId: "dashboardThemeToggleLabel", value: "System" })
     ])}
     ${dashboardSettingsGroupHtml("Devices", [
-      tile({ action: "show-dashboard-clients-modal", icon: "koti-fa-table-cells-large", label: "All Devices" }),
       tile({ action: "show-pivault-devices", icon: "mobile_screen", label: "Android Sync" }),
-      tile({ action: "show-bluetooth-settings", icon: "bluetooth", label: "Bluetooth" }),
-      tile({ action: "show-dashboard-matter-settings", icon: "matter", label: "Matter" })
+      tile({ action: "show-dashboard-matter-settings", icon: "matter", label: "Matter" }),
+      tile({ action: "show-dashboard-clients-modal", icon: "koti-fa-table-cells-large", label: "Smart Home" })
     ], { admin: true })}
     ${dashboardSettingsGroupHtml("Home", [
       tile({ action: "aside-show-activity", icon: "history", label: "Activity" }),
@@ -4044,9 +4035,8 @@ function dashboardSettingsBodyHtml() {
       tile({ action: "show-home-arming-settings", icon: "security", label: "Security" })
     ])}
     ${dashboardSettingsGroupHtml("People and Access", [
-      tile({ action: "show-dashboard-users-settings", icon: "manage_accounts", label: "Accounts", admin: true }),
-      dashboardPivaultToolTileHtml("Add User"),
-      tile({ action: "show-pivault-certificate", icon: "key", label: "Certificate", admin: true })
+      tile({ action: "show-dashboard-users-settings", icon: "manage_accounts", label: "Accounts" }),
+      dashboardPivaultToolTileHtml("Add User")
     ])}
     ${dashboardSettingsGroupHtml("Personal", [
       tile({ action: "show-contacts", icon: "koti-fa-id-badge", label: "Contacts" }),
@@ -4054,15 +4044,13 @@ function dashboardSettingsBodyHtml() {
       dashboardPivaultToolTileHtml("Passwords")
     ])}
     ${dashboardSettingsGroupHtml("Server", [
+      tile({ action: "show-bluetooth-settings", icon: "bluetooth", label: "Bluetooth" }),
+      tile({ action: "show-pivault-certificate", icon: "key", label: "Certificate" }),
       tile({ action: "show-dashboard-jobs", icon: "schedule", label: "Jobs", valueId: "settingsJobsSummary" }),
       tile({ action: "show-pivault-network", icon: "koti-fa-network-wired", label: "Network" }),
       tile({ action: "show-pivault-notifications", icon: "notifications", label: "Notifications", valueId: "settingsNotificationsSummary", valueClass: "settings-tile-badge" }),
       tile({ action: "restart-server", icon: "restart_alt", label: "Restart Server", danger: true })
     ], { admin: true })}
-    <p class="settings-footer">
-      <span>Uptime <span id="settingsServerUptime">—</span></span>
-      <span>IP <span id="settingsServerIp">—</span></span>
-    </p>
   `;
 }
 
@@ -4192,7 +4180,7 @@ window.ensureSettingsModal = function () {
         <div class="modal-head">
           <div class="modal-title-wrap">
             <h1 id="dashboardClientsModalTitle" class="modal-title">
-              Devices
+              Smart Home
             </h1>
             <div class="modal-subtitle" data-dashboard-client-count>
               0 total

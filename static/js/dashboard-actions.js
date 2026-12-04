@@ -6405,87 +6405,6 @@ window.syncDashboardTextSizeControls = function () {
   }
 };
 
-function dashboardFirstServerValue(server, keys) {
-  for (const key of keys) {
-    const value = server?.[key];
-
-    if (Array.isArray(value) && value.length) return value.join(", ");
-    if (value !== undefined && value !== null && String(value).trim() !== "") return value;
-  }
-
-  return "";
-}
-
-function dashboardFormatDurationSeconds(value) {
-  const seconds = Math.floor(Number(value || 0));
-
-  if (!Number.isFinite(seconds) || seconds <= 0) return "";
-
-  const days = Math.floor(seconds / 86400);
-  const hours = Math.floor((seconds % 86400) / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-
-  if (days > 0) return `${days}d ${hours}h ${minutes}m`;
-  if (hours > 0) return `${hours}h ${minutes}m`;
-  return `${Math.max(1, minutes)}m`;
-}
-
-function dashboardServerUptimeText(server) {
-  const raw = dashboardFirstServerValue(server, [
-    "uptime_text",
-    "server_uptime_text",
-    "uptime_human",
-    "uptime_label",
-    "server_uptime",
-    "process_uptime",
-    "uptime"
-  ]);
-
-  if (typeof raw === "string" && raw.trim() && !/^\d+(\.\d+)?$/.test(raw.trim())) {
-    return raw.trim();
-  }
-
-  const seconds = dashboardFirstServerValue(server, [
-    "uptime_seconds",
-    "server_uptime_seconds",
-    "process_uptime_seconds",
-    "uptime_sec",
-    "uptime_s",
-    "server_uptime",
-    "process_uptime",
-    "uptime"
-  ]);
-
-  return dashboardFormatDurationSeconds(seconds) || "—";
-}
-
-function dashboardServerIpText(server) {
-  const ip = dashboardFirstServerValue(server, [
-    "server_ip",
-    "server_ip_address",
-    "local_ip",
-    "lan_ip",
-    "host_ip",
-    "ip_address",
-    "local_address",
-    "host_address",
-    "ip",
-    "host",
-    "address"
-  ]);
-
-  return String(ip || "—").trim() || "—";
-}
-
-window.syncSettingsServerInfo = function () {
-  const server = S.serverState || S.server || {};
-  const uptime = document.getElementById("settingsServerUptime");
-  const ip = document.getElementById("settingsServerIp");
-
-  if (uptime) uptime.textContent = dashboardServerUptimeText(server);
-  if (ip) ip.textContent = dashboardServerIpText(server);
-};
-
 window.syncServerViewControls = function () {
   localStorage.removeItem("dashboardSpacing");
   localStorage.removeItem("dashboardMaxColumns");
@@ -6518,7 +6437,6 @@ window.syncServerViewControls = function () {
     dashboardInfoToggleLabel.textContent = infoShown ? "Shown" : "Hidden";
   }
 
-  syncSettingsServerInfo?.();
   syncDashboardTextSizeControls?.();
   syncDashboardThemeControls?.();
   setDashboardSecurityStatus?.("");
@@ -6646,7 +6564,7 @@ window.syncDashboardSecurityControls = async function () {
 
   window.dashboardCurrentUserRole = authenticated ? String(status?.dashboard_user_role || "") : "";
   document.querySelectorAll("[data-dashboard-admin-only]").forEach(el => { el.hidden = !isAdmin; });
-  window.syncSettingsAccount?.();
+  window.syncSettingsAdminIcons?.();
   if (addUserSection) addUserSection.hidden = !isAdmin;
   if (sessionsSection) sessionsSection.hidden = !authenticated;
   if (rotateSessionCredential) {
@@ -7985,19 +7903,14 @@ function dashboardCloseModalOpenClassIfNeeded() {
   }
 }
 
-// The account row and the Admin-only icons follow the last known sign-in.
-window.syncSettingsAccount = function () {
+// The Admin-only icons follow the last known sign-in.
+window.syncSettingsAdminIcons = function () {
   const modal = document.getElementById("settingsModal");
   const status = window.dashboardSecurityStatus;
   if (!modal || !status?.dashboard_authenticated) return;
 
   const isAdmin = status.dashboard_user_role === "admin";
   modal.querySelectorAll("[data-dashboard-admin-only]").forEach(el => { el.hidden = !isAdmin; });
-
-  const name = document.getElementById("settingsAccountName");
-  const meta = document.getElementById("settingsAccountMeta");
-  if (name) name.textContent = window.dashboardCurrentUserEmailFromStatus?.(status) || "Your account";
-  if (meta) meta.textContent = `${isAdmin ? "Admin" : "User"} · password and sign out`;
 };
 
 window.showSettingsModal = function () {
@@ -8008,8 +7921,7 @@ window.showSettingsModal = function () {
   document.body.classList.add("modal-open");
 
   window.syncServerViewControls?.();
-  window.syncSettingsAccount?.();
-  syncSettingsServerInfo?.();
+  window.syncSettingsAdminIcons?.();
 
   Promise.allSettled([
     refreshStatusData?.(),
@@ -8019,7 +7931,7 @@ window.showSettingsModal = function () {
       const securityResult = results[1];
       if (securityResult?.status === "fulfilled" && securityResult.value) {
         window.dashboardSecurityStatus = securityResult.value;
-        window.syncSettingsAccount?.();
+        window.syncSettingsAdminIcons?.();
       }
 
       const statusResult = results[0];
@@ -8029,10 +7941,9 @@ window.showSettingsModal = function () {
         requestDashboardRenderSafe?.(data);
       }
 
-      syncSettingsServerInfo?.();
     })
-    .catch(() => {
-      syncSettingsServerInfo?.();
+    .catch(err => {
+      console.warn("[settings] refresh failed", err);
     });
 };
 

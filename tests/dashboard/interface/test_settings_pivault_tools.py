@@ -61,8 +61,7 @@ class SettingsPivaultToolsTests(unittest.TestCase):
                        "show-pivault-network", "show-pivault-notifications", "restart-server"):
             self.assertIn(action, body)
         for value in ("dashboardInfoToggleLabel", "dashboardTextSizeToggleLabel", "dashboardThemeToggleLabel",
-                      "settingsRssSummary", "settingsJobsSummary", "settingsNotificationsSummary",
-                      "settingsServerUptime", "settingsServerIp"):
+                      "settingsRssSummary", "settingsJobsSummary", "settingsNotificationsSummary"):
             self.assertIn(value, body)
         for tool in ('ToolTileHtml("Add User")', 'ToolTileHtml("Passwords")'):
             self.assertIn(tool, body)
@@ -185,6 +184,17 @@ class SettingsPivaultToolsTests(unittest.TestCase):
         self.assertIn("const securityResult = results[1];", opener)
         self.assertIn("const statusResult = results[0];", opener)
 
+    def test_group_membership_and_no_account_row_or_server_footer(self):
+        body = self.settings_body()
+        server = body[body.index('dashboardSettingsGroupHtml("Server"'):]
+        for label in ("Bluetooth", "Certificate"):
+            self.assertIn(f'label: "{label}"', server)
+        accounts = next(l for l in body.splitlines() if 'label: "Accounts"' in l)
+        self.assertNotIn("admin", accounts)
+        self.assertIn('<h1 id="dashboardClientsModalTitle" class="modal-title">\n              Smart Home', self.render)
+        for gone in ("settings-account", "settingsServerUptime", "settingsServerIp", "All Devices"):
+            self.assertNotIn(gone, body)
+
     def test_activity_is_a_link_with_no_list_on_the_settings_page(self):
         self.assertIn('action: "aside-show-activity", icon: "history", label: "Activity"', self.settings_body())
         self.assertNotIn("Recent Activity</h2>", self.settings_body())
@@ -192,7 +202,7 @@ class SettingsPivaultToolsTests(unittest.TestCase):
 
     def test_the_other_device_icons_have_no_sublabels(self):
         body = self.settings_body()
-        for label in ("All Devices", "Bluetooth", "Matter"):
+        for label in ("Smart Home", "Bluetooth", "Matter"):
             line = next(l for l in body.splitlines() if f'label: "{label}"' in l)
             self.assertNotIn("value", line, label)
         actions = (ROOT / "static/js/dashboard-actions.js").read_text(encoding="utf-8")
