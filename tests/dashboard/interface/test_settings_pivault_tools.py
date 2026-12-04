@@ -30,7 +30,7 @@ class SettingsPivaultToolsTests(unittest.TestCase):
     def test_links_come_from_the_shared_resolver_and_open_safely(self):
         self.assertIn("window.dashboardServiceUrl(tool.service)", self.render)
         item = self.render[self.render.index("function dashboardPivaultToolItemsHtml"):]
-        item = item[:item.index("window.syncSettingsApkDownloads")]
+        item = item[:item.index("window.syncSettingsCertificate")]
         self.assertIn('target="_blank" rel="noopener noreferrer"', item)
 
     def test_settings_modal_shows_the_tools_section(self):
@@ -93,6 +93,31 @@ class SettingsPivaultToolsTests(unittest.TestCase):
             self.assertIn(f'"{action}"', events)
             used = f'data-dashboard-action="{action}"' in self.render + actions or f'"{action}"' in actions
             self.assertTrue(used, action)
+
+    def test_kotibot_apps_are_listed_under_app_versions_not_system_downloads(self):
+        settings = self.render[self.render.index('<div id="settingsModal"'):]
+        settings = settings[:settings.index('<div id="dashboardClientsModal"')]
+        self.assertNotIn(">Downloads</h2>", settings)
+        devices = self.render[self.render.index('<div id="dashboardDevicesModal"'):]
+        devices = devices[:devices.index('<div id="dashboardUsersSettingsModal"')]
+        versions = devices[devices.index(">App versions</h2>"):]
+        self.assertIn('id="dashboardDevicesOwnApps"', versions)
+        self.assertIn('dashboardOwnAppRow("home", "KotiBot Monitor")', self.render)
+        self.assertIn('dashboardOwnAppRow("key", "KotiBot Key")', self.render)
+        actions = (ROOT / "static/js/dashboard-actions.js").read_text(encoding="utf-8")
+        opener = actions[actions.index("window.showDashboardDevicesModal"):actions.index("window.hideDashboardDevicesModal")]
+        self.assertIn("window.syncDashboardOwnApps?.();", opener)
+        self.assertIn("window.refreshFileServerApks?.();", opener)
+
+    def test_settings_open_reads_each_result_from_its_own_request(self):
+        actions = (ROOT / "static/js/dashboard-actions.js").read_text(encoding="utf-8")
+        opener = actions[actions.index("window.showSettingsModal"):actions.index("window.hideSettingsModal")]
+        calls = opener[opener.index("Promise.allSettled(["):opener.index("])\n    .then")]
+        self.assertLess(calls.index("refreshStatusData"), calls.index("getBluetoothStatus"))
+        self.assertLess(calls.index("getBluetoothStatus"), calls.index("refreshRecentActivities"))
+        self.assertNotIn("refreshFileServerApks", calls)
+        self.assertIn("const bluetoothResult = results[1];", opener)
+        self.assertIn("const activityResult = results[2];", opener)
 
     def test_helper_and_certificate_links_are_same_origin_api_routes(self):
         self.assertIn('href="/api/pivault/devices/sync.py" download', self.render)

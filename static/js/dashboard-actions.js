@@ -8119,7 +8119,6 @@ window.showSettingsModal = function () {
 
   Promise.allSettled([
     refreshStatusData?.(),
-    refreshFileServerApks?.(),
     getBluetoothStatus?.(),
     refreshRecentActivities?.({
       limit: 3,
@@ -8130,8 +8129,8 @@ window.showSettingsModal = function () {
   ])
     .then(results => {
       const statusResult = results[0];
-      const bluetoothResult = results[2];
-      const activityResult = results[3];
+      const bluetoothResult = results[1];
+      const activityResult = results[2];
       const data = statusResult?.status === "fulfilled" ? statusResult.value : null;
 
       if (data) {
@@ -8835,6 +8834,8 @@ window.showDashboardDevicesModal = async function () {
 
   dashboardPivaultSay("dashboardDevicesStatus", "");
   dashboardSyncReady = false;
+  window.syncDashboardOwnApps?.();
+  window.refreshFileServerApks?.();
 
   // Sync buttons work only while the helper's local service answers on this computer.
   try {

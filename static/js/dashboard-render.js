@@ -3954,35 +3954,31 @@ function dashboardLatestApk(kind) {
   return apks.sort((a, b) => dashboardCompareApkVersions(b, a))[0];
 }
 
-function dashboardApkDownloadItem(kind, icon, label) {
+// KotiBot's own phone apps, listed in Android devices under App versions. Both rows are
+// always drawn so the section keeps its height while the file list is read.
+function dashboardOwnAppRow(kind, label) {
   const apk = dashboardLatestApk(kind);
   const href = String(apk?.url || apk?.download_url || "").trim();
   const version = String(apk?.version || "").trim();
-  const versionLabel = version ? `v${version}` : "—";
-
-  if (!href) {
-    return `
-      <span class="settings-item settings-row" aria-disabled="true">
-        ${window.dashboardIconHtml(icon)}
-        <span>${esc(label)}</span>
-        <span class="settings-row-value">${esc(versionLabel)}</span>
-      </span>
-    `;
-  }
+  const meta = href ? (version ? `Newest ${version}` : "Available") : "No APK on the server";
+  const download = href
+    ? `<a class="settings-item settings-dashboard-user-action" href="${escAttr(href)}"><span>Download</span></a>`
+    : "";
 
   return `
-    <a class="settings-item settings-row" href="${escAttr(href)}">
-      ${window.dashboardIconHtml(icon)}
-      <span>${esc(label)}</span>
-      <span class="settings-row-value">${esc(versionLabel)}</span>
-    </a>
-  `;
+    <div class="settings-bluetooth-device-row">
+      <span class="settings-bluetooth-device-copy">
+        <span class="settings-bluetooth-device-name">${esc(label)}</span>
+        <span class="settings-bluetooth-device-meta">${esc(meta)}</span>
+      </span>
+      <span class="settings-bluetooth-device-actions">${download}</span>
+    </div>`;
 }
 
-function dashboardApkDownloadItemsHtml() {
+function dashboardOwnAppRowsHtml() {
   return [
-    dashboardApkDownloadItem("home", "mobile_screen", "Home Client"),
-    dashboardApkDownloadItem("key", "key", "KotiBot Key")
+    dashboardOwnAppRow("home", "KotiBot Monitor"),
+    dashboardOwnAppRow("key", "KotiBot Key")
   ].join("");
 }
 
@@ -4097,11 +4093,17 @@ window.syncSettingsCertificate = async function () {
     : "The certificate is not available yet. Run the PiVault installer to publish it, then reopen this window.";
 };
 
-window.syncSettingsApkDownloads = function () {
-  const container = document.getElementById("settingsApkDownloads");
+window.syncDashboardOwnApps = function () {
+  const container = document.getElementById("dashboardDevicesOwnApps");
   if (!container) return;
 
-  container.innerHTML = dashboardApkDownloadItemsHtml();
+  const html = dashboardOwnAppRowsHtml();
+  if (html === container.dashboardOwnAppsHtml) return;
+
+  const filled = container.dashboardOwnAppsHtml !== undefined;
+  container.innerHTML = html;
+  container.dashboardOwnAppsHtml = html;
+  if (filled) window.dashboardFadeIn?.(container);
 };
 
 window.ensureSettingsModal = function () {
@@ -4334,14 +4336,6 @@ window.ensureSettingsModal = function () {
 
             <div id="settingsPivaultTools" class="settings-list settings-control-grid">
               ${dashboardPivaultToolItemsHtml()}
-            </div>
-          </section>
-
-          <section class="modal-section">
-            <h2 class="modal-section-title">Downloads</h2>
-
-            <div id="settingsApkDownloads" class="settings-list settings-control-grid">
-              ${dashboardApkDownloadItemsHtml()}
             </div>
           </section>
 
@@ -4788,6 +4782,8 @@ window.ensureSettingsModal = function () {
 
           <div class="modal-section">
             <h2 class="modal-section-title">App versions</h2>
+
+            <div id="dashboardDevicesOwnApps" class="settings-bluetooth-device-list"></div>
 
             <p>Downloaded each night at 2:00 AM from the official sources. The version chosen here is what every phone syncs; pick an older one to revert.</p>
 

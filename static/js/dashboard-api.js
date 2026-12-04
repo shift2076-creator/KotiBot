@@ -1276,16 +1276,16 @@ window.refreshFileServerApks = async function () {
 
     if (!res.ok || data.ok === false) {
       S.fileServerApks = [];
-      window.syncSettingsApkDownloads?.();
+      window.syncDashboardOwnApps?.();
       return data;
     }
 
     S.fileServerApks = Array.isArray(data.files) ? data.files : [];
-    window.syncSettingsApkDownloads?.();
+    window.syncDashboardOwnApps?.();
     return data;
   } catch (err) {
     S.fileServerApks = [];
-    window.syncSettingsApkDownloads?.();
+    window.syncDashboardOwnApps?.();
     return { ok: false, error: String(err?.message || err || "Failed to load APK list") };
   }
 };
