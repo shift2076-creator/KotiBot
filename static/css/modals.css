@@ -1556,19 +1556,7 @@ body.modal-open .modal .camera-preview {
 #settingsModal #settingsJobsSummary[data-status="warning"] {
   color: var(--text-error-strong);
 }
-#settingsModal .settings-tile-counts {
-  display: grid;
-  grid-template-columns: repeat(2, auto);
-  justify-content: center;
-  column-gap: var(--inner-space);
-}
-#settingsModal .settings-tile-counts > span {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--inner-space) * .35);
-}
-#settingsModal :is(.settings-tile-counts, .settings-account) > .koti-icon,
-#settingsModal .settings-tile-counts .koti-icon {
+#settingsModal .settings-account > .koti-icon {
   --icon-size: 1em;
   flex: 0 0 1em;
   inline-size: 1em;

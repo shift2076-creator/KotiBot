@@ -3785,7 +3785,6 @@ window.render = function (data) {
   dashboardSyncHomeDiscoveryAttention(clients);
   renderDashboardAside();
 
-  window.syncSettingsSystemSummaries?.();
 
   if (document.getElementById("dashboardClientsModal")?.hidden === false) {
     window.renderDashboardClientsModal?.(clients);
@@ -4048,10 +4047,10 @@ function dashboardSettingsBodyHtml() {
       tile({ id: "dashboardThemeToggle", action: "toggle-dashboard-theme", icon: "dark_mode", label: "Theme", valueId: "dashboardThemeToggleLabel", value: "System" })
     ])}
     ${dashboardSettingsGroupHtml("Devices", [
-      tile({ action: "show-dashboard-clients-modal", icon: "koti-fa-table-cells-large", label: "All Devices", valueId: "settingsClientsSummary", valueClass: "settings-row-value settings-tile-counts" }),
+      tile({ action: "show-dashboard-clients-modal", icon: "koti-fa-table-cells-large", label: "All Devices" }),
       tile({ action: "show-pivault-devices", icon: "mobile_screen", label: "Android Sync" }),
-      tile({ action: "show-bluetooth-settings", icon: "bluetooth", label: "Bluetooth", valueId: "settingsBluetoothSummary", value: "Unknown" }),
-      tile({ action: "show-dashboard-matter-settings", icon: "matter", label: "Matter", valueId: "settingsMatterSummary", value: "No connection" })
+      tile({ action: "show-bluetooth-settings", icon: "bluetooth", label: "Bluetooth" }),
+      tile({ action: "show-dashboard-matter-settings", icon: "matter", label: "Matter" })
     ], { admin: true })}
     ${dashboardSettingsGroupHtml("Home", [
       tile({ action: "aside-show-activity", icon: "history", label: "Activity" }),
@@ -5142,7 +5141,6 @@ window.renderDashboardBluetoothManager = async function () {
     const data = await getBluetoothStatus();
 
     window.dashboardBluetoothStatus = data;
-    window.syncSettingsSystemSummaries?.();
     dashboardBluetoothRender(data);
   } catch (err) {
     list.innerHTML = `<div class="settings-note">${esc(err?.message || "Bluetooth manager is unavailable.")}</div>`;

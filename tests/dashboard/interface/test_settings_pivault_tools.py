@@ -61,7 +61,6 @@ class SettingsPivaultToolsTests(unittest.TestCase):
                        "show-pivault-network", "show-pivault-notifications", "restart-server"):
             self.assertIn(action, body)
         for value in ("dashboardInfoToggleLabel", "dashboardTextSizeToggleLabel", "dashboardThemeToggleLabel",
-                      "settingsClientsSummary", "settingsBluetoothSummary", "settingsMatterSummary",
                       "settingsRssSummary", "settingsJobsSummary", "settingsNotificationsSummary",
                       "settingsRecentActivity", "settingsServerUptime", "settingsServerIp"):
             self.assertIn(value, body)
@@ -180,11 +179,19 @@ class SettingsPivaultToolsTests(unittest.TestCase):
         actions = (ROOT / "static/js/dashboard-actions.js").read_text(encoding="utf-8")
         opener = actions[actions.index("window.showSettingsModal"):actions.index("window.hideSettingsModal")]
         calls = opener[opener.index("Promise.allSettled(["):opener.index("])\n    .then")]
-        self.assertLess(calls.index("refreshStatusData"), calls.index("getBluetoothStatus"))
-        self.assertLess(calls.index("getBluetoothStatus"), calls.index("refreshRecentActivities"))
-        self.assertNotIn("refreshFileServerApks", calls)
-        self.assertIn("const bluetoothResult = results[1];", opener)
-        self.assertIn("const activityResult = results[2];", opener)
+        order = [calls.index(name) for name in ("refreshStatusData", "refreshRecentActivities", "refreshSecurityStatus")]
+        self.assertEqual(order, sorted(order))
+        self.assertNotIn("getBluetoothStatus", calls)
+        self.assertIn("const activityResult = results[1];", opener)
+        self.assertIn("const securityResult = results[2];", opener)
+
+    def test_the_other_device_icons_have_no_sublabels(self):
+        body = self.settings_body()
+        for label in ("All Devices", "Bluetooth", "Matter"):
+            line = next(l for l in body.splitlines() if f'label: "{label}"' in l)
+            self.assertNotIn("value", line, label)
+        actions = (ROOT / "static/js/dashboard-actions.js").read_text(encoding="utf-8")
+        self.assertNotIn("syncSettingsSystemSummaries", actions + self.render)
 
     def test_helper_and_certificate_links_are_same_origin_api_routes(self):
         self.assertIn('href="/api/pivault/devices/sync.py" download', self.render)

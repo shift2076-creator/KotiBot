@@ -6486,121 +6486,6 @@ window.syncSettingsServerInfo = function () {
   if (ip) ip.textContent = dashboardServerIpText(server);
 };
 
-function dashboardBluetoothSummaryText(status) {
-  if (!status || status.ok !== true) {
-    return "Unknown";
-  }
-
-  if (status.adapter?.powered !== true) {
-    return "Off";
-  }
-
-  const deviceCount = Array.isArray(status.paired)
-    ? status.paired.length
-    : 0;
-
-  if (!deviceCount) {
-    return "On";
-  }
-
-  return `On - ${deviceCount} device${deviceCount === 1 ? "" : "s"}`;
-}
-
-function dashboardCountLabel(count, singular, plural = `${singular}s`) {
-  const value = Number(count) || 0;
-  return `${value} ${value === 1 ? singular : plural}`;
-}
-
-function dashboardMatterSummaryText() {
-  const matterClients = (S.currentClients || []).filter(
-    client => client?.source === "matter"
-  );
-
-  if (
-    !matterClients.length ||
-    !matterClients.some(client => client?.stale !== true)
-  ) {
-    return "No connection";
-  }
-
-  const hubCount = new Set(
-    matterClients
-      .map(client => String(client?.matter_node_id || "").trim())
-      .filter(Boolean)
-  ).size;
-
-  const deviceCount = new Set(
-    matterClients
-      .map(client => {
-        const nodeID = String(client?.matter_node_id || "").trim();
-        const endpoint = String(client?.matter_endpoint || "").trim();
-
-        return nodeID && endpoint
-          ? `${nodeID}:${endpoint}`
-          : String(client?.deviceID || "").trim();
-      })
-      .filter(Boolean)
-  ).size;
-
-  return [
-    dashboardCountLabel(hubCount, "hub"),
-    dashboardCountLabel(deviceCount, "device")
-  ].join(" - ");
-}
-
-function dashboardClientSummary() {
-  const counts = window.dashboardClientCounts?.(
-    S.currentClients || []
-  ) || {
-    clients: 0,
-    sensors: 0,
-    cameras: 0,
-    tapoControls: 0,
-    keys: 0
-  };
-
-  return {
-    ariaLabel: [
-      `Devices. Sensors: ${counts.sensors}`,
-      `Cameras: ${counts.cameras}`,
-      `Tapo Controls: ${counts.tapoControls}`,
-      `Keys: ${counts.keys}`
-    ].join("; "),
-    html: [
-      `<span title="Sensors">${window.dashboardIconHtml("sensors")}<span>${counts.sensors}</span></span>`,
-      `<span title="Cameras">${window.dashboardIconHtml("videocam")}<span>${counts.cameras}</span></span>`,
-      `<span title="Tapo Controls">${window.dashboardIconHtml("toggle_on")}<span>${counts.tapoControls}</span></span>`,
-      `<span title="Keys">${window.dashboardIconHtml("key")}<span>${counts.keys}</span></span>`
-    ].join("")
-  };
-}
-
-window.syncSettingsSystemSummaries = function () {
-  const bluetooth = document.getElementById("settingsBluetoothSummary");
-  const matter = document.getElementById("settingsMatterSummary");
-  const clients = document.getElementById("settingsClientsSummary");
-
-  if (bluetooth) {
-    bluetooth.textContent = dashboardBluetoothSummaryText(
-      window.dashboardBluetoothStatus
-    );
-  }
-
-  if (matter) {
-    matter.textContent = dashboardMatterSummaryText();
-  }
-
-  if (clients) {
-    const summary = dashboardClientSummary();
-
-    clients.innerHTML = summary.html;
-    clients.closest("button")?.setAttribute(
-      "aria-label",
-      summary.ariaLabel
-    );
-  }
-};
-
 window.syncServerViewControls = function () {
   localStorage.removeItem("dashboardSpacing");
   localStorage.removeItem("dashboardMaxColumns");
@@ -6634,7 +6519,6 @@ window.syncServerViewControls = function () {
   }
 
   syncSettingsServerInfo?.();
-  syncSettingsSystemSummaries?.();
   syncDashboardTextSizeControls?.();
   syncDashboardThemeControls?.();
   setDashboardSecurityStatus?.("");
@@ -7622,7 +7506,6 @@ async function dashboardBluetoothRefreshPairingDevices() {
 
     if (data.status && typeof data.status === "object") {
       window.dashboardBluetoothStatus = data.status;
-      window.syncSettingsSystemSummaries?.();
     }
 
     dashboardBluetoothRender?.(window.dashboardBluetoothStatus || {});
@@ -7667,7 +7550,6 @@ window.startBluetoothPairingFromSettings = async function () {
         ? data.status
         : data;
 
-    window.syncSettingsSystemSummaries?.();
     dashboardBluetoothRender?.(window.dashboardBluetoothStatus || {});
     await dashboardBluetoothRefreshPairingDevices();
     dashboardBluetoothStartPairingTimer();
@@ -7692,7 +7574,6 @@ window.cancelBluetoothPairingFromSettings = async function () {
         ? data.status
         : data;
 
-    window.syncSettingsSystemSummaries?.();
   } catch (err) {
     dashboardBluetoothPairingError(err?.message || "Bluetooth pairing cancel failed.");
   }
@@ -7720,7 +7601,6 @@ window.setBluetoothAdapterFromSettings = async function (action) {
         ? data.status
         : data;
 
-    window.syncSettingsSystemSummaries?.();
     await renderDashboardBluetoothManager?.();
   } catch (err) {
     dashboardBluetoothPairingError(err?.message || "Bluetooth adapter update failed.");
@@ -7740,7 +7620,6 @@ window.setBluetoothDeviceFromSettings = async function (address, action) {
     }
 
     await renderDashboardBluetoothManager?.();
-    window.syncSettingsSystemSummaries?.();
   } catch (err) {
     dashboardBluetoothPairingError(err?.message || "Bluetooth device update failed.");
   }
@@ -8136,7 +8015,6 @@ window.showSettingsModal = function () {
 
   Promise.allSettled([
     refreshStatusData?.(),
-    getBluetoothStatus?.(),
     refreshRecentActivities?.({
       limit: 3,
       fromHours: 0,
@@ -8146,35 +8024,27 @@ window.showSettingsModal = function () {
     refreshSecurityStatus?.()
   ])
     .then(results => {
-      const securityResult = results[3];
+      const securityResult = results[2];
       if (securityResult?.status === "fulfilled" && securityResult.value) {
         window.dashboardSecurityStatus = securityResult.value;
         window.syncSettingsAccount?.();
       }
 
       const statusResult = results[0];
-      const bluetoothResult = results[1];
-      const activityResult = results[2];
+      const activityResult = results[1];
       const data = statusResult?.status === "fulfilled" ? statusResult.value : null;
 
       if (data) {
         requestDashboardRenderSafe?.(data);
       }
 
-      window.dashboardBluetoothStatus = bluetoothResult?.status === "fulfilled"
-        ? bluetoothResult.value
-        : null;
-
       syncSettingsServerInfo?.();
-      syncSettingsSystemSummaries?.();
       syncSettingsRecentActivity?.(
         activityResult?.status === "fulfilled" ? activityResult.value : []
       );
     })
     .catch(() => {
-      window.dashboardBluetoothStatus = null;
       syncSettingsServerInfo?.();
-      syncSettingsSystemSummaries?.();
       syncSettingsRecentActivity?.([]);
     });
 };
