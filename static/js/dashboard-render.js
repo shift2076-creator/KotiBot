@@ -3954,7 +3954,7 @@ function dashboardLatestApk(kind) {
   return apks.sort((a, b) => dashboardCompareApkVersions(b, a))[0];
 }
 
-// KotiBot's own phone apps, listed in Android devices under App versions. Both rows are
+// KotiBot's own phone apps, listed in Android Sync under App versions. Both rows are
 // always drawn so the section keeps its height while the file list is read.
 function dashboardOwnAppRow(kind, label) {
   const apk = dashboardLatestApk(kind);
@@ -4049,6 +4049,7 @@ function dashboardSettingsBodyHtml() {
     ])}
     ${dashboardSettingsGroupHtml("Devices", [
       tile({ action: "show-dashboard-clients-modal", icon: "koti-fa-table-cells-large", label: "All Devices", valueId: "settingsClientsSummary", valueClass: "settings-row-value settings-tile-counts" }),
+      tile({ action: "show-pivault-devices", icon: "mobile_screen", label: "Android Sync" }),
       tile({ action: "show-bluetooth-settings", icon: "bluetooth", label: "Bluetooth", valueId: "settingsBluetoothSummary", value: "Unknown" }),
       tile({ action: "show-dashboard-matter-settings", icon: "matter", label: "Matter", valueId: "settingsMatterSummary", value: "No connection" })
     ], { admin: true })}
@@ -4060,7 +4061,6 @@ function dashboardSettingsBodyHtml() {
     ${dashboardSettingsGroupHtml("People and Access", [
       tile({ action: "show-dashboard-users-settings", icon: "manage_accounts", label: "Accounts", admin: true }),
       dashboardPivaultToolTileHtml("Add User"),
-      tile({ action: "show-pivault-devices", icon: "mobile_screen", label: "Android Devices", admin: true }),
       tile({ action: "show-pivault-certificate", icon: "key", label: "Certificate", admin: true })
     ])}
     ${dashboardSettingsGroupHtml("Personal", [
@@ -4667,8 +4667,8 @@ window.ensureSettingsModal = function () {
     <div id="dashboardDevicesModal" class="modal" hidden data-dashboard-modal="settings-devices">
       <div class="modal-shell" role="dialog" aria-modal="true" aria-labelledby="dashboardDevicesModalTitle">
         <div class="modal-head">
-          <h1 id="dashboardDevicesModalTitle" class="modal-title">Android devices</h1>
-          <button class="modal-close" type="button" aria-label="Close android devices" data-dashboard-action="hide-pivault-devices">
+          <h1 id="dashboardDevicesModalTitle" class="modal-title">Android Sync</h1>
+          <button class="modal-close" type="button" aria-label="Close Android Sync" data-dashboard-action="hide-pivault-devices">
             ${window.dashboardIconHtml("close")}
           </button>
         </div>

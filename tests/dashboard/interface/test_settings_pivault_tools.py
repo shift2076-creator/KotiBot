@@ -68,7 +68,14 @@ class SettingsPivaultToolsTests(unittest.TestCase):
         for tool in ('ToolTileHtml("Add User")', 'ToolTileHtml("Passwords")'):
             self.assertIn(tool, body)
 
-    def test_the_sync_helper_is_only_inside_android_devices(self):
+    def test_android_sync_is_listed_under_devices(self):
+        body = self.settings_body()
+        devices = body[body.index('dashboardSettingsGroupHtml("Devices"'):]
+        devices = devices[:devices.index("], { admin: true })}")]
+        self.assertIn('action: "show-pivault-devices", icon: "mobile_screen", label: "Android Sync"', devices)
+        self.assertNotIn("Android Devices", self.render)
+
+    def test_the_sync_helper_is_only_inside_android_sync(self):
         self.assertNotIn("show-pivault-sync", self.render)
         self.assertNotIn("dashboardAndroidSyncModal", self.render)
         self.assertEqual(self.render.count('href="/api/pivault/devices/sync.py" download'), 1)
@@ -113,7 +120,7 @@ class SettingsPivaultToolsTests(unittest.TestCase):
         self.assertNotIn('"Android devices"', self.tools)
         events = (ROOT / "static/js/dashboard-events.js").read_text(encoding="utf-8")
         actions = (ROOT / "static/js/dashboard-actions.js").read_text(encoding="utf-8")
-        for key, title in (("notifications", "Admin notifications"), ("devices", "Android devices")):
+        for key, title in (("notifications", "Admin notifications"), ("devices", "Android Sync")):
             self.assertIn(f'action: "show-pivault-{key}"', self.render)
             name = key.capitalize()
             modal = self.render[self.render.index(f'<div id="dashboard{name}Modal"'):]

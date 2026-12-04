@@ -8362,7 +8362,7 @@ window.saveDashboardNetwork = async function () {
   }
 };
 
-// Admin notifications and Android devices (ported from the PiVault portal).
+// Admin notifications and Android Sync (ported from the PiVault portal).
 // Rows reuse the Settings classes; the server enforces the dashboard login.
 const DASHBOARD_PIVAULT_UNAVAILABLE = "Not available yet. Run the PiVault installer, then reopen this window.";
 

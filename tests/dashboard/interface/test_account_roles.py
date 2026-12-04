@@ -21,7 +21,7 @@ class AccountRoleInterfaceTests(unittest.TestCase):
         for group in ("Devices", "Server"):
             part = body[body.index(f'dashboardSettingsGroupHtml("{group}"'):]
             self.assertIn("], { admin: true })}", part[:part.index("], {") + 20])
-        for label in ("Accounts", "Android Devices", "Certificate"):
+        for label in ("Accounts", "Certificate"):
             line = next(l for l in body.splitlines() if f'label: "{label}"' in l)
             self.assertIn("admin: true", line, label)
         # Hidden until the sign-in is known to be an Admin.
