@@ -2557,7 +2557,6 @@ window.renderDashboardHome = function () {
     <div class="dashboard-home-pair">
     <div class="dashboard-home-block">
     <section class="dashboard-home-card dashboard-home-light-section" aria-label="Scenes">
-      <span class="dashboard-home-watermark dashboard-home-watermark-scenes" aria-hidden="true">${window.dashboardIconHtml("emoji_objects")}</span>
       <div class="dashboard-home-nowplaying-head">
         <span class="ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand" aria-hidden="true">${window.dashboardIconHtml("emoji_objects", "dashboard-home-mode-icon")}</span>
         <h2 class="dashboard-home-nowplaying-title">Scenes</h2>
@@ -2585,7 +2584,6 @@ window.renderDashboardHome = function () {
 
     <div class="dashboard-home-block">
     <section class="dashboard-home-card dashboard-home-arm-section" aria-label="Security">
-      <span class="dashboard-home-watermark dashboard-home-watermark-security" aria-hidden="true">${window.dashboardIconHtml("security")}</span>
       <div class="dashboard-home-nowplaying-head">
         <span class="ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand" aria-hidden="true">${window.dashboardIconHtml("security", "dashboard-home-mode-icon")}</span>
         <h2 class="dashboard-home-nowplaying-title">Security</h2>

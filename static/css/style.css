@@ -1622,6 +1622,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
 }
 
 .dashboard-home {
+  --dashboard-home-title-icon: 1.9rem;
   display: flex;
   flex-direction: column;
   gap: var(--outer-space);
@@ -1779,10 +1780,6 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
     gap: calc(var(--inner-space) * .5);
   }
 
-  .dashboard-home-environment-section .dashboard-home-environment-metric-hero .dashboard-home-environment-icon {
-    --icon-size: 1.5rem;
-  }
-
   /* Only the first icon has to line up with the other cards; the second gives its box up to fit the value. */
   .dashboard-home-environment-section .dashboard-home-environment-metric-hero + .dashboard-home-environment-metric-hero .dashboard-home-environment-icon-wrap {
     inline-size: auto;
@@ -1815,7 +1812,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
 }
 
 .dashboard-home-environment-section .dashboard-home-environment-metric-hero .dashboard-home-environment-icon {
-  --icon-size: 1.9rem;
+  --icon-size: var(--dashboard-home-title-icon);
 }
 
 /* The hero values use the card title font (.dashboard-home-nowplaying-title). */
@@ -3220,31 +3217,6 @@ a.dashboard-home-media-link:focus-visible {
   justify-self: center;
 }
 
-/* One faint watermark per card, bottom right, same size and offset; the cards clip it. */
-.dashboard-home-watermark {
-  position: absolute;
-  inset-block-end: calc(var(--outer-space) * -1);
-  inset-inline-end: calc(var(--outer-space) * -1);
-  z-index: -1;
-  color: var(--text);
-  opacity: .08;
-  pointer-events: none;
-}
-
-.dashboard-home-watermark .koti-icon {
-  --icon-size: 8rem;
-  --koti-icon-color: currentColor;
-  --koti-icon-filter: none;
-}
-
-.dashboard-home-watermark-scenes {
-  color: var(--icon-bulb-color);
-}
-
-.dashboard-home-watermark-security {
-  color: var(--icon-plug-color);
-}
-
 .dashboard-home-arm-btn,
 .dashboard-home-light-btn {
   flex: 0 0 min(100%, var(--dashboard-home-mode-button-width));
@@ -3410,10 +3382,15 @@ a.dashboard-home-media-link:focus-visible {
   --ui-icon-circle-border-color: #fff;
 }
 
+/* Title icons have no circle; their box stays the site-wide size, so every card's icon and title line up. */
 .dashboard-home .dashboard-home-nowplaying-brand {
   --ui-icon-circle-bg: transparent;
   --ui-icon-circle-color: #fff;
-  --ui-icon-circle-border-color: var(--border);
+  --ui-icon-circle-border-color: transparent;
+}
+
+.dashboard-home .dashboard-home-nowplaying-brand .koti-icon {
+  --icon-size: var(--dashboard-home-title-icon);
 }
 
 /* Scenes and Security cards are padded less at the sides; their titles line up with the other cards'. */
@@ -3438,8 +3415,8 @@ a.dashboard-home-media-link:focus-visible {
 }
 
 .dashboard-home-nowplaying-mark {
-  inline-size: 60%;
-  block-size: 60%;
+  inline-size: var(--dashboard-home-title-icon);
+  block-size: var(--dashboard-home-title-icon);
   object-fit: contain;
 }
 

@@ -41,21 +41,15 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
         self.envjs = (ROOT / "subsystems/environment/static/js/environment-render.js").read_text(encoding="utf-8")
         self.css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
 
-    def test_only_scenes_and_security_carry_a_watermark(self):
-        for source in (self.media, self.news, self.envjs):
+    def test_no_card_carries_a_watermark(self):
+        for source in (self.render, self.media, self.news, self.envjs, self.css):
             self.assertNotIn("dashboard-home-watermark", source)
-        self.assertEqual(self.render.count('class="dashboard-home-watermark '), 2)
-        self.assertIn('dashboardIconHtml("emoji_objects")', self.render)
-        self.assertIn('dashboardIconHtml("security")', self.render)
 
-    def test_both_watermarks_share_one_size_and_offset(self):
-        mark = self.css[self.css.index(".dashboard-home-watermark {"):]
-        mark = mark[:mark.index("}")]
-        self.assertIn("inset-block-end: calc(var(--outer-space) * -1);", mark)
-        self.assertIn("inset-inline-end: calc(var(--outer-space) * -1);", mark)
-        icon = self.css[self.css.index(".dashboard-home-watermark .koti-icon {"):]
-        self.assertIn("--icon-size: 8rem;", icon[:icon.index("}")])
-        self.assertEqual(self.css.count("--icon-size: 8rem;"), 1)
+    def test_title_icons_have_no_circle_and_match_the_weather_icon_size(self):
+        brand = self.css[self.css.index(".dashboard-home .dashboard-home-nowplaying-brand {"):]
+        self.assertIn("--ui-icon-circle-border-color: transparent;", brand[:brand.index("}")])
+        self.assertIn("--dashboard-home-title-icon: 1.9rem;", self.css)
+        self.assertEqual(self.css.count("var(--dashboard-home-title-icon);"), 4)
 
     def test_no_card_has_a_title_outside_it(self):
         self.assertNotIn("dashboard-home-block-title", self.render)
