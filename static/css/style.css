@@ -2726,6 +2726,40 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
   gap: var(--inner-space);
 }
 
+/* Web search: the title circle (a link to SearXNG), then the box, in one row. */
+.dashboard-home-search-section .dashboard-home-nowplaying-head {
+  flex-wrap: nowrap;
+}
+
+.dashboard-home-search-form {
+  display: flex;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.dashboard-home-search-input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: var(--control-size);
+  padding-inline: var(--inner-space);
+  font: inherit;
+  font-size: 1.3em;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--inner-radius);
+}
+
+.dashboard-home-search-input::placeholder {
+  color: var(--muted);
+}
+
+.dashboard-home-search-input:focus-visible {
+  outline: 2px solid var(--system);
+  outline-offset: 1px;
+}
+
 .dashboard-home-news-search {
   position: relative;
   display: block;
@@ -3019,12 +3053,7 @@ a.dashboard-home-media-link:focus-visible {
   display: none;
 }
 
-/*
- * Scenes and Security side by side, each a 2 by 2 grid with the icon at the
- * left and its label at the right. The circles keep their site-wide size, so
- * the pair needs about 500px; in a narrower column the two cards stack instead
- * of clipping their labels.
- */
+/* Scenes above Security, each a 2 by 2 grid. */
 .dashboard-home-column {
   container: home-column / inline-size;
 }
@@ -3034,12 +3063,6 @@ a.dashboard-home-media-link:focus-visible {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--outer-space);
   min-inline-size: 0;
-}
-
-@container home-column (min-width: 31.25rem) {
-  .dashboard-home-pair {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 .dashboard-home-pair .dashboard-home-card {
@@ -3053,8 +3076,8 @@ a.dashboard-home-media-link:focus-visible {
 @media (min-width: 1200px) and (orientation: landscape) {
   .dashboard-home-control-wrap.dashboard-home-columns {
     display: grid;
-    /* Minimums: the weather tile needs about 372px and the Scenes/Security pair about 500px. */
-    grid-template-columns: minmax(23.25rem, 1fr) minmax(31.25rem, 1.35fr) minmax(17rem, 1fr);
+    /* The middle column is the widest; the weather tile in it needs about 372px. */
+    grid-template-columns: minmax(20rem, 1fr) minmax(23.25rem, 1.35fr) minmax(17rem, 1fr);
     align-items: start;
     column-gap: var(--outer-space);
     max-inline-size: none;
@@ -3321,6 +3344,11 @@ a.dashboard-home-media-link:focus-visible {
  */
 .dashboard-home .dashboard-home-media-section:not(.dashboard-home-news-section) {
   padding-block-end: 0;
+}
+
+/* The search card has no bottom bar, so it keeps the same padding on every side. */
+.dashboard-home .dashboard-home-media-section.dashboard-home-search-section {
+  padding-block-end: var(--outer-space);
 }
 
 .dashboard-home-nowplaying {

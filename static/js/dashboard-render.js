@@ -2553,16 +2553,6 @@ window.renderDashboardHome = function () {
     <div class="dashboard-home-matter-found-slot" data-home-matter-found-slot hidden></div>
 
     <div class="dashboard-home-column">
-    <div class="dashboard-home-block">
-    ${typeof window.renderDashboardHomeEnvironmentSection === "function" ? window.renderDashboardHomeEnvironmentSection() : dashboardHomeEnvironmentLoadingSection()}
-    </div>
-
-    <div class="dashboard-home-block">
-    <section class="dashboard-home-card dashboard-home-media-section dashboard-home-news-section" aria-label="News" data-home-news-shelf hidden></section>
-    </div>
-    </div>
-
-    <div class="dashboard-home-column">
 
     <div class="dashboard-home-pair">
     <div class="dashboard-home-block">
@@ -2625,6 +2615,20 @@ window.renderDashboardHome = function () {
 
     <div class="dashboard-home-column">
     <div class="dashboard-home-block">
+    <section class="dashboard-home-card dashboard-home-media-section dashboard-home-search-section" aria-label="Web search" data-home-search></section>
+    </div>
+
+    <div class="dashboard-home-block">
+    ${typeof window.renderDashboardHomeEnvironmentSection === "function" ? window.renderDashboardHomeEnvironmentSection() : dashboardHomeEnvironmentLoadingSection()}
+    </div>
+
+    <div class="dashboard-home-block">
+    <section class="dashboard-home-card dashboard-home-media-section dashboard-home-news-section" aria-label="News" data-home-news-shelf hidden></section>
+    </div>
+    </div>
+
+    <div class="dashboard-home-column">
+    <div class="dashboard-home-block">
     <section class="dashboard-home-card dashboard-home-media-section" aria-label="Continue watching" data-home-media-shelf hidden></section>
     </div>
     </div>
@@ -2641,6 +2645,7 @@ window.renderDashboardHome = function () {
     }, 0);
   }
 
+  window.syncDashboardHomeSearch?.(home);
   window.syncDashboardHomeMediaShelf?.(home);
   window.syncDashboardHomeNewsShelf?.(home);
   window.syncDashboardHomeDocumentsShelf?.(home);

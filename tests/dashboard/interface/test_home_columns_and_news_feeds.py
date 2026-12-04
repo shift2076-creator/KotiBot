@@ -21,18 +21,17 @@ class HomeColumnsAndNewsFeedsTests(unittest.TestCase):
         markup = markup[:markup.index("`;")]
         columns = markup.split('<div class="dashboard-home-column">')[1:]
         self.assertEqual(len(columns), 3)
-        self.assertIn("renderDashboardHomeEnvironmentSection", columns[0])
-        self.assertIn("data-home-news-shelf", columns[0])
-        self.assertLess(columns[0].index("renderDashboardHomeEnvironmentSection"), columns[0].index("data-home-news-shelf"))
-        self.assertIn("dashboard-home-light-section", columns[1])
-        self.assertIn("dashboard-home-arm-section", columns[1])
+        order = ('aria-label="Scenes"', 'aria-label="Security"', "data-home-docs-shelf")
+        self.assertEqual(sorted(order, key=columns[0].index), list(order))
+        order = ("data-home-search", "renderDashboardHomeEnvironmentSection", "data-home-news-shelf")
+        self.assertEqual(sorted(order, key=columns[1].index), list(order))
         self.assertIn("data-home-media-shelf", columns[2])
         self.assertLess(markup.index("data-home-matter-found-slot"), markup.index('dashboard-home-column'))
 
     def test_columns_only_apply_on_wide_landscape_screens(self):
         block = self.css[self.css.index("@media (min-width: 1200px)"):]
         block = block[:block.index("\n}\n\n") + 3]
-        self.assertIn("minmax(23.25rem, 1fr) minmax(31.25rem, 1.35fr) minmax(17rem, 1fr)", block)
+        self.assertIn("minmax(20rem, 1fr) minmax(23.25rem, 1.35fr) minmax(17rem, 1fr)", block)
         self.assertIn("orientation: landscape", block)
         self.assertIn("grid-column: 1 / -1", block)
 
