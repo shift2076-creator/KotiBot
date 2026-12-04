@@ -144,6 +144,7 @@
       ["audioModal", "hideAudioModal"],
       ["dashboardUsersSettingsModal", "hideDashboardUsersSettingsModal"],
       ["dashboardRssModal", "hideDashboardRssModal"],
+      ["dashboardContactsModal", "hideDashboardContactsModal"],
       ["dashboardNotificationsModal", "hideDashboardNotificationsModal"],
       ["dashboardJobsModal", "hideDashboardJobsModal"],
       ["dashboardDevicesModal", "hideDashboardDevicesModal"],
@@ -535,6 +536,26 @@
     },
     "dashboard-job-submit": async () => {
       await window.submitDashboardJob?.();
+      return true;
+    },
+    "show-contacts": async () => {
+      await window.showDashboardContactsModal?.();
+      return true;
+    },
+    "hide-contacts": () => {
+      window.hideDashboardContactsModal?.();
+      return true;
+    },
+    "contacts-device-add": async () => {
+      await window.addDashboardContactsDevice?.();
+      return true;
+    },
+    "contacts-device-remove": async (el) => {
+      await window.removeDashboardContactsDevice?.(el.dataset.contactsDevice);
+      return true;
+    },
+    "contacts-import": async () => {
+      await window.importDashboardContacts?.();
       return true;
     },
     "show-pivault-notifications": async () => {

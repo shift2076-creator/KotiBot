@@ -8755,6 +8755,173 @@ window.clearDashboardNotificationFailures = async function () {
   await dashboardNotificationsLoad();
 };
 
+// Contacts: each device that syncs gets its own password; exported .vcf files are imported here.
+const DASHBOARD_CONTACTS_IMPORT_LIMIT = 32 * 1024 * 1024;
+const DASHBOARD_CONTACTS_ERRORS = {
+  account_required: "Sign in with your own account to use contacts.",
+  device_name_required: "Enter a name for the device.",
+  too_many_devices: "Remove a device first.",
+  too_many_contacts: "Nothing was imported: that would be more contacts than one account can hold.",
+  no_contacts_found: "No contacts were found in those files.",
+  request_too_large: "Those files are larger than 32 MB together. Import them in smaller groups."
+};
+
+function dashboardContactsError(data) {
+  return DASHBOARD_CONTACTS_ERRORS[data.error] || "That did not work.";
+}
+
+function dashboardContactsAddressText(username) {
+  // The server refuses contact sync on the public name, so never offer that address.
+  if (/(^|\.)kotibot\.app$/i.test(window.location.hostname)) {
+    return "Open KotiBot on your home network to see the sync address.";
+  }
+
+  return `Address: ${window.location.origin}/dav/ · User name: ${username}`;
+}
+
+function dashboardContactsDate(seconds) {
+  return new Date(seconds * 1000).toLocaleDateString();
+}
+
+async function dashboardContactsLoad() {
+  const list = document.getElementById("dashboardContactsDevices");
+  const address = document.getElementById("dashboardContactsAddress");
+  if (!list) return;
+
+  let result = null;
+
+  try {
+    result = await dashboardPivaultJson("/api/contacts/devices");
+  } catch (err) {
+    result = { ok: false, data: {} };
+  }
+
+  const first = list.hasAttribute("aria-busy");
+
+  if (!result.ok) {
+    if (address) address.textContent = "";
+    list.innerHTML = dashboardPivaultRow("Devices could not be loaded", dashboardContactsError(result.data));
+  } else {
+    if (address) address.textContent = dashboardContactsAddressText(result.data.username);
+
+    list.innerHTML = result.data.devices.length
+      ? result.data.devices.map(device => dashboardPivaultRow(
+        device.label,
+        `Added ${dashboardContactsDate(device.created)} · ${device.used ? `Last used ${dashboardContactsDate(device.used)}` : "Never used"}`,
+        dashboardPivaultAction("Remove", "contacts-device-remove", { "contacts-device": device.id })
+      )).join("")
+      : dashboardPivaultRow("No devices yet", "Create a password for each phone or computer");
+  }
+
+  list.removeAttribute("aria-busy");
+  if (first) window.dashboardFadeIn?.(list);
+}
+
+function dashboardContactsShowPassword(text) {
+  const line = document.getElementById("dashboardContactsPassword");
+  if (!line) return;
+
+  line.textContent = text;
+  line.hidden = !text;
+  if (text) window.dashboardFadeIn?.(line);
+}
+
+window.showDashboardContactsModal = async function () {
+  if (!dashboardPivaultOpenModal("dashboardContactsModal")) return;
+
+  dashboardContactsShowPassword("");
+  dashboardPivaultSay("dashboardContactsStatus", "");
+  dashboardPivaultSay("dashboardContactsImportStatus", "");
+  await dashboardContactsLoad();
+};
+
+window.hideDashboardContactsModal = function () {
+  // A password is shown once; it does not stay in the page after the window closes.
+  dashboardContactsShowPassword("");
+  dashboardPivaultCloseModal("dashboardContactsModal");
+};
+
+window.addDashboardContactsDevice = async function () {
+  const input = document.getElementById("dashboardContactsDeviceName");
+  const label = String(input?.value || "").trim();
+
+  dashboardContactsShowPassword("");
+
+  if (!label) {
+    dashboardPivaultSay("dashboardContactsStatus", DASHBOARD_CONTACTS_ERRORS.device_name_required, "error");
+    return;
+  }
+
+  try {
+    const { ok, data } = await dashboardPivaultJson("/api/contacts/devices", { label });
+
+    if (!ok) {
+      dashboardPivaultSay("dashboardContactsStatus", dashboardContactsError(data), "error");
+      return;
+    }
+
+    if (input) input.value = "";
+    dashboardPivaultSay("dashboardContactsStatus", "");
+    dashboardContactsShowPassword(`Password for ${data.device.label}: ${data.password} · Shown only now.`);
+    await dashboardContactsLoad();
+  } catch (err) {
+    dashboardPivaultSay("dashboardContactsStatus", "That did not work.", "error");
+  }
+};
+
+window.removeDashboardContactsDevice = async function (id) {
+  try {
+    const res = await dashboardFetch(`/api/contacts/devices/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+    dashboardContactsShowPassword("");
+    dashboardPivaultSay("dashboardContactsStatus", res.ok ? "" : "Could not remove the device.", "error");
+  } catch (err) {
+    dashboardPivaultSay("dashboardContactsStatus", "Could not remove the device.", "error");
+  }
+
+  await dashboardContactsLoad();
+};
+
+window.importDashboardContacts = async function () {
+  const input = document.getElementById("dashboardContactsFiles");
+  const files = Array.from(input?.files || []);
+  const say = (text, status) => dashboardPivaultSay("dashboardContactsImportStatus", text, status);
+
+  if (!files.length) {
+    say("Choose one or more .vcf files.", "error");
+    return;
+  }
+
+  // The files go as one request, end to end, with a line break between them.
+  const body = new Blob(files.flatMap(file => [file, "\n"]), { type: "text/vcard" });
+
+  if (body.size > DASHBOARD_CONTACTS_IMPORT_LIMIT) {
+    say(DASHBOARD_CONTACTS_ERRORS.request_too_large, "error");
+    return;
+  }
+
+  say("Importing…");
+
+  try {
+    const res = await dashboardFetch("/api/contacts/import", {
+      method: "POST",
+      headers: { "Content-Type": "text/vcard" },
+      body
+    });
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok || data.ok === false) {
+      say(dashboardContactsError(data), "error");
+      return;
+    }
+
+    say(`Added ${data.added} · Already there ${data.present} · Not readable ${data.rejected}`, data.rejected ? "warning" : "success");
+    input.value = "";
+  } catch (err) {
+    say("That did not work.", "error");
+  }
+};
+
 const DASHBOARD_SYNC_SERVICE = "http://127.0.0.1:8765";
 let dashboardSyncReady = false;
 

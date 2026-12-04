@@ -16,7 +16,6 @@ class SettingsPivaultToolsTests(unittest.TestCase):
         expected = {
             "Add User": 'service: "addUser"',
             "Password Manager": 'service: "passwords"',
-            "Radicale": 'service: "calendar"',
         }
         found = re.findall(r'label: "([^"]+)"', self.tools)
         self.assertEqual(sorted(found), sorted(expected))
@@ -93,6 +92,27 @@ class SettingsPivaultToolsTests(unittest.TestCase):
             self.assertIn(f'"{action}"', events)
             used = f'data-dashboard-action="{action}"' in self.render + actions or f'"{action}"' in actions
             self.assertTrue(used, action)
+
+    def test_contacts_replaces_radicale_with_a_settings_window(self):
+        self.assertNotIn("Radicale", self.tools)
+        items = self.render[self.render.index("function dashboardPivaultToolItemsHtml"):]
+        items = items[:items.index("const DASHBOARD_CERTIFICATE_STEPS")]
+        self.assertIn('data-dashboard-action="show-contacts"', items)
+        modal = self.render[self.render.index('<div id="dashboardContactsModal"'):]
+        modal = modal[:modal.index('<div id="dashboardRssModal"')]
+        self.assertIn('<h1 id="dashboardContactsModalTitle" class="modal-title">Contacts</h1>', modal)
+        for title in ("Sync a device", "Your devices", "Import"):
+            self.assertIn(f'class="modal-section-title">{title}</h2>', modal)
+        self.assertIn('type="file" accept=".vcf,text/vcard" multiple', modal)
+        events = (ROOT / "static/js/dashboard-events.js").read_text(encoding="utf-8")
+        for action in ("show-contacts", "hide-contacts", "contacts-device-add", "contacts-device-remove",
+                       "contacts-import"):
+            self.assertIn(f'"{action}"', events)
+        self.assertIn('["dashboardContactsModal", "hideDashboardContactsModal"]', events)
+        actions = (ROOT / "static/js/dashboard-actions.js").read_text(encoding="utf-8")
+        self.assertIn('dashboardFetch("/api/contacts/import"', actions)
+        hide = actions[actions.index("window.hideDashboardContactsModal"):actions.index("window.addDashboardContactsDevice")]
+        self.assertIn('dashboardContactsShowPassword("");', hide)
 
     def test_kotibot_apps_are_listed_under_app_versions_not_system_downloads(self):
         settings = self.render[self.render.index('<div id="settingsModal"'):]

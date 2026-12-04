@@ -3987,8 +3987,7 @@ function dashboardOwnAppRowsHtml() {
 // open each one (the admin-only pages ask for an admin sign-in).
 const DASHBOARD_PIVAULT_TOOLS = [
   { label: "Add User", icon: "person_add", service: "addUser" },
-  { label: "Password Manager", icon: "lock", service: "passwords" },
-  { label: "Radicale", icon: "koti-fa-calendar-days", service: "calendar" }
+  { label: "Password Manager", icon: "lock", service: "passwords" }
 ];
 
 function dashboardPivaultToolUrl(tool) {
@@ -4001,7 +4000,12 @@ function dashboardPivaultToolItemsHtml() {
       ${window.dashboardIconHtml(tool.icon)}
       <span>${esc(tool.label)}</span>
     </a>
-  `).join("");
+  `).join("") + `
+    <button class="settings-item settings-row" type="button" data-dashboard-action="show-contacts">
+      ${window.dashboardIconHtml("koti-fa-id-badge")}
+      <span>Contacts</span>
+    </button>
+  `;
 }
 
 // Trusting PiVault's local certificate authority once per device removes the
@@ -4633,6 +4637,76 @@ window.ensureSettingsModal = function () {
                 <span>Save</span>
               </button>
             </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="dashboardContactsModal" class="modal" hidden data-dashboard-modal="settings-contacts">
+      <div class="modal-shell" role="dialog" aria-modal="true" aria-labelledby="dashboardContactsModalTitle">
+        <div class="modal-head">
+          <h1 id="dashboardContactsModalTitle" class="modal-title">Contacts</h1>
+          <button class="modal-close" type="button" aria-label="Close contacts" data-dashboard-action="hide-contacts">
+            ${window.dashboardIconHtml("close")}
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <div class="modal-section">
+            <h2 class="modal-section-title">Sync a device</h2>
+
+            <p>Each phone or computer gets its own password. In its contacts sync app (CardDAV), enter the address, your user name and that password. Syncing works on the home network only.</p>
+
+            <p id="dashboardContactsAddress"></p>
+
+            <label class="settings-field-row">
+              <span class="settings-field-label">Device name</span>
+              <input id="dashboardContactsDeviceName" class="form-input settings-input" type="text" maxlength="60" autocomplete="off" />
+            </label>
+
+            <div class="settings-actions">
+              <button class="settings-item" type="button" data-dashboard-action="contacts-device-add">
+                ${window.dashboardIconHtml("save")}
+                <span>Create password</span>
+              </button>
+            </div>
+
+            <p id="dashboardContactsPassword" hidden></p>
+
+            <div id="dashboardContactsStatus" class="settings-note" hidden></div>
+          </div>
+
+          <div class="modal-section">
+            <h2 class="modal-section-title">Your devices</h2>
+
+            <div id="dashboardContactsDevices" class="settings-bluetooth-device-list" aria-busy="true">
+              <div class="settings-bluetooth-device-row">
+                <span class="settings-bluetooth-device-copy">
+                  <span class="settings-bluetooth-device-name">&nbsp;</span>
+                  <span class="settings-bluetooth-device-meta">&nbsp;</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-section">
+            <h2 class="modal-section-title">Import</h2>
+
+            <p>Choose exported .vcf files. They are added to your contacts, and a contact you already have is skipped.</p>
+
+            <label class="settings-field-row">
+              <span class="settings-field-label">Files</span>
+              <input id="dashboardContactsFiles" class="form-input settings-input" type="file" accept=".vcf,text/vcard" multiple />
+            </label>
+
+            <div class="settings-actions">
+              <button class="settings-item" type="button" data-dashboard-action="contacts-import">
+                ${window.dashboardIconHtml("save")}
+                <span>Import</span>
+              </button>
+            </div>
+
+            <div id="dashboardContactsImportStatus" class="settings-note" hidden></div>
           </div>
         </div>
       </div>
