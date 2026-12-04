@@ -145,7 +145,7 @@
     const href = detailsUrl(item.id);
     const main = el("div", "dashboard-home-nowplaying-main");
     const head = el("div", "dashboard-home-nowplaying-head");
-    const brand = el("span", "ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand");
+    const brand = el("a", "ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand");
     const title = el("h2", "dashboard-home-nowplaying-title", item.title);
     const afterTitle = item.year ? String(item.year) : item.subtitle;
 
@@ -154,6 +154,10 @@
     mark.alt = "Jellyfin";
     mark.src = "/static/img/jellyfin-icon.svg";
     brand.appendChild(mark);
+    brand.href = window.dashboardServiceUrl("theater", "/web/");
+    brand.target = "_blank";
+    brand.rel = "noopener noreferrer";
+    brand.title = "Open Jellyfin";
     head.appendChild(brand);
     head.appendChild(title);
 

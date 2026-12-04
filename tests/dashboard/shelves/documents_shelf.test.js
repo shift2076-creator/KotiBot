@@ -186,7 +186,11 @@ test('the card shows two rows, and three by three when narrow', () => {
 
 test('the card carries the Paperless mark in the same circle as the Jellyfin one', async () => {
   const { section } = await run([doc('A')]);
-  const brand = section.children[0];
+  const [brand, title] = section.children[0].children;
+
+  assert.equal(title.textContent, 'Documents');
+  assert.equal(brand.tag, 'a');
+  assert.equal(brand.href, 'https://paperless.kotibot.lan/documents');
 
   assert.equal(brand.className, 'ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand');
   assert.equal(brand.children[0].src, '/static/img/paperless-icon.svg');

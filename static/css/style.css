@@ -2786,10 +2786,6 @@ a.dashboard-home-news-toggle {
   container: home-docs / inline-size;
 }
 
-.dashboard-home-docs-section > .dashboard-home-nowplaying-brand {
-  align-self: flex-start;
-}
-
 /* The leaf is the white on-dark artwork; on the light card it is drawn black. */
 [data-theme="light"] .dashboard-home-docs-section .dashboard-home-nowplaying-mark {
   filter: brightness(0);
@@ -3395,6 +3391,12 @@ a.dashboard-home-media-link:focus-visible {
   --ui-icon-circle-bg: transparent;
   --ui-icon-circle-color: #fff;
   --ui-icon-circle-border-color: var(--border);
+}
+
+/* Both service marks are links, with the cyan circle on hover. */
+.dashboard-home a.dashboard-home-nowplaying-brand:is(:hover, :focus-visible) {
+  --ui-icon-circle-bg: #1295b5;
+  --ui-icon-circle-border-color: #fff;
 }
 
 .dashboard-home-nowplaying-mark {

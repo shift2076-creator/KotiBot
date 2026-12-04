@@ -307,12 +307,19 @@
     const inboxCount = el("span", "", "0");
 
     // The Paperless mark: the same circle as the Jellyfin one on Now playing.
-    const brand = el("span", "ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand");
+    const head = el("div", "dashboard-home-nowplaying-head");
+    const brand = el("a", "ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand");
     const mark = el("img", "dashboard-home-nowplaying-mark");
 
     mark.alt = "Paperless-ngx";
     mark.src = "/static/img/paperless-icon.svg";
     brand.appendChild(mark);
+    brand.href = paperlessUrl("/documents");
+    brand.target = "_blank";
+    brand.rel = "noopener noreferrer";
+    brand.title = "Open Paperless";
+    head.appendChild(brand);
+    head.appendChild(el("h2", "dashboard-home-nowplaying-title", "Documents"));
 
     list.setAttribute("role", "list");
     list.addEventListener("scroll", () => {
@@ -350,7 +357,7 @@
     bar.appendChild(label);
     bar.appendChild(inboxLink);
 
-    section.replaceChildren(brand, list, bar);
+    section.replaceChildren(head, list, bar);
     ui = { section, list, bar, input, inboxLink, inboxCount };
     listSignature = "";
     rowCache = new Map();
