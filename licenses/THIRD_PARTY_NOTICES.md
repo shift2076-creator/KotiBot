@@ -29,6 +29,8 @@ These packages may install transitive dependencies with their own license terms.
 
 ## External system software
 
+SearXNG (AGPL-3.0, [github.com/searxng/searxng](https://github.com/searxng/searxng)) runs as its own unmodified container behind the Home search box; it is not part of KotiBot.
+
 KotiBot can call FFmpeg, BlueZ utilities, and Matter `chip-tool` when the corresponding features are enabled. These tools are installed separately and are not bundled in this repository. Their applicable licenses depend on the packages or builds installed on the host system.
 
 Third-party product names and trademarks are used only to identify compatibility or integration. Their use does not imply sponsorship or endorsement.

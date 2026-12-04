@@ -1,4 +1,20 @@
 services:
+  searxng:
+    image: ghcr.io/searxng/searxng:2026.10.25-54ca1d9cf
+    container_name: searxng
+    restart: unless-stopped
+    environment:
+      SEARXNG_BASE_URL: https://search.kotibot.lan/
+    volumes:
+    - /srv/pi-server/config/searxng:/etc/searxng
+    - /srv/pi-server/config/searxng-cache:/var/cache/searxng
+    security_opt:
+    - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: '1'
   jellyfin:
     image: jellyfin/jellyfin:12.2
     container_name: jellyfin
