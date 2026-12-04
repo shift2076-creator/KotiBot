@@ -41,11 +41,10 @@ const flush = (ms = 20) => new Promise(resolve => setTimeout(resolve, ms));
 
 let counter = 0;
 const now = new Date().toISOString();
-const doc = (title, over = {}) => ({ id: ++counter, title, correspondent: 'Utility Co', type: 'Bill', added: now, modified: now, favorite: false, ...over });
+const doc = (title, over = {}) => ({ id: ++counter, title, correspondent: 'Utility Co', type: 'Bill', extension: 'pdf', created: now, added: now, modified: now, ...over });
 const page = (items, over = {}) => ({ ok: true, available: true, items, has_more: false, inbox_count: 0, ...over });
-const rows = section => walk(section).filter(n => has(n, 'dashboard-home-news-row'));
-const titles = section => rows(section).map(r => r.children[1].children[0].textContent);
-const tabButton = (section, label) => walk(section).find(n => n.tag === 'button' && n.textContent === label);
+const rows = section => walk(section).filter(n => has(n, 'dashboard-home-docs-tile'));
+const titles = section => rows(section).map(r => r.children[1].textContent);
 const bar = section => walk(section).find(n => has(n, 'dashboard-home-news-bar'));
 
 // answer: (url) => page object; the default serves `items` for the added tab.
@@ -81,11 +80,11 @@ async function run(items, { bootstrap, answer, early, hostname = 'kotibot.lan' }
 }
 
 test('the first page that came with the HTML is drawn at once, with no request and no fade', async () => {
-  const list = [doc('Electric bill'), doc('Lease', { favorite: true })];
+  const list = [doc('Electric bill'), doc('Lease')];
   let early;
   const { section, calls, faded } = await run(list, { bootstrap: { ready: true, ...page(list, { inbox_count: 3 }) }, early: s => { early = titles(s); } });
 
-  assert.deepEqual(early, ['Electric bill', 'Lease'], 'rows exist on the first frame');
+  assert.deepEqual(early, ['Electric bill', 'Lease'], 'files exist on the first frame');
   assert.deepEqual(calls, []);
   assert.deepEqual(faded.filter(n => rows(section).includes(n)), []);
   assert.equal(walk(section).find(n => has(n, 'dashboard-home-news-toggle')).hidden, false);
@@ -99,7 +98,7 @@ test('someone with no Paperless access never gets a card or a request', async ()
   assert.deepEqual(calls, []);
 });
 
-test('without the first page the card is blocked out at full size, then the rows fade in', async () => {
+test('without the first page the card is blocked out at full size, then the files fade in', async () => {
   const list = [doc('A'), doc('B')];
   let early;
   const { section, faded } = await run(list, { early: s => { early = { hidden: s.hidden, rows: rows(s).length, pending: has(bar(s), 'is-pending') }; } });
@@ -117,23 +116,36 @@ test('a card that turns out to have no access hides itself', async () => {
   assert.equal(section.hidden, true);
 });
 
-test('a row links to the document in Paperless by its number and shows the details line', async () => {
-  const d = doc('<img src=x onerror=alert(1)>', { favorite: true });
+test('a file links to the document in Paperless by its number and shows its name and details', async () => {
+  const d = doc('<img src=x onerror=alert(1)>');
   const { section } = await run([d], { bootstrap: { ready: true, ...page([d]) } });
-  const row = rows(section)[0];
-  const headline = row.children[1].children[0];
-  const line = row.children[1].children[1];
+  const file = rows(section)[0];
 
-  assert.equal(headline.textContent, '<img src=x onerror=alert(1)>');
-  assert.equal(headline.href, `https://paperless.kotibot.lan/documents/${d.id}/details`);
-  assert.equal(headline.rel, 'noopener noreferrer');
-  assert.match(line.children[0].textContent, /^Utility Co · Bill · /);
-  assert.ok(walk(line).some(n => has(n, 'koti-fa-star')), 'a favorite shows its star');
+  assert.equal(file.children[1].textContent, '<img src=x onerror=alert(1)>');
+  assert.equal(file.href, `https://paperless.kotibot.lan/documents/${d.id}/details`);
+  assert.equal(file.rel, 'noopener noreferrer');
+  assert.match(file.title, /Utility Co · Bill · just now$/);
+});
+
+test('each file gets the icon for its type, and an unknown type gets the blank page', async () => {
+  const list = [doc('a'), doc('b', { extension: 'txt' }), doc('c', { extension: '../x' }), doc('d', { extension: '' })];
+  const { section } = await run(list, { bootstrap: { ready: true, ...page(list) } });
+  const pictures = rows(section).map(r => r.children[0]);
+
+  assert.deepEqual(pictures.map(p => p.src), ['pdf', 'txt', 'blank', 'blank'].map(n => `/static/img/file-icons/${n}.svg`));
+
+  for (const p of pictures) assert.ok(fs.existsSync(path.resolve(__dirname, '../../..', p.src.slice(1))), p.src);
+});
+
+test('every listed file type has its icon in the repository', () => {
+  const listed = source.match(/const ICONS = new Set\(\[([^\]]+)\]/)[1].match(/[a-z0-9]+/g);
+
+  for (const name of [...listed, 'blank']) assert.ok(fs.existsSync(path.resolve(__dirname, '../../..', `static/img/file-icons/${name}.svg`)), name);
 });
 
 test('links follow the domain the page was opened on, whatever public address the server sent', async () => {
   const d = doc('Lease');
-  const href = s => rows(s)[0].children[1].children[0].href;
+  const href = s => rows(s)[0].href;
   const boot = over => ({ bootstrap: { ready: true, ...page([d], over) } });
   const sent = { link_base: 'https://paperless.kotibot.lan/' };
 
@@ -143,7 +155,7 @@ test('links follow the domain the page was opened on, whatever public address th
 
 test('off the kotibot domains the server public address is used, and anything not http(s) is ignored', async () => {
   const d = doc('Lease');
-  const href = s => rows(s)[0].children[1].children[0].href;
+  const href = s => rows(s)[0].href;
   const boot = over => ({ bootstrap: { ready: true, ...page([d], over) }, hostname: '192.168.4.90' });
   const good = await run([d], boot({ link_base: 'https://paperless.kotibot.lan/' }));
   const bad = await run([d], boot({ link_base: 'javascript:alert(1)' }));
@@ -152,29 +164,11 @@ test('off the kotibot domains the server public address is used, and anything no
   assert.equal(href(bad.section), `https://192.168.4.90:8085/documents/${d.id}/details`);
 });
 
-test('the tabs ask for their own list and the Edited tab says edited', async () => {
-  const seen = [];
-  const { section, calls } = await run([], {
-    bootstrap: { ready: true, ...page([doc('Added one')]) },
-    answer: url => {
-      seen.push(url);
+test('there are no tabs: one list is asked for', async () => {
+  const { section, calls } = await run([doc('A')]);
 
-      return page([doc(url.includes('tab=edited') ? 'Edited one' : 'Favorite one')]);
-    },
-  });
-
-  tabButton(section, 'Edited').listeners.click();
-  await flush();
-
-  assert.ok(calls.some(u => u.includes('tab=edited')));
-  assert.deepEqual(titles(section), ['Edited one']);
-  assert.match(walk(rows(section)[0]).find(n => has(n, 'dashboard-home-subtitle')).textContent, /edited just now$/);
-  assert.equal(tabButton(section, 'Edited').attributes['aria-pressed'], 'true');
-  assert.equal(tabButton(section, 'Added').attributes['aria-pressed'], 'false');
-
-  tabButton(section, 'Favs').listeners.click();
-  await flush();
-  assert.deepEqual(titles(section), ['Favorite one']);
+  assert.equal(walk(section).filter(n => n.tag === 'button').length, 0);
+  assert.ok(calls.every(u => !u.includes('tab=')));
 });
 
 test('searching asks the server after a short pause', async () => {
@@ -185,7 +179,7 @@ test('searching asks the server after a short pause', async () => {
   input.listeners.input();
   await flush(350);
 
-  assert.ok(calls.some(u => u.includes('q=lease') && u.includes('tab=added')));
+  assert.ok(calls.some(u => u.includes('q=lease')));
 });
 
 test('an empty list says so, and a failed refresh keeps what is showing', async () => {

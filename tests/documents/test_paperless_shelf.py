@@ -15,7 +15,7 @@ GUEST_TOKEN = "b" * 40
 
 def doc(ident, title, **over):
     return {"id": ident, "title": title, "correspondent": 1, "document_type": 2, "added": "2026-11-20T09:00:00Z",
-            "modified": "2026-11-20T10:00:00Z", "tags": [], **over}
+            "modified": "2026-11-20T10:00:00Z", **over}
 
 
 class Paperless:
@@ -24,7 +24,7 @@ class Paperless:
     def __init__(self):
         self.calls = []
         self.docs = {
-            OWNER_TOKEN: [doc(1, "Electric bill"), doc(2, "Lease agreement", tags=[7]), doc(3, "Dentist receipt")],
+            OWNER_TOKEN: [doc(1, "Electric bill"), doc(2, "Lease agreement"), doc(3, "Dentist receipt")],
             GUEST_TOKEN: [doc(9, "Guest document")],
         }
         self.fail = False
@@ -44,16 +44,10 @@ class Paperless:
         if path.startswith("/api/document_types/"):
             return {"results": [{"id": 2, "name": "Bill"}]}
 
-        if path.startswith("/api/tags/"):
-            return {"results": [{"id": 7}]}
-
         if "is_in_inbox" in path:
             return {"count": 4, "results": []}
 
         rows = self.docs[token]
-
-        if "tags__id__all=7" in path:
-            rows = [row for row in rows if 7 in row["tags"]]
 
         if "title_content=lease" in path:
             rows = [row for row in rows if "lease" in row["title"].lower()]
@@ -89,42 +83,35 @@ class ShelfTests(unittest.TestCase):
     def test_email_matching_ignores_case(self):
         self.assertTrue(self.shelf.documents("Owner@Example.TEST")["available"])
 
-    def test_items_carry_names_age_fields_and_favorite_flag(self):
+    def test_items_carry_names_and_age_fields(self):
         item = self.shelf.documents("owner@example.test")["items"][1]
 
-        self.assertEqual((item["correspondent"], item["type"], item["favorite"]), ("Utility Co", "Bill", True))
+        self.assertEqual((item["correspondent"], item["type"]), ("Utility Co", "Bill"))
         self.assertEqual(item["modified"], "2026-11-20T10:00:00Z")
-        self.assertFalse(self.shelf.documents("owner@example.test")["items"][0]["favorite"])
 
-    def test_tabs_choose_the_ordering_and_favs_filters_by_the_favorite_tag(self):
-        self.shelf.documents("owner@example.test", "added")
-        self.shelf.documents("owner@example.test", "edited")
-        favs = self.shelf.documents("owner@example.test", "favs")
-        paths = [path for path, _ in self.paperless.calls if path.startswith("/api/documents/?") and "is_in_inbox" not in path]
+    def test_the_list_is_ordered_by_the_latest_change(self):
+        self.shelf.documents("owner@example.test")
+        path = [p for p, _ in self.paperless.calls if p.startswith("/api/documents/?") and "is_in_inbox" not in p][0]
 
-        self.assertIn("ordering=-added", paths[0])
-        self.assertIn("ordering=-modified", paths[1])
-        self.assertIn("tags__id__all=7", paths[2])
-        self.assertEqual([i["title"] for i in favs["items"]], ["Lease agreement"])
+        self.assertIn("ordering=-modified", path)
+        self.assertIn("original_file_name", path)
 
-    def test_favs_is_empty_when_the_tag_does_not_exist(self):
-        original = self.paperless.__call__
+    def test_only_the_file_extension_reaches_the_browser(self):
+        self.paperless.docs[OWNER_TOKEN] = [doc(1, "a", original_file_name="Bank scan.PDF"), doc(2, "b", original_file_name=None),
+                                            doc(3, "c", original_file_name="odd.<img>"), doc(4, "d", original_file_name="notes.txt")]
+        items = self.shelf.documents("owner@example.test")["items"]
 
-        def none(path, token):
-            return {"results": []} if path.startswith("/api/tags/") else original(path, token)
-
-        shelf = PaperlessShelf("http://p.test", tokens=lambda: self.tokens, fetch=none)
-
-        self.assertEqual(shelf.documents("owner@example.test", "favs")["items"], [])
+        self.assertEqual([i["extension"] for i in items], ["pdf", "", "", "txt"])
+        self.assertNotIn("Bank scan", json.dumps(items))
 
     def test_search_goes_to_paperless_and_inbox_count_comes_with_the_page(self):
-        reply = self.shelf.documents("owner@example.test", "added", "  Lease ")
+        reply = self.shelf.documents("owner@example.test", "  Lease ")
 
         self.assertEqual([i["title"] for i in reply["items"]], ["Lease agreement"])
         self.assertEqual(reply["inbox_count"], 4)
 
     def test_paging_uses_whole_pages(self):
-        self.shelf.documents("owner@example.test", "added", "", 25, 10)
+        self.shelf.documents("owner@example.test", "", 25, 10)
         path = [p for p, _ in self.paperless.calls if p.startswith("/api/documents/?") and "is_in_inbox" not in p][0]
 
         self.assertIn("page=3", path)
@@ -214,7 +201,7 @@ class RouteTests(unittest.TestCase):
         self.client = app.test_client()
 
     def test_the_route_answers_for_the_signed_in_person_only(self):
-        mine = self.client.get("/api/shelves/paperless/documents?tab=added").get_json()
+        mine = self.client.get("/api/shelves/paperless/documents").get_json()
         self.email = "guest@example.test"
         theirs = self.client.get("/api/shelves/paperless/documents").get_json()
         self.email = "stranger@example.test"
@@ -225,11 +212,11 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(stranger, {"ok": True, "available": False})
 
     def test_bad_arguments_fall_back_to_defaults_and_replies_are_not_cached(self):
-        reply = self.client.get("/api/shelves/paperless/documents?tab=zzz&limit=x&offset=-5")
+        reply = self.client.get("/api/shelves/paperless/documents?limit=x&offset=-5")
 
         self.assertEqual(reply.status_code, 200)
         self.assertEqual(reply.headers["Cache-Control"], "no-store")
-        self.assertEqual(reply.get_json()["tab"], "added")
+        self.assertTrue(reply.get_json()["available"])
 
     def test_the_bootstrap_hook_is_registered_for_the_index_page(self):
         with self.app.test_request_context("/"):

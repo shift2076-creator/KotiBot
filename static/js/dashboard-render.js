@@ -2616,7 +2616,7 @@ window.renderDashboardHome = function () {
 
     <div class="dashboard-home-block">
     <h2 class="dashboard-home-block-title">Documents</h2>
-    <section class="dashboard-home-card dashboard-home-media-section dashboard-home-news-section" aria-label="Documents" data-home-docs-shelf hidden></section>
+    <section class="dashboard-home-card dashboard-home-media-section dashboard-home-news-section dashboard-home-docs-section" aria-label="Documents" data-home-docs-shelf hidden></section>
     </div>
     </div>
 

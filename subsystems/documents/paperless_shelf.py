@@ -34,12 +34,10 @@ LOGGER = logging.getLogger(__name__)
 
 URL_ENVIRONMENT = "KOTIBOT_PAPERLESS_URL"
 PUBLIC_URL_ENVIRONMENT = "KOTIBOT_PAPERLESS_PUBLIC_URL"
-FAVORITE_TAG_ENVIRONMENT = "KOTIBOT_PAPERLESS_FAVORITE_TAG"
 TOKENS_CREDENTIAL = "paperless-tokens"
 
-DEFAULT_FAVORITE_TAG = "Favorite"
-TABS = ("added", "edited", "favs")
-ORDERING = {"added": "-added", "edited": "-modified", "favs": "-modified"}
+# "modified" is set when a document is added and on every edit, so one ordering covers both.
+ORDERING = "-modified"
 PAGE_DEFAULT = 10
 PAGE_MAX = 50
 QUERY_MAX = 100
@@ -53,6 +51,7 @@ MAX_CACHE_ENTRIES = 64
 
 _TOKEN = re.compile(r"[0-9A-Za-z]{16,128}")
 _SPACE = re.compile(r"\s+")
+_EXTENSION = re.compile(r"\.([0-9A-Za-z]{1,5})$")
 
 
 class Unavailable(Exception):
@@ -72,6 +71,13 @@ class _NoRedirect(urlrequest.HTTPRedirectHandler):
 
 def _text(value, limit):
     return _SPACE.sub(" ", str(value or "")).strip()[:limit]
+
+
+def _extension(name):
+    """The lower-cased file extension, or "". The file name itself never leaves the server."""
+    found = _EXTENSION.search(str(name or "").strip())
+
+    return found.group(1).lower() if found else ""
 
 
 def parse_tokens(raw):
@@ -126,10 +132,9 @@ def _http_get(base_url, path, token):
 
 
 class PaperlessShelf:
-    def __init__(self, base_url, *, tokens=None, fetch=None, favorite_tag=DEFAULT_FAVORITE_TAG, link_base=""):
+    def __init__(self, base_url, *, tokens=None, fetch=None, link_base=""):
         self.base_url = base_url
         self.link_base = link_base
-        self.favorite_tag = favorite_tag
         self._tokens = tokens
         self._fetch = fetch or (lambda path, token: _http_get(self.base_url, path, token))
         self._lock = Lock()
@@ -184,43 +189,16 @@ class PaperlessShelf:
 
         return found
 
-    def _favorite_id(self, token):
-        slot = (hashlib.sha256(token.encode()).hexdigest(), "favorite")
-        now = time.monotonic()
-
-        with self._lock:
-            hit = self._names.get(slot)
-
-        if hit and now - hit[0] < NAMES_SECONDS:
-            return hit[1]
-
-        query = urlparse.urlencode({"name__iexact": self.favorite_tag, "page_size": 1, "fields": "id"})
-        data = self._fetch(f"/api/tags/?{query}", token)
-        rows = [row for row in data.get("results", []) if isinstance(row, dict) and isinstance(row.get("id"), int)]
-        found = rows[0]["id"] if rows else 0
-
-        with self._lock:
-            self._names[slot] = (now, found)
-
-        return found
-
-    def _fresh(self, token, tab, needle, limit, offset):
-        favorite = self._favorite_id(token)
+    def _fresh(self, token, needle, limit, offset):
         arguments = {
-            "ordering": ORDERING[tab],
+            "ordering": ORDERING,
             "page_size": limit,
             "page": offset // limit + 1,
-            "fields": "id,title,correspondent,document_type,added,modified,tags",
+            "fields": "id,title,correspondent,document_type,created,added,modified,original_file_name",
         }
 
         if needle:
             arguments["title_content"] = needle
-
-        if tab == "favs":
-            if not favorite:
-                return {"items": [], "has_more": False}
-
-            arguments["tags__id__all"] = favorite
 
         data = self._fetch("/api/documents/?" + urlparse.urlencode(arguments), token)
         people = self._lookup(token, "correspondents", "/api/correspondents/")
@@ -231,15 +209,15 @@ class PaperlessShelf:
             if not isinstance(row, dict) or not isinstance(row.get("id"), int):
                 continue
 
-            tags = row.get("tags") if isinstance(row.get("tags"), list) else []
             items.append({
                 "id": row["id"],
                 "title": _text(row.get("title"), TITLE_MAX) or f"Document {row['id']}",
                 "correspondent": people.get(row.get("correspondent"), ""),
                 "type": kinds.get(row.get("document_type"), ""),
+                "extension": _extension(row.get("original_file_name")),
+                "created": _text(row.get("created"), 40),
                 "added": _text(row.get("added"), 40),
                 "modified": _text(row.get("modified"), 40),
-                "favorite": bool(favorite) and favorite in tags,
             })
 
         return {"items": items, "has_more": bool(data.get("next"))}
@@ -252,17 +230,16 @@ class PaperlessShelf:
 
     # -- public ------------------------------------------------------------
 
-    def documents(self, email, tab="added", query="", offset=0, limit=PAGE_DEFAULT):
+    def documents(self, email, query="", offset=0, limit=PAGE_DEFAULT):
         token = self.token_for(email)
 
         if not token:
             return {"ok": True, "available": False}
 
-        tab = tab if tab in TABS else "added"
         limit = max(1, min(PAGE_MAX, int(limit)))
         offset = max(0, int(offset)) // limit * limit
         needle = _text(query, QUERY_MAX).lower()
-        key = (hashlib.sha256(token.encode()).hexdigest(), tab, needle, limit, offset)
+        key = (hashlib.sha256(token.encode()).hexdigest(), needle, limit, offset)
         now = time.monotonic()
 
         with self._lock:
@@ -272,7 +249,7 @@ class PaperlessShelf:
             return hit[1]
 
         try:
-            payload = {"ok": True, "available": True, "tab": tab, **self._fresh(token, tab, needle, limit, offset)}
+            payload = {"ok": True, "available": True, **self._fresh(token, needle, limit, offset)}
             payload["inbox_count"] = self._inbox(token)
             payload["link_base"] = self.link_base
         except Unavailable as problem:
@@ -299,7 +276,7 @@ class PaperlessShelf:
         if not token:
             return {"ready": True, "available": False}
 
-        key = (hashlib.sha256(token.encode()).hexdigest(), "added", "", PAGE_DEFAULT, 0)
+        key = (hashlib.sha256(token.encode()).hexdigest(), "", PAGE_DEFAULT, 0)
 
         with self._lock:
             hit = self._pages.get(key)
@@ -316,7 +293,7 @@ class PaperlessShelf:
 
     def _warm(self, email, key):
         try:
-            self.documents(email, "added", "", 0, PAGE_DEFAULT)
+            self.documents(email, "", 0, PAGE_DEFAULT)
         except Exception:
             LOGGER.exception("Paperless warm-up failed")
         finally:
@@ -334,7 +311,6 @@ def register_paperless_routes(app, context=None):
 
     shelf = context.get("shelf") or PaperlessShelf(
         base_url,
-        favorite_tag=os.environ.get(FAVORITE_TAG_ENVIRONMENT, "").strip() or DEFAULT_FAVORITE_TAG,
         link_base=normalize_base_url(os.environ.get(PUBLIC_URL_ENVIRONMENT, "")),
     )
     app.config["KOTIBOT_PAPERLESS_SHELF"] = shelf
@@ -352,7 +328,6 @@ def register_paperless_routes(app, context=None):
     def api_paperless_documents():
         payload = shelf.documents(
             current_email(),
-            request.args.get("tab", "added"),
             request.args.get("q", ""),
             number("offset", 0),
             number("limit", PAGE_DEFAULT),

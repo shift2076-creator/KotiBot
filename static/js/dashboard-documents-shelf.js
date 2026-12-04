@@ -6,23 +6,23 @@
 //
 // The first page comes in the HTML (window.KOTIBOT_DOCS_BOOTSTRAP), so the card
 // is drawn on the first frame. Without it the card is blocked out at its final
-// size and the rows fade in.
+// size and the files fade in.
 (function () {
   const REFRESH_MS = 60 * 1000;
   const BATCH = 10;
   const MORE_PX = 160;
   const SEARCH_MS = 250;
-  const TABS = [
-    { id: "added", label: "Added" },
-    { id: "edited", label: "Edited" },
-    { id: "favs", label: "Favs" }
-  ];
+  // One icon per file type, from static/img/file-icons. Anything else gets the blank page.
+  const ICON_PATH = "/static/img/file-icons/";
+  const ICONS = new Set([
+    "csv", "doc", "docx", "gif", "heic", "html", "jpeg", "jpg", "md", "ods", "odt", "pdf",
+    "png", "ppt", "pptx", "rtf", "tif", "tiff", "txt", "webp", "xls", "xlsx", "xml", "zip"
+  ]);
 
   let items = null;
   let loaded = false;
   let available = true;
   let animateRows = true;
-  let tab = "added";
   let query = "";
   let inbox = 0;
   let hasMore = false;
@@ -69,10 +69,15 @@
     return `${Math.round(minutes / 1440)} d ago`;
   }
 
-  function subtitle(item) {
-    const when = tab === "edited" ? `edited ${age(item.modified)}` : age(item.added);
+  // The newest of the document's three dates.
+  function newest(item) {
+    return [item.created, item.added, item.modified]
+      .filter(value => Number.isFinite(Date.parse(value)))
+      .sort((a, b) => Date.parse(b) - Date.parse(a))[0] || "";
+  }
 
-    return [item.correspondent, item.type, when.trim()].filter(Boolean).join(" · ");
+  function details(item) {
+    return [item.title, item.correspondent, item.type, age(newest(item))].filter(Boolean).join(" · ");
   }
 
   function paperlessUrl(path) {
@@ -124,7 +129,7 @@
   function url(limit, offset) {
     const text = query.trim();
 
-    return `/api/shelves/paperless/documents?tab=${tab}&limit=${limit}&offset=${offset}${text ? `&q=${encodeURIComponent(text)}` : ""}`;
+    return `/api/shelves/paperless/documents?limit=${limit}&offset=${offset}${text ? `&q=${encodeURIComponent(text)}` : ""}`;
   }
 
   function fetchPage(limit, offset) {
@@ -133,7 +138,7 @@
       .catch(() => null);
   }
 
-  // Loads the first batch, or reloads as many rows as already show.
+  // Loads the first batch, or reloads as many files as already show.
   function load(force) {
     if (inFlight) return inFlight;
 
@@ -196,44 +201,40 @@
 
   // --- view ------------------------------------------------------------------
 
-  function row(item, previous) {
-    const wrap = el("div", "dashboard-home-news-row");
-    const body = el("div");
-    const headline = el("a", "dashboard-home-media-link dashboard-home-news-title", item.title);
-    const line = el("div", "dashboard-home-section-head");
-    const tile = previous && previous.children && previous.children[0];
+  function fileIcon(item) {
+    const picture = el("img", "dashboard-home-docs-icon is-pending");
+    const name = ICONS.has(item.extension) ? item.extension : "blank";
+
+    picture.alt = ICONS.has(item.extension) ? `${item.extension.toUpperCase()} file` : "File";
+    picture.addEventListener("load", () => {
+      picture.className = "dashboard-home-docs-icon";
+      fadeIn(picture);
+    });
+    picture.src = `${ICON_PATH}${name}.svg`;
+
+    return picture;
+  }
+
+  function tile(item, previous) {
+    const wrap = el("a", "dashboard-home-docs-tile");
+    const old = previous && previous.dataset.extension === String(item.extension || "") && previous.children[0];
 
     wrap.setAttribute("role", "listitem");
-    headline.href = paperlessUrl(`/documents/${Number(item.id)}/details`);
-    headline.target = "_blank";
-    headline.rel = "noopener noreferrer";
-    line.appendChild(el("span", "dashboard-home-subtitle", subtitle(item)));
-
-    if (item.favorite) {
-      const star = el("span", "koti-icon dashboard-home-news-kind koti-fa-star");
-
-      star.title = "Favorite";
-      star.setAttribute("role", "img");
-      star.setAttribute("aria-label", "Favorite");
-      line.appendChild(star);
-    }
-
-    body.appendChild(headline);
-    body.appendChild(line);
-
-    const fresh = el("span", "dashboard-home-news-favicon is-fallback");
-
-    fresh.appendChild(icon("file-lines"));
-    wrap.appendChild(tile || fresh);
-    wrap.appendChild(body);
+    wrap.href = paperlessUrl(`/documents/${Number(item.id)}/details`);
+    wrap.target = "_blank";
+    wrap.rel = "noopener noreferrer";
+    wrap.title = details(item);
+    wrap.dataset.extension = String(item.extension || "");
+    wrap.appendChild(old || fileIcon(item));
+    wrap.appendChild(el("span", "dashboard-home-docs-name", item.title));
 
     return wrap;
   }
 
-  function rowFor(item, cache) {
-    const signature = JSON.stringify([tab, item, subtitle(item)]);
+  function tileFor(item, cache) {
+    const signature = JSON.stringify([item, details(item)]);
     const known = rowCache.get(item.id);
-    const node = known && known.signature === signature ? known.node : row(item, known && known.node);
+    const node = known && known.signature === signature ? known.node : tile(item, known && known.node);
 
     if (!known && animateRows) fadeIn(node);
 
@@ -259,17 +260,14 @@
   }
 
   function emptyText() {
-    if (query.trim()) return "No matches";
-    if (tab === "favs") return "No favorites yet";
-
-    return "No documents yet";
+    return query.trim() ? "No matches" : "No documents yet";
   }
 
   function renderList() {
     if (!ui) return;
 
     const shown = items || [];
-    const signature = JSON.stringify([tab, query, loadingMore, shown]);
+    const signature = JSON.stringify([query, loadingMore, shown]);
 
     if (signature === listSignature) return;
 
@@ -278,7 +276,7 @@
     const more = loadingMore ? [el("p", "dashboard-home-news-empty", "Loading more…")] : [];
     const cache = new Map();
     const nodes = shown.length
-      ? shown.map(item => rowFor(item, cache)).concat(more)
+      ? shown.map(item => tileFor(item, cache)).concat(more)
       : [el("p", "dashboard-home-news-empty", items ? emptyText() : "")];
 
     rowCache = cache;
@@ -293,7 +291,6 @@
 
     ui.inboxCount.textContent = String(inbox);
     ui.inboxLink.hidden = inbox < 1;
-    ui.tabs.forEach(entry => entry.button.setAttribute("aria-pressed", String(entry.id === tab)));
   }
 
   function nearEnd() {
@@ -301,29 +298,12 @@
   }
 
   function build(section) {
-    const tabs = el("div", "dashboard-home-docs-tabs");
-    const list = el("div", "dashboard-home-news-list");
+    const list = el("div", "dashboard-home-docs-grid");
     const bar = el("div", loaded ? "dashboard-home-news-bar" : "dashboard-home-news-bar is-pending");
     const label = el("label", "dashboard-home-news-search");
     const input = el("input", "dashboard-home-news-search-input");
     const inboxLink = el("a", "dashboard-home-news-toggle");
     const inboxCount = el("span", "", "0");
-    const buttons = TABS.map(entry => {
-      const button = el("button", "dashboard-home-docs-tab", entry.label);
-
-      button.type = "button";
-      button.setAttribute("aria-pressed", String(entry.id === tab));
-      button.addEventListener("click", () => {
-        if (tab === entry.id) return;
-
-        tab = entry.id;
-        reload();
-        renderBar();
-      });
-      tabs.appendChild(button);
-
-      return { id: entry.id, button };
-    });
 
     list.setAttribute("role", "list");
     list.addEventListener("scroll", () => {
@@ -361,8 +341,8 @@
     bar.appendChild(label);
     bar.appendChild(inboxLink);
 
-    section.replaceChildren(tabs, list, bar);
-    ui = { section, list, bar, input, inboxLink, inboxCount, tabs: buttons };
+    section.replaceChildren(list, bar);
+    ui = { section, list, bar, input, inboxLink, inboxCount };
     listSignature = "";
     rowCache = new Map();
     section.dataset.docsBuilt = "1";
