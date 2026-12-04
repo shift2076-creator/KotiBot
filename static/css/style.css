@@ -2582,9 +2582,19 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
   flex: 0 0 var(--news-row-size);
   box-sizing: border-box;
   padding: .5rem var(--inner-space);
-  background: color-mix(in srgb, var(--text) 4%, transparent);
-  border: 1px solid var(--border);
+  background: transparent;
+  border: 0;
   border-radius: var(--inner-radius);
+}
+
+/* Story rows have no box of their own; the one under the pointer or keyboard gets the cyan background. */
+.dashboard-home-news-row:is(:hover, :focus-within) {
+  --text: #fff;
+  --muted: rgba(255, 255, 255, .85);
+  --system: #fff;
+  --dashboard-home-card-bg: #1295b5;
+  color: #fff;
+  background: #1295b5;
 }
 
 .dashboard-home-news-row .dashboard-home-news-title {
@@ -3420,8 +3430,8 @@ a.dashboard-home-media-link:focus-visible {
   object-fit: contain;
 }
 
-/* No rings: Scenes and Security lose the faint one (the selected mode keeps its own), Now playing loses all. */
-.dashboard-home :is(.dashboard-home-light-btn, .dashboard-home-arm-btn):not(:hover, .active) .dashboard-home-mode-circle,
+/* No rings on Scenes, Security or Now playing buttons, selected or not. */
+.dashboard-home .dashboard-home-pair :is(.dashboard-home-light-btn, .dashboard-home-arm-btn) .dashboard-home-mode-circle,
 .dashboard-home .dashboard-home-nowplaying-controls .dashboard-home-light-btn .dashboard-home-mode-circle {
   --ui-icon-circle-border-color: transparent;
 }
