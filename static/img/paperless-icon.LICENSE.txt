@@ -1,0 +1,4 @@
+paperless-icon.svg is the unmodified docs/assets/logo_leaf_white.svg
+from https://github.com/paperless-ngx/paperless-ngx (commit 1d0211b162172fa991bd8f9f8d64c138c4dc1d03).
+Copyright the Paperless-ngx project. License: GPL-3.0 (see the KotiBot LICENSE).
+The Paperless-ngx name and logo are used only to mark content that comes from Paperless-ngx.

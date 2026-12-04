@@ -184,6 +184,14 @@ test('the card shows two rows, and three by three when narrow', () => {
   assert.match(css, /@container home-docs \(width < 28rem\) \{\s+\.dashboard-home-docs-grid \{\s+--docs-rows: 3;\s+grid-template-columns: repeat\(3, var\(--docs-tile-width\)\);/);
 });
 
+test('the card carries the Paperless mark in the same circle as the Jellyfin one', async () => {
+  const { section } = await run([doc('A')]);
+  const brand = section.children[0];
+
+  assert.equal(brand.className, 'ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand');
+  assert.equal(brand.children[0].src, '/static/img/paperless-icon.svg');
+});
+
 test('searching asks the server after a short pause', async () => {
   const { section, calls } = await run([doc('A')], { bootstrap: { ready: true, ...page([doc('A')]) } });
   const input = walk(section).find(n => n.tag === 'input');

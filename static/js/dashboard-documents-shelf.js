@@ -306,6 +306,14 @@
     const inboxLink = el("a", "dashboard-home-news-toggle");
     const inboxCount = el("span", "", "0");
 
+    // The Paperless mark: the same circle as the Jellyfin one on Now playing.
+    const brand = el("span", "ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand");
+    const mark = el("img", "dashboard-home-nowplaying-mark");
+
+    mark.alt = "Paperless-ngx";
+    mark.src = "/static/img/paperless-icon.svg";
+    brand.appendChild(mark);
+
     list.setAttribute("role", "list");
     list.addEventListener("scroll", () => {
       scrollTop = list.scrollTop;
@@ -342,7 +350,7 @@
     bar.appendChild(label);
     bar.appendChild(inboxLink);
 
-    section.replaceChildren(list, bar);
+    section.replaceChildren(brand, list, bar);
     ui = { section, list, bar, input, inboxLink, inboxCount };
     listSignature = "";
     rowCache = new Map();
