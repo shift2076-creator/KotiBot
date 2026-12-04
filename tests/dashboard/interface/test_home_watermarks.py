@@ -64,6 +64,18 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
         self.assertIn('el("h2", "dashboard-home-nowplaying-title", "Feed")', self.news)
         self.assertIn("koti-fa-rss", self.news)
 
+    def test_home_hovers_share_the_footer_link_look(self):
+        shared = self.css[self.css.index(".dashboard-home :is(\n  .dashboard-home-news-row:is(:hover"):]
+        shared = shared[:shared.index("}")]
+        for part in ("docs-tile", "environment-section", "nowplaying-controls", "nowplaying-step", "nowplaying-segment"):
+            self.assertIn(part, shared)
+        footer = self.css[self.css.index(".aside-link:hover,"):]
+        footer = footer[:footer.index("}")]
+        for line in ("background: var(--tapo-card-menu-hover-bg);", "border-color: var(--tapo-card-menu-hover-border);"):
+            self.assertIn(line, footer)
+        self.assertIn("border: 1px solid var(--tapo-card-menu-hover-border);", shared)
+        self.assertIn("border-radius: var(--inner-radius);", shared)
+
     def test_a_hidden_card_hides_its_block(self):
         self.assertIn(".dashboard-home-block:has(> .dashboard-home-card[hidden]) {\n  display: none;", self.css)
 

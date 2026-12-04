@@ -2583,18 +2583,12 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
   box-sizing: border-box;
   padding: .5rem var(--inner-space);
   background: transparent;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: var(--inner-radius);
 }
 
-/* Story rows have no box of their own; the one under the pointer or keyboard gets the cyan background. */
-.dashboard-home-news-row:is(:hover, :focus-within) {
-  --text: #fff;
-  --muted: rgba(255, 255, 255, .85);
-  --system: #fff;
-  --dashboard-home-card-bg: #1295b5;
-  color: #fff;
-  background: #1295b5;
+.dashboard-home-news-row:is(:hover, :focus-within) .dashboard-home-news-actions {
+  background: var(--tapo-card-menu-hover-bg);
 }
 
 .dashboard-home-news-row .dashboard-home-news-title {
@@ -2883,17 +2877,8 @@ a.dashboard-home-news-toggle {
   padding: var(--inner-space) .2rem;
   color: var(--text);
   text-decoration: none;
+  border: 1px solid transparent;
   border-radius: var(--inner-radius);
-}
-
-.dashboard-home-docs-tile:hover,
-.dashboard-home-docs-tile:focus-visible {
-  background: color-mix(in srgb, var(--text) 9%, transparent);
-}
-
-.dashboard-home-docs-tile:focus-visible {
-  outline: 2px solid var(--system);
-  outline-offset: -2px;
 }
 
 .dashboard-home-docs-icon {
@@ -3485,7 +3470,8 @@ a.dashboard-home-media-link:focus-visible {
   min-block-size: calc(var(--control-size) * 1.25);
   padding: 0;
   background: transparent;
-  border: 0;
+  border: 1px solid transparent;
+  border-radius: var(--inner-radius);
   color: var(--text);
   cursor: pointer;
 }
@@ -3531,10 +3517,34 @@ a.dashboard-home-media-link:focus-visible {
   background: var(--system);
 }
 
-.dashboard-home-nowplaying-step:focus-visible,
-.dashboard-home-nowplaying-segment:focus-visible {
-  outline: 2px solid var(--system);
-  outline-offset: -2px;
+/* One hover and keyboard-focus look on Home, the same as the footer links: feed stories, documents,
+   the weather tile, and the Now playing buttons and bottom bar. */
+.dashboard-home :is(
+  .dashboard-home-news-row:is(:hover, :focus-within),
+  .dashboard-home-docs-tile:is(:hover, :focus-visible),
+  .dashboard-home-environment-section:is(:hover, :focus-visible),
+  .dashboard-home-nowplaying-controls .dashboard-home-light-btn.settings-item:is(:hover, :focus-visible),
+  .dashboard-home-nowplaying-step:is(:hover, :focus-visible),
+  .dashboard-home-nowplaying-segment:is(:hover, :focus-visible)
+) {
+  background: var(--tapo-card-menu-hover-bg);
+  color: var(--tapo-card-menu-hover-color);
+  border: 1px solid var(--tapo-card-menu-hover-border);
+  border-radius: var(--inner-radius);
+  box-shadow: var(--tapo-card-menu-hover-shadow);
+  outline: none;
+}
+
+/* A hovered Now playing button is highlighted as a whole; its circle adds no colour of its own. */
+.dashboard-home .dashboard-home-nowplaying-controls .dashboard-home-light-btn.settings-item:not(.is-primary):is(:hover, :focus-visible) .dashboard-home-mode-circle {
+  --ui-icon-circle-bg: transparent;
+}
+
+/* The weather tile reserves the hover border, without moving anything inside it. */
+.dashboard-home .dashboard-home-environment-section {
+  border: 1px solid transparent;
+  padding-block-start: calc(var(--outer-space) - 1px);
+  padding-inline: calc(var(--outer-space) - 1px);
 }
 
 @media (min-aspect-ratio: 2/3) {

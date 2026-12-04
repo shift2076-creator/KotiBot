@@ -28,8 +28,7 @@ class NewsCardLayoutTests(unittest.TestCase):
         row = rule(self.css, ".dashboard-home-news-row")
         self.assertIn("flex: 0 0 var(--news-row-size);", row)
         self.assertIn("background: transparent;", row)
-        self.assertIn("border: 0;", row)
-        self.assertIn(".dashboard-home-news-row:is(:hover, :focus-within) {", self.css)
+        self.assertIn("border: 1px solid transparent;", row)
 
     def test_the_list_window_is_five_rows_and_four_gaps_tall_and_scrolls(self):
         listing = rule(self.css, ".dashboard-home-news-list")
