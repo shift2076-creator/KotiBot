@@ -1043,12 +1043,12 @@ window.renderDashboardAside = function () {
           id="asideSettingsToggle"
           class="aside-link"
           type="button"
-          title="KotiBot System"
-          aria-label="KotiBot System"
+          title="KotiBot Settings"
+          aria-label="KotiBot Settings"
           data-dashboard-action="aside-show-settings"
         >
           ${window.dashboardIconHtml("settings")}
-          <span class="aside-label">System</span>
+          <span class="aside-label">Settings</span>
         </button>
       </div>
       </div>
@@ -3987,24 +3987,127 @@ function dashboardOwnAppRowsHtml() {
 // open each one (the admin-only pages ask for an admin sign-in).
 const DASHBOARD_PIVAULT_TOOLS = [
   { label: "Add User", icon: "person_add", service: "addUser" },
-  { label: "Password Manager", icon: "lock", service: "passwords" }
+  { label: "Passwords", icon: "lock", service: "passwords" }
 ];
 
 function dashboardPivaultToolUrl(tool) {
   return window.dashboardServiceUrl(tool.service);
 }
 
-function dashboardPivaultToolItemsHtml() {
-  return DASHBOARD_PIVAULT_TOOLS.map(tool => `
-    <a class="settings-item settings-row" href="${escAttr(dashboardPivaultToolUrl(tool))}" target="_blank" rel="noopener noreferrer">
-      ${window.dashboardIconHtml(tool.icon)}
-      <span>${esc(tool.label)}</span>
-    </a>
-  `).join("") + `
-    <button class="settings-item settings-row" type="button" data-dashboard-action="show-contacts">
-      ${window.dashboardIconHtml("koti-fa-id-badge")}
-      <span>Contacts</span>
+function dashboardSettingsTileInnerHtml({ icon, label, valueId = "", value = "", valueClass = "settings-row-value" }) {
+  return `
+    <span class="settings-tile-circle">${window.dashboardIconHtml(icon)}</span>
+    <span class="settings-tile-label">${esc(label)}</span>
+    ${valueId ? `<span id="${escAttr(valueId)}" class="${escAttr(valueClass)}">${value}</span>` : ""}
+  `;
+}
+
+function dashboardSettingsTileHtml(tile) {
+  return `
+    <button${tile.id ? ` id="${escAttr(tile.id)}"` : ""} class="settings-tile${tile.danger ? " settings-tile-danger" : ""}" type="button" data-dashboard-action="${escAttr(tile.action)}"${tile.admin ? " data-dashboard-admin-only hidden" : ""}>
+      ${dashboardSettingsTileInnerHtml(tile)}
     </button>
+  `;
+}
+
+function dashboardPivaultToolTileHtml(label) {
+  const tool = DASHBOARD_PIVAULT_TOOLS.find(item => item.label === label);
+
+  return `
+    <a class="settings-tile" href="${escAttr(dashboardPivaultToolUrl(tool))}" target="_blank" rel="noopener noreferrer">
+      ${dashboardSettingsTileInnerHtml(tool)}
+    </a>
+  `;
+}
+
+function dashboardSettingsGroupHtml(title, tiles, { admin = false } = {}) {
+  return `
+    <section class="modal-section settings-group"${admin ? " data-dashboard-admin-only hidden" : ""}>
+      <h2 class="modal-section-title">${esc(title)}</h2>
+      <div class="settings-grid">${tiles.join("")}</div>
+    </section>
+  `;
+}
+
+// Groups and the icons inside each group are listed alphabetically.
+function dashboardSettingsBodyHtml() {
+  const tile = dashboardSettingsTileHtml;
+
+  return `
+    <button class="settings-account" type="button" data-dashboard-action="show-dashboard-users-settings">
+      <span class="settings-tile-circle">${window.dashboardIconHtml("koti-fa-circle-user")}</span>
+      <span class="settings-account-copy">
+        <span id="settingsAccountName" class="settings-account-name">Your account</span>
+        <span id="settingsAccountMeta" class="settings-account-meta">Password and sign out</span>
+      </span>
+      ${window.dashboardIconHtml("chevron_right")}
+    </button>
+    ${dashboardSettingsGroupHtml("Appearance", [
+      tile({ id: "dashboardInfoToggle", action: "toggle-dashboard-info", icon: "info", label: "Client Info", valueId: "dashboardInfoToggleLabel", value: "Shown" }),
+      tile({ id: "dashboardTextSizeToggle", action: "toggle-dashboard-text-size", icon: "format_size", label: "Text Size", valueId: "dashboardTextSizeToggleLabel", value: "Normal" }),
+      tile({ id: "dashboardThemeToggle", action: "toggle-dashboard-theme", icon: "dark_mode", label: "Theme", valueId: "dashboardThemeToggleLabel", value: "System" })
+    ])}
+    ${dashboardSettingsGroupHtml("Devices", [
+      tile({ action: "show-dashboard-clients-modal", icon: "koti-fa-table-cells-large", label: "All Devices", valueId: "settingsClientsSummary", valueClass: "settings-row-value settings-tile-counts" }),
+      tile({ action: "show-bluetooth-settings", icon: "bluetooth", label: "Bluetooth", valueId: "settingsBluetoothSummary", value: "Unknown" }),
+      tile({ action: "show-dashboard-matter-settings", icon: "matter", label: "Matter", valueId: "settingsMatterSummary", value: "No connection" })
+    ], { admin: true })}
+    ${dashboardSettingsGroupHtml("Home", [
+      tile({ action: "aside-show-activity", icon: "history", label: "Activity" }),
+      tile({ action: "show-home-lighting-settings", icon: "auto_awesome", label: "Scenes" }),
+      tile({ action: "show-home-arming-settings", icon: "security", label: "Security" })
+    ])}
+    ${dashboardSettingsGroupHtml("People and Access", [
+      tile({ action: "show-dashboard-users-settings", icon: "manage_accounts", label: "Accounts", admin: true }),
+      dashboardPivaultToolTileHtml("Add User"),
+      tile({ action: "show-pivault-devices", icon: "mobile_screen", label: "Android Devices", admin: true }),
+      tile({ action: "show-pivault-sync", icon: "koti-fa-link", label: "Android Sync", admin: true }),
+      tile({ action: "show-pivault-certificate", icon: "key", label: "Certificate", admin: true })
+    ])}
+    ${dashboardSettingsGroupHtml("Personal", [
+      tile({ action: "show-contacts", icon: "koti-fa-id-badge", label: "Contacts" }),
+      tile({ action: "show-rss-feeds", icon: "koti-fa-globe", label: "News Feeds", valueId: "settingsRssSummary" }),
+      dashboardPivaultToolTileHtml("Passwords")
+    ])}
+    <section class="modal-section settings-group settings-activity-section">
+      <div class="settings-activity-head">
+        <h2 class="modal-section-title">Recent Activity</h2>
+        <button class="icon-menu" type="button" title="View all activity" aria-label="View all activity" data-dashboard-action="aside-show-activity">
+          ${window.dashboardIconHtml("more_vert")}
+        </button>
+      </div>
+      <div id="settingsRecentActivity" class="dashboard-activity-list">
+        ${dashboardSettingsActivityItemsHtml()}
+      </div>
+    </section>
+    ${dashboardSettingsGroupHtml("Server", [
+      tile({ action: "show-dashboard-jobs", icon: "schedule", label: "Jobs", valueId: "settingsJobsSummary" }),
+      tile({ action: "show-pivault-network", icon: "koti-fa-network-wired", label: "Network" }),
+      tile({ action: "show-pivault-notifications", icon: "notifications", label: "Notifications", valueId: "settingsNotificationsSummary", valueClass: "settings-tile-badge" }),
+      tile({ action: "restart-server", icon: "restart_alt", label: "Restart Server", danger: true })
+    ], { admin: true })}
+    <p class="settings-footer">
+      <span>Uptime <span id="settingsServerUptime">—</span></span>
+      <span>IP <span id="settingsServerIp">—</span></span>
+    </p>
+  `;
+}
+
+function dashboardSyncHelperHtml() {
+  return `
+    <p>Run the helper on the computer the phone is plugged into. That computer needs adb (Android platform-tools) on its PATH. The download carries a sign-in token that expires after two hours. Run it with --cafile kotibot-root.crt.</p>
+
+    <div class="settings-list settings-control-grid">
+      <a class="settings-item settings-row" href="/api/pivault/devices/sync.py" download>
+        ${window.dashboardIconHtml("save")}
+        <span>Download sync helper</span>
+      </a>
+
+      <a class="settings-item settings-row" href="/api/pivault/certificate/ca.crt" download>
+        ${window.dashboardIconHtml("security")}
+        <span>Download root certificate</span>
+      </a>
+    </div>
   `;
 }
 
@@ -4117,258 +4220,14 @@ window.ensureSettingsModal = function () {
     <div id="settingsModal" class="modal" hidden data-dashboard-modal="settings">
       <div class="modal-shell" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
         <div class="modal-head">
-          <h1 id="settingsModalTitle" class="modal-title">KotiBot System</h1>
+          <h1 id="settingsModalTitle" class="modal-title">Settings</h1>
           <button class="modal-close" type="button" aria-label="Close settings" data-dashboard-action="hide-settings">
             ${window.dashboardIconHtml("close")}
           </button>
         </div>
 
         <div class="modal-body">
-          <section class="modal-section">
-            <h2 class="modal-section-title">Dashboard View</h2>
-
-            <div class="settings-list settings-control-grid">
-              <button
-                id="dashboardTextSizeToggle"
-                class="settings-item settings-row"
-                type="button"
-                data-dashboard-action="toggle-dashboard-text-size"
-              >
-                ${window.dashboardIconHtml("format_size")}
-                <span>Text Size</span>
-                <span id="dashboardTextSizeToggleLabel" class="settings-row-value">Normal Text</span>
-              </button>
-
-              <button
-                id="dashboardInfoToggle"
-                class="settings-item settings-row"
-                type="button"
-                title="Show Info"
-                aria-label="Show Info"
-                data-dashboard-action="toggle-dashboard-info"
-              >
-                ${window.dashboardIconHtml("info")}
-                <span>Client Info</span>
-                <span id="dashboardInfoToggleLabel" class="settings-row-value">Show Info</span>
-              </button>
-
-              <button
-                id="dashboardThemeToggle"
-                class="settings-item settings-row"
-                type="button"
-                data-dashboard-action="toggle-dashboard-theme"
-              >
-                ${window.dashboardIconHtml("dark_mode")}
-                <span>Theme</span>
-                <span id="dashboardThemeToggleLabel" class="settings-row-value">System</span>
-              </button>
-            </div>
-          </section>
-
-          <section class="modal-section settings-narrow-section">
-            <h2 class="modal-section-title">News</h2>
-
-            <div class="settings-list settings-control-grid">
-              <button
-                class="settings-item settings-row"
-                type="button"
-                data-dashboard-action="show-rss-feeds"
-              >
-                ${window.dashboardIconHtml("koti-fa-globe")}
-                <span>News feeds</span>
-                <span id="settingsRssSummary" class="settings-row-value"></span>
-              </button>
-            </div>
-          </section>
-
-          <section class="modal-section settings-narrow-section">
-            <h2 class="modal-section-title">Automations</h2>
-
-            <div class="settings-list settings-control-grid">
-              <button
-                class="settings-item settings-row"
-                type="button"
-                data-dashboard-action="show-home-lighting-settings"
-              >
-                ${window.dashboardIconHtml("auto_awesome")}
-                <span>Scenes</span>
-              </button>
-
-              <button
-                class="settings-item settings-row"
-                type="button"
-                data-dashboard-action="show-home-arming-settings"
-              >
-                ${window.dashboardIconHtml("security")}
-                <span>Security</span>
-              </button>
-            </div>
-          </section>
-
-          <section class="modal-section settings-narrow-section settings-activity-section">
-            <div class="settings-activity-head">
-              <h2 class="modal-section-title">Recent Activity</h2>
-
-              <button
-                class="icon-menu"
-                type="button"
-                title="View all activity"
-                aria-label="View all activity"
-                data-dashboard-action="aside-show-activity"
-              >
-                ${window.dashboardIconHtml("more_vert")}
-              </button>
-            </div>
-
-            <div id="settingsRecentActivity" class="dashboard-activity-list">
-              ${dashboardSettingsActivityItemsHtml()}
-            </div>
-          </section>
-
-          <section class="modal-section" data-dashboard-admin-only>
-            <h2 class="modal-section-title">System</h2>
-
-            <div class="settings-list settings-control-grid">
-              <button
-                class="settings-item settings-row"
-                type="button"
-                data-dashboard-action="show-dashboard-users-settings"
-              >
-                ${window.dashboardIconHtml("manage_accounts")}
-                <span>Accounts</span>
-              </button>
-
-              <button
-                class="settings-item settings-row"
-                type="button"
-                data-dashboard-action="show-bluetooth-settings"
-              >
-                ${window.dashboardIconHtml("bluetooth")}
-                <span>Bluetooth</span>
-                <span id="settingsBluetoothSummary" class="settings-row-value">Unknown</span>
-              </button>
-
-              <button
-                class="settings-item settings-row"
-                type="button"
-                data-dashboard-action="show-pivault-certificate"
-              >
-                ${window.dashboardIconHtml("security")}
-                <span>PiVault Certificate</span>
-              </button>
-
-              <button
-                class="settings-item settings-row"
-                type="button"
-                data-dashboard-action="show-pivault-network"
-              >
-                ${window.dashboardIconHtml("koti-fa-network-wired")}
-                <span>Network</span>
-              </button>
-
-              <button
-                class="settings-item settings-row"
-                type="button"
-                data-dashboard-action="show-pivault-notifications"
-              >
-                ${window.dashboardIconHtml("notifications")}
-                <span>Admin notifications</span>
-                <span id="settingsNotificationsSummary" class="settings-row-value"></span>
-              </button>
-
-              <button
-                class="settings-item settings-row"
-                type="button"
-                data-dashboard-action="show-dashboard-jobs"
-              >
-                ${window.dashboardIconHtml("schedule")}
-                <span>Jobs</span>
-                <span id="settingsJobsSummary" class="settings-row-value"></span>
-              </button>
-
-              <button
-                class="settings-item settings-row"
-                type="button"
-                data-dashboard-action="show-pivault-devices"
-              >
-                ${window.dashboardIconHtml("mobile_screen")}
-                <span>Android devices</span>
-              </button>
-
-              <button
-                class="settings-item settings-row settings-system-wide settings-clients-row"
-                type="button"
-                aria-label="Devices. Sensors: 0; Cameras: 0; Tapo Controls: 0; Keys: 0"
-                data-dashboard-action="show-dashboard-clients-modal"
-              >
-                ${window.dashboardIconHtml("koti-fa-network-wired")}
-                <span>Devices</span>
-                <span id="settingsClientsSummary" class="settings-row-value">
-                  <span title="Sensors">
-                    ${window.dashboardIconHtml("sensors")}
-                    <span>0</span>
-                  </span>
-                  <span title="Cameras">
-                    ${window.dashboardIconHtml("videocam")}
-                    <span>0</span>
-                  </span>
-                  <span title="Tapo Controls">
-                    ${window.dashboardIconHtml("toggle_on")}
-                    <span>0</span>
-                  </span>
-                  <span title="Keys">
-                    ${window.dashboardIconHtml("key")}
-                    <span>0</span>
-                  </span>
-                </span>
-              </button>
-
-              <button
-                class="settings-item settings-row settings-system-wide"
-                type="button"
-                data-dashboard-action="show-dashboard-matter-settings"
-              >
-                ${window.dashboardIconHtml("matter")}
-                <span>Matter</span>
-                <span id="settingsMatterSummary" class="settings-row-value">No connection</span>
-              </button>
-            </div>
-          </section>
-
-          <section class="modal-section">
-            <h2 class="modal-section-title">Tools</h2>
-
-            <div id="settingsPivaultTools" class="settings-list settings-control-grid">
-              ${dashboardPivaultToolItemsHtml()}
-            </div>
-          </section>
-
-          <section class="modal-section">
-            <h2 class="modal-section-title">Server</h2>
-
-            <div class="settings-server-grid">
-              <div class="settings-server-summary">
-                <span class="settings-server-summary-row">
-                  <span class="settings-server-summary-label">Uptime</span>
-                  <span id="settingsServerUptime">—</span>
-                </span>
-
-                <span class="settings-server-summary-row">
-                  <span class="settings-server-summary-label">IP</span>
-                  <span id="settingsServerIp">—</span>
-                </span>
-              </div>
-
-              <button
-                class="settings-item settings-server-restart danger"
-                type="button"
-                data-dashboard-action="restart-server"
-              >
-                ${window.dashboardIconHtml("restart_alt")}
-                <span>Restart Server</span>
-              </button>
-            </div>
-          </section>
+          ${dashboardSettingsBodyHtml()}
         </div>
       </div>
     </div>
@@ -4824,6 +4683,24 @@ window.ensureSettingsModal = function () {
       </div>
     </div>
 
+    <div id="dashboardAndroidSyncModal" class="modal" hidden data-dashboard-modal="settings-android-sync">
+      <div class="modal-shell" role="dialog" aria-modal="true" aria-labelledby="dashboardAndroidSyncModalTitle">
+        <div class="modal-head">
+          <h1 id="dashboardAndroidSyncModalTitle" class="modal-title">Android sync</h1>
+          <button class="modal-close" type="button" aria-label="Close android sync" data-dashboard-action="hide-pivault-sync">
+            ${window.dashboardIconHtml("close")}
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <div class="modal-section">
+            <h2 class="modal-section-title">Sync helper</h2>
+            ${dashboardSyncHelperHtml()}
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div id="dashboardDevicesModal" class="modal" hidden data-dashboard-modal="settings-devices">
       <div class="modal-shell" role="dialog" aria-modal="true" aria-labelledby="dashboardDevicesModalTitle">
         <div class="modal-head">
@@ -4836,20 +4713,7 @@ window.ensureSettingsModal = function () {
         <div class="modal-body">
           <div class="modal-section">
             <h2 class="modal-section-title">Sync helper</h2>
-
-            <p>Run the helper on the computer the phone is plugged into. That computer needs adb (Android platform-tools) on its PATH. The download carries a sign-in token that expires after two hours. Run it with --cafile kotibot-root.crt.</p>
-
-            <div class="settings-list settings-control-grid">
-              <a class="settings-item settings-row" href="/api/pivault/devices/sync.py" download>
-                ${window.dashboardIconHtml("save")}
-                <span>Download sync helper</span>
-              </a>
-
-              <a class="settings-item settings-row" href="/api/pivault/certificate/ca.crt" download>
-                ${window.dashboardIconHtml("security")}
-                <span>Download root certificate</span>
-              </a>
-            </div>
+            ${dashboardSyncHelperHtml()}
 
             <div id="dashboardDevicesStatus" class="settings-note" hidden></div>
           </div>

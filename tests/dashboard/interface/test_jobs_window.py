@@ -19,8 +19,8 @@ class JobsWindowTests(unittest.TestCase):
         self.modal = self.render[start:self.render.index('<div id="dashboardDevicesModal"')]
 
     def test_jobs_is_a_settings_row_opening_a_sub_modal(self):
-        self.assertIn('data-dashboard-action="show-dashboard-jobs"', self.render)
-        self.assertIn('id="settingsJobsSummary"', self.render)
+        self.assertIn('action: "show-dashboard-jobs"', self.render)
+        self.assertIn('valueId: "settingsJobsSummary"', self.render)
         self.assertIn('<h1 id="dashboardJobsModalTitle" class="modal-title">Jobs</h1>', self.modal)
         self.assertIn('data-dashboard-action="hide-dashboard-jobs"', self.modal)
         for action in ("show-dashboard-jobs", "hide-dashboard-jobs"):

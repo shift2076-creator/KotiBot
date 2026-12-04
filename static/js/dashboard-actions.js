@@ -6401,7 +6401,7 @@ window.syncDashboardTextSizeControls = function () {
   }
 
   if (label) {
-    label.textContent = clean === "accessible" ? "Accessible" : "Normal Text";
+    label.textContent = clean === "accessible" ? "Accessible" : "Normal";
   }
 };
 
@@ -6630,7 +6630,7 @@ window.syncServerViewControls = function () {
 
   const dashboardInfoToggleLabel = document.getElementById("dashboardInfoToggleLabel");
   if (dashboardInfoToggleLabel) {
-    dashboardInfoToggleLabel.textContent = infoShown ? "Hide Info" : "Show Info";
+    dashboardInfoToggleLabel.textContent = infoShown ? "Shown" : "Hidden";
   }
 
   syncSettingsServerInfo?.();
@@ -6762,6 +6762,7 @@ window.syncDashboardSecurityControls = async function () {
 
   window.dashboardCurrentUserRole = authenticated ? String(status?.dashboard_user_role || "") : "";
   document.querySelectorAll("[data-dashboard-admin-only]").forEach(el => { el.hidden = !isAdmin; });
+  window.syncSettingsAccount?.();
   if (addUserSection) addUserSection.hidden = !isAdmin;
   if (sessionsSection) sessionsSection.hidden = !authenticated;
   if (rotateSessionCredential) {
@@ -8105,6 +8106,21 @@ function dashboardCloseModalOpenClassIfNeeded() {
   }
 }
 
+// The account row and the Admin-only icons follow the last known sign-in.
+window.syncSettingsAccount = function () {
+  const modal = document.getElementById("settingsModal");
+  const status = window.dashboardSecurityStatus;
+  if (!modal || !status?.dashboard_authenticated) return;
+
+  const isAdmin = status.dashboard_user_role === "admin";
+  modal.querySelectorAll("[data-dashboard-admin-only]").forEach(el => { el.hidden = !isAdmin; });
+
+  const name = document.getElementById("settingsAccountName");
+  const meta = document.getElementById("settingsAccountMeta");
+  if (name) name.textContent = window.dashboardCurrentUserEmailFromStatus?.(status) || "Your account";
+  if (meta) meta.textContent = `${isAdmin ? "Admin" : "User"} · password and sign out`;
+};
+
 window.showSettingsModal = function () {
   const modal = document.getElementById("settingsModal");
   if (!modal) return;
@@ -8113,6 +8129,7 @@ window.showSettingsModal = function () {
   document.body.classList.add("modal-open");
 
   window.syncServerViewControls?.();
+  window.syncSettingsAccount?.();
   syncSettingsServerInfo?.();
 
   syncSettingsRecentActivity?.();
@@ -8125,9 +8142,16 @@ window.showSettingsModal = function () {
       fromHours: 0,
       toHours: 0,
       category: "all"
-    })
+    }),
+    refreshSecurityStatus?.()
   ])
     .then(results => {
+      const securityResult = results[3];
+      if (securityResult?.status === "fulfilled" && securityResult.value) {
+        window.dashboardSecurityStatus = securityResult.value;
+        window.syncSettingsAccount?.();
+      }
+
       const statusResult = results[0];
       const bluetoothResult = results[1];
       const activityResult = results[2];
@@ -8995,6 +9019,14 @@ async function dashboardDevicesLoad() {
     dashboardPivaultSay("dashboardDevicesStatus", "Devices could not be loaded.", "error");
   }
 }
+
+window.showDashboardAndroidSyncModal = function () {
+  dashboardPivaultOpenModal("dashboardAndroidSyncModal");
+};
+
+window.hideDashboardAndroidSyncModal = function () {
+  dashboardPivaultCloseModal("dashboardAndroidSyncModal");
+};
 
 window.showDashboardDevicesModal = async function () {
   if (!dashboardPivaultOpenModal("dashboardDevicesModal")) return;

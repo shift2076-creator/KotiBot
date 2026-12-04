@@ -59,13 +59,13 @@ class HomeColumnsAndNewsFeedsTests(unittest.TestCase):
         self.assertIn('["auto", "video", "audio", "article"]', self.actions)
 
     def test_news_feeds_has_its_own_section_that_every_user_sees(self):
-        row = self.render.index('data-dashboard-action="show-rss-feeds"')
-        section = self.render[self.render.rindex("<section", 0, row):row]
-        self.assertIn(">News</h2>", section)
-        self.assertNotIn("data-dashboard-admin-only", section)
+        group = self.render[self.render.index('dashboardSettingsGroupHtml("Personal"'):]
+        group = group[:group.index("])}") + 3]
+        self.assertIn('action: "show-rss-feeds"', group)
+        self.assertNotIn("admin", group)
 
     def test_settings_has_a_news_feeds_window_with_working_actions(self):
-        self.assertIn('data-dashboard-action="show-rss-feeds"', self.render)
+        self.assertIn('action: "show-rss-feeds"', self.render)
         modal = self.render[self.render.index('<div id="dashboardRssModal"'):]
         modal = modal[:modal.index('<div id="dashboardNotificationsModal"')]
         self.assertEqual(modal.count("<h1"), 1)

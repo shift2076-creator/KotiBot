@@ -148,6 +148,7 @@
       ["dashboardNotificationsModal", "hideDashboardNotificationsModal"],
       ["dashboardJobsModal", "hideDashboardJobsModal"],
       ["dashboardDevicesModal", "hideDashboardDevicesModal"],
+      ["dashboardAndroidSyncModal", "hideDashboardAndroidSyncModal"],
       ["dashboardNetworkModal", "hideDashboardNetworkModal"],
       ["dashboardCertificateModal", "hideDashboardCertificateModal"],
       ["dashboardBluetoothSettingsModal", "hideBluetoothSettingsModal"],
@@ -572,6 +573,14 @@
     },
     "pivault-notifications-clear": async () => {
       await window.clearDashboardNotificationFailures?.();
+      return true;
+    },
+    "show-pivault-sync": () => {
+      window.showDashboardAndroidSyncModal?.();
+      return true;
+    },
+    "hide-pivault-sync": () => {
+      window.hideDashboardAndroidSyncModal?.();
       return true;
     },
     "show-pivault-devices": async () => {

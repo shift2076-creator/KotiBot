@@ -16,8 +16,16 @@ class AccountRoleInterfaceTests(unittest.TestCase):
         self.api = read("static/js/dashboard-api.js")
 
     def test_the_system_settings_are_hidden_from_a_user(self):
-        system = self.render[self.render.index('<h2 class="modal-section-title">System</h2>') - 120:]
-        self.assertIn("data-dashboard-admin-only", system[:200])
+        body = self.render[self.render.index("function dashboardSettingsBodyHtml"):]
+        body = body[:body.index("function dashboardSyncHelperHtml")]
+        for group in ("Devices", "Server"):
+            part = body[body.index(f'dashboardSettingsGroupHtml("{group}"'):]
+            self.assertIn("], { admin: true })}", part[:part.index("], {") + 20])
+        for label in ("Accounts", "Android Devices", "Android Sync", "Certificate"):
+            line = next(l for l in body.splitlines() if f'label: "{label}"' in l)
+            self.assertIn("admin: true", line, label)
+        # Hidden until the sign-in is known to be an Admin.
+        self.assertIn('data-dashboard-admin-only hidden', self.render)
         self.assertIn("[data-dashboard-admin-only]", self.actions)
         self.assertIn('status?.dashboard_user_role === "admin"', self.actions)
 

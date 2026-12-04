@@ -15,7 +15,7 @@ class SettingsPivaultToolsTests(unittest.TestCase):
     def test_the_tools_are_listed_with_their_targets(self):
         expected = {
             "Add User": 'service: "addUser"',
-            "Password Manager": 'service: "passwords"',
+            "Passwords": 'service: "passwords"',
         }
         found = re.findall(r'label: "([^"]+)"', self.tools)
         self.assertEqual(sorted(found), sorted(expected))
@@ -28,19 +28,65 @@ class SettingsPivaultToolsTests(unittest.TestCase):
 
     def test_links_come_from_the_shared_resolver_and_open_safely(self):
         self.assertIn("window.dashboardServiceUrl(tool.service)", self.render)
-        item = self.render[self.render.index("function dashboardPivaultToolItemsHtml"):]
-        item = item[:item.index("window.syncSettingsCertificate")]
+        item = self.render[self.render.index("function dashboardPivaultToolTileHtml"):]
+        item = item[:item.index("function dashboardSettingsGroupHtml")]
         self.assertIn('target="_blank" rel="noopener noreferrer"', item)
 
-    def test_settings_modal_shows_the_tools_section(self):
-        modal = self.render[self.render.index('<div id="settingsModal"'):]
-        self.assertIn('<h2 class="modal-section-title">Tools</h2>', modal)
-        self.assertIn('id="settingsPivaultTools"', modal)
-        self.assertIn("${dashboardPivaultToolItemsHtml()}", modal)
+    def settings_body(self):
+        body = self.render[self.render.index("function dashboardSettingsBodyHtml"):]
+        return body[:body.index("function dashboardSyncHelperHtml")]
+
+    def test_settings_is_named_settings_in_the_window_and_the_navigation(self):
+        self.assertIn('<h1 id="settingsModalTitle" class="modal-title">Settings</h1>', self.render)
+        self.assertIn('<span class="aside-label">Settings</span>', self.render)
+        self.assertNotIn("KotiBot System", self.render)
+
+    def test_groups_and_their_icons_are_alphabetical(self):
+        body = self.settings_body()
+        names = re.findall(r'dashboardSettingsGroupHtml\("([^"]+)"|class="modal-section-title">([^<]+)<', body)
+        names = [a or b for a, b in names]
+        self.assertEqual(names, sorted(names, key=str.lower))
+        for group in body.split("dashboardSettingsGroupHtml(")[1:]:
+            group = group[:group.index("])}") if "])}" in group else group.index("], {")]
+            labels = [a or b for a, b in re.findall(r'label: "([^"]+)"|ToolTileHtml\("([^"]+)"\)', group)]
+            self.assertEqual(labels, sorted(labels, key=str.lower))
+
+    def test_every_setting_is_still_there(self):
+        body = self.settings_body()
+        for action in ("toggle-dashboard-info", "toggle-dashboard-text-size", "toggle-dashboard-theme",
+                       "show-dashboard-clients-modal", "show-bluetooth-settings", "show-dashboard-matter-settings",
+                       "aside-show-activity", "show-home-lighting-settings", "show-home-arming-settings",
+                       "show-dashboard-users-settings", "show-pivault-devices", "show-pivault-sync",
+                       "show-pivault-certificate", "show-contacts", "show-rss-feeds", "show-dashboard-jobs",
+                       "show-pivault-network", "show-pivault-notifications", "restart-server"):
+            self.assertIn(action, body)
+        for value in ("dashboardInfoToggleLabel", "dashboardTextSizeToggleLabel", "dashboardThemeToggleLabel",
+                      "settingsClientsSummary", "settingsBluetoothSummary", "settingsMatterSummary",
+                      "settingsRssSummary", "settingsJobsSummary", "settingsNotificationsSummary",
+                      "settingsRecentActivity", "settingsServerUptime", "settingsServerIp"):
+            self.assertIn(value, body)
+        for tool in ('ToolTileHtml("Add User")', 'ToolTileHtml("Passwords")'):
+            self.assertIn(tool, body)
+
+    def test_android_sync_has_its_own_icon_and_window(self):
+        events = (ROOT / "static/js/dashboard-events.js").read_text(encoding="utf-8")
+        for action in ("show-pivault-sync", "hide-pivault-sync"):
+            self.assertIn(f'"{action}"', events)
+        self.assertIn('["dashboardAndroidSyncModal", "hideDashboardAndroidSyncModal"]', events)
+        for modal in ("dashboardAndroidSyncModal", "dashboardDevicesModal"):
+            part = self.render[self.render.index(f'<div id="{modal}"'):]
+            self.assertIn("${dashboardSyncHelperHtml()}", part[:2500])
+
+    def test_settings_icons_have_no_borders(self):
+        css = (ROOT / "static/css/modals.css").read_text(encoding="utf-8")
+        block = css[css.index("/* Settings: grouped grid"):]
+        block = block[:block.index("@media (max-aspect-ratio: 2/3)")]
+        self.assertEqual(set(re.findall(r"\bborder(?:-[a-z-]+)?:\s*([^;]+);", block)) - {"999px"}, {"0"})
+        self.assertNotIn("#settingsModal .settings-item", css)
 
     def test_certificate_is_a_settings_row_opening_a_sub_modal(self):
         self.assertNotIn('"PiVault Certificate"', self.tools)
-        self.assertIn('data-dashboard-action="show-pivault-certificate"', self.render)
+        self.assertIn('action: "show-pivault-certificate"', self.render)
         modal = self.render[self.render.index('<div id="dashboardCertificateModal"'):]
         modal = modal[:modal.index('<div id="dashboardUsersSettingsModal"')]
         # Same shell as the other sub-modals: one h1 title, h2 section titles, settings notes. No new classes.
@@ -55,7 +101,7 @@ class SettingsPivaultToolsTests(unittest.TestCase):
 
     def test_network_is_a_settings_row_opening_a_sub_modal(self):
         self.assertNotIn('"Network"', self.tools)
-        self.assertIn('data-dashboard-action="show-pivault-network"', self.render)
+        self.assertIn('action: "show-pivault-network"', self.render)
         modal = self.render[self.render.index('<div id="dashboardNetworkModal"'):]
         modal = modal[:modal.index('<div id="dashboardUsersSettingsModal"')]
         self.assertIn('<h1 id="dashboardNetworkModalTitle" class="modal-title">Network</h1>', modal)
@@ -72,7 +118,7 @@ class SettingsPivaultToolsTests(unittest.TestCase):
         events = (ROOT / "static/js/dashboard-events.js").read_text(encoding="utf-8")
         actions = (ROOT / "static/js/dashboard-actions.js").read_text(encoding="utf-8")
         for key, title in (("notifications", "Admin notifications"), ("devices", "Android devices")):
-            self.assertIn(f'data-dashboard-action="show-pivault-{key}"', self.render)
+            self.assertIn(f'action: "show-pivault-{key}"', self.render)
             name = key.capitalize()
             modal = self.render[self.render.index(f'<div id="dashboard{name}Modal"'):]
             modal = modal[:modal.index('<div id="dashboardUsersSettingsModal"')]
@@ -95,9 +141,7 @@ class SettingsPivaultToolsTests(unittest.TestCase):
 
     def test_contacts_replaces_radicale_with_a_settings_window(self):
         self.assertNotIn("Radicale", self.tools)
-        items = self.render[self.render.index("function dashboardPivaultToolItemsHtml"):]
-        items = items[:items.index("const DASHBOARD_CERTIFICATE_STEPS")]
-        self.assertIn('data-dashboard-action="show-contacts"', items)
+        self.assertIn('action: "show-contacts"', self.settings_body())
         modal = self.render[self.render.index('<div id="dashboardContactsModal"'):]
         modal = modal[:modal.index('<div id="dashboardRssModal"')]
         self.assertIn('<h1 id="dashboardContactsModalTitle" class="modal-title">Contacts</h1>', modal)
