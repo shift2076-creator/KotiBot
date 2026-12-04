@@ -9,7 +9,8 @@
 // size and the files fade in.
 (function () {
   const REFRESH_MS = 60 * 1000;
-  const BATCH = 10;
+  // Enough to fill both rows of the widest card on the first frame.
+  const BATCH = 50;
   const MORE_PX = 160;
   const SEARCH_MS = 250;
   // One icon per file type, from static/img/file-icons. Anything else gets the blank page.

@@ -110,6 +110,12 @@ class ShelfTests(unittest.TestCase):
         self.assertEqual([i["title"] for i in reply["items"]], ["Lease agreement"])
         self.assertEqual(reply["inbox_count"], 4)
 
+    def test_the_first_page_holds_enough_files_for_a_wide_card(self):
+        self.shelf.documents("owner@example.test")
+        path = [p for p, _ in self.paperless.calls if p.startswith("/api/documents/?") and "is_in_inbox" not in p][0]
+
+        self.assertIn("page_size=50", path)
+
     def test_paging_uses_whole_pages(self):
         self.shelf.documents("owner@example.test", "", 25, 10)
         path = [p for p, _ in self.paperless.calls if p.startswith("/api/documents/?") and "is_in_inbox" not in p][0]

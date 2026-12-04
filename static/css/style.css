@@ -2779,8 +2779,13 @@ a.dashboard-home-news-toggle {
 
 /*
  * Documents card: an icon-view file browser. Each tile is as wide as a mode
- * button and its icon is the circle size. Three rows show; the rest scroll.
+ * button and its icon is the circle size. Two rows show, or three by three in a
+ * narrow card; the rest scroll.
  */
+.dashboard-home-docs-section {
+  container: home-docs / inline-size;
+}
+
 .dashboard-home-docs-grid {
   --docs-tile-width: calc(var(--control-size) * 2);
   --docs-tile-height: calc(var(--control-size) + 2.6em + (var(--inner-space) * 2.5));
@@ -2790,10 +2795,17 @@ a.dashboard-home-news-toggle {
   justify-content: space-between;
   align-content: start;
   gap: var(--inner-space) calc(var(--inner-space) * .5);
-  block-size: calc((var(--docs-tile-height) * 3) + (var(--inner-space) * 2));
+  block-size: calc((var(--docs-tile-height) * var(--docs-rows, 2)) + (var(--inner-space) * (var(--docs-rows, 2) - 1)));
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
+}
+
+@container home-docs (width < 28rem) {
+  .dashboard-home-docs-grid {
+    --docs-rows: 3;
+    grid-template-columns: repeat(3, var(--docs-tile-width));
+  }
 }
 
 .dashboard-home-docs-grid > .dashboard-home-news-empty {

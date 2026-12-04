@@ -38,7 +38,7 @@ TOKENS_CREDENTIAL = "paperless-tokens"
 
 # "modified" is set when a document is added and on every edit, so one ordering covers both.
 ORDERING = "-modified"
-PAGE_DEFAULT = 10
+PAGE_DEFAULT = 50
 PAGE_MAX = 50
 QUERY_MAX = 100
 TITLE_MAX = 200

@@ -171,6 +171,19 @@ test('there are no tabs: one list is asked for', async () => {
   assert.ok(calls.every(u => !u.includes('tab=')));
 });
 
+test('the first request asks for enough files to fill the rows of a wide card', async () => {
+  const { calls } = await run([doc('A')]);
+
+  assert.match(calls[0], /limit=50&offset=0/);
+});
+
+test('the card shows two rows, and three by three when narrow', () => {
+  const css = fs.readFileSync(path.resolve(__dirname, '../../..', 'static/css/style.css'), 'utf8');
+
+  assert.ok(css.includes('var(--docs-rows, 2)'));
+  assert.match(css, /@container home-docs \(width < 28rem\) \{\s+\.dashboard-home-docs-grid \{\s+--docs-rows: 3;\s+grid-template-columns: repeat\(3, var\(--docs-tile-width\)\);/);
+});
+
 test('searching asks the server after a short pause', async () => {
   const { section, calls } = await run([doc('A')], { bootstrap: { ready: true, ...page([doc('A')]) } });
   const input = walk(section).find(n => n.tag === 'input');
