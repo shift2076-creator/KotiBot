@@ -17,11 +17,11 @@ class AccountRoleInterfaceTests(unittest.TestCase):
 
     def test_the_system_settings_are_hidden_from_a_user(self):
         body = self.render[self.render.index("function dashboardSettingsBodyHtml"):]
-        body = body[:body.index("function dashboardSyncHelperHtml")]
+        body = body[:body.index("const DASHBOARD_CERTIFICATE_STEPS")]
         for group in ("Devices", "Server"):
             part = body[body.index(f'dashboardSettingsGroupHtml("{group}"'):]
             self.assertIn("], { admin: true })}", part[:part.index("], {") + 20])
-        for label in ("Accounts", "Android Devices", "Android Sync", "Certificate"):
+        for label in ("Accounts", "Android Devices", "Certificate"):
             line = next(l for l in body.splitlines() if f'label: "{label}"' in l)
             self.assertIn("admin: true", line, label)
         # Hidden until the sign-in is known to be an Admin.

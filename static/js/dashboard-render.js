@@ -4061,7 +4061,6 @@ function dashboardSettingsBodyHtml() {
       tile({ action: "show-dashboard-users-settings", icon: "manage_accounts", label: "Accounts", admin: true }),
       dashboardPivaultToolTileHtml("Add User"),
       tile({ action: "show-pivault-devices", icon: "mobile_screen", label: "Android Devices", admin: true }),
-      tile({ action: "show-pivault-sync", icon: "koti-fa-link", label: "Android Sync", admin: true }),
       tile({ action: "show-pivault-certificate", icon: "key", label: "Certificate", admin: true })
     ])}
     ${dashboardSettingsGroupHtml("Personal", [
@@ -4090,24 +4089,6 @@ function dashboardSettingsBodyHtml() {
       <span>Uptime <span id="settingsServerUptime">—</span></span>
       <span>IP <span id="settingsServerIp">—</span></span>
     </p>
-  `;
-}
-
-function dashboardSyncHelperHtml() {
-  return `
-    <p>Run the helper on the computer the phone is plugged into. That computer needs adb (Android platform-tools) on its PATH. The download carries a sign-in token that expires after two hours. Run it with --cafile kotibot-root.crt.</p>
-
-    <div class="settings-list settings-control-grid">
-      <a class="settings-item settings-row" href="/api/pivault/devices/sync.py" download>
-        ${window.dashboardIconHtml("save")}
-        <span>Download sync helper</span>
-      </a>
-
-      <a class="settings-item settings-row" href="/api/pivault/certificate/ca.crt" download>
-        ${window.dashboardIconHtml("security")}
-        <span>Download root certificate</span>
-      </a>
-    </div>
   `;
 }
 
@@ -4683,24 +4664,6 @@ window.ensureSettingsModal = function () {
       </div>
     </div>
 
-    <div id="dashboardAndroidSyncModal" class="modal" hidden data-dashboard-modal="settings-android-sync">
-      <div class="modal-shell" role="dialog" aria-modal="true" aria-labelledby="dashboardAndroidSyncModalTitle">
-        <div class="modal-head">
-          <h1 id="dashboardAndroidSyncModalTitle" class="modal-title">Android sync</h1>
-          <button class="modal-close" type="button" aria-label="Close android sync" data-dashboard-action="hide-pivault-sync">
-            ${window.dashboardIconHtml("close")}
-          </button>
-        </div>
-
-        <div class="modal-body">
-          <div class="modal-section">
-            <h2 class="modal-section-title">Sync helper</h2>
-            ${dashboardSyncHelperHtml()}
-          </div>
-        </div>
-      </div>
-    </div>
-
     <div id="dashboardDevicesModal" class="modal" hidden data-dashboard-modal="settings-devices">
       <div class="modal-shell" role="dialog" aria-modal="true" aria-labelledby="dashboardDevicesModalTitle">
         <div class="modal-head">
@@ -4713,7 +4676,20 @@ window.ensureSettingsModal = function () {
         <div class="modal-body">
           <div class="modal-section">
             <h2 class="modal-section-title">Sync helper</h2>
-            ${dashboardSyncHelperHtml()}
+
+            <p>Run the helper on the computer the phone is plugged into. That computer needs adb (Android platform-tools) on its PATH. The download carries a sign-in token that expires after two hours. Run it with --cafile kotibot-root.crt.</p>
+
+            <div class="settings-list settings-control-grid">
+              <a class="settings-item settings-row" href="/api/pivault/devices/sync.py" download>
+                ${window.dashboardIconHtml("save")}
+                <span>Download sync helper</span>
+              </a>
+
+              <a class="settings-item settings-row" href="/api/pivault/certificate/ca.crt" download>
+                ${window.dashboardIconHtml("security")}
+                <span>Download root certificate</span>
+              </a>
+            </div>
 
             <div id="dashboardDevicesStatus" class="settings-note" hidden></div>
           </div>

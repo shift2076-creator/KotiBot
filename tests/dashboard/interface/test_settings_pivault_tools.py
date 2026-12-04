@@ -34,7 +34,7 @@ class SettingsPivaultToolsTests(unittest.TestCase):
 
     def settings_body(self):
         body = self.render[self.render.index("function dashboardSettingsBodyHtml"):]
-        return body[:body.index("function dashboardSyncHelperHtml")]
+        return body[:body.index("const DASHBOARD_CERTIFICATE_STEPS")]
 
     def test_settings_is_named_settings_in_the_window_and_the_navigation(self):
         self.assertIn('<h1 id="settingsModalTitle" class="modal-title">Settings</h1>', self.render)
@@ -56,7 +56,7 @@ class SettingsPivaultToolsTests(unittest.TestCase):
         for action in ("toggle-dashboard-info", "toggle-dashboard-text-size", "toggle-dashboard-theme",
                        "show-dashboard-clients-modal", "show-bluetooth-settings", "show-dashboard-matter-settings",
                        "aside-show-activity", "show-home-lighting-settings", "show-home-arming-settings",
-                       "show-dashboard-users-settings", "show-pivault-devices", "show-pivault-sync",
+                       "show-dashboard-users-settings", "show-pivault-devices",
                        "show-pivault-certificate", "show-contacts", "show-rss-feeds", "show-dashboard-jobs",
                        "show-pivault-network", "show-pivault-notifications", "restart-server"):
             self.assertIn(action, body)
@@ -68,14 +68,10 @@ class SettingsPivaultToolsTests(unittest.TestCase):
         for tool in ('ToolTileHtml("Add User")', 'ToolTileHtml("Passwords")'):
             self.assertIn(tool, body)
 
-    def test_android_sync_has_its_own_icon_and_window(self):
-        events = (ROOT / "static/js/dashboard-events.js").read_text(encoding="utf-8")
-        for action in ("show-pivault-sync", "hide-pivault-sync"):
-            self.assertIn(f'"{action}"', events)
-        self.assertIn('["dashboardAndroidSyncModal", "hideDashboardAndroidSyncModal"]', events)
-        for modal in ("dashboardAndroidSyncModal", "dashboardDevicesModal"):
-            part = self.render[self.render.index(f'<div id="{modal}"'):]
-            self.assertIn("${dashboardSyncHelperHtml()}", part[:2500])
+    def test_the_sync_helper_is_only_inside_android_devices(self):
+        self.assertNotIn("show-pivault-sync", self.render)
+        self.assertNotIn("dashboardAndroidSyncModal", self.render)
+        self.assertEqual(self.render.count('href="/api/pivault/devices/sync.py" download'), 1)
 
     def test_settings_icons_have_no_borders(self):
         css = (ROOT / "static/css/modals.css").read_text(encoding="utf-8")

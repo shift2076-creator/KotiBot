@@ -9020,14 +9020,6 @@ async function dashboardDevicesLoad() {
   }
 }
 
-window.showDashboardAndroidSyncModal = function () {
-  dashboardPivaultOpenModal("dashboardAndroidSyncModal");
-};
-
-window.hideDashboardAndroidSyncModal = function () {
-  dashboardPivaultCloseModal("dashboardAndroidSyncModal");
-};
-
 window.showDashboardDevicesModal = async function () {
   if (!dashboardPivaultOpenModal("dashboardDevicesModal")) return;
 
