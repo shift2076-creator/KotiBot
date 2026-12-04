@@ -83,7 +83,7 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
     def test_scenes_and_security_stay_stacked_at_every_width(self):
         self.assertNotIn("@container home-column (min-width:", self.css)
 
-    def test_scenes_and_security_each_a_two_column_grid_icon_on_top_label_under(self):
+    def test_scenes_and_security_each_one_row_icon_on_top_label_under(self):
         self.assertIn('<div class="dashboard-home-pair">', self.render)
         pair = self.render[self.render.index('<div class="dashboard-home-pair">'):]
         pair = pair[:pair.index('data-home-media-shelf')]
@@ -92,21 +92,14 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
         self.assertIn("grid-template-columns: minmax(0, 1fr);", stack[:stack.index("}")])
         grid = self.css[self.css.index(".dashboard-home-pair :is(.dashboard-home-arm-row, .dashboard-home-light-row) {"):]
         grid = grid[:grid.index("}")]
-        self.assertIn("grid-template-columns: repeat(2, minmax(0, 1fr));", grid)
+        self.assertIn("grid-template-columns: repeat(4, minmax(0, 1fr));", grid)
         # Icon on top, label under: the pair adds no row-direction override to the shared button rule.
         self.assertNotIn(".dashboard-home-pair :is(.dashboard-home-arm-btn, .dashboard-home-light-btn)", self.css)
-        # Security's third button sits under the first, not centred across both columns.
+        # Security's third button stays in the row.
         third = self.css[self.css.index(".dashboard-home-pair .dashboard-home-arm-row > :last-child:nth-child(odd) {"):]
         self.assertIn("grid-column: auto;", third[:third.index("}")])
         self.assertEqual(self.render.count('data-dashboard-action="set-home-light-mode"'), 4)
         self.assertEqual(self.render.count('data-dashboard-action="set-home-arm-mode"'), 3)
-
-    def test_large_box_starts_the_second_column_one_outer_space_after_the_first(self):
-        self.assertIn("container: home-pair-card / inline-size;", self.css)
-        wide = self.css[self.css.index("@container home-pair-card (min-width: 15rem) {"):]
-        wide = wide[:wide.index("\n}\n")]
-        self.assertIn("grid-template-columns: repeat(2, var(--dashboard-home-mode-button-width));", wide)
-        self.assertIn("column-gap: var(--outer-space);", wide)
 
     def test_modal_mode_selectors_keep_their_own_layout(self):
         # The pair rules are scoped to the Home pair; the shared button rules stay column based.

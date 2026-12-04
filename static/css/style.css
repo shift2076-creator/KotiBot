@@ -3053,7 +3053,7 @@ a.dashboard-home-media-link:focus-visible {
   display: none;
 }
 
-/* Scenes above Security, each a 2 by 2 grid. */
+/* Scenes above Security, each with one row of buttons. */
 .dashboard-home-column {
   container: home-column / inline-size;
 }
@@ -3206,30 +3206,18 @@ a.dashboard-home-media-link:focus-visible {
   inline-size: min(100%, var(--dashboard-home-mode-button-width));
 }
 
-/* Home Scenes and Security: two columns, icon on top and label under. Security's third button sits under the first. */
+/* Home Scenes and Security: one row of buttons each, icon on top and label under. Both use the
+   same four columns across the card, so Security's three line up under Scenes' first three. */
 .dashboard-home-pair :is(.dashboard-home-arm-row, .dashboard-home-light-row) {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   justify-content: stretch;
-  justify-items: start;
-  column-gap: var(--inner-space);
+  justify-items: center;
+  column-gap: calc(var(--inner-space) * .5);
 }
 
 .dashboard-home-pair .dashboard-home-arm-row > :last-child:nth-child(odd) {
   grid-column: auto;
-  justify-self: start;
-}
-
-/* Large box: the second column starts one outer-space after the first, leaving the right side to the watermark. */
-.dashboard-home-pair .dashboard-home-card {
-  container: home-pair-card / inline-size;
-}
-
-@container home-pair-card (min-width: 15rem) {
-  .dashboard-home-pair :is(.dashboard-home-arm-row, .dashboard-home-light-row) {
-    grid-template-columns: repeat(2, var(--dashboard-home-mode-button-width));
-    justify-content: start;
-    column-gap: var(--outer-space);
-  }
+  justify-self: center;
 }
 
 /* One faint watermark per card, bottom right, same size and offset; the cards clip it. */
