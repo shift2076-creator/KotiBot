@@ -58,8 +58,8 @@ class AsideServiceLinksTests(unittest.TestCase):
         self.assertIn(".aside-group {\n  display: contents;", base)
         self.assertIn(".aside-brand {\n  display: none;", base)
         landscape = block[block.index("@media (min-aspect-ratio: 2/3)"):]
-        # The footer stays at the bottom of the viewport without scrolling to it.
-        self.assertIn("position: sticky;\n    inset-block: auto 0;", landscape)
+        # Only the narrow aside floats over the page; the wide footer follows the content.
+        self.assertIn("order: 2;\n    position: static;", landscape)
         # The aside comes first in the markup, so order puts it after the page.
         self.assertIn("order: 1;", landscape)
         self.assertIn("order: 2;", landscape)
