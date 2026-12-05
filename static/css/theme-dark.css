@@ -133,3 +133,8 @@
   --theme-color-051: rgba(255, 255, 255, .05);
   --theme-color-052: rgba(2, 2, 2, .52);
 }
+
+/* Dark background shades (page, then cards and footer); Black is the default above. */
+:root[data-shade="charcoal"] { --dashboard-home-bg: #0e0f0f; --dashboard-aside-bg: #191b1b; }
+:root[data-shade="graphite"] { --dashboard-home-bg: #171919; --dashboard-aside-bg: #242727; }
+:root[data-shade="grey"] { --dashboard-home-bg: #222525; --dashboard-aside-bg: #313535; }

@@ -25,9 +25,11 @@ class HomeBackgroundTests(unittest.TestCase):
         self.assertNotIn("--dashboard-home-card-bg", self.dark)
         self.assertIn("--dashboard-aside-bg: #030606;", self.dark)
 
-    def test_light_theme_is_untouched(self):
-        self.assertNotIn("--dashboard-home-bg", self.light)
-        self.assertNotIn("--dashboard-home-card-bg", self.light)
+    def test_each_shade_sets_page_and_card_colors(self):
+        for css, shades in ((self.dark, ("charcoal", "graphite", "grey")), (self.light, ("silver",))):
+            for shade in shades:
+                self.assertRegex(css, rf':root\[data-shade="{shade}"\] {{ --dashboard-home-bg: #\w+; --dashboard-aside-bg: #\w+; }}')
+        self.assertIn("--dashboard-home-bg: #f5f6f6;", self.light)
 
     def test_home_uses_the_tokens_with_fallbacks(self):
         self.assertIn("body:has(.dashboard-home) {\n  background: var(--dashboard-home-bg, var(--background));", self.style)

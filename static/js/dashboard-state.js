@@ -151,6 +151,23 @@ window.resolveDashboardSystemTheme = function () {
   return "dark";
 };
 
+// Background shades per theme; each theme's stylesheet holds their two colors.
+window.DASHBOARD_SHADES = {
+  dark: { black: "Black", charcoal: "Charcoal", graphite: "Graphite", grey: "Grey" },
+  light: { white: "White", silver: "Light Grey" }
+};
+
+// System mode, and a choice saved before shades existed, use the theme's default.
+window.dashboardShade = function (theme) {
+  let stored = "";
+  try {
+    if (localStorage.getItem("dashboardTheme") === theme) stored = localStorage.getItem("dashboardShade") || "";
+  } catch (_) {}
+
+  if (Object.hasOwn(DASHBOARD_SHADES[theme], stored)) return stored;
+  return theme === "light" ? "white" : "graphite";
+};
+
 window.loadDashboardThemeCss = function (theme) {
   const clean = ["dark", "light"].includes(theme) ? theme : "dark";
   let link = document.getElementById("dashboardThemeCss");
@@ -173,6 +190,7 @@ window.loadDashboardThemeCss = function (theme) {
   const body = document.body;
 
   root.dataset.theme = clean;
+  root.dataset.shade = dashboardShade(clean);
   root.style.colorScheme = clean;
 
   if (body) {

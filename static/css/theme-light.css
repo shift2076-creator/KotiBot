@@ -59,7 +59,8 @@
     --camera-preview-head-shadow: none;
     --camera-preview-head-backdrop-filter: blur(calc(var(--inner-space) * .11)) saturate(110%);
     --body-overlay-bg: rgba(0, 16, 12, .035);
-    --dashboard-aside-bg: #e6ede9;
+    --dashboard-home-bg: #f5f6f6;
+    --dashboard-aside-bg: #fff;
     --modal-bg: rgba(238, 245, 242, .72);
     --title-text-shadow: none;
     --debug-color: #44685a;
@@ -134,3 +135,6 @@
   --theme-color-051: rgba(255, 255, 255, .05);
   --theme-color-052: rgba(2, 2, 2, .52);
 }
+
+/* Light Grey background shade; White is the default above. */
+:root[data-shade="silver"] { --dashboard-home-bg: #dde0e0; --dashboard-aside-bg: #f2f3f3; }

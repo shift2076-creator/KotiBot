@@ -10,7 +10,7 @@ function slice(source, from, to) {
   return source.slice(source.indexOf(from), source.indexOf(to));
 }
 
-test('the theme button cycles System, Dark, Light and a choice beats the device', () => {
+function setup() {
   const store = new Map();
   const label = {};
   const applied = [];
@@ -21,22 +21,41 @@ test('the theme button cycles System, Dark, Light and a choice beats the device'
       removeItem: key => store.delete(key)
     },
     document: { getElementById: id => (id === 'dashboardThemeToggleLabel' ? label : null) },
-    resolveDashboardSystemTheme: () => 'light',
-    loadDashboardThemeCss: theme => applied.push(theme)
+    resolveDashboardSystemTheme: () => 'light'
   };
   context.window = context;
   vm.createContext(context);
-  vm.runInContext(slice(read('dashboard-state.js'), 'window.dashboardThemeMode', 'window.bindDashboardSystemTheme'), context);
+  const state = read('dashboard-state.js');
+  vm.runInContext(slice(state, 'window.DASHBOARD_SHADES', 'window.loadDashboardThemeCss'), context);
+  vm.runInContext(slice(state, 'window.dashboardThemeMode', 'window.bindDashboardSystemTheme'), context);
+  context.loadDashboardThemeCss = theme => applied.push([theme, context.dashboardShade(theme)]);
   vm.runInContext(slice(read('dashboard-actions.js'), 'window.cycleDashboardTheme', 'window.syncDashboardTextSizeControls = '), context);
+  return { store, label, applied, context };
+}
+
+test('the theme button cycles System and the six shades, and a choice beats the device', () => {
+  const { store, label, applied, context } = setup();
 
   context.applyDashboardSystemTheme();
   const seen = [];
-  for (let i = 0; i < 3; i += 1) {
+  for (let i = 0; i < 7; i += 1) {
     context.cycleDashboardTheme();
-    seen.push([label.textContent, applied.at(-1)]);
+    seen.push([label.textContent, ...applied.at(-1)]);
   }
 
-  assert.deepEqual(seen, [['Dark', 'dark'], ['Light', 'light'], ['System', 'light']]);
-  assert.equal(applied[0], 'light');
-  assert.equal(store.has('dashboardTheme'), false);
+  assert.deepEqual(seen, [
+    ['Black', 'dark', 'black'], ['Charcoal', 'dark', 'charcoal'], ['Graphite', 'dark', 'graphite'],
+    ['Grey', 'dark', 'grey'], ['White', 'light', 'white'], ['Light Grey', 'light', 'silver'],
+    ['System', 'light', 'white']
+  ]);
+  assert.equal(store.size, 0);
+});
+
+test('System and choices saved before shades use Graphite or White', () => {
+  const { store, context } = setup();
+  assert.equal(context.dashboardShade('dark'), 'graphite');
+  store.set('dashboardTheme', 'dark');
+  assert.equal(context.dashboardShade('dark'), 'graphite');
+  store.set('dashboardShade', 'silver');
+  assert.equal(context.dashboardShade('dark'), 'graphite');
 });

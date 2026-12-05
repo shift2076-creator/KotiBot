@@ -6361,12 +6361,21 @@ window.toggleDashboardTextSize = function () {
   setDashboardTextSize(current === "accessible" ? "normal" : "accessible");
 };
 
+// One button steps through System, then every shade.
 window.cycleDashboardTheme = function () {
-  const order = ["system", "dark", "light"];
-  const next = order[(order.indexOf(dashboardThemeMode()) + 1) % order.length];
+  const order = [["system", ""], ...Object.entries(DASHBOARD_SHADES)
+    .flatMap(([theme, shades]) => Object.keys(shades).map(shade => [theme, shade]))];
+  const mode = dashboardThemeMode();
+  const shade = mode === "system" ? "" : dashboardShade(mode);
+  const [theme, next] = order[(order.findIndex(item => item[1] === shade) + 1) % order.length];
 
-  if (next === "system") localStorage.removeItem("dashboardTheme");
-  else localStorage.setItem("dashboardTheme", next);
+  if (theme === "system") {
+    localStorage.removeItem("dashboardTheme");
+    localStorage.removeItem("dashboardShade");
+  } else {
+    localStorage.setItem("dashboardTheme", theme);
+    localStorage.setItem("dashboardShade", next);
+  }
 
   applyDashboardSystemTheme?.();
   syncDashboardThemeControls?.();
@@ -6374,7 +6383,7 @@ window.cycleDashboardTheme = function () {
 
 window.syncDashboardThemeControls = function () {
   const mode = dashboardThemeMode();
-  const name = { system: "System", dark: "Dark", light: "Light" }[mode];
+  const name = mode === "system" ? "System" : DASHBOARD_SHADES[mode][dashboardShade(mode)];
   const btn = document.getElementById("dashboardThemeToggle");
   const label = document.getElementById("dashboardThemeToggleLabel");
 
