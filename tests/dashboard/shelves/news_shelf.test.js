@@ -9,6 +9,9 @@ const { test } = require('node:test');
 const source = fs.readFileSync(
   path.resolve(__dirname, '../../..', 'static/js/dashboard-news-shelf.js'), 'utf8');
 
+const cardSearch = fs.readFileSync(
+  path.resolve(__dirname, '../../..', 'static/js/dashboard-card-search.js'), 'utf8');
+
 class Node {
   constructor(tag) {
     this.tag = tag;
@@ -73,6 +76,7 @@ async function run(items, { routes, extra = {}, timers, bootstrap, early } = {})
     setTimeout: timers ? (fn, ms) => timers.push({ fn, ms }) : setTimeout,
   };
   vm.createContext(ctx);
+  vm.runInContext(cardSearch, ctx);
   vm.runInContext(source, ctx);
   window.syncDashboardHomeNewsShelf(home);
   if (early) early(section);
@@ -90,7 +94,7 @@ const titles = section => rows(section).map(r => r.children[1].children[0].textC
 const subtitles = section => walk(section).filter(n => has(n, 'dashboard-home-subtitle')).map(n => n.textContent);
 const button = (root, label) => walk(root).find(n => n.tag === 'button' && n.attributes['aria-label'] === label);
 const chip = (root, text) => walk(root).find(n => n.tag === 'button' && has(n, 'dashboard-home-news-chip') && n.textContent === text);
-const searchBox = section => walk(section).find(n => n.tag === 'input' && has(n, 'dashboard-home-news-search-input'));
+const searchBox = section => walk(section).find(n => n.tag === 'input' && has(n, 'dashboard-home-card-search-input'));
 const toast = section => walk(section).find(n => has(n, 'dashboard-home-news-toast'));
 
 test('feed text is shown as text and never as markup', async () => {
@@ -136,7 +140,7 @@ test('there are no kind filters, only row actions and the bar buttons', async ()
   const many = Array.from({ length: 9 }, (_, i) => item(`n${i}`, { link: `https://e.test/${i}`, kind: i % 2 ? 'video' : 'article' }));
   const { section } = await run(many);
   const buttons = walk(section).filter(n => n.tag === 'button');
-  assert.ok(buttons.every(n => has(n, 'dashboard-home-news-act') || has(n, 'dashboard-home-news-toggle') || has(n, 'dashboard-home-news-chip')));
+  assert.ok(buttons.every(n => has(n, 'dashboard-home-news-act') || has(n, 'dashboard-home-news-toggle') || has(n, 'dashboard-home-news-chip') || has(n, 'dashboard-home-card-search-btn')));
   assert.equal(rows(section).length, 9);
 });
 

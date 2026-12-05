@@ -4,7 +4,7 @@
 //
 // One newest-first stream from every feed in a scrolling list sized for five
 // two-line entries. It loads a few rows at a time as the list is scrolled, and
-// the search box at the bottom searches the whole stream, not just what has
+// the search in the title row searches the whole stream, not just what has
 // loaded. Each row starts with the
 // favicon of the site the item links to (served by KotiBot, never fetched by the
 // browser) and ends with a small icon for what the item is (article, video or
@@ -41,7 +41,6 @@
   let toastTimer = 0;
   let ui = null;
   let scrollTop = 0;
-  let searchFocused = false;
   let listSignature = "";
   let rowCache = new Map();
   // False until the first page (from the HTML or from the server) has arrived.
@@ -52,6 +51,7 @@
   let loadingMore = false;
   let feedToken = 0;
   let searchTimer = 0;
+  let search = null;
 
   function applyFeed(data) {
     loaded = true;
@@ -687,16 +687,27 @@
     return { button, count };
   }
 
+  function changeQuery(text) {
+    query = text;
+    scrollTop = 0;
+    clearTimeout(searchTimer);
+
+    if (mode === "feed") {
+      searchTimer = setTimeout(searchFeed, SEARCH_MS);
+    } else {
+      renderList();
+    }
+  }
+
   // The card is built once per section element: the list, a short message line,
-  // and the search box with the Saved and Hidden buttons at the bottom.
+  // and the Saved and Hidden buttons at the bottom.
+  // The search control sits in the title row.
   function build(section) {
     const list = el("div", "dashboard-home-news-list");
     const toast = el("div", "dashboard-home-news-toast");
     const toastText = el("span");
     const undoButton = el("button", "dashboard-home-news-chip", "Undo");
     const bar = el("div", loaded ? "dashboard-home-news-bar" : "dashboard-home-news-bar is-pending");
-    const label = el("label", "dashboard-home-news-search");
-    const input = el("input", "dashboard-home-news-search-input");
     const saved = toggle("folder", "Saved articles", () => setMode("saved"));
     const hidden = toggle("eye-slash", "Hidden articles", () => setMode("hidden"));
 
@@ -707,6 +718,8 @@
     brand.appendChild(el("span", "koti-icon koti-fa-rss dashboard-home-mode-icon"));
     head.appendChild(brand);
     head.appendChild(el("h2", "dashboard-home-nowplaying-title", "Feed"));
+    search = search || window.createDashboardCardSearch({ label: "Search feed", onInput: changeQuery });
+    search.attach(head);
 
     list.setAttribute("role", "list");
     toast.hidden = true;
@@ -718,57 +731,24 @@
     toast.appendChild(toastText);
     toast.appendChild(undoButton);
 
-    input.type = "search";
-    input.placeholder = "Search feed";
-    input.value = query;
-    input.setAttribute("aria-label", "Search feed");
-    input.addEventListener("input", () => {
-      query = input.value;
-      scrollTop = 0;
-      clearTimeout(searchTimer);
-
-      if (mode === "feed") {
-        searchTimer = setTimeout(searchFeed, SEARCH_MS);
-      } else {
-        renderList();
-      }
-    });
-    input.addEventListener("focus", () => {
-      searchFocused = true;
-    });
-    input.addEventListener("blur", () => {
-      // A removed input also blurs; only a real blur clears the flag.
-      if (input.isConnected !== false) searchFocused = false;
-    });
     list.addEventListener("scroll", () => {
       scrollTop = list.scrollTop;
 
       if (nearEnd()) loadMore();
     });
 
-    label.appendChild(icon("magnifying-glass"));
-    label.appendChild(input);
-    bar.appendChild(label);
     bar.appendChild(saved.button);
     bar.appendChild(hidden.button);
 
     section.replaceChildren(head, list, toast, bar);
     ui = {
-      section, list, toast, toastText, undoButton, input, bar,
+      section, list, toast, toastText, undoButton, bar,
       savedButton: saved.button, savedCount: saved.count,
       hiddenButton: hidden.button, hiddenCount: hidden.count
     };
     listSignature = "";
     rowCache = new Map();
     section.dataset.newsBuilt = "1";
-
-    if (searchFocused && input.focus) {
-      // The Home page rebuilt this card while the search box had focus.
-      setTimeout(() => {
-        input.focus();
-        if (input.setSelectionRange) input.setSelectionRange(input.value.length, input.value.length);
-      }, 0);
-    }
   }
 
   function render(section) {

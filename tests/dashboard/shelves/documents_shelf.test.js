@@ -11,6 +11,9 @@ const source = fs.readFileSync(
 const links = fs.readFileSync(
   path.resolve(__dirname, '../../..', 'static/js/dashboard-service-links.js'), 'utf8');
 
+const cardSearch = fs.readFileSync(
+  path.resolve(__dirname, '../../..', 'static/js/dashboard-card-search.js'), 'utf8');
+
 class Node {
   constructor(tag) {
     this.tag = tag;
@@ -71,6 +74,7 @@ async function run(items, { bootstrap, answer, early, hostname = 'kotibot.lan' }
 
   vm.createContext(ctx);
   vm.runInContext(links, ctx);
+  vm.runInContext(cardSearch, ctx);
   vm.runInContext(source, ctx);
   window.syncDashboardHomeDocumentsShelf(home);
   if (early) early(section);
@@ -167,7 +171,7 @@ test('off the kotibot domains the server public address is used, and anything no
 test('there are no tabs: one list is asked for', async () => {
   const { section, calls } = await run([doc('A')]);
 
-  assert.equal(walk(section).filter(n => n.tag === 'button').length, 0);
+  assert.deepEqual(walk(section).filter(n => n.tag === 'button' && !has(n, 'dashboard-home-card-search-btn')), []);
   assert.ok(calls.every(u => !u.includes('tab=')));
 });
 

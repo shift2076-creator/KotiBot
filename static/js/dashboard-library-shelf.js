@@ -4,7 +4,8 @@
 // untrusted, so every node is built with textContent and links from numeric ids.
 //
 // Top: the current book from the person's "Reading" shelf (cover, Read,
-// Finished, Remove, and a pager for more than one). Below: new covers, search.
+// Finished, Remove, and a pager for more than one). Below: new covers and the count.
+// Search is in the title row.
 // The card comes in the HTML (window.KOTIBOT_LIBRARY_BOOTSTRAP) when cached.
 (function () {
   const REFRESH_MS = 30000;
@@ -18,6 +19,7 @@
   let loadedAt = 0;
   let inFlight = null;
   let ui = null;
+  let search = null;
 
   const parts = () => window.dashboardShelfParts;
 
@@ -107,8 +109,14 @@
     brand.appendChild(icon("book", "dashboard-home-mode-icon"));
     row.appendChild(brand);
     row.appendChild(el("h2", "dashboard-home-nowplaying-title", title));
+    search = search || window.createDashboardCardSearch({ label: "Search books", onSubmit: searchBooks });
+    search.attach(row);
 
     return row;
+  }
+
+  function searchBooks(text) {
+    window.open(libraryUrl(`/search?query=${encodeURIComponent(text)}`), "_blank", "noopener,noreferrer");
   }
 
   function act(book, what, button) {
@@ -207,26 +215,12 @@
     return wrap;
   }
 
-  // Built once per section, so typed text survives the refreshes.
   function foot() {
-    const { el, icon } = parts();
-    const bar = el("form", "dashboard-home-library-foot");
-    const label = el("label", "dashboard-home-news-search");
-    const input = el("input", "dashboard-home-news-search-input");
+    const { el } = parts();
+    const bar = el("div", "dashboard-home-library-foot");
     const count = el("span", "dashboard-home-library-label");
 
-    input.type = "search";
-    input.placeholder = "Search books";
-    input.setAttribute("aria-label", "Search books");
-    bar.addEventListener("submit", event => {
-      event.preventDefault();
-
-      const text = String(input.value || "").trim();
-
-      if (text) window.open(libraryUrl(`/search?query=${encodeURIComponent(text)}`), "_blank", "noopener,noreferrer");
-    });
-    label.append(icon("magnifying-glass"), input);
-    bar.append(label, count);
+    bar.appendChild(count);
 
     return { bar, count };
   }

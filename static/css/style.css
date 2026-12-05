@@ -2721,10 +2721,13 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
   display: none;
 }
 
+/* The bar keeps its height when its only link is hidden, so the card does not change size. */
 .dashboard-home-news-bar {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--inner-space);
+  min-block-size: 2.4rem;
 }
 
 /* Web search: the title circle (a link to SearXNG), then the box, in one row. */
@@ -2761,36 +2764,6 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
   outline-offset: 1px;
 }
 
-.dashboard-home-news-search {
-  position: relative;
-  display: block;
-  flex: 1 1 auto;
-  min-inline-size: 0;
-}
-
-.dashboard-home-news-search > .koti-icon {
-  --icon-size: .95rem;
-  --koti-icon-color: var(--muted);
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: .75rem;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.dashboard-home-news-search-input {
-  box-sizing: border-box;
-  inline-size: 100%;
-  block-size: 2.4rem;
-  padding-inline: 2.3rem .8rem;
-  font: inherit;
-  color: var(--text);
-  background: var(--background-2, transparent);
-  border: 1px solid var(--border);
-  border-radius: var(--inner-radius);
-}
-
-.dashboard-home-news-search-input:focus-visible,
 .dashboard-home-news-toggle:focus-visible {
   outline: 2px solid var(--system);
   outline-offset: 1px;
@@ -2904,8 +2877,8 @@ a.dashboard-home-news-toggle {
   overflow-wrap: anywhere;
 }
 
-/* No borders on this card's search box and Inbox link. */
-.dashboard-home-docs-section :is(.dashboard-home-news-search-input, .dashboard-home-news-toggle) {
+/* No border on this card's Inbox link. */
+.dashboard-home-docs-section .dashboard-home-news-toggle {
   background: color-mix(in srgb, var(--text) 7%, transparent);
   border: 0;
 }
@@ -3327,6 +3300,70 @@ a.dashboard-home-media-link:focus-visible {
   column-gap: calc(var(--inner-space) * .75);
 }
 
+/* Search in a card's title row: the button sits at the right end, mirroring the
+   title icon; the open field takes the title's place at the same height. */
+.dashboard-home-card-head {
+  flex-wrap: nowrap;
+}
+
+.dashboard-home-card-head > .dashboard-home-nowplaying-title {
+  flex: 1 1 0;
+}
+
+.dashboard-home-card-head.is-searching > .dashboard-home-nowplaying-title {
+  display: none;
+}
+
+.dashboard-home .dashboard-home-card-search-btn {
+  /* Set here so the general button hover colours do not replace the circle's. */
+  background: var(--ui-icon-circle-bg);
+  color: var(--ui-icon-circle-color);
+  margin-inline-start: auto;
+  cursor: pointer;
+}
+
+.dashboard-home .dashboard-home-nowplaying-brand.dashboard-home-card-search-btn .koti-icon {
+  --icon-size: 1.25rem;
+}
+
+.dashboard-home-card-search {
+  display: flex;
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.dashboard-home-card-search[hidden] {
+  display: none;
+}
+
+.dashboard-home-card-search-input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: var(--control-size);
+  padding-inline: var(--inner-space);
+  font: inherit;
+  font-size: 1.2em;
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  border: 0;
+  border-radius: var(--inner-radius);
+}
+
+/* The title row's X is the one way to close and clear. */
+.dashboard-home-card-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.dashboard-home-card-search-input::placeholder {
+  color: var(--muted);
+}
+
+.dashboard-home-card-search-input:focus-visible {
+  outline: 2px solid var(--system);
+  outline-offset: 1px;
+}
+
 .dashboard-home-nowplaying-title {
   margin: 0;
   min-inline-size: 0;
@@ -3393,18 +3430,18 @@ a.dashboard-home-media-link:focus-visible {
   padding-inline-start: calc(var(--outer-space) - var(--inner-space));
 }
 
-[data-theme="light"] .dashboard-home .dashboard-home-nowplaying-brand:not(a:hover) {
+[data-theme="light"] .dashboard-home .dashboard-home-nowplaying-brand:not(:is(a, button):hover, button:focus-visible) {
   --ui-icon-circle-color: var(--text);
 }
 
 /* News and Documents cards are padded more; their logos sit one outer-space in, like every other card's. */
 .dashboard-home .dashboard-home-news-section > .dashboard-home-nowplaying-head {
   margin-block-start: calc(var(--outer-space) * -.5);
-  margin-inline-start: calc(var(--outer-space) * -.5);
+  margin-inline: calc(var(--outer-space) * -.5);
 }
 
-/* Both service marks are links, with the cyan circle on hover. */
-.dashboard-home a.dashboard-home-nowplaying-brand:is(:hover, :focus-visible) {
+/* Service marks that are links, and each card's search button, get the cyan circle on hover. */
+.dashboard-home :is(a.dashboard-home-nowplaying-brand, button.dashboard-home-card-search-btn):is(:hover, :focus-visible) {
   --ui-icon-circle-bg: #1295b5;
   --ui-icon-circle-border-color: #fff;
 }
@@ -6196,18 +6233,7 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
 
 .dashboard-home-library-foot {
   display: flex;
-  align-items: center;
-  gap: var(--inner-space);
-}
-
-.dashboard-home-library-foot .dashboard-home-news-search {
-  flex: 1 1 auto;
-  min-inline-size: 0;
-}
-
-.dashboard-home-library-foot .dashboard-home-news-search-input {
-  background: color-mix(in srgb, var(--text) 7%, transparent);
-  border: 0;
+  justify-content: flex-end;
 }
 
 .dashboard-home-library-foot .dashboard-home-library-label {

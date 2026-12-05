@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const { test } = require('node:test');
 
 const read = name => fs.readFileSync(path.resolve(__dirname, '../../..', 'static/js', name), 'utf8');
-const scripts = ['dashboard-service-links.js', 'dashboard-media-shelf.js', 'dashboard-library-shelf.js'].map(read);
+const scripts = ['dashboard-service-links.js', 'dashboard-card-search.js', 'dashboard-media-shelf.js', 'dashboard-library-shelf.js'].map(read);
 
 class FakeNode {
   constructor(tag) {
@@ -102,8 +102,9 @@ test('Finished and Remove post for that book and reload the card', async () => {
 test('search opens the Library with the typed text', async () => {
   const page = fixture([card()]);
   await page.sync();
-  const form = all(page.section, 'dashboard-home-library-foot')[0];
-  all(form, 'dashboard-home-news-search-input')[0].value = 'time & tide';
+  const form = all(page.section, 'dashboard-home-card-search')[0];
+  all(page.section, 'dashboard-home-card-search-btn')[0].listeners.click();
+  all(form, 'dashboard-home-card-search-input')[0].value = 'time & tide';
   form.listeners.submit({ preventDefault() {} });
   assert.equal(page.opened[0][0], 'https://library.kotibot.lan/search?query=time%20%26%20tide');
 });

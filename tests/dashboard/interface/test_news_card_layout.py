@@ -55,11 +55,10 @@ class NewsCardLayoutTests(unittest.TestCase):
         self.assertNotIn("dashboard-home-watermark", self.js)
         self.assertNotIn("dashboard-home-news-section > .dashboard-home-watermark", self.css)
 
-    def test_card_order_is_list_then_message_then_search_bar_at_the_bottom(self):
+    def test_card_order_is_list_then_message_then_bar_with_search_in_the_title_row(self):
         built = self.js[self.js.index("section.replaceChildren("):]
         self.assertTrue(built.startswith("section.replaceChildren(head, list, toast, bar);"))
-        self.assertIn('"dashboard-home-news-search-input"', self.js)
-        self.assertIn('input.placeholder = "Search feed";', self.js)
+        self.assertIn('createDashboardCardSearch({ label: "Search feed"', self.js)
 
     def test_row_actions_are_always_reachable_on_touch_screens(self):
         self.assertIn("@media (hover: none) {\n  .dashboard-home-news-actions {\n    opacity: 1;", self.css)
@@ -67,7 +66,7 @@ class NewsCardLayoutTests(unittest.TestCase):
 
     def test_every_icon_the_card_uses_is_registered_and_attributed(self):
         used = set(re.findall(r'icon\("([a-z-]+)"\)', self.js)) | set(re.findall(r'actionButton\("([a-z-]+)"', self.js))
-        self.assertTrue({"folder", "folder-plus", "folder-minus", "eye", "eye-slash", "xmark", "magnifying-glass"} <= used)
+        self.assertTrue({"folder", "folder-plus", "folder-minus", "eye", "eye-slash", "xmark"} <= used)
         for name in used | {"rss", "file-lines", "circle-play", "music", "globe"}:
             self.assertIn(f".koti-fa-{name} {{", self.icons, name)
             svg = ROOT / f"static/img/dashboard-icons/fas__{name}.svg"

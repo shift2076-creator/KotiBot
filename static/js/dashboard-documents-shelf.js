@@ -37,7 +37,7 @@
   let rowCache = new Map();
   let scrollTop = 0;
   let searchTimer = 0;
-  let searchFocused = false;
+  let search = null;
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -298,11 +298,15 @@
     return ui.list.scrollHeight - ui.list.scrollTop - ui.list.clientHeight < MORE_PX;
   }
 
+  function changeQuery(text) {
+    query = text;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(reload, SEARCH_MS);
+  }
+
   function build(section) {
     const list = el("div", "dashboard-home-docs-grid");
     const bar = el("div", loaded ? "dashboard-home-news-bar" : "dashboard-home-news-bar is-pending");
-    const label = el("label", "dashboard-home-news-search");
-    const input = el("input", "dashboard-home-news-search-input");
     const inboxLink = el("a", "dashboard-home-news-toggle");
     const inboxCount = el("span", "", "0");
 
@@ -320,28 +324,14 @@
     brand.title = "Open Paperless";
     head.appendChild(brand);
     head.appendChild(el("h2", "dashboard-home-nowplaying-title", "Documents"));
+    search = search || window.createDashboardCardSearch({ label: "Search documents", onInput: changeQuery });
+    search.attach(head);
 
     list.setAttribute("role", "list");
     list.addEventListener("scroll", () => {
       scrollTop = list.scrollTop;
 
       if (nearEnd()) loadMore();
-    });
-
-    input.type = "search";
-    input.placeholder = "Search documents";
-    input.value = query;
-    input.setAttribute("aria-label", "Search documents");
-    input.addEventListener("input", () => {
-      query = input.value;
-      clearTimeout(searchTimer);
-      searchTimer = setTimeout(reload, SEARCH_MS);
-    });
-    input.addEventListener("focus", () => {
-      searchFocused = true;
-    });
-    input.addEventListener("blur", () => {
-      if (input.isConnected !== false) searchFocused = false;
     });
 
     inboxLink.href = paperlessUrl("/documents");
@@ -352,23 +342,13 @@
     inboxLink.appendChild(icon("folder-plus"));
     inboxLink.appendChild(inboxCount);
 
-    label.appendChild(icon("magnifying-glass"));
-    label.appendChild(input);
-    bar.appendChild(label);
     bar.appendChild(inboxLink);
 
     section.replaceChildren(head, list, bar);
-    ui = { section, list, bar, input, inboxLink, inboxCount };
+    ui = { section, list, bar, inboxLink, inboxCount };
     listSignature = "";
     rowCache = new Map();
     section.dataset.docsBuilt = "1";
-
-    if (searchFocused && input.focus) {
-      setTimeout(() => {
-        input.focus();
-        if (input.setSelectionRange) input.setSelectionRange(input.value.length, input.value.length);
-      }, 0);
-    }
   }
 
   function render(section) {
