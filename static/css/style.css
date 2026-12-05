@@ -3085,13 +3085,13 @@ a.dashboard-home-media-link:focus-visible {
   transition: background-color .16s ease, border-color .16s ease, color .16s ease;
 }
 
-:is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn):is(:hover, .active) .dashboard-home-mode-circle {
+:is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn).active .dashboard-home-mode-circle {
   --ui-icon-circle-bg: var(--dashboard-home-mode-circle-bg);
   --ui-icon-circle-color: var(--dashboard-home-mode-icon-active);
   --ui-icon-circle-border-color: #fff;
 }
 
-:is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn).settings-item:is(:hover, .active) .dashboard-home-mode-icon {
+:is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn).settings-item.active .dashboard-home-mode-icon {
   --koti-icon-color: var(--dashboard-home-mode-icon-active);
   color: var(--dashboard-home-mode-icon-active);
   filter: var(--dashboard-home-mode-icon-filter, none);
@@ -3261,7 +3261,7 @@ a.dashboard-home-media-link:focus-visible {
   padding-inline-start: calc(var(--outer-space) - var(--inner-space));
 }
 
-[data-theme="light"] .dashboard-home .dashboard-home-nowplaying-brand:not(:is(a, button):hover, button:focus-visible) {
+[data-theme="light"] .dashboard-home .dashboard-home-nowplaying-brand {
   --ui-icon-circle-color: var(--text);
 }
 
@@ -3271,10 +3271,12 @@ a.dashboard-home-media-link:focus-visible {
   margin-inline: calc(var(--outer-space) * -.5);
 }
 
-/* Service marks that are links, and each card's search button, get the cyan circle on hover. */
+/* Service marks that are links, and each card's search button, show the Home hover look as a circle. */
 .dashboard-home :is(a.dashboard-home-nowplaying-brand, button.dashboard-home-card-search-btn):is(:hover, :focus-visible) {
-  --ui-icon-circle-bg: #1295b5;
-  --ui-icon-circle-border-color: #fff;
+  --ui-icon-circle-bg: var(--tapo-card-menu-hover-bg);
+  --ui-icon-circle-color: var(--tapo-card-menu-hover-color);
+  --ui-icon-circle-border-color: var(--tapo-card-menu-hover-border);
+  outline: none;
 }
 
 .dashboard-home-nowplaying-mark {
@@ -3385,13 +3387,15 @@ a.dashboard-home-media-link:focus-visible {
   background: var(--system);
 }
 
-/* One hover and keyboard-focus look on Home, the same as the footer links: feed stories, documents,
-   the weather tile, and the Now playing buttons and bottom bar. */
-.dashboard-home :is(
+/* The one hover and keyboard-focus look on Home, the same as the footer links: feed stories, documents,
+   the weather tile, Scenes, Security, and the Now playing and Library buttons and bottom bar.
+   The arming window shares the Scenes and Security buttons, so it takes the same look. */
+:is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(
   .dashboard-home-news-row:is(:hover, :focus-within),
   .dashboard-home-docs-tile:is(:hover, :focus-visible),
   .dashboard-home-environment-section:is(:hover, :focus-visible),
   .dashboard-home-nowplaying-controls .dashboard-home-light-btn.settings-item:is(:hover, :focus-visible),
+  :is(.dashboard-home-light-btn, .dashboard-home-arm-btn).settings-item:is(:hover, :focus-visible),
   .dashboard-home-nowplaying-step:is(:hover, :focus-visible),
   .dashboard-home-nowplaying-segment:is(:hover, :focus-visible)
 ) {
@@ -3401,11 +3405,6 @@ a.dashboard-home-media-link:focus-visible {
   border-radius: var(--inner-radius);
   box-shadow: var(--tapo-card-menu-hover-shadow);
   outline: none;
-}
-
-/* A hovered Now playing button is highlighted as a whole; its circle adds no colour of its own. */
-.dashboard-home .dashboard-home-nowplaying-controls .dashboard-home-light-btn.settings-item:not(.is-primary):is(:hover, :focus-visible) .dashboard-home-mode-circle {
-  --ui-icon-circle-bg: transparent;
 }
 
 /* The weather tile reserves the hover border, without moving anything inside it. */
