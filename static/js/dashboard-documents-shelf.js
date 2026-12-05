@@ -25,7 +25,6 @@
   let available = true;
   let animateRows = true;
   let query = "";
-  let inbox = 0;
   let hasMore = false;
   let linkBase = "";
   let loadingMore = false;
@@ -104,7 +103,6 @@
     available = true;
     items = data.items;
     hasMore = Boolean(data.has_more);
-    inbox = Number(data.inbox_count) || 0;
     linkBase = /^https?:\/\/[^\s]+$/.test(String(data.link_base || "")) ? String(data.link_base).replace(/\/+$/, "") : "";
   }
 
@@ -194,10 +192,7 @@
     inFlight = null;
     renderList();
 
-    load(true).then(() => {
-      renderList();
-      renderBar();
-    });
+    load(true).then(renderList);
   }
 
   // --- view ------------------------------------------------------------------
@@ -287,13 +282,6 @@
     if (loaded) animateRows = true;
   }
 
-  function renderBar() {
-    if (!ui) return;
-
-    ui.inboxCount.textContent = String(inbox);
-    ui.inboxLink.hidden = inbox < 1;
-  }
-
   function nearEnd() {
     return ui.list.scrollHeight - ui.list.scrollTop - ui.list.clientHeight < MORE_PX;
   }
@@ -306,10 +294,6 @@
 
   function build(section) {
     const list = el("div", "dashboard-home-docs-grid");
-    const bar = el("div", loaded ? "dashboard-home-news-bar" : "dashboard-home-news-bar is-pending");
-    const inboxLink = el("a", "dashboard-home-news-toggle");
-    const inboxCount = el("span", "", "0");
-
     // The Paperless mark: the same circle as the Jellyfin one on Now playing.
     const head = el("div", "dashboard-home-nowplaying-head");
     const brand = el("a", "ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand");
@@ -334,18 +318,8 @@
       if (nearEnd()) loadMore();
     });
 
-    inboxLink.href = paperlessUrl("/documents");
-    inboxLink.target = "_blank";
-    inboxLink.rel = "noopener noreferrer";
-    inboxLink.title = "Documents waiting in the Paperless inbox";
-    inboxLink.setAttribute("aria-label", "Documents waiting in the Paperless inbox");
-    inboxLink.appendChild(icon("folder-plus"));
-    inboxLink.appendChild(inboxCount);
-
-    bar.appendChild(inboxLink);
-
-    section.replaceChildren(head, list, bar);
-    ui = { section, list, bar, inboxLink, inboxCount };
+    section.replaceChildren(head, list);
+    ui = { section, list };
     listSignature = "";
     rowCache = new Map();
     section.dataset.docsBuilt = "1";
@@ -366,13 +340,7 @@
 
     if (!loaded) return;
 
-    if (ui.bar.className.includes("is-pending")) {
-      ui.bar.className = ui.bar.className.replace(/\s*is-pending/, "");
-      fadeIn(ui.bar);
-    }
-
     renderList();
-    renderBar();
   }
 
   takeBootstrap();

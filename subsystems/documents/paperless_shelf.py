@@ -222,12 +222,6 @@ class PaperlessShelf:
 
         return {"items": items, "has_more": bool(data.get("next"))}
 
-    def _inbox(self, token):
-        query = urlparse.urlencode({"is_in_inbox": "true", "page_size": 1, "fields": "id"})
-        count = self._fetch(f"/api/documents/?{query}", token).get("count")
-
-        return count if isinstance(count, int) and count >= 0 else 0
-
     # -- public ------------------------------------------------------------
 
     def documents(self, email, query="", offset=0, limit=PAGE_DEFAULT):
@@ -250,7 +244,6 @@ class PaperlessShelf:
 
         try:
             payload = {"ok": True, "available": True, **self._fresh(token, needle, limit, offset)}
-            payload["inbox_count"] = self._inbox(token)
             payload["link_base"] = self.link_base
         except Unavailable as problem:
             LOGGER.warning("Paperless request failed: %s", problem.reason)

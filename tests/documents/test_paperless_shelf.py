@@ -44,9 +44,6 @@ class Paperless:
         if path.startswith("/api/document_types/"):
             return {"results": [{"id": 2, "name": "Bill"}]}
 
-        if "is_in_inbox" in path:
-            return {"count": 4, "results": []}
-
         rows = self.docs[token]
 
         if "title_content=lease" in path:
@@ -91,7 +88,7 @@ class ShelfTests(unittest.TestCase):
 
     def test_the_list_is_ordered_by_the_latest_change(self):
         self.shelf.documents("owner@example.test")
-        path = [p for p, _ in self.paperless.calls if p.startswith("/api/documents/?") and "is_in_inbox" not in p][0]
+        path = [p for p, _ in self.paperless.calls if p.startswith("/api/documents/?")][0]
 
         self.assertIn("ordering=-modified", path)
         self.assertIn("original_file_name", path)
@@ -104,21 +101,22 @@ class ShelfTests(unittest.TestCase):
         self.assertEqual([i["extension"] for i in items], ["pdf", "", "", "txt"])
         self.assertNotIn("Bank scan", json.dumps(items))
 
-    def test_search_goes_to_paperless_and_inbox_count_comes_with_the_page(self):
+    def test_search_goes_to_paperless_and_no_inbox_count_is_asked_for(self):
         reply = self.shelf.documents("owner@example.test", "  Lease ")
 
         self.assertEqual([i["title"] for i in reply["items"]], ["Lease agreement"])
-        self.assertEqual(reply["inbox_count"], 4)
+        self.assertNotIn("inbox_count", reply)
+        self.assertFalse([p for p, _ in self.paperless.calls if "is_in_inbox" in p])
 
     def test_the_first_page_holds_enough_files_for_a_wide_card(self):
         self.shelf.documents("owner@example.test")
-        path = [p for p, _ in self.paperless.calls if p.startswith("/api/documents/?") and "is_in_inbox" not in p][0]
+        path = [p for p, _ in self.paperless.calls if p.startswith("/api/documents/?")][0]
 
         self.assertIn("page_size=50", path)
 
     def test_paging_uses_whole_pages(self):
         self.shelf.documents("owner@example.test", "", 25, 10)
-        path = [p for p, _ in self.paperless.calls if p.startswith("/api/documents/?") and "is_in_inbox" not in p][0]
+        path = [p for p, _ in self.paperless.calls if p.startswith("/api/documents/?")][0]
 
         self.assertIn("page=3", path)
         self.assertIn("page_size=10", path)

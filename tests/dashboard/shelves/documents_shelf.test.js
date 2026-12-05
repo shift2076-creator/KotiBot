@@ -45,10 +45,9 @@ const flush = (ms = 20) => new Promise(resolve => setTimeout(resolve, ms));
 let counter = 0;
 const now = new Date().toISOString();
 const doc = (title, over = {}) => ({ id: ++counter, title, correspondent: 'Utility Co', type: 'Bill', extension: 'pdf', created: now, added: now, modified: now, ...over });
-const page = (items, over = {}) => ({ ok: true, available: true, items, has_more: false, inbox_count: 0, ...over });
+const page = (items, over = {}) => ({ ok: true, available: true, items, has_more: false, ...over });
 const rows = section => walk(section).filter(n => has(n, 'dashboard-home-docs-tile'));
 const titles = section => rows(section).map(r => r.children[1].textContent);
-const bar = section => walk(section).find(n => has(n, 'dashboard-home-news-bar'));
 
 // answer: (url) => page object; the default serves `items` for the added tab.
 async function run(items, { bootstrap, answer, early, hostname = 'kotibot.lan' } = {}) {
@@ -86,12 +85,11 @@ async function run(items, { bootstrap, answer, early, hostname = 'kotibot.lan' }
 test('the first page that came with the HTML is drawn at once, with no request and no fade', async () => {
   const list = [doc('Electric bill'), doc('Lease')];
   let early;
-  const { section, calls, faded } = await run(list, { bootstrap: { ready: true, ...page(list, { inbox_count: 3 }) }, early: s => { early = titles(s); } });
+  const { section, calls, faded } = await run(list, { bootstrap: { ready: true, ...page(list) }, early: s => { early = titles(s); } });
 
   assert.deepEqual(early, ['Electric bill', 'Lease'], 'files exist on the first frame');
   assert.deepEqual(calls, []);
   assert.deepEqual(faded.filter(n => rows(section).includes(n)), []);
-  assert.equal(walk(section).find(n => has(n, 'dashboard-home-news-toggle')).hidden, false);
 });
 
 test('someone with no Paperless access never gets a card or a request', async () => {
@@ -105,13 +103,11 @@ test('someone with no Paperless access never gets a card or a request', async ()
 test('without the first page the card is blocked out at full size, then the files fade in', async () => {
   const list = [doc('A'), doc('B')];
   let early;
-  const { section, faded } = await run(list, { early: s => { early = { hidden: s.hidden, rows: rows(s).length, pending: has(bar(s), 'is-pending') }; } });
+  const { section, faded } = await run(list, { early: s => { early = { hidden: s.hidden, rows: rows(s).length }; } });
 
-  assert.deepEqual(early, { hidden: false, rows: 0, pending: true });
+  assert.deepEqual(early, { hidden: false, rows: 0 });
   assert.deepEqual(titles(section), ['A', 'B']);
-  assert.ok(!has(bar(section), 'is-pending'));
   assert.ok(rows(section).every(r => faded.includes(r)));
-  assert.ok(faded.includes(bar(section)));
 });
 
 test('a card that turns out to have no access hides itself', async () => {
@@ -224,14 +220,11 @@ test('an empty list says so, and a failed refresh keeps what is showing', async 
   assert.equal(walk(empty.section).find(n => has(n, 'dashboard-home-news-empty')).textContent, 'No documents yet');
 });
 
-test('the inbox count shows only when something is waiting', async () => {
-  const none = await run([], { bootstrap: { ready: true, ...page([doc('A')], { inbox_count: 0 }) } });
-  const some = await run([], { bootstrap: { ready: true, ...page([doc('A')], { inbox_count: 7 }) } });
-  const link = s => walk(s).find(n => has(n, 'dashboard-home-news-toggle'));
+test('the card is the title row and the files, with nothing under them', async () => {
+  const { section } = await run([doc('A')]);
 
-  assert.equal(link(none.section).hidden, true);
-  assert.equal(link(some.section).hidden, false);
-  assert.equal(link(some.section).children[1].textContent, '7');
+  assert.equal(section.children.length, 2);
+  assert.ok(has(section.children[1], 'dashboard-home-docs-grid'));
 });
 
 test('the card never builds its page with innerHTML', () => {

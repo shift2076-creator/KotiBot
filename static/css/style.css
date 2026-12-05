@@ -2877,12 +2877,6 @@ a.dashboard-home-news-toggle {
   overflow-wrap: anywhere;
 }
 
-/* No border on this card's Inbox link. */
-.dashboard-home-docs-section .dashboard-home-news-toggle {
-  background: color-mix(in srgb, var(--text) 7%, transparent);
-  border: 0;
-}
-
 /* The one fade-in for anything that appears after the page is up (see dashboardFadeIn). */
 .koti-fade-in {
   animation: kotiFadeIn 190ms ease both;
