@@ -57,6 +57,12 @@ class UpdateComposeTests(unittest.TestCase):
                          ['https://192.168.4.90:8085', 'https://paperless.kotibot.lan',
                           'https://paperless.kotibot.app'])
 
+    def test_calibre_web_is_published_to_the_bridge_gateway_once(self):
+        old = OLD.replace('  kotibot:\n', '  calibre-web:\n    image: w\n  kotibot:\n')
+        new = update_compose.update(old, '78bd1c602b79')
+        self.assertIn('  calibre-web:\n    ports:\n    - 172.18.0.1:8083:8083\n    image: w\n', new)
+        self.assertEqual(update_compose.update(new, '78bd1c602b79'), new)
+
     def test_the_jobs_folder_is_mounted_read_only(self):
         new = update_compose.update(OLD, '78bd1c602b79')
         self.assertIn('      KOTIBOT_JOBS_DIR: /jobs\n', new)

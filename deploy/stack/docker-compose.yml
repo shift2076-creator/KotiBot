@@ -40,6 +40,8 @@ services:
   calibre-web:
     image: lscr.io/linuxserver/calibre-web:0.6.27-ls406
     container_name: calibre-web
+    ports:
+    - 172.18.0.1:8083:8083
     environment:
       PUID: '1000'
       PGID: '1000'
@@ -258,6 +260,7 @@ services:
       KOTIBOT_LOG_DIR: /logs
       KOTIBOT_SOUND_OUTPUT: pulse
       PULSE_SERVER: unix:/audio/native
+      KOTIBOT_CALIBRE_URL: http://172.18.0.1:8083
     volumes:
     - /srv/disk1/kotibot/data:/data
     - /srv/disk1/kotibot/credentials:/credentials:ro

@@ -2,8 +2,8 @@
 """Bring the live compose file's kotibot service up to a KotiBot image tag.
 
 The installer does not carry deploy/stack/docker-compose.yml, so this is the one place the by-hand edits live:
-the image tag, the environment entries and the volume mounts the KotiBot features need. It edits only
-the kotibot service, adds only what is missing, and can be run again safely.
+the image tag, the environment entries and the volume mounts the KotiBot features need. It edits the
+kotibot service and the published ports its Home cards need, adds only what is missing, and can be run again safely.
 
     python3 update_compose.py /home/snx/pi-services/docker-compose.yml 78bd1c602b79
 """
@@ -36,6 +36,12 @@ ENVIRONMENT = [
     # Soundboard output: the host's PipeWire (PulseAudio protocol) through a socket made for KotiBot.
     ('KOTIBOT_SOUND_OUTPUT', 'pulse'),
     ('PULSE_SERVER', 'unix:/audio/native'),
+    # Home page Library card.
+    ('KOTIBOT_CALIBRE_URL', 'http://172.18.0.1:8083'),
+]
+# Ports other services publish on the Compose bridge gateway only, for the KotiBot container on the host network.
+PUBLISHED = [
+    ('calibre-web', '172.18.0.1:8083:8083'),
 ]
 VOLUMES = [
     NEW_HOME + '/pki:/opt/kotibot-pki:ro',
@@ -76,6 +82,21 @@ def section_end(lines, start, end, name):
     return head, index
 
 
+def publish(lines, service, port):
+    """Add one published port to another service, if the file has that service."""
+    start = next((i for i, line in enumerate(lines) if line.rstrip() == '  ' + service + ':'), None)
+    if start is None:
+        return
+    end = next((i for i in range(start + 1, len(lines)) if re.match(r'  \S', lines[i])), len(lines))
+    if any(line.strip() == '- ' + port for line in lines[start:end]):
+        return
+    if any(line.rstrip() == '    ports:' for line in lines[start:end]):
+        _, stop = section_end(lines, start, end, 'ports')
+        lines.insert(stop, '    - ' + port)
+    else:
+        lines[start + 1:start + 1] = ['    ports:', '    - ' + port]
+
+
 def update(text, tag):
     if not re.fullmatch('[0-9a-f]{12}', tag):
         raise SystemExit('The image tag must be 12 hex characters.')
@@ -84,6 +105,8 @@ def update(text, tag):
     for old, new in RENAMED:
         text = text.replace(old, new)
     lines = text.split('\n')
+    for service, port in PUBLISHED:
+        publish(lines, service, port)
     start, end = service_range(lines)
     image = next(i for i in range(start, end) if re.match(r'    image: (pivault-)?kotibot:', lines[i]))
     lines[image] = '    image: kotibot:' + tag
