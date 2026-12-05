@@ -3044,6 +3044,12 @@ a.dashboard-home-media-link:focus-visible {
   padding-block: var(--inner-space);
 }
 
+/* Scenes and Security keep the inner padding above the circle and below the label;
+   the generic .settings-item rule further down would otherwise remove it. */
+:is(.dashboard-home-pair, .dashboard-home-arming-state-tabs) :is(.dashboard-home-arm-btn, .dashboard-home-light-btn).settings-item {
+  padding-block: var(--inner-space);
+}
+
 /*
  * Homepage and modal mode selectors are one shared component.
  * Keep their complete visual state in style.css. The .settings-item specificity

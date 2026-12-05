@@ -36,6 +36,17 @@ class HomeBackgroundTests(unittest.TestCase):
         self.assertIn("background: var(--dashboard-home-card-bg, var(--dashboard-aside-bg));", self.style)
 
 
+class SceneSecurityButtonPaddingTests(unittest.TestCase):
+    def test_buttons_keep_inner_padding_over_the_generic_settings_item_rule(self):
+        style = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
+        self.assertIn(
+            ":is(.dashboard-home-pair, .dashboard-home-arming-state-tabs) "
+            ":is(.dashboard-home-arm-btn, .dashboard-home-light-btn).settings-item {\n"
+            "  padding-block: var(--inner-space);\n}",
+            style,
+        )
+
+
 class HomeTitlesAndControlsTests(unittest.TestCase):
     def setUp(self):
         self.render = (ROOT / "static/js/dashboard-render.js").read_text(encoding="utf-8")
