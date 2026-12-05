@@ -343,6 +343,20 @@ def register_server_routes(app, ctx):
                     'Documents bootstrap failed'
                 )
 
+        # The Library card: this user's own, from cache only.
+        library_bootstrap = {'ready': True, 'available': False}
+        build_library_bootstrap = app.extensions.get(
+            'kotibot_calibre_bootstrap'
+        )
+
+        if callable(build_library_bootstrap):
+            try:
+                library_bootstrap = build_library_bootstrap()
+            except Exception:
+                app.logger.exception(
+                    'Library bootstrap failed'
+                )
+
         home_access = getattr(security, 'dashboard_session_home_access', None)
 
         return render_template(
@@ -353,6 +367,7 @@ def register_server_routes(app, ctx):
             dashboard_bootstrap=dashboard_bootstrap,
             news_bootstrap=news_bootstrap,
             docs_bootstrap=docs_bootstrap,
+            library_bootstrap=library_bootstrap,
             csp_nonce=g.kotibot_csp_nonce,
         )
 

@@ -1,0 +1,580 @@
+"""Calibre-Web "Library" card for the dashboard Home page.
+
+Each KotiBot user sees only their own books. KotiBot holds one Calibre-Web
+sign-in per KotiBot user (a protected credential, never in the browser, the repo
+or the log) and calls Calibre-Web as that person, so Calibre-Web decides what
+each may see. A user with no sign-in gets no card; there is no shared fallback.
+
+Reading comes from the OPDS feeds: the person's own shelf named "Reading",
+"recently added" and the book count. Finished and Remove have no OPDS call, so
+they sign in to the web app for that one action.
+
+The card is off unless ``KOTIBOT_CALIBRE_URL`` is set. Every failure yields an
+"unavailable" answer; no failure detail, URL or credential reaches the browser
+or the log.
+"""
+
+from __future__ import annotations
+
+import base64
+from collections import OrderedDict
+import hashlib
+import json
+import logging
+import os
+import re
+import time
+from threading import Lock, Thread
+from urllib import error as urlerror
+from urllib import parse as urlparse
+from urllib import request as urlrequest
+from xml.etree import ElementTree
+
+from flask import Response, jsonify
+
+from server_core.credentials import CredentialMissingError, read_text_credential
+from subsystems.media.jellyfin_shelf import normalize_base_url
+
+
+LOGGER = logging.getLogger(__name__)
+
+URL_ENVIRONMENT = "KOTIBOT_CALIBRE_URL"
+ACCOUNTS_CREDENTIAL = "calibre-accounts"
+READING_SHELF = "reading"
+
+READING_LIMIT = 12
+ADDED_LIMIT = 4
+CACHE_SECONDS = 30
+STALE_SECONDS = 6 * 60 * 60
+TIMEOUT_SECONDS = 6
+MAX_BYTES = 4 * 1024 * 1024
+MAX_COVER_BYTES = 2 * 1024 * 1024
+MAX_PAGES = 50
+MAX_CACHE_ENTRIES = 64
+COVER_CACHE_ENTRIES = 24
+TITLE_MAX = 200
+
+COVER_ROUTE = "/api/shelves/calibre/cover/"
+BOOKS_ROUTE = "/api/shelves/calibre/books/"
+
+IMAGE_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
+# Formats Calibre-Web's own reader opens, best first.
+READABLE = ("epub", "kepub", "pdf", "cbz", "cbr", "cbt", "djvu", "txt")
+
+_ATOM = "{http://www.w3.org/2005/Atom}"
+_SPACE = re.compile(r"\s+")
+_BOOK_LINK = re.compile(r"/opds/(?:cover|download)/(\d+)(?:/|$)")
+_SHELF_LINK = re.compile(r"/opds/shelf/(\d+)$")
+_CSRF = re.compile(r'name="csrf_token"\s+value="([^"<>]{1,256})"')
+
+
+class Unavailable(Exception):
+    """A Calibre-Web request failed. Carries only a short reason code."""
+
+    def __init__(self, reason):
+        super().__init__(reason)
+        self.reason = reason
+
+
+class _NoRedirect(urlrequest.HTTPRedirectHandler):
+    """Never follow a redirect, so a sign-in cannot be sent elsewhere."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def _text(value, limit):
+    return _SPACE.sub(" ", str(value or "")).strip()[:limit]
+
+
+def parse_accounts(raw):
+    """{"email": {"username": ..., "password": ...}}; bad entries are dropped."""
+    try:
+        data = json.loads(raw or "{}")
+    except ValueError:
+        return {}
+
+    if not isinstance(data, dict):
+        return {}
+
+    accounts = {}
+
+    for email, entry in data.items():
+        key = str(email or "").strip().lower()
+
+        if not key or not isinstance(entry, dict):
+            continue
+
+        user, password = entry.get("username"), entry.get("password")
+
+        if (isinstance(user, str) and isinstance(password, str)
+                and user.strip() and ":" not in user and password):
+            accounts[key] = (user.strip(), password)
+
+    return accounts
+
+
+def _read_accounts():
+    return parse_accounts(read_text_credential(ACCOUNTS_CREDENTIAL))
+
+
+def _feed(body):
+    """Parse one OPDS page. A document type is refused, so no entity can expand."""
+    if b"<!DOCTYPE" in body or b"<!ENTITY" in body:
+        raise Unavailable("bad_feed")
+
+    try:
+        return ElementTree.fromstring(body)
+    except ElementTree.ParseError:
+        raise Unavailable("bad_feed") from None
+
+
+def _next_path(root):
+    """The next page as "?offset=N", or ""."""
+    for link in root.findall(_ATOM + "link"):
+        if link.get("rel") == "next":
+            query = urlparse.urlsplit(link.get("href", "")).query
+
+            if re.fullmatch(r"offset=\d{1,7}", query):
+                return "?" + query
+
+    return ""
+
+
+def map_book(entry):
+    """Reduce one OPDS entry to what the card shows, or None."""
+    book_id = 0
+    formats = []
+    has_cover = False
+
+    for link in entry.findall(_ATOM + "link"):
+        found = _BOOK_LINK.search(link.get("href", ""))
+
+        if not found:
+            continue
+
+        book_id = int(found.group(1))
+
+        if "/opds/cover/" in link.get("href", ""):
+            has_cover = True
+        else:
+            formats.append(str(link.get("title", "")).lower())
+
+    title = _text(entry.findtext(_ATOM + "title"), TITLE_MAX)
+
+    if not book_id or not title:
+        return None
+
+    authors = [_text(a.findtext(_ATOM + "name"), 80) for a in entry.findall(_ATOM + "author")]
+    chosen = next((name for name in READABLE if name in formats), "")
+
+    return {
+        "id": book_id,
+        "title": title,
+        # Calibre writes a "|" inside an author's name for a comma.
+        "author": ", ".join(a.replace("|", ",") for a in authors if a)[:TITLE_MAX],
+        "format": chosen,
+        "cover": f"{COVER_ROUTE}{book_id}" if has_cover else "",
+    }
+
+
+class CalibreWeb:
+    """The HTTP calls, as one signed-in person. Nothing is kept between calls."""
+
+    def __init__(self, base_url, opener=None):
+        self.base_url = base_url
+        self._opener = opener or urlrequest.build_opener(_NoRedirect)
+
+    def _send(self, path, *, headers, data=None, max_bytes=MAX_BYTES):
+        request = urlrequest.Request(self.base_url + path, data=data, headers=headers,
+                                     method="POST" if data is not None else "GET")
+
+        try:
+            response = self._opener.open(request, timeout=TIMEOUT_SECONDS)
+        except urlerror.HTTPError as problem:
+            response = problem
+        except (urlerror.URLError, OSError, ValueError):
+            raise Unavailable("network") from None
+
+        try:
+            with response:
+                body = response.read(max_bytes + 1)
+                status = response.getcode()
+                found = response.headers
+        except OSError:
+            raise Unavailable("network") from None
+
+        if len(body) > max_bytes:
+            raise Unavailable("too_large")
+
+        return status, found, body
+
+    def get(self, account, path, max_bytes=MAX_BYTES):
+        """GET with the person's sign-in. Returns (content type, body)."""
+        token = base64.b64encode(f"{account[0]}:{account[1]}".encode()).decode()
+        status, headers, body = self._send(
+            path, headers={"Authorization": f"Basic {token}"}, max_bytes=max_bytes)
+
+        if status != 200:
+            raise Unavailable(f"http_{status}")
+
+        return str(headers.get("Content-Type") or "").split(";")[0].strip().lower(), body
+
+    def session(self, account):
+        """Sign in to the web app. Returns post(path, fields) -> HTTP status."""
+        cookies = {}
+
+        def call(path, fields=None, extra=None):
+            headers = dict(extra or {})
+
+            if cookies:
+                headers["Cookie"] = "; ".join(f"{k}={v}" for k, v in cookies.items())
+
+            data = None
+
+            if fields is not None:
+                data = urlparse.urlencode(fields).encode()
+                headers["Content-Type"] = "application/x-www-form-urlencoded"
+
+            status, found, body = self._send(path, headers=headers, data=data)
+
+            for line in found.get_all("Set-Cookie") or []:
+                name, _, value = line.split(";")[0].partition("=")
+                cookies[name.strip()] = value.strip()
+
+            return status, body.decode("utf-8", "replace")
+
+        def csrf(path):
+            _, page = call(path)
+            found = _CSRF.search(page)
+
+            if not found:
+                raise Unavailable("no_form")
+
+            return found.group(1)
+
+        status, _ = call("/login", {"username": account[0], "password": account[1],
+                                    "csrf_token": csrf("/login")})
+
+        if status != 302:
+            raise Unavailable("sign_in")
+
+        # The profile page carries a form for every signed-in person; other pages only for some roles.
+        token = csrf("/me")
+
+        def post(path):
+            return call(path, {}, {"X-CSRFToken": token, "X-Requested-With": "XMLHttpRequest"})[0]
+
+        return post
+
+
+class CalibreShelf:
+    def __init__(self, base_url, *, accounts=None, web=None, clock=time.monotonic):
+        self.base_url = base_url
+        self._accounts = accounts or _read_accounts
+        self._web = web or CalibreWeb(base_url)
+        self._clock = clock
+        self._lock = Lock()
+        self._action_lock = Lock()
+        self._cards = {}
+        self._covers = OrderedDict()
+        self._warming = set()
+        self._last_reason = ""
+
+    def account_for(self, email):
+        key = str(email or "").strip().lower()
+
+        if not key or not self.base_url:
+            return None
+
+        try:
+            return self._accounts().get(key)
+        except (CredentialMissingError, RuntimeError):
+            return None
+
+    @staticmethod
+    def _key(account):
+        return hashlib.sha256("\0".join(account).encode()).hexdigest()
+
+    # -- reading -----------------------------------------------------------
+
+    def _pages(self, account, path):
+        """Every page of one feed, bounded."""
+        extra = ""
+
+        for _ in range(MAX_PAGES):
+            root = _feed(self._web.get(account, path + extra)[1])
+            yield root
+            extra = _next_path(root)
+
+            if not extra:
+                return
+
+    def _reading_shelf(self, account):
+        """The id of the person's own shelf named Reading, or 0.
+
+        A public shelf is listed with a "(Public)" suffix, so it never matches.
+        """
+        for root in self._pages(account, "/opds/shelfindex"):
+            for entry in root.findall(_ATOM + "entry"):
+                if _text(entry.findtext(_ATOM + "title"), 80).lower() != READING_SHELF:
+                    continue
+
+                for link in entry.findall(_ATOM + "link"):
+                    found = _SHELF_LINK.search(link.get("href", ""))
+
+                    if found:
+                        return int(found.group(1))
+
+        return 0
+
+    def _books(self, account, path, limit):
+        root = _feed(self._web.get(account, path)[1])
+        books = [map_book(entry) for entry in root.findall(_ATOM + "entry")]
+
+        return [book for book in books if book][:limit]
+
+    def _optional(self, call, fallback):
+        # A person without the "recently added" view still gets the rest of the card.
+        try:
+            return call()
+        except Unavailable as problem:
+            if problem.reason in ("http_403", "http_404"):
+                return fallback
+
+            raise
+
+    def _fresh(self, account):
+        shelf = self._reading_shelf(account)
+        reading = self._books(account, f"/opds/shelf/{shelf}", READING_LIMIT) if shelf else []
+        added = self._optional(lambda: self._books(account, "/opds/new", ADDED_LIMIT), [])
+
+        try:
+            count = json.loads(self._web.get(account, "/opds/stats")[1]).get("books")
+        except (ValueError, AttributeError, Unavailable):
+            count = None
+
+        return {
+            "ok": True,
+            "available": True,
+            "reading": reading,
+            "added": added,
+            "count": count if isinstance(count, int) and count >= 0 else None,
+        }
+
+    def _note(self, reason):
+        # Log only transitions, never details.
+        if reason != self._last_reason:
+            self._last_reason = reason
+
+            if reason:
+                LOGGER.warning("Calibre-Web card unavailable: %s", reason)
+
+    def _remember(self, key, payload):
+        with self._lock:
+            if key not in self._cards and len(self._cards) >= MAX_CACHE_ENTRIES:
+                self._cards.pop(next(iter(self._cards)))
+
+            self._cards[key] = (self._clock(), payload)
+
+    def card(self, email):
+        account = self.account_for(email)
+
+        if not account:
+            return {"ok": True, "available": False}
+
+        key = self._key(account)
+
+        with self._lock:
+            hit = self._cards.get(key)
+
+        if hit and self._clock() - hit[0] < CACHE_SECONDS:
+            return hit[1]
+
+        try:
+            payload = self._fresh(account)
+            self._note("")
+        except Unavailable as problem:
+            self._note(problem.reason)
+            payload = (hit[1] if hit and hit[1].get("available")
+                       else {"ok": True, "available": False, "reason": "unavailable"})
+
+        # Failures are cached too, so a wrong password is not retried on every poll.
+        self._remember(key, payload)
+
+        return payload
+
+    def bootstrap(self, email):
+        """The card for the Home HTML, from the cache only; never waits on Calibre-Web."""
+        account = self.account_for(email)
+
+        if not account:
+            return {"ready": True, "available": False}
+
+        key = self._key(account)
+
+        with self._lock:
+            hit = self._cards.get(key)
+
+            if key not in self._warming and (not hit or self._clock() - hit[0] >= CACHE_SECONDS):
+                self._warming.add(key)
+                Thread(target=self._warm, args=(email, key), name="calibre-warm", daemon=True).start()
+
+        if hit and self._clock() - hit[0] < STALE_SECONDS:
+            return {"ready": True, **hit[1]}
+
+        return {"ready": False}
+
+    def _warm(self, email, key):
+        try:
+            self.card(email)
+        except Exception:
+            LOGGER.exception("Calibre-Web warm-up failed")
+        finally:
+            with self._lock:
+                self._warming.discard(key)
+
+    def cover(self, email, book_id):
+        """(bytes, content type) for a book on this person's own card, or None."""
+        account = self.account_for(email)
+        payload = self.card(email)
+
+        if not account or not payload.get("available"):
+            return None
+
+        if book_id not in {book["id"] for book in payload["reading"] + payload["added"]}:
+            return None
+
+        key = (self._key(account), book_id)
+
+        with self._lock:
+            hit = self._covers.get(key)
+
+        if hit:
+            return hit
+
+        try:
+            content_type, body = self._web.get(account, f"/opds/cover/{book_id}", MAX_COVER_BYTES)
+        except Unavailable:
+            return None
+
+        if content_type not in IMAGE_TYPES or not body:
+            return None
+
+        with self._lock:
+            self._covers[key] = (body, content_type)
+
+            while len(self._covers) > COVER_CACHE_ENTRIES:
+                self._covers.popitem(last=False)
+
+        return body, content_type
+
+    # -- actions -----------------------------------------------------------
+
+    def _is_read(self, account, book_id):
+        for root in self._pages(account, "/opds/readbooks"):
+            for entry in root.findall(_ATOM + "entry"):
+                book = map_book(entry)
+
+                if book and book["id"] == book_id:
+                    return True
+
+        return False
+
+    def take_off(self, email, book_id, finished):
+        """Take a book off the Reading shelf; "finished" also marks it read.
+
+        Only a book on this person's own Reading shelf can be changed. Returns
+        "ok", "not_found" or "unavailable".
+        """
+        account = self.account_for(email)
+
+        if not account:
+            return "not_found"
+
+        # One action at a time: Calibre-Web only offers a read *toggle*, so two
+        # overlapping Finished calls could otherwise switch the mark off again.
+        with self._action_lock:
+            try:
+                shelf = self._reading_shelf(account)
+
+                if not shelf:
+                    return "not_found"
+
+                books = self._books(account, f"/opds/shelf/{shelf}", READING_LIMIT)
+
+                if book_id not in {book["id"] for book in books}:
+                    return "not_found"
+
+                mark = finished and not self._is_read(account, book_id)
+                post = self._web.session(account)
+
+                if mark and post(f"/ajax/toggleread/{book_id}") != 200:
+                    raise Unavailable("mark_read")
+
+                if post(f"/shelf/remove/{shelf}/{book_id}") != 204:
+                    raise Unavailable("remove")
+            except Unavailable as problem:
+                self._note(problem.reason)
+
+                return "unavailable"
+            finally:
+                with self._lock:
+                    self._cards.pop(self._key(account), None)
+
+        return "ok"
+
+
+def register_calibre_shelf_routes(app, context=None):
+    context = context or {}
+    security = context.get("security")
+    base_url = normalize_base_url(os.environ.get(URL_ENVIRONMENT, ""))
+
+    if os.environ.get(URL_ENVIRONMENT, "").strip() and not base_url:
+        LOGGER.warning("%s is not a plain http(s) address; the Library card is off", URL_ENVIRONMENT)
+
+    shelf = context.get("shelf") or CalibreShelf(base_url)
+    app.config["KOTIBOT_CALIBRE_SHELF"] = shelf
+
+    def current_email():
+        return security.dashboard_session_email() if security else ""
+
+    @app.route("/api/shelves/calibre/card", methods=["GET"])
+    def api_calibre_card():
+        response = jsonify(shelf.card(current_email()))
+        response.headers["Cache-Control"] = "no-store"
+
+        return response
+
+    @app.route(COVER_ROUTE + "<int:book_id>", methods=["GET"])
+    def api_calibre_cover(book_id):
+        found = shelf.cover(current_email(), book_id)
+
+        if found is None:
+            return jsonify({"ok": False, "error": "not_found"}), 404
+
+        response = Response(found[0], mimetype=found[1])
+        response.headers["Cache-Control"] = "private, max-age=300"
+
+        return response
+
+    def action(book_id, finished):
+        outcome = shelf.take_off(current_email(), book_id, finished)
+
+        if outcome == "ok":
+            return jsonify({"ok": True})
+
+        if outcome == "not_found":
+            return jsonify({"ok": False, "error": "not_found"}), 404
+
+        return jsonify({"ok": False, "error": "unavailable"}), 502
+
+    @app.route(BOOKS_ROUTE + "<int:book_id>/finished", methods=["POST"])
+    def api_calibre_finished(book_id):
+        return action(book_id, True)
+
+    @app.route(BOOKS_ROUTE + "<int:book_id>/remove", methods=["POST"])
+    def api_calibre_remove(book_id):
+        return action(book_id, False)
+
+    app.extensions["kotibot_calibre_bootstrap"] = lambda: shelf.bootstrap(current_email())
