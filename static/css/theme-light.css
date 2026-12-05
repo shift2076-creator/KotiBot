@@ -7,7 +7,7 @@
     --background-top: #f8fbfa;
     --background-bottom: #dbe8e2;
     --text: #06100c;
-    --muted: #547566;
+    --muted: #3f5e52;
     --text-attn: #007a59;
     --border: #8da197;
     --system: #00C8D6;
@@ -61,7 +61,8 @@
     --body-overlay-bg: rgba(0, 16, 12, .035);
     --dashboard-home-bg: #f5f6f6;
     --dashboard-aside-bg: #fff;
-    --modal-bg: rgba(238, 245, 242, .72);
+    --modal-bg: var(--dashboard-home-bg);
+    --mode-circle-idle: rgba(6, 16, 12, .07);
     --title-text-shadow: none;
     --debug-color: #44685a;
     --debug-label-color: #2f6f62;
@@ -133,8 +134,16 @@
   --theme-color-049: #FF4444;
   --theme-color-050: #00E985;
   --theme-color-051: rgba(255, 255, 255, .05);
-  --theme-color-052: rgba(2, 2, 2, .52);
+  --theme-color-052: rgba(6, 16, 12, .07);
 }
 
 /* Light Grey background shade; White is the default above. */
 :root[data-shade="silver"] { --dashboard-home-bg: #dde0e0; --dashboard-aside-bg: #f2f3f3; }
+
+/* Modals: plain page from the top, borderless cards, solid teal for the selected choice. */
+:root .modal { --border: transparent; justify-content: flex-start; }
+:root #dashboardHomeArmingModalBody { gap: var(--outer-space); }
+:root :is(.modal, #settingsModal, #dashboardHomeArmingModalBody) .modal-section { box-sizing: border-box; padding: var(--outer-space); background: var(--dashboard-aside-bg); border-radius: var(--outer-radius); }
+:root .modal :is(.settings-item.active, .client-menu-btn.active):not(.dashboard-home-light-btn, .dashboard-home-arm-btn) { --koti-icon-color: #fff; background: #0e7490; color: #fff; border-color: transparent; }
+:root .modal :is(.settings-item, .client-menu-btn) { border-radius: var(--outer-radius); }
+:root .modal :is(.automation-card-head, .automation-card-icon-wrap) { background: transparent; }

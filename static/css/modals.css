@@ -2509,12 +2509,3 @@ body.modal-open .modal .camera-preview {
 .automation-back-button:hover {
   color: var(--system);
 }
-body[data-theme="light"] .automation-card-head {
-  background:
-  linear-gradient(
-  180deg,
-  rgba(255, 255, 255, .96) 0%,
-  rgba(150, 186, 186, 0.82) 50%,
-  rgba(255, 255, 255, 0.72) 100%
-  );
-}
