@@ -301,6 +301,9 @@
     section.dataset.shelfSignature = signature;
   }
 
+  // The Library card is built from the same parts as this one.
+  window.dashboardShelfParts = { el, icon, control };
+
   window.syncDashboardHomeMediaShelf = function (home) {
     const section = home && home.querySelector("[data-home-media-shelf]");
 

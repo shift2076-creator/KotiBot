@@ -125,6 +125,18 @@ class NewsBootstrapWiringTests(unittest.TestCase):
         self.assertIn("window.dashboardFadeIn(node)", read("static/js/dashboard-news-shelf.js"))
 
 
+class LibraryCardWiringTests(unittest.TestCase):
+    def test_the_card_sits_under_now_playing_and_is_wired(self):
+        render = read("static/js/dashboard-render.js")
+
+        self.assertLess(render.index("data-home-media-shelf hidden"), render.index("data-home-library-shelf hidden"))
+        self.assertIn("window.syncDashboardHomeLibraryShelf?.(home);", render)
+        self.assertIn("js/dashboard-library-shelf.js", read("templates/index.html"))
+        self.assertIn("window.KOTIBOT_LIBRARY_BOOTSTRAP = {{ (library_bootstrap or", read("templates/index.html"))
+        self.assertIn("library_bootstrap=library_bootstrap", read("server_core/routes.py"))
+        self.assertIn("register_calibre_shelf_routes(app, {'security': ctx['security']})", read("server_core/subsystems.py"))
+
+
 class DocumentsCardWiringTests(unittest.TestCase):
     def test_the_card_sits_in_the_home_markup_and_loads_its_script(self):
         render = read("static/js/dashboard-render.js")

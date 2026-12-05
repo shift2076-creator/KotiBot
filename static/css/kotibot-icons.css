@@ -249,6 +249,7 @@
 .koti-fa-chevron-right { --koti-icon-url: url("../img/dashboard-icons/fas__chevron-right.svg"); }
 .koti-fa-chevron-up { --koti-icon-url: url("../img/dashboard-icons/fas__chevron-up.svg"); }
 .koti-fa-chevron-down { --koti-icon-url: url("../img/dashboard-icons/fas__chevron-down.svg"); }
+.koti-fa-check { --koti-icon-url: url("../img/dashboard-icons/fas__check.svg"); }
 .koti-fa-xmark { --koti-icon-url: url("../img/dashboard-icons/fas__xmark.svg"); }
 .koti-fa-key { --koti-icon-url: url("../img/dashboard-icons/fas__key.svg"); }
 .koti-fa-people-roof { --koti-icon-url: url("../img/dashboard-icons/fas__people-roof.svg"); }
