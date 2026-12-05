@@ -2616,9 +2616,7 @@ window.renderDashboardHome = function () {
     <section class="dashboard-home-card dashboard-home-media-section dashboard-home-search-section" aria-label="Web search" data-home-search></section>
     </div>
 
-    <div class="dashboard-home-block">
-    ${typeof window.renderDashboardHomeEnvironmentSection === "function" ? window.renderDashboardHomeEnvironmentSection() : dashboardHomeEnvironmentLoadingSection()}
-    </div>
+    <div class="dashboard-home-block" data-home-weather></div>
 
     <div class="dashboard-home-block">
     <section class="dashboard-home-card dashboard-home-media-section dashboard-home-news-section" aria-label="News" data-home-news-shelf hidden></section>
@@ -2639,6 +2637,18 @@ window.renderDashboardHome = function () {
   if (homeControls.__dashboardHomeControlsMarkup !== homeControlsMarkup) {
     homeControls.innerHTML = homeControlsMarkup;
     homeControls.__dashboardHomeControlsMarkup = homeControlsMarkup;
+  }
+
+  // Weather readings change often, so the tile is replaced on its own. Putting it
+  // in the markup above would rebuild every Home card on each new reading.
+  const weatherSlot = homeControls.querySelector("[data-home-weather]");
+  const weatherMarkup = typeof window.renderDashboardHomeEnvironmentSection === "function"
+    ? window.renderDashboardHomeEnvironmentSection()
+    : dashboardHomeEnvironmentLoadingSection();
+
+  if (weatherSlot && weatherSlot.__dashboardHomeWeatherMarkup !== weatherMarkup) {
+    weatherSlot.innerHTML = weatherMarkup;
+    weatherSlot.__dashboardHomeWeatherMarkup = weatherMarkup;
   }
 
   if (!syncDashboardHomeFoundSection(homeControls, S.currentClients || [])) {

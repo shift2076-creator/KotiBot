@@ -23,7 +23,7 @@ class HomeColumnsAndNewsFeedsTests(unittest.TestCase):
         self.assertEqual(len(columns), 3)
         order = ('aria-label="Scenes"', 'aria-label="Security"', "data-home-docs-shelf")
         self.assertEqual(sorted(order, key=columns[0].index), list(order))
-        order = ("data-home-search", "renderDashboardHomeEnvironmentSection", "data-home-news-shelf")
+        order = ("data-home-search", "data-home-weather", "data-home-news-shelf")
         self.assertEqual(sorted(order, key=columns[1].index), list(order))
         self.assertIn("data-home-media-shelf", columns[2])
         self.assertLess(markup.index("data-home-matter-found-slot"), markup.index('dashboard-home-column'))
