@@ -4,11 +4,14 @@
 // untrusted, so every node is built with textContent and links from numeric ids.
 //
 // Top: the current book from the person's "Reading" shelf (cover, Read,
-// Finished, Remove, and a pager for more than one). Below: new covers and the count.
-// Search is in the title row.
+// Finished, Remove, and a pager for more than one). Below: new covers. Search is
+// in the title row and shows its results in the card.
 // The card comes in the HTML (window.KOTIBOT_LIBRARY_BOOTSTRAP) when cached.
 (function () {
   const REFRESH_MS = 30000;
+  const SEARCH_MS = 400;
+  // The results area is never shorter than this, in pixels.
+  const RESULTS_MIN_PX = 240;
   const API = "/api/shelves/calibre";
   const FORMATS = /^(epub|kepub|pdf|cbz|cbr|cbt|djvu|txt)$/;
 
@@ -20,6 +23,12 @@
   let inFlight = null;
   let ui = null;
   let search = null;
+  let query = "";
+  // What the last finished search found: books, or null before one and after a failure.
+  let found = null;
+  let foundFor = "";
+  let searching = false;
+  let searchTimer = 0;
 
   const parts = () => window.dashboardShelfParts;
 
@@ -90,6 +99,7 @@
       const img = el("img", "dashboard-home-media-image");
 
       img.alt = "";
+      img.loading = "lazy";
       img.decoding = "async";
       img.addEventListener("error", () => img.remove());
       img.src = book.cover;
@@ -109,14 +119,52 @@
     brand.appendChild(icon("book", "dashboard-home-mode-icon"));
     row.appendChild(brand);
     row.appendChild(el("h2", "dashboard-home-nowplaying-title", title));
-    search = search || window.createDashboardCardSearch({ label: "Search books", onSubmit: searchBooks });
+    search = search || window.createDashboardCardSearch({
+      label: "Search books", onInput: changeQuery, onSubmit: runSearch, onToggle: refresh
+    });
     search.attach(row);
 
     return row;
   }
 
-  function searchBooks(text) {
-    window.open(libraryUrl(`/search?query=${encodeURIComponent(text)}`), "_blank", "noopener,noreferrer");
+  function changeQuery(text) {
+    query = String(text || "").trim();
+    clearTimeout(searchTimer);
+
+    if (!query) {
+      found = null;
+      foundFor = "";
+      refresh();
+      return;
+    }
+
+    searchTimer = setTimeout(runSearch, SEARCH_MS);
+    refresh();
+  }
+
+  // One search at a time, so typing never stacks up requests on the server.
+  function runSearch() {
+    const wanted = query;
+
+    clearTimeout(searchTimer);
+
+    if (!wanted || searching) return;
+
+    searching = true;
+    fetch(`${API}/search?q=${encodeURIComponent(wanted)}`, { cache: "no-store", credentials: "same-origin" })
+      .then(res => (res.ok ? res.json() : null))
+      .catch(() => null)
+      .then(reply => {
+        searching = false;
+
+        if (!query) return;
+
+        found = reply && reply.available === true && Array.isArray(reply.books) ? reply.books : null;
+        foundFor = wanted;
+        refresh();
+
+        if (query !== wanted) runSearch();
+      });
   }
 
   function act(book, what, button) {
@@ -200,29 +248,68 @@
 
   function added(books) {
     const { el } = parts();
-    const wrap = el("div", "dashboard-home-library-new");
     const row = el("div", "dashboard-home-library-covers");
 
-    books.forEach(book => {
-      const anchor = link(art(book, "dashboard-home-library-cover", "a"), libraryUrl(`/book/${Number(book.id)}`));
+    books.forEach(book => row.appendChild(cover(book)));
 
-      anchor.title = [book.title, book.author].filter(Boolean).join(" · ");
-      anchor.setAttribute("aria-label", anchor.title);
-      row.appendChild(anchor);
-    });
-    wrap.append(el("span", "dashboard-home-library-label", "Just added"), row);
-
-    return wrap;
+    return row;
   }
 
-  function foot() {
+  // A cover that opens the book's page in Calibre-Web.
+  function cover(book, tag = "a") {
+    const anchor = link(art(book, "dashboard-home-library-cover", tag), libraryUrl(`/book/${Number(book.id)}`));
+
+    anchor.title = [book.title, book.author].filter(Boolean).join(" · ");
+    anchor.setAttribute("aria-label", anchor.title);
+
+    return anchor;
+  }
+
+  function result(book) {
     const { el } = parts();
-    const bar = el("div", "dashboard-home-library-foot");
-    const count = el("span", "dashboard-home-library-label");
+    const item = el("div", "dashboard-home-library-result");
 
-    bar.appendChild(count);
+    item.append(cover(book), el("span", "dashboard-home-library-result-title", book.title));
 
-    return { bar, count };
+    return item;
+  }
+
+  function resultsMessage() {
+    if (!query) return "Type a title or author";
+    if (!foundFor) return "Searching…";
+    if (!found) return "Search is unavailable";
+
+    return found.length ? "" : "No matches";
+  }
+
+  // The title row and the results area are built once per search, so the field
+  // keeps its focus while results come and go.
+  function renderSearch() {
+    const { el } = parts();
+
+    if (!ui.results) {
+      // The results take the room the card already had, so nothing below moves.
+      const height = Number(ui.body.offsetHeight) || 0;
+      const results = el("div", "dashboard-home-library-results");
+      const row = head("Library");
+
+      if (height) results.style.blockSize = `${Math.max(height - 60, RESULTS_MIN_PX)}px`;
+
+      results.setAttribute("aria-live", "polite");
+      ui.results = results;
+      ui.signature = "";
+      ui.body.replaceChildren(row, results);
+    }
+
+    const message = resultsMessage();
+    const signature = JSON.stringify(["search", message, message ? [] : found]);
+
+    if (ui.signature === signature) return;
+
+    ui.signature = signature;
+    ui.results.replaceChildren(...(message
+      ? [el("p", "dashboard-home-news-empty", message)]
+      : found.map(result)));
   }
 
   function render(section) {
@@ -243,8 +330,18 @@
     if (!ui || ui.section !== section) {
       const { el } = parts();
 
-      ui = { section, body: el("div", "dashboard-home-library-body"), signature: "", ...foot() };
-      section.replaceChildren(ui.body, ui.bar);
+      ui = { section, body: el("div", "dashboard-home-library-body"), signature: "", results: null };
+      section.replaceChildren(ui.body);
+    }
+
+    if (search && search.isOpen()) {
+      renderSearch();
+      return;
+    }
+
+    if (ui.results) {
+      ui.results = null;
+      ui.signature = "";
     }
 
     const books = data.reading;
@@ -254,7 +351,6 @@
     if (index >= books.length || index < 0) index = 0;
 
     shownId = books.length ? books[index].id : 0;
-    ui.count.textContent = Number.isInteger(data.count) ? `${data.count} books` : "";
 
     const signature = JSON.stringify([books, data.added, index]);
 

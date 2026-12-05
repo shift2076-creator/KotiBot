@@ -19,7 +19,9 @@
 
   // onInput(text) hears every change, including the clearing on close.
   // onSubmit(text) hears Enter on a field that is not empty.
-  window.createDashboardCardSearch = function ({ label, onInput, onSubmit }) {
+  // onToggle(open) hears the field opening or closing; a card may redraw its
+  // title row there, as focus is given only afterwards.
+  window.createDashboardCardSearch = function ({ label, onInput, onSubmit, onToggle }) {
     const form = el("form", "dashboard-home-card-search");
     const input = el("input", "dashboard-home-card-search-input");
     const button = el("button", "ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand dashboard-home-card-search-btn");
@@ -49,6 +51,7 @@
       draw();
 
       if (had && onInput) onInput("");
+      if (onToggle) onToggle(false);
     }
 
     input.type = "search";
@@ -94,11 +97,13 @@
 
       open = true;
       draw();
+      if (onToggle) onToggle(true);
       if (input.focus) input.focus();
     });
     draw();
 
     return {
+      isOpen: () => open,
       attach(head) {
         row = head;
         head.appendChild(form);

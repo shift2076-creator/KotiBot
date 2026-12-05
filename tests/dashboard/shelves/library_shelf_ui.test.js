@@ -50,6 +50,7 @@ function fixture(replies, boot) {
       return { ok: true, json: async () => body };
     },
   };
+  Object.assign(context, { setTimeout, clearTimeout });
   context.window.location = context.location;
   vm.createContext(context);
   scripts.forEach(source => vm.runInContext(source, context));
@@ -61,14 +62,14 @@ function fixture(replies, boot) {
   return { section, calls, opened, sync, settle };
 }
 
-test('shows the current book, new covers and the count', async () => {
+test('shows the current book and new covers, with no label or count', async () => {
   const page = fixture([card()]);
   await page.sync();
   assert.equal(page.section.hidden, false);
   assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title')[0]), 'Dracula');
   assert.equal(button(page.section, 'Read').href, 'https://library.kotibot.lan/read/1/epub');
   assert.equal(all(page.section, 'dashboard-home-library-cover')[0].href, 'https://library.kotibot.lan/book/7');
-  assert.match(text(page.section), /41 books/);
+  assert.doesNotMatch(text(page.section), /books|Just added/);
 });
 
 test('the pager steps through the Reading shelf', async () => {
@@ -83,7 +84,7 @@ test('nothing being read leaves the Library head, covers and search, no buttons'
   await page.sync();
   assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title')[0]), 'Library');
   assert.equal(all(page.section, 'dashboard-home-light-btn').length, 0);
-  assert.equal(all(page.section, 'dashboard-home-library-foot').length, 1);
+  assert.equal(all(page.section, 'dashboard-home-card-search').length, 1);
 });
 
 test('Finished and Remove post for that book and reload the card', async () => {
@@ -99,14 +100,62 @@ test('Finished and Remove post for that book and reload the card', async () => {
   assert.ok(page.calls.includes('POST /api/shelves/calibre/books/2/remove'));
 });
 
-test('search opens the Library with the typed text', async () => {
-  const page = fixture([card()]);
+const openSearch = section => all(section, 'dashboard-home-card-search-btn')[0].listeners.click();
+const type = (section, value) => {
+  const input = all(section, 'dashboard-home-card-search-input')[0];
+  input.value = value;
+  input.listeners.input();
+};
+const pause = () => new Promise(resolve => setTimeout(resolve, 450));
+const message = section => text(all(section, 'dashboard-home-news-empty')[0]);
+
+test('search shows what Calibre-Web finds inside the card and opens nothing', async () => {
+  const page = fixture([card(), { ok: true, available: true, books: [book(30, 'Time & Tide')] }]);
   await page.sync();
-  const form = all(page.section, 'dashboard-home-card-search')[0];
-  all(page.section, 'dashboard-home-card-search-btn')[0].listeners.click();
-  all(form, 'dashboard-home-card-search-input')[0].value = 'time & tide';
-  form.listeners.submit({ preventDefault() {} });
-  assert.equal(page.opened[0][0], 'https://library.kotibot.lan/search?query=time%20%26%20tide');
+  openSearch(page.section);
+  assert.equal(message(page.section), 'Type a title or author');
+  type(page.section, 'time & tide');
+  assert.equal(message(page.section), 'Searching…');
+  await pause();
+  assert.equal(page.calls.at(-1), '/api/shelves/calibre/search?q=time%20%26%20tide');
+  assert.equal(text(all(page.section, 'dashboard-home-library-result-title')[0]), 'Time & Tide');
+  assert.equal(all(page.section, 'dashboard-home-library-cover')[0].href, 'https://library.kotibot.lan/book/30');
+  assert.equal(button(page.section, 'Read'), undefined);
+  assert.equal(page.opened.length, 0);
+});
+
+test('no matches and a failed search each say so; closing brings the card back', async () => {
+  const page = fixture([card(), { ok: true, available: true, books: [] }, { ok: true, available: false }, card()]);
+  await page.sync();
+  openSearch(page.section);
+  type(page.section, 'zzz');
+  await pause();
+  assert.equal(message(page.section), 'No matches');
+  type(page.section, 'zzzz');
+  await pause();
+  assert.equal(message(page.section), 'Search is unavailable');
+  openSearch(page.section);
+  assert.equal(all(page.section, 'dashboard-home-library-results').length, 0);
+  assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title')[0]), 'Dracula');
+});
+
+test('typing while a search is running sends only the latest text afterwards', async () => {
+  const page = fixture([card(), { ok: true, available: true, books: [] }]);
+  await page.sync();
+  openSearch(page.section);
+  const input = all(page.section, 'dashboard-home-card-search-input')[0];
+  const enter = value => {
+    input.value = value;
+    input.listeners.input();
+    all(page.section, 'dashboard-home-card-search')[0].listeners.submit({ preventDefault() {} });
+  };
+  enter('a');
+  enter('ab');
+  enter('abc');
+  await page.settle();
+  await page.settle();
+  const searches = page.calls.filter(url => url.includes('/search?'));
+  assert.deepEqual(searches.map(url => url.split('q=')[1]), ['a', 'abc']);
 });
 
 test('the card from the HTML is drawn without a request; no sign-in keeps it hidden', async () => {

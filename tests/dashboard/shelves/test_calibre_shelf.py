@@ -56,8 +56,8 @@ class FakeWeb:
             return "x", feed(*[book(n, t) for n, t in self.reading[user]])
         if path == "/opds/new":
             return "x", feed(book(7, "Walden", ("MOBI",)))
-        if path == "/opds/stats":
-            return "x", b'{"books": 41}'
+        if path.startswith("/opds/search?"):
+            return "x", feed(book(30, "Found for " + user))
         if path == "/opds/readbooks":
             return "x", feed(*[book(n, "r") for n in self.read])
         if path.startswith("/opds/cover/"):
@@ -89,7 +89,7 @@ class ShelfTests(unittest.TestCase):
             "id": 1, "title": "Dracula", "author": "A, B", "format": "epub",
             "cover": "/api/shelves/calibre/cover/1"})
         self.assertEqual(ann["added"][0]["format"], "")
-        self.assertEqual(ann["count"], 41)
+        self.assertNotIn("count", ann)
         self.assertNotIn("pw-a", json.dumps(ann))
 
     def test_no_sign_in_means_no_card_and_no_calls(self):
@@ -141,6 +141,25 @@ class ShelfTests(unittest.TestCase):
             worker.join(5)
         self.assertEqual([path for _, path in self.web.calls].count("/opds/shelfindex"), 1)
 
+    def test_search_asks_calibre_as_that_person_with_the_text_encoded(self):
+        reply = self.shelf.search("ann@example.com", "  time & tide ")
+        self.assertEqual([b["title"] for b in reply["books"]], ["Found for ann"])
+        self.assertEqual(self.web.calls, [("ann", "/opds/search?query=time+%26+tide")])
+        self.assertNotIn("pw-a", json.dumps(reply))
+
+    def test_search_needs_a_sign_in_and_text_and_reports_failure(self):
+        self.assertEqual(self.shelf.search("eve@example.com", "x"), {"ok": True, "available": False})
+        self.assertEqual(self.shelf.search("ann@example.com", "  ")["books"], [])
+        self.assertEqual(self.web.calls, [])
+        self.web.fail = "network"
+        self.assertFalse(self.shelf.search("ann@example.com", "x")["available"])
+
+    def test_a_found_books_cover_is_only_for_the_person_who_searched(self):
+        self.assertIsNone(self.shelf.cover("ann@example.com", 30))
+        self.shelf.search("ann@example.com", "x")
+        self.assertIsNotNone(self.shelf.cover("ann@example.com", 30))
+        self.assertIsNone(self.shelf.cover("bob@example.com", 30))
+
     def test_finished_marks_read_then_removes(self):
         self.assertEqual(self.shelf.take_off("ann@example.com", 1, True), "ok")
         self.assertEqual(self.web.posts, ["/ajax/toggleread/1", "/shelf/remove/5/1"])
@@ -180,6 +199,7 @@ class ShelfTests(unittest.TestCase):
         register_calibre_shelf_routes(app, {"shelf": self.shelf, "security": Security()})
         client = app.test_client()
         self.assertEqual(client.get("/api/shelves/calibre/card").get_json()["reading"][0]["id"], 1)
+        self.assertEqual(client.get("/api/shelves/calibre/search?q=x").get_json()["books"][0]["id"], 30)
         self.assertEqual(client.get("/api/shelves/calibre/cover/2").status_code, 404)
         self.assertEqual(client.post("/api/shelves/calibre/books/2/remove").status_code, 404)
         self.assertEqual(client.post("/api/shelves/calibre/books/1/finished").status_code, 200)

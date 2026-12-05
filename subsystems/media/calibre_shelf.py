@@ -6,7 +6,7 @@ or the log) and calls Calibre-Web as that person, so Calibre-Web decides what
 each may see. A user with no sign-in gets no card; there is no shared fallback.
 
 Reading comes from the OPDS feeds: the person's own shelf named "Reading",
-"recently added" and the book count. Finished and Remove have no OPDS call, so
+"recently added" and search. Finished and Remove have no OPDS call, so
 they sign in to the web app for that one action.
 
 The card is off unless ``KOTIBOT_CALIBRE_URL`` is set. Every failure yields an
@@ -30,7 +30,7 @@ from urllib import parse as urlparse
 from urllib import request as urlrequest
 from xml.etree import ElementTree
 
-from flask import Response, jsonify
+from flask import Response, jsonify, request
 
 from server_core.credentials import CredentialMissingError, read_text_credential
 from subsystems.media.jellyfin_shelf import normalize_base_url
@@ -51,7 +51,11 @@ MAX_BYTES = 4 * 1024 * 1024
 MAX_COVER_BYTES = 2 * 1024 * 1024
 MAX_PAGES = 50
 MAX_CACHE_ENTRIES = 64
-COVER_CACHE_ENTRIES = 24
+COVER_CACHE_ENTRIES = 48
+SEARCH_LIMIT = 24
+QUERY_MAX = 80
+# Search results whose covers may be asked for, remembered per person.
+FOUND_ENTRIES = 240
 TITLE_MAX = 200
 
 COVER_ROUTE = "/api/shelves/calibre/cover/"
@@ -279,6 +283,8 @@ class CalibreShelf:
         self._cards = {}
         self._covers = OrderedDict()
         self._fetching = {}
+        self._searching = {}
+        self._found = {}
         self._warming = set()
         self._last_reason = ""
 
@@ -350,18 +356,7 @@ class CalibreShelf:
         reading = self._books(account, f"/opds/shelf/{shelf}", READING_LIMIT) if shelf else []
         added = self._optional(lambda: self._books(account, "/opds/new", ADDED_LIMIT), [])
 
-        try:
-            count = json.loads(self._web.get(account, "/opds/stats")[1]).get("books")
-        except (ValueError, AttributeError, Unavailable):
-            count = None
-
-        return {
-            "ok": True,
-            "available": True,
-            "reading": reading,
-            "added": added,
-            "count": count if isinstance(count, int) and count >= 0 else None,
-        }
+        return {"ok": True, "available": True, "reading": reading, "added": added}
 
     def _note(self, reason):
         # Log only transitions, never details.
@@ -440,8 +435,47 @@ class CalibreShelf:
             with self._lock:
                 self._warming.discard(key)
 
+    def search(self, email, query):
+        """Books Calibre-Web finds for this person. Nothing typed is kept or logged."""
+        account = self.account_for(email)
+
+        if not account:
+            return {"ok": True, "available": False}
+
+        text = _text(query, QUERY_MAX)
+
+        if not text:
+            return {"ok": True, "available": True, "books": []}
+
+        key = self._key(account)
+
+        with self._lock:
+            searching = self._searching.setdefault(key, Lock())
+
+        # One search at a time per person, so they cannot fill the request threads.
+        with searching:
+            try:
+                books = self._books(
+                    account, "/opds/search?" + urlparse.urlencode({"query": text}), SEARCH_LIMIT)
+            except Unavailable as problem:
+                self._note(problem.reason)
+
+                return {"ok": True, "available": False, "reason": "unavailable"}
+
+        with self._lock:
+            seen = self._found.setdefault(key, OrderedDict())
+
+            for book in books:
+                seen.pop(book["id"], None)
+                seen[book["id"]] = True
+
+            while len(seen) > FOUND_ENTRIES:
+                seen.popitem(last=False)
+
+        return {"ok": True, "available": True, "books": books}
+
     def cover(self, email, book_id):
-        """(bytes, content type) for a book on this person's own card, or None."""
+        """(bytes, content type) for a book on this person's card or in their search results, or None."""
         account = self.account_for(email)
 
         if not account:
@@ -449,16 +483,18 @@ class CalibreShelf:
 
         with self._lock:
             hit = self._cards.get(self._key(account))
+            searched = book_id in self._found.get(self._key(account), ())
 
-        # Covers are checked against the card already held, however old: reading
-        # Calibre-Web again for each cover tied up the server's request threads.
-        payload = hit[1] if hit and self._clock() - hit[0] < STALE_SECONDS else self.card(email)
+        if not searched:
+            # Covers are checked against the card already held, however old: reading
+            # Calibre-Web again for each cover tied up the server's request threads.
+            payload = hit[1] if hit and self._clock() - hit[0] < STALE_SECONDS else self.card(email)
 
-        if not payload.get("available"):
-            return None
+            if not payload.get("available"):
+                return None
 
-        if book_id not in {book["id"] for book in payload["reading"] + payload["added"]}:
-            return None
+            if book_id not in {book["id"] for book in payload["reading"] + payload["added"]}:
+                return None
 
         key = (self._key(account), book_id)
 
@@ -557,6 +593,13 @@ def register_calibre_shelf_routes(app, context=None):
     @app.route("/api/shelves/calibre/card", methods=["GET"])
     def api_calibre_card():
         response = jsonify(shelf.card(current_email()))
+        response.headers["Cache-Control"] = "no-store"
+
+        return response
+
+    @app.route("/api/shelves/calibre/search", methods=["GET"])
+    def api_calibre_search():
+        response = jsonify(shelf.search(current_email(), request.args.get("q", "")))
         response.headers["Cache-Control"] = "no-store"
 
         return response

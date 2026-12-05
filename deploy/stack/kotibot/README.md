@@ -43,7 +43,7 @@ The build clones KotiBot from GitHub and fails if the checked-out commit differs
 
 - If the URL is unset, a credential is missing or Jellyfin is down, the row stays hidden. Check with `sudo docker logs --tail 20 kotibot | grep -i jellyfin`.
 
-**Library (Calibre-Web).** Under Now playing: the signed-in person's current book from their own Calibre-Web shelf named `Reading` (Read, Finished, Remove), the newest books, and a search behind the magnifying glass in the title row.
+**Library (Calibre-Web).** Under Now playing: the signed-in person's current book from their own Calibre-Web shelf named `Reading` (Read, Finished, Remove), the newest books, and a search behind the magnifying glass in the title row, with the matches shown in the card.
 
 - The container reaches Calibre-Web at `KOTIBOT_CALIBRE_URL` (`http://172.18.0.1:8083`); `update_compose.py` adds that and publishes the port on the bridge gateway only.
 - Sign-ins are per person, in the `calibre-accounts` credential, keyed by KotiBot email. Add or remove one on the Pi with `sudo python3 set_calibre_account.py` (hidden password prompt, checked before saving). No entry means no card; there is no shared fallback.
