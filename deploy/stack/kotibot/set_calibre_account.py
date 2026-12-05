@@ -30,7 +30,8 @@ def merge(text, email, username, password):
     data = {k: v for k, v in data.items() if k.strip().lower() != email}
     if username:
         data[email] = {'username': username, 'password': password}
-    return json.dumps(data, indent=2) + '\n'
+    # One line: KotiBot refuses a text credential that spans several.
+    return json.dumps(data) + '\n'
 
 
 def check(username, password, base=CALIBRE):

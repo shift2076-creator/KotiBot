@@ -4,6 +4,10 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
+
+from server_core.credentials import read_text_credential
+from subsystems.media.calibre_shelf import ACCOUNTS_CREDENTIAL, parse_accounts
 
 ROOT = Path(__file__).resolve().parents[2] / 'deploy'
 spec = importlib.util.spec_from_file_location('set_calibre_account', ROOT / 'stack/kotibot/set_calibre_account.py')
@@ -23,6 +27,16 @@ class SetCalibreAccountTests(unittest.TestCase):
     def test_merge_refuses_a_file_that_is_not_an_object(self):
         with self.assertRaises(ValueError):
             set_calibre_account.merge('[]', 'a@example.test', 'ann', 'one')
+
+    def test_kotibot_reads_what_the_script_writes(self):
+        text = set_calibre_account.merge('', 'a@example.test', 'admin', 'one two')
+        text = set_calibre_account.merge(text, 'b@example.test', 'bo', 'two')
+        with tempfile.TemporaryDirectory() as folder:
+            set_calibre_account.write(os.path.join(folder, ACCOUNTS_CREDENTIAL), text, owner=None)
+            with mock.patch.dict(os.environ, {'KOTIBOT_CREDENTIALS_DIR': folder, 'CREDENTIALS_DIRECTORY': ''}):
+                accounts = parse_accounts(read_text_credential(ACCOUNTS_CREDENTIAL))
+        self.assertEqual(accounts['a@example.test'], ('admin', 'one two'))
+        self.assertEqual(len(accounts), 2)
 
     def test_write_replaces_the_file_and_leaves_no_temporary(self):
         with tempfile.TemporaryDirectory() as folder:
