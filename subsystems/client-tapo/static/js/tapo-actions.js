@@ -1523,6 +1523,9 @@ window.initTapoCameraVideo = async function (video) {
   window.tapoHlsPlayers.set(video, hls);
   window.tapoHlsPlayerElements.add(video);
 
+  let manifestParsed = false;
+  let manifestRetries = 0;
+
   hls.on(Hls.Events.MEDIA_ATTACHED, () => {
     if (window.tapoHlsPlayers.get(video) !== hls) return;
     video.dataset.hlsState = "attached";
@@ -1531,6 +1534,7 @@ window.initTapoCameraVideo = async function (video) {
   hls.on(Hls.Events.MANIFEST_PARSED, () => {
     if (window.tapoHlsPlayers.get(video) !== hls) return;
 
+    manifestParsed = true;
     video.dataset.hlsAttached = src;
     video.dataset.hlsAttaching = "";
     video.dataset.hlsState = "ready";
@@ -1542,6 +1546,17 @@ window.initTapoCameraVideo = async function (video) {
 
     if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
       video.dataset.hlsState = "recovering-network";
+
+      // startLoad() cannot fetch a playlist that never arrived, and hls.js does
+      // not retry a 404, which is the answer while the stream is still starting.
+      if (!manifestParsed) {
+        manifestRetries += 1;
+        window.setTimeout(() => {
+          if (window.tapoHlsPlayers.get(video) === hls) hls.loadSource(src);
+        }, Math.min(manifestRetries * 1000, 10000));
+        return;
+      }
+
       hls.startLoad();
       return;
     }
