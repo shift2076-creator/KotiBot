@@ -2552,8 +2552,10 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
   text-decoration: none;
 }
 
+/* The bottom inset matches the title row's inset at the top (see the negative margin on it). */
 .dashboard-home .dashboard-home-news-section {
   padding: calc(var(--outer-space) * 1.5);
+  padding-block-end: var(--outer-space);
   gap: calc(var(--inner-space) * 1.4);
 }
 
@@ -2587,10 +2589,6 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
   border-radius: var(--inner-radius);
 }
 
-.dashboard-home-news-row:is(:hover, :focus-within) .dashboard-home-news-actions {
-  background: var(--tapo-card-menu-hover-bg);
-}
-
 .dashboard-home-news-row .dashboard-home-news-title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -2608,126 +2606,6 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
   padding-block: 2rem;
   color: var(--muted);
   text-align: center;
-}
-
-/* Row actions sit on the subtitle line, so the title keeps its full width. */
-.dashboard-home-news-actions {
-  position: absolute;
-  inset-block-end: .1rem;
-  inset-inline-end: .3rem;
-  display: flex;
-  gap: .1rem;
-  background: var(--dashboard-home-card-bg, var(--dashboard-aside-bg));
-  border-radius: 999px;
-  opacity: 0;
-  transition: opacity .15s;
-}
-
-.dashboard-home-news-row:hover .dashboard-home-news-actions,
-.dashboard-home-news-row:focus-within .dashboard-home-news-actions {
-  opacity: 1;
-}
-
-@media (hover: none) {
-  .dashboard-home-news-actions {
-    opacity: 1;
-  }
-}
-
-.dashboard-home-news-act {
-  --icon-size: .9rem;
-  --koti-icon-color: var(--muted);
-  appearance: none;
-  display: grid;
-  place-items: center;
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
-  min-inline-size: 0;
-  min-block-size: 0;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  border-radius: 50%;
-  cursor: pointer;
-}
-
-.dashboard-home-news-act:hover,
-.dashboard-home-news-act:focus-visible {
-  --koti-icon-color: var(--text);
-  background: color-mix(in srgb, var(--text) 14%, transparent);
-}
-
-.dashboard-home-news-picker {
-  display: flex;
-  gap: .3rem;
-  padding-inline-end: 2rem;
-  margin-block-start: .15rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.dashboard-home-news-chip {
-  appearance: none;
-  flex: 0 0 auto;
-  padding: .05rem .6rem;
-  font: inherit;
-  font-size: .85em;
-  line-height: 1.5;
-  color: var(--text);
-  white-space: nowrap;
-  background: transparent;
-  border: 1px solid color-mix(in srgb, var(--text) 28%, transparent);
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.dashboard-home-news-chip:hover,
-.dashboard-home-news-chip:focus-visible {
-  background: color-mix(in srgb, var(--text) 12%, transparent);
-}
-
-.dashboard-home-news-folder-input {
-  inline-size: 10rem;
-  padding: .05rem .6rem;
-  font: inherit;
-  font-size: .85em;
-  color: var(--text);
-  background: transparent;
-  border: 1px solid var(--system);
-  border-radius: 999px;
-}
-
-.dashboard-home-news-folder-tag {
-  --icon-size: .8rem;
-  --koti-icon-color: var(--system);
-  display: inline-flex;
-  align-items: center;
-  gap: .25rem;
-  color: var(--system);
-}
-
-.dashboard-home-news-toast {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--inner-space);
-  padding: .35rem .7rem;
-  background: color-mix(in srgb, var(--text) 6%, transparent);
-  border: 1px solid var(--border);
-  border-radius: var(--inner-radius);
-}
-
-.dashboard-home-news-toast[hidden] {
-  display: none;
-}
-
-/* The bar keeps its height when its only link is hidden, so the card does not change size. */
-.dashboard-home-news-bar {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--inner-space);
-  min-block-size: 2.4rem;
 }
 
 /* Web search: the title circle (a link to SearXNG), then the box, in one row. */
@@ -2762,42 +2640,6 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
 .dashboard-home-search-input:focus-visible {
   outline: 2px solid var(--system);
   outline-offset: 1px;
-}
-
-.dashboard-home-news-toggle:focus-visible {
-  outline: 2px solid var(--system);
-  outline-offset: 1px;
-}
-
-.dashboard-home-news-toggle {
-  --icon-size: .95rem;
-  --koti-icon-color: var(--muted);
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  gap: .4rem;
-  block-size: 2.4rem;
-  padding-inline: .7rem;
-  font: inherit;
-  color: var(--muted);
-  background: var(--background-2, transparent);
-  border: 1px solid var(--border);
-  border-radius: var(--inner-radius);
-  cursor: pointer;
-}
-
-.dashboard-home-news-toggle[aria-pressed="true"] {
-  --koti-icon-color: var(--system);
-  color: var(--text);
-  border-color: var(--system);
-}
-
-a.dashboard-home-news-toggle {
-  text-decoration: none;
-}
-
-.dashboard-home-news-toggle[hidden] {
-  display: none;
 }
 
 /*
@@ -2885,11 +2727,6 @@ a.dashboard-home-news-toggle {
 @keyframes kotiFadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
-}
-
-/* The bar keeps its space but stays invisible until the counts are known. */
-.dashboard-home-news-bar.is-pending {
-  visibility: hidden;
 }
 
 .dashboard-home-news-favicon:is(img) {

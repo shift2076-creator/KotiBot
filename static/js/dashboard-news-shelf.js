@@ -5,11 +5,10 @@
 // One newest-first stream from every feed in a scrolling list sized for five
 // two-line entries. It loads a few rows at a time as the list is scrolled, and
 // the search in the title row searches the whole stream, not just what has
-// loaded. Each row starts with the
-// favicon of the site the item links to (served by KotiBot, never fetched by the
-// browser) and ends with a small icon for what the item is (article, video or
-// audio). Each signed-in user can hide an entry from their own feed and save it
-// to one of their own folders; both are kept by KotiBot per user.
+// loaded. Each row starts with the favicon of the site the item links to (served
+// by KotiBot, never fetched by the browser) and ends with a small icon for what
+// the item is (article, video or audio). Hidden and saved articles are not
+// managed here; KotiBot's per-user routes for them wait for the RSS page.
 (function () {
   const REFRESH_MS = 5 * 60 * 1000;
   const BATCH = 10;
@@ -17,9 +16,6 @@
   const SEARCH_MS = 250;
   // A site icon the server had not fetched yet is asked for again, twice.
   const ICON_RETRY_MS = [4000, 20000];
-  const TOAST_MS = 5000;
-  const DEFAULT_FOLDER = "Read later";
-  const FOLDER_NAME_LIMIT = 40;
   const KINDS = {
     article: { label: "Article", icon: "koti-fa-file-lines" },
     video: { label: "Video", icon: "koti-fa-circle-play" },
@@ -29,16 +25,7 @@
   let items = null;
   let loadedAt = 0;
   let inFlight = null;
-  // Counts and folder names that come with the feed.
-  let meta = { hidden: 0, saved: 0, folders: [DEFAULT_FOLDER] };
-  // "feed", "hidden" or "saved"; the last two show their own list.
-  let mode = "feed";
-  let sideItems = [];
   let query = "";
-  let picking = "";
-  let naming = false;
-  let undo = null;
-  let toastTimer = 0;
   let ui = null;
   let scrollTop = 0;
   let listSignature = "";
@@ -57,14 +44,6 @@
     loaded = true;
     items = data && Array.isArray(data.items) ? data.items : null;
     hasMore = Boolean(data && data.has_more);
-
-    if (!data) return;
-
-    meta = {
-      hidden: Number(data.hidden_count) || 0,
-      saved: Number(data.saved_count) || 0,
-      folders: Array.isArray(data.folders) && data.folders.length ? data.folders.map(String) : [DEFAULT_FOLDER]
-    };
   }
 
   // The server puts the first page in the HTML (from its cache, never waiting on a
@@ -124,7 +103,7 @@
 
   // The next batch, appended when the list is scrolled near its end.
   function loadMore() {
-    if (mode !== "feed" || !hasMore || loadingMore || !items) return;
+    if (!hasMore || loadingMore || !items) return;
 
     const token = feedToken;
 
@@ -134,7 +113,7 @@
     send(feedUrl(BATCH, items.length)).then(result => {
       loadingMore = false;
 
-      if (token !== feedToken || mode !== "feed") {
+      if (token !== feedToken) {
         renderList();
         return;
       }
@@ -166,8 +145,7 @@
       if (result.ok) applyFeed(result.data);
 
       loadedAt = Date.now();
-      renderList();
-      renderBar();
+      refresh();
       fillIfShort();
     });
   }
@@ -178,23 +156,15 @@
 
   // If the rows loaded so far do not fill the list, there is nothing to scroll.
   function fillIfShort() {
-    if (ui && hasMore && mode === "feed" && ui.list.clientHeight > 0 && ui.list.scrollHeight <= ui.list.clientHeight) {
+    if (ui && hasMore && ui.list.clientHeight > 0 && ui.list.scrollHeight <= ui.list.clientHeight) {
       loadMore();
     }
   }
 
-  function send(url, body) {
-    const options = body === undefined
-      ? { cache: "no-store", credentials: "same-origin" }
-      : {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
-      };
+  function send(url) {
     const call = typeof window.dashboardFetch === "function" ? window.dashboardFetch : fetch;
 
-    return call(url, options)
+    return call(url, { cache: "no-store", credentials: "same-origin" })
       .then(res => res.json().catch(() => ({})).then(data => ({ ok: res.ok && data.ok !== false, data })))
       .catch(() => ({ ok: false, data: {} }));
   }
@@ -320,211 +290,7 @@
     return img;
   }
 
-  // --- changes -------------------------------------------------------------
-
-  function showToast(message, onUndo) {
-    clearTimeout(toastTimer);
-    undo = onUndo || null;
-
-    if (!ui) return;
-
-    ui.toastText.textContent = message;
-    ui.undoButton.hidden = !onUndo;
-    ui.toast.hidden = false;
-    toastTimer = setTimeout(hideToast, TOAST_MS);
-  }
-
-  function hideToast() {
-    clearTimeout(toastTimer);
-    undo = null;
-
-    if (ui) ui.toast.hidden = true;
-  }
-
-  function currentList() {
-    return mode === "feed" ? (items || []) : sideItems;
-  }
-
-  function hideItem(item) {
-    const index = (items || []).findIndex(row => row.id === item.id);
-
-    if (index < 0) return;
-
-    items.splice(index, 1);
-    meta.hidden += 1;
-    picking = "";
-    renderList();
-    showToast("Hidden from feed", () => restore(item, index));
-
-    send(`/api/rss/items/${encodeURIComponent(item.id)}/hide`, {}).then(result => {
-      if (result.ok) return;
-
-      items.splice(Math.min(index, items.length), 0, item);
-      meta.hidden = Math.max(0, meta.hidden - 1);
-      renderList();
-      showToast(result.data.error || "Could not hide that article.");
-    });
-  }
-
-  function restore(item, index) {
-    hideToast();
-
-    return send(`/api/rss/items/${encodeURIComponent(item.id)}/unhide`, {}).then(result => {
-      if (!result.ok) {
-        showToast(result.data.error || "Could not undo that.");
-        return;
-      }
-
-      items.splice(Math.min(index, items.length), 0, item);
-      meta.hidden = Math.max(0, meta.hidden - 1);
-      renderList();
-      renderBar();
-    });
-  }
-
-  function unhideItem(item) {
-    send(`/api/rss/items/${encodeURIComponent(item.id)}/unhide`, {}).then(result => {
-      if (!result.ok) {
-        showToast(result.data.error || "Could not unhide that article.");
-        return;
-      }
-
-      sideItems = sideItems.filter(row => row.id !== item.id);
-      meta.hidden = Math.max(0, meta.hidden - 1);
-      // The feed list is rebuilt from the server the next time it is shown.
-      loadedAt = 0;
-      renderList();
-      renderBar();
-    });
-  }
-
-  function saveItem(item, folder) {
-    const name = String(folder || "").trim().slice(0, FOLDER_NAME_LIMIT);
-
-    if (!name) return;
-
-    send(`/api/rss/saved/${encodeURIComponent(item.id)}`, { folder: name }).then(result => {
-      if (!result.ok) {
-        showToast(result.data.error || "Could not save that article.");
-        return;
-      }
-
-      if (!item.folder) meta.saved += 1;
-
-      item.folder = name;
-
-      if (!meta.folders.includes(name)) meta.folders = [...meta.folders, name];
-
-      picking = "";
-      naming = false;
-      renderList();
-      renderBar();
-      showToast(`Saved to ${name}`);
-    });
-  }
-
-  function unsaveItem(item) {
-    send(`/api/rss/saved/${encodeURIComponent(item.id)}/remove`, {}).then(result => {
-      if (!result.ok) {
-        showToast(result.data.error || "Could not remove that article.");
-        return;
-      }
-
-      sideItems = sideItems.filter(row => row.id !== item.id);
-      meta.saved = Math.max(0, meta.saved - 1);
-      loadedAt = 0;
-      renderList();
-      renderBar();
-    });
-  }
-
-  function setMode(next) {
-    mode = mode === next ? "feed" : next;
-    picking = "";
-    naming = false;
-    scrollTop = 0;
-    hideToast();
-    sideItems = [];
-
-    if (mode === "feed") {
-      renderList();
-      renderBar();
-      return;
-    }
-
-    renderList();
-    renderBar();
-
-    const url = mode === "hidden" ? "/api/rss/items?view=hidden" : "/api/rss/saved";
-    const wanted = mode;
-
-    send(url).then(result => {
-      if (mode !== wanted) return;
-
-      sideItems = result.ok && Array.isArray(result.data.items) ? result.data.items : [];
-      renderList();
-    });
-  }
-
   // --- rows ----------------------------------------------------------------
-
-  function actionButton(name, label, onClick) {
-    const button = el("button", "dashboard-home-news-act");
-
-    button.type = "button";
-    button.title = label;
-    button.setAttribute("aria-label", label);
-    button.appendChild(icon(name));
-    button.addEventListener("click", onClick);
-
-    return button;
-  }
-
-  function folderPicker(item) {
-    const line = el("div", "dashboard-home-news-picker");
-
-    line.setAttribute("role", "group");
-    line.setAttribute("aria-label", "Save to folder");
-
-    meta.folders.forEach(name => {
-      const chip = el("button", "dashboard-home-news-chip", name);
-
-      chip.type = "button";
-      chip.addEventListener("click", () => saveItem(item, name));
-      line.appendChild(chip);
-    });
-
-    if (!naming) {
-      const add = el("button", "dashboard-home-news-chip", "New folder");
-
-      add.type = "button";
-      add.addEventListener("click", () => {
-        naming = true;
-        renderList();
-      });
-      line.appendChild(add);
-
-      return line;
-    }
-
-    const field = el("input", "dashboard-home-news-folder-input");
-
-    field.type = "text";
-    field.maxLength = FOLDER_NAME_LIMIT;
-    field.placeholder = "Folder name";
-    field.setAttribute("aria-label", "New folder name");
-    field.addEventListener("keydown", event => {
-      if (event.key === "Enter") saveItem(item, field.value);
-      if (event.key === "Escape") {
-        naming = false;
-        renderList();
-      }
-    });
-    line.appendChild(field);
-    setTimeout(() => field.focus && field.focus(), 0);
-
-    return line;
-  }
 
   function row(item, previous) {
     const href = safeLink(item.link);
@@ -535,7 +301,6 @@
     const line = el("div", "dashboard-home-section-head");
     const kind = KINDS[item.kind] || KINDS.article;
     const kindIcon = el("span", `koti-icon dashboard-home-news-kind ${kind.icon}`);
-    const actions = el("div", "dashboard-home-news-actions");
 
     wrap.setAttribute("role", "listitem");
 
@@ -548,74 +313,24 @@
     kindIcon.title = kind.label;
     kindIcon.setAttribute("role", "img");
     kindIcon.setAttribute("aria-label", kind.label);
-    line.appendChild(el("span", "dashboard-home-subtitle", mode === "saved" ? `${item.feed} · ${item.folder}` : subtitle(item)));
+    line.appendChild(el("span", "dashboard-home-subtitle", subtitle(item)));
     line.appendChild(kindIcon);
 
-    if (mode === "feed" && item.folder) {
-      const tag = el("span", "dashboard-home-news-folder-tag");
-
-      tag.appendChild(icon("folder"));
-      tag.appendChild(el("span", "", item.folder));
-      line.appendChild(tag);
-    }
-
     body.appendChild(headline);
-
-    if (picking === item.id && mode === "feed") {
-      body.appendChild(folderPicker(item));
-    } else {
-      body.appendChild(line);
-    }
-
-    if (mode === "feed" && picking === item.id) {
-      actions.appendChild(actionButton("xmark", "Cancel", () => {
-        picking = "";
-        naming = false;
-        renderList();
-      }));
-    } else if (mode === "feed") {
-      actions.appendChild(actionButton("folder-plus", item.folder ? `Move to another folder (now in ${item.folder})` : "Save to folder", () => {
-        picking = item.id;
-        naming = false;
-        renderList();
-      }));
-      actions.appendChild(actionButton("eye-slash", "Hide from feed", () => hideItem(item)));
-    } else if (mode === "hidden") {
-      actions.appendChild(actionButton("eye", "Show in feed again", () => unhideItem(item)));
-    } else {
-      actions.appendChild(actionButton("folder-minus", "Remove from folder", () => unsaveItem(item)));
-    }
+    body.appendChild(line);
 
     // An unchanged icon stays the same element, so a refresh never reloads or blinks it.
     const kept = previous && previous.children && previous.children[0];
 
     wrap.appendChild(kept && (kept.dataset.iconSrc || "") === safeIcon(item.icon) ? kept : favicon(item));
     wrap.appendChild(body);
-    wrap.appendChild(actions);
 
     return wrap;
   }
 
-  function matches(item) {
-    const needle = query.trim().toLowerCase();
-
-    if (!needle) return true;
-
-    return [item.title, item.feed, item.folder].some(value => String(value || "").toLowerCase().includes(needle));
-  }
-
-  function emptyText() {
-    if (query.trim()) return "No matches";
-    if (mode === "hidden") return "Nothing hidden";
-    if (mode === "saved") return "No saved articles yet";
-
-    return "Nothing left in the feed";
-  }
-
   // Rows are kept per item: a refresh rebuilds only the rows whose content changed.
   function rowFor(item, cache) {
-    const picked = picking === item.id && mode === "feed";
-    const signature = JSON.stringify([mode, item, picked, picked && naming, picked && meta.folders, mode === "saved" ? "" : subtitle(item)]);
+    const signature = JSON.stringify([item, subtitle(item)]);
     const known = rowCache.get(item.id);
     const node = known && known.signature === signature ? known.node : row(item, known && known.node);
 
@@ -645,16 +360,16 @@
   function renderList() {
     if (!ui) return;
 
-    // The feed is searched by the server; the Hidden and Saved lists are short and filtered here.
-    const shown = mode === "feed" ? (items || []) : sideItems.filter(matches);
-    const signature = JSON.stringify([mode, query, picking, naming, loadingMore, shown]);
+    const shown = items || [];
+    const signature = JSON.stringify([query, loadingMore, shown]);
 
     if (signature === listSignature) return;
 
     listSignature = signature;
     const more = loadingMore ? [el("p", "dashboard-home-news-empty", "Loading more…")] : [];
     const cache = new Map();
-    const nodes = shown.length ? shown.map(item => rowFor(item, cache)).concat(more) : [el("p", "dashboard-home-news-empty", emptyText())];
+    const empty = query.trim() ? "No matches" : "";
+    const nodes = shown.length ? shown.map(item => rowFor(item, cache)).concat(more) : [el("p", "dashboard-home-news-empty", empty)];
 
     rowCache = cache;
     syncChildren(ui.list, nodes);
@@ -663,53 +378,16 @@
     if (loaded) animateRows = true;
   }
 
-  function renderBar() {
-    if (!ui) return;
-
-    ui.savedCount.textContent = String(meta.saved);
-    ui.hiddenCount.textContent = String(meta.hidden);
-    ui.savedButton.setAttribute("aria-pressed", String(mode === "saved"));
-    ui.hiddenButton.setAttribute("aria-pressed", String(mode === "hidden"));
-  }
-
-  function toggle(name, label, onClick) {
-    const button = el("button", "dashboard-home-news-toggle");
-    const count = el("span", "", "0");
-
-    button.type = "button";
-    button.title = label;
-    button.setAttribute("aria-label", label);
-    button.setAttribute("aria-pressed", "false");
-    button.appendChild(icon(name));
-    button.appendChild(count);
-    button.addEventListener("click", onClick);
-
-    return { button, count };
-  }
-
   function changeQuery(text) {
     query = text;
     scrollTop = 0;
     clearTimeout(searchTimer);
-
-    if (mode === "feed") {
-      searchTimer = setTimeout(searchFeed, SEARCH_MS);
-    } else {
-      renderList();
-    }
+    searchTimer = setTimeout(searchFeed, SEARCH_MS);
   }
 
-  // The card is built once per section element: the list, a short message line,
-  // and the Saved and Hidden buttons at the bottom.
-  // The search control sits in the title row.
+  // The card is built once per section element: the title row with its search, and the list.
   function build(section) {
     const list = el("div", "dashboard-home-news-list");
-    const toast = el("div", "dashboard-home-news-toast");
-    const toastText = el("span");
-    const undoButton = el("button", "dashboard-home-news-chip", "Undo");
-    const bar = el("div", loaded ? "dashboard-home-news-bar" : "dashboard-home-news-bar is-pending");
-    const saved = toggle("folder", "Saved articles", () => setMode("saved"));
-    const hidden = toggle("eye-slash", "Hidden articles", () => setMode("hidden"));
 
     // Card title, in the same format as Documents and Now playing.
     const head = el("div", "dashboard-home-nowplaying-head");
@@ -722,30 +400,14 @@
     search.attach(head);
 
     list.setAttribute("role", "list");
-    toast.hidden = true;
-    toast.setAttribute("role", "status");
-    undoButton.type = "button";
-    undoButton.addEventListener("click", () => {
-      if (undo) undo();
-    });
-    toast.appendChild(toastText);
-    toast.appendChild(undoButton);
-
     list.addEventListener("scroll", () => {
       scrollTop = list.scrollTop;
 
       if (nearEnd()) loadMore();
     });
 
-    bar.appendChild(saved.button);
-    bar.appendChild(hidden.button);
-
-    section.replaceChildren(head, list, toast, bar);
-    ui = {
-      section, list, toast, toastText, undoButton, bar,
-      savedButton: saved.button, savedCount: saved.count,
-      hiddenButton: hidden.button, hiddenCount: hidden.count
-    };
+    section.replaceChildren(head, list);
+    ui = { section, list };
     listSignature = "";
     rowCache = new Map();
     section.dataset.newsBuilt = "1";
@@ -762,28 +424,26 @@
       return;
     }
 
-    if (!items || !items.length) {
-      // Nothing to read: show the card only when there is something to un-hide or open.
-      if (mode === "feed" && !query.trim() && !(meta.saved || meta.hidden)) {
-        section.hidden = true;
-        section.replaceChildren();
-        delete section.dataset.newsBuilt;
-        ui = null;
-        return;
-      }
+    // Nothing to read, and nothing being searched for: no card.
+    if ((!items || !items.length) && !query.trim()) {
+      section.hidden = true;
+      section.replaceChildren();
+      delete section.dataset.newsBuilt;
+      ui = null;
+      return;
     }
 
     section.hidden = false;
 
     if (!ui || ui.section !== section || !section.dataset.newsBuilt) build(section);
 
-    if (ui.bar && ui.bar.className.includes("is-pending")) {
-      ui.bar.className = ui.bar.className.replace(/\s*is-pending/, "");
-      fadeIn(ui.bar);
-    }
-
     renderList();
-    renderBar();
+  }
+
+  function refresh() {
+    const live = document.querySelector("[data-home-news-shelf]");
+
+    if (live) render(live);
   }
 
   takeBootstrap();
@@ -795,11 +455,7 @@
 
     render(section);
 
-    load().then(() => {
-      const live = document.querySelector("[data-home-news-shelf]");
-
-      if (live) render(live);
-    });
+    load().then(refresh);
   };
 
   // Called after the feed list changes so the card does not wait for the timer.

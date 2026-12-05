@@ -92,10 +92,7 @@ const item = (title, over = {}) => ({ id: `${(++counter).toString(16).padStart(1
 const rows = section => walk(section).filter(n => has(n, 'dashboard-home-news-row'));
 const titles = section => rows(section).map(r => r.children[1].children[0].textContent);
 const subtitles = section => walk(section).filter(n => has(n, 'dashboard-home-subtitle')).map(n => n.textContent);
-const button = (root, label) => walk(root).find(n => n.tag === 'button' && n.attributes['aria-label'] === label);
-const chip = (root, text) => walk(root).find(n => n.tag === 'button' && has(n, 'dashboard-home-news-chip') && n.textContent === text);
 const searchBox = section => walk(section).find(n => n.tag === 'input' && has(n, 'dashboard-home-card-search-input'));
-const toast = section => walk(section).find(n => has(n, 'dashboard-home-news-toast'));
 
 test('feed text is shown as text and never as markup', async () => {
   const { section } = await run([item('<script>alert(1)</script>', { feed: '<img src=x onerror=alert(1)>' })]);
@@ -136,11 +133,11 @@ test('each row ends with an icon for its kind and the subtitle names feed, lengt
   assert.deepEqual(lines.map(l => l.children[1].attributes['aria-label']), ['Article', 'Video', 'Audio']);
 });
 
-test('there are no kind filters, only row actions and the bar buttons', async () => {
+test('the only button on the card is the search', async () => {
   const many = Array.from({ length: 9 }, (_, i) => item(`n${i}`, { link: `https://e.test/${i}`, kind: i % 2 ? 'video' : 'article' }));
   const { section } = await run(many);
   const buttons = walk(section).filter(n => n.tag === 'button');
-  assert.ok(buttons.every(n => has(n, 'dashboard-home-news-act') || has(n, 'dashboard-home-news-toggle') || has(n, 'dashboard-home-news-chip') || has(n, 'dashboard-home-card-search-btn')));
+  assert.deepEqual(buttons.map(n => n.attributes['aria-label']), ['Search feed']);
   assert.equal(rows(section).length, 9);
 });
 
@@ -191,15 +188,6 @@ test('a batch that repeats rows already shown does not duplicate them', async ()
   assert.equal(rows(section).length, 12);
 });
 
-test('hiding a row keeps the next batch starting at the right place', async () => {
-  const { section, calls } = await run(manyItems(25));
-  button(rows(section)[0], 'Hide from feed').listeners.click();
-  await flush();
-  scrollTo(section, { top: 850 });
-  await flush();
-  assert.equal(feedCalls(calls).at(-1).url, '/api/rss/items?limit=10&offset=9');
-});
-
 test('searching asks the server, which searches the whole stream, and starts again from the top', async () => {
   const { section, calls } = await run(manyItems(40));
   const box = searchBox(section);
@@ -233,13 +221,17 @@ test('a refresh reloads as many rows as are showing, not just the first batch', 
   assert.equal(rows(section).length, 20);
 });
 
-test('the list, the search box and the two buttons are all in the card, with no watermark', async () => {
-  const { section } = await run([item('a')]);
+test('the card is the title row and the list, with nothing under it and no watermark', async () => {
+  const { section } = await run([item('a', { folder: 'Climate' })]);
+  assert.equal(section.children.length, 2);
   assert.ok(has(section.children[1], 'dashboard-home-news-list'));
-  assert.ok(!walk(section).some(n => has(n, 'dashboard-home-watermark')));
+  assert.ok(!walk(section).some(n => has(n, 'dashboard-home-watermark') || has(n, 'dashboard-home-news-folder-tag')));
   assert.equal(searchBox(section).attributes['aria-label'], 'Search feed');
-  assert.ok(button(section, 'Saved articles'));
-  assert.ok(button(section, 'Hidden articles'));
+});
+
+test('a card with only hidden or saved articles left is not shown', async () => {
+  const { section } = await run([], { extra: { hidden_count: 3, saved_count: 2 } });
+  assert.equal(section.hidden, true);
 });
 
 test('each row starts with the site favicon from KotiBot only, with a globe fallback', async () => {
@@ -259,110 +251,6 @@ test('each row starts with the site favicon from KotiBot only, with a globe fall
   }
   first[0].listeners.error();
   assert.ok(has(first[0].replacedBy, 'is-fallback'));
-});
-
-test('hiding removes the row at once, tells the server, and Undo puts it back in place', async () => {
-  const list = [item('a'), item('b'), item('c')];
-  const ids = list.map(i => i.id);
-  const { section, calls } = await run(list);
-  button(rows(section)[1], 'Hide from feed').listeners.click();
-  assert.deepEqual(titles(section), ['a', 'c']);
-  assert.equal(toast(section).hidden, false);
-  await flush();
-  assert.ok(calls.some(c => c.method === 'POST' && c.url === `/api/rss/items/${ids[1]}/hide`));
-  const undo = chip(toast(section), 'Undo');
-  undo.listeners.click();
-  await flush();
-  assert.ok(calls.some(c => c.url === `/api/rss/items/${ids[1]}/unhide`));
-  assert.deepEqual(titles(section), ['a', 'b', 'c']);
-  assert.equal(toast(section).hidden, true);
-});
-
-test('a hide the server refuses puts the row back and says so', async () => {
-  const list = [item('a'), item('b')];
-  const { section } = await run(list, { routes: url => (url.endsWith('/hide') ? { ok: false, body: { ok: false, error: 'Nope.' } } : null) });
-  button(rows(section)[0], 'Hide from feed').listeners.click();
-  await flush();
-  assert.deepEqual(titles(section), ['a', 'b']);
-  assert.equal(toast(section).children[0].textContent, 'Nope.');
-});
-
-test('saving opens a folder picker, posts the chosen folder and tags the row', async () => {
-  const list = [item('a'), item('b')];
-  const { section, calls } = await run(list, { extra: { folders: ['Read later', 'Climate'] } });
-  button(rows(section)[0], 'Save to folder').listeners.click();
-  const picker = walk(section).find(n => has(n, 'dashboard-home-news-picker'));
-  assert.deepEqual(picker.children.map(c => c.textContent), ['Read later', 'Climate', 'New folder']);
-  assert.ok(button(rows(section)[0], 'Cancel'));
-  chip(section, 'Climate').listeners.click();
-  await flush();
-  const post = calls.find(c => c.method === 'POST' && c.url === `/api/rss/saved/${list[0].id}`);
-  assert.deepEqual(post.body, { folder: 'Climate' });
-  assert.equal(walk(section).find(n => has(n, 'dashboard-home-news-picker')), undefined);
-  const tag = walk(rows(section)[0]).find(n => has(n, 'dashboard-home-news-folder-tag'));
-  assert.equal(tag.children[1].textContent, 'Climate');
-  assert.equal(walk(section).find(n => has(n, 'dashboard-home-news-toggle') && n.attributes['aria-label'] === 'Saved articles').children[1].textContent, '1');
-});
-
-test('a new folder takes its name from a text box and Escape cancels the picker box', async () => {
-  const list = [item('a')];
-  const { section, calls } = await run(list);
-  button(rows(section)[0], 'Save to folder').listeners.click();
-  chip(section, 'New folder').listeners.click();
-  const field = walk(section).find(n => n.tag === 'input' && has(n, 'dashboard-home-news-folder-input'));
-  assert.equal(field.maxLength, 40);
-  field.listeners.keydown({ key: 'Escape' });
-  assert.ok(chip(section, 'New folder'));
-  chip(section, 'New folder').listeners.click();
-  const again = walk(section).find(n => n.tag === 'input' && has(n, 'dashboard-home-news-folder-input'));
-  again.value = '  <b>Recipes</b>  ';
-  again.listeners.keydown({ key: 'Enter' });
-  await flush();
-  assert.deepEqual(calls.find(c => c.url === `/api/rss/saved/${list[0].id}`).body, { folder: '<b>Recipes</b>' });
-  assert.equal(walk(rows(section)[0]).find(n => has(n, 'dashboard-home-news-folder-tag')).children[1].textContent, '<b>Recipes</b>');
-});
-
-test('the Hidden button lists hidden items and each can be shown again', async () => {
-  const hiddenOne = item('was hidden');
-  const { section, calls } = await run([item('a')], {
-    extra: { hidden_count: 1 },
-    routes: url => (url === '/api/rss/items?view=hidden' ? { body: { ok: true, items: [hiddenOne] } } : null),
-  });
-  const toggle = button(section, 'Hidden articles');
-  assert.equal(toggle.children[1].textContent, '1');
-  toggle.listeners.click();
-  await flush();
-  assert.deepEqual(titles(section), ['was hidden']);
-  assert.equal(toggle.attributes['aria-pressed'], 'true');
-  button(rows(section)[0], 'Show in feed again').listeners.click();
-  await flush();
-  assert.ok(calls.some(c => c.method === 'POST' && c.url === `/api/rss/items/${hiddenOne.id}/unhide`));
-  assert.deepEqual(rows(section), []);
-  assert.equal(toggle.children[1].textContent, '0');
-  toggle.listeners.click();
-  assert.equal(toggle.attributes['aria-pressed'], 'false');
-});
-
-test('the Saved button lists saved articles with their folder and each can be removed', async () => {
-  const kept = { id: 'ab'.repeat(8), title: 'Keep me', link: 'https://e.test/k', feed: 'Feed', kind: 'article', folder: 'Climate', saved_at: now };
-  const { section, calls } = await run([item('a')], {
-    extra: { saved_count: 1 },
-    routes: url => (url === '/api/rss/saved' ? { body: { ok: true, items: [kept], folders: ['Read later', 'Climate'] } } : null),
-  });
-  button(section, 'Saved articles').listeners.click();
-  await flush();
-  assert.deepEqual(titles(section), ['Keep me']);
-  assert.deepEqual(subtitles(section), ['Feed · Climate']);
-  button(rows(section)[0], 'Remove from folder').listeners.click();
-  await flush();
-  assert.ok(calls.some(c => c.method === 'POST' && c.url === `/api/rss/saved/${kept.id}/remove`));
-  assert.deepEqual(rows(section), []);
-});
-
-test('the card stays when every article is hidden, so they can be brought back', async () => {
-  const { section } = await run([], { extra: { hidden_count: 3 } });
-  assert.equal(section.hidden, false);
-  assert.equal(walk(section).find(n => has(n, 'dashboard-home-news-empty')).textContent, 'Nothing left in the feed');
 });
 
 const ICON = '/api/rss/icon/e.test';
@@ -443,7 +331,6 @@ test('a page that came with the HTML draws the card at once, with no request and
   assert.deepEqual(early.titles, ['a', 'b'], 'the rows exist on the first frame');
   assert.deepEqual(feedFetches(calls), [], 'nothing is fetched');
   assert.deepEqual(faded.filter(n => rows(section).includes(n)), [], 'rows drawn from the HTML do not fade');
-  assert.ok(!has(walk(section).find(n => has(n, 'dashboard-home-news-bar')), 'is-pending'));
 });
 
 test('a page that came with the HTML and has nothing to show never reserves a card', async () => {
@@ -457,16 +344,13 @@ test('without the first page the card is blocked out at full size, then the stor
   let early;
   const { section, faded } = await run([item('a'), item('b')], {
     early: s => {
-      const bar = walk(s).find(n => has(n, 'dashboard-home-news-bar'));
-      early = { hidden: s.hidden, rows: rows(s).length, list: Boolean(walk(s).find(n => has(n, 'dashboard-home-news-list'))), pending: has(bar, 'is-pending') };
+      early = { hidden: s.hidden, rows: rows(s).length, list: Boolean(walk(s).find(n => has(n, 'dashboard-home-news-list'))) };
     },
   });
 
-  assert.deepEqual(early, { hidden: false, rows: 0, list: true, pending: true });
+  assert.deepEqual(early, { hidden: false, rows: 0, list: true });
   assert.deepEqual(titles(section), ['a', 'b']);
-  assert.ok(!has(walk(section).find(n => has(n, 'dashboard-home-news-bar')), 'is-pending'));
   assert.ok(rows(section).every(r => faded.includes(r)), 'every row fades in');
-  assert.ok(faded.includes(walk(section).find(n => has(n, 'dashboard-home-news-bar'))), 'the bar fades in');
 });
 
 test('a refresh fades in only the rows that are new', async () => {
