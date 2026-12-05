@@ -128,19 +128,29 @@ test('a file links to the document in Paperless by its number and shows its name
 });
 
 test('each file gets the icon for its type, and an unknown type gets the blank page', async () => {
-  const list = [doc('a'), doc('b', { extension: 'txt' }), doc('c', { extension: '../x' }), doc('d', { extension: '' })];
+  const list = ['pdf', 'docx', 'csv', 'jpg', '../x', '', 'constructor'].map((extension, i) => doc(`d${i}`, { extension }));
   const { section } = await run(list, { bootstrap: { ready: true, ...page(list) } });
   const pictures = rows(section).map(r => r.children[0]);
+  const names = ['file-pdf', 'file-word', 'file-csv', 'file-image', 'file', 'file', 'file'];
 
-  assert.deepEqual(pictures.map(p => p.src), ['pdf', 'txt', 'blank', 'blank'].map(n => `/static/img/file-icons/${n}.svg`));
-
-  for (const p of pictures) assert.ok(fs.existsSync(path.resolve(__dirname, '../../..', p.src.slice(1))), p.src);
+  assert.deepEqual(pictures.map(p => p.className), names.map(n => `koti-icon koti-fa-${n} dashboard-home-docs-icon`));
+  assert.deepEqual(pictures.map(p => p.attributes['aria-label']).slice(3, 5), ['JPG file', 'File']);
 });
 
-test('every listed file type has its icon in the repository', () => {
-  const listed = source.match(/const ICONS = new Set\(\[([^\]]+)\]/)[1].match(/[a-z0-9]+/g);
+test('every file icon is registered, in the repository, and coloured by kind', () => {
+  const read = file => fs.readFileSync(path.resolve(__dirname, '../../..', file), 'utf8');
+  const listed = [...source.match(/Object\.entries\(\{([^}]+)\}/)[1].matchAll(/"(file[a-z-]*)":/g)].map(m => m[1]);
+  const registry = read('static/css/kotibot-icons.css');
+  const style = read('static/css/style.css');
 
-  for (const name of [...listed, 'blank']) assert.ok(fs.existsSync(path.resolve(__dirname, '../../..', `static/img/file-icons/${name}.svg`)), name);
+  assert.equal(listed.length, 9);
+
+  for (const name of [...listed, 'file', 'file-pdf-letters']) {
+    assert.ok(registry.includes(`.koti-fa-${name} { --koti-icon-url: url("../img/dashboard-icons/fas__${name}.svg"); }`), name);
+    assert.ok(read(`static/img/dashboard-icons/fas__${name}.svg`).includes('<path'), name);
+  }
+
+  for (const name of ['pdf', 'word', 'excel', 'csv', 'powerpoint', 'image', 'zipper']) assert.ok(style.includes(`.koti-fa-file-${name}`), name);
 });
 
 test('links follow the domain the page was opened on, whatever public address the server sent', async () => {

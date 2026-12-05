@@ -13,12 +13,18 @@
   const BATCH = 50;
   const MORE_PX = 160;
   const SEARCH_MS = 250;
-  // One icon per file type, from static/img/file-icons. Anything else gets the blank page.
-  const ICON_PATH = "/static/img/file-icons/";
-  const ICONS = new Set([
-    "csv", "doc", "docx", "gif", "heic", "html", "jpeg", "jpg", "md", "ods", "odt", "pdf",
-    "png", "ppt", "pptx", "rtf", "tif", "tiff", "txt", "webp", "xls", "xlsx", "xml", "zip"
-  ]);
+  // Font Awesome icon per file extension; style.css colours them by kind. Anything else gets the blank page.
+  const ICONS = new Map(Object.entries({
+    "file-pdf": "pdf",
+    "file-word": "doc docx odt rtf",
+    "file-excel": "ods xls xlsx",
+    "file-csv": "csv",
+    "file-powerpoint": "ppt pptx",
+    "file-image": "gif heic jpeg jpg png tif tiff webp",
+    "file-zipper": "zip",
+    "file-lines": "md txt",
+    "file-code": "html xml"
+  }).flatMap(([name, extensions]) => extensions.split(" ").map(extension => [extension, name])));
 
   let items = null;
   let loaded = false;
@@ -198,15 +204,11 @@
   // --- view ------------------------------------------------------------------
 
   function fileIcon(item) {
-    const picture = el("img", "dashboard-home-docs-icon is-pending");
-    const name = ICONS.has(item.extension) ? item.extension : "blank";
+    const name = ICONS.get(item.extension);
+    const picture = el("span", `koti-icon koti-fa-${name || "file"} dashboard-home-docs-icon`);
 
-    picture.alt = ICONS.has(item.extension) ? `${item.extension.toUpperCase()} file` : "File";
-    picture.addEventListener("load", () => {
-      picture.className = "dashboard-home-docs-icon";
-      fadeIn(picture);
-    });
-    picture.src = `${ICON_PATH}${name}.svg`;
+    picture.setAttribute("role", "img");
+    picture.setAttribute("aria-label", name ? `${item.extension.toUpperCase()} file` : "File");
 
     return picture;
   }

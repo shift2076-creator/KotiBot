@@ -25,7 +25,6 @@ These packages may install transitive dependencies with their own license terms.
 - **HLS.js 1.6.17** is distributed under the Apache License 2.0. Its bundled notice is stored at [`subsystems/client-tapo/static/vendor/hls.js-1.6.17.LICENSE`](../subsystems/client-tapo/static/vendor/hls.js-1.6.17.LICENSE).
 - **Font Awesome Free 6.7.2 icon artwork** is distributed under CC BY 4.0. The local attribution and license note is stored at [`static/img/dashboard-icons/LICENSE-FONT-AWESOME-FREE.txt`](../static/img/dashboard-icons/LICENSE-FONT-AWESOME-FREE.txt).
 - **Paperless-ngx leaf logo** (unmodified) is distributed under GPL-3.0; source and commit are in [`static/img/paperless-icon.LICENSE.txt`](../static/img/paperless-icon.LICENSE.txt).
-- **file-icon-vectors 1.0.0 file type icons** (the `vivid` set, unmodified, by Daniel M. Hendricks) are distributed under the MIT License, stored at [`static/img/file-icons/LICENSE.txt`](../static/img/file-icons/LICENSE.txt). Source: [github.com/dmhendricks/file-icon-vectors](https://github.com/dmhendricks/file-icon-vectors).
 
 ## External system software
 

@@ -216,6 +216,16 @@
 .koti-fa-toggle-on { --koti-icon-url: url("../img/dashboard-icons/fas__toggle-on.svg"); }
 .koti-fa-gamepad { --koti-icon-url: url("../img/dashboard-icons/fas__gamepad.svg"); }
 .koti-fa-file-lines { --koti-icon-url: url("../img/dashboard-icons/fas__file-lines.svg"); }
+.koti-fa-file { --koti-icon-url: url("../img/dashboard-icons/fas__file.svg"); }
+.koti-fa-file-code { --koti-icon-url: url("../img/dashboard-icons/fas__file-code.svg"); }
+.koti-fa-file-csv { --koti-icon-url: url("../img/dashboard-icons/fas__file-csv.svg"); }
+.koti-fa-file-excel { --koti-icon-url: url("../img/dashboard-icons/fas__file-excel.svg"); }
+.koti-fa-file-image { --koti-icon-url: url("../img/dashboard-icons/fas__file-image.svg"); }
+.koti-fa-file-pdf { --koti-icon-url: url("../img/dashboard-icons/fas__file-pdf.svg"); }
+.koti-fa-file-pdf-letters { --koti-icon-url: url("../img/dashboard-icons/fas__file-pdf-letters.svg"); }
+.koti-fa-file-powerpoint { --koti-icon-url: url("../img/dashboard-icons/fas__file-powerpoint.svg"); }
+.koti-fa-file-word { --koti-icon-url: url("../img/dashboard-icons/fas__file-word.svg"); }
+.koti-fa-file-zipper { --koti-icon-url: url("../img/dashboard-icons/fas__file-zipper.svg"); }
 .koti-fa-image { --koti-icon-url: url("../img/dashboard-icons/fas__image.svg"); }
 .koti-fa-book { --koti-icon-url: url("../img/dashboard-icons/fas__book.svg"); }
 .koti-fa-calendar-days { --koti-icon-url: url("../img/dashboard-icons/fas__calendar-days.svg"); }

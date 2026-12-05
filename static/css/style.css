@@ -2697,14 +2697,30 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
 }
 
 .dashboard-home-docs-icon {
-  flex: 0 0 var(--control-size);
-  inline-size: var(--control-size);
-  block-size: var(--control-size);
-  object-fit: contain;
+  --icon-size: var(--control-size);
 }
 
-.dashboard-home-docs-icon.is-pending {
-  opacity: 0;
+/* File kinds by colour; text, code and unknown files keep the text colour. */
+.dashboard-home-docs-icon.koti-fa-file-pdf { --koti-icon-color: #E92031; }
+.dashboard-home-docs-icon.koti-fa-file-word { --koti-icon-color: #2063E9; }
+.dashboard-home-docs-icon:is(.koti-fa-file-excel, .koti-fa-file-csv) { --koti-icon-color: #20E952; }
+.dashboard-home-docs-icon.koti-fa-file-powerpoint { --koti-icon-color: #E97E20; }
+.dashboard-home-docs-icon.koti-fa-file-image { --koti-icon-color: #20C1E9; }
+.dashboard-home-docs-icon.koti-fa-file-zipper { --koti-icon-color: #9520E9; }
+
+/* The PDF lettering sits beside the page: white on dark, the page's red on light. */
+.dashboard-home-docs-icon.koti-fa-file-pdf::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #FFFFFF;
+  -webkit-mask: url("../img/dashboard-icons/fas__file-pdf-letters.svg") center / contain no-repeat;
+  mask: url("../img/dashboard-icons/fas__file-pdf-letters.svg") center / contain no-repeat;
+  pointer-events: none;
+}
+
+[data-theme="light"] .dashboard-home-docs-icon.koti-fa-file-pdf::after {
+  background: var(--koti-icon-color);
 }
 
 .dashboard-home-docs-name {
