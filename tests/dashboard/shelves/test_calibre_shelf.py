@@ -2,6 +2,7 @@ import importlib.util
 import json
 import os
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -113,6 +114,32 @@ class ShelfTests(unittest.TestCase):
         self.assertEqual(self.shelf.cover("ann@example.com", 1), (b"JPEG-ann", "image/jpeg"))
         self.assertIsNone(self.shelf.cover("ann@example.com", 2))
         self.assertIsNone(self.shelf.cover("eve@example.com", 1))
+
+    def test_a_cover_uses_the_card_already_held_however_old(self):
+        self.shelf.card("ann@example.com")
+        self.web.calls.clear()
+        self.now += 3600
+        self.assertIsNotNone(self.shelf.cover("ann@example.com", 1))
+        self.assertIsNotNone(self.shelf.cover("ann@example.com", 7))
+        self.assertEqual([path for _, path in self.web.calls], ["/opds/cover/1", "/opds/cover/7"])
+
+    def test_requests_arriving_together_read_calibre_once(self):
+        release = threading.Event()
+        read = self.web.get
+
+        def slow(account, path, max_bytes=0):
+            release.wait(5)
+            return read(account, path, max_bytes)
+
+        self.web.get = slow
+        workers = [threading.Thread(target=self.shelf.card, args=("ann@example.com",))
+                   for _ in range(5)]
+        for worker in workers:
+            worker.start()
+        release.set()
+        for worker in workers:
+            worker.join(5)
+        self.assertEqual([path for _, path in self.web.calls].count("/opds/shelfindex"), 1)
 
     def test_finished_marks_read_then_removes(self):
         self.assertEqual(self.shelf.take_off("ann@example.com", 1, True), "ok")

@@ -278,6 +278,7 @@ class CalibreShelf:
         self._action_lock = Lock()
         self._cards = {}
         self._covers = OrderedDict()
+        self._fetching = {}
         self._warming = set()
         self._last_reason = ""
 
@@ -386,23 +387,28 @@ class CalibreShelf:
         key = self._key(account)
 
         with self._lock:
-            hit = self._cards.get(key)
+            fetching = self._fetching.setdefault(key, Lock())
 
-        if hit and self._clock() - hit[0] < CACHE_SECONDS:
-            return hit[1]
+        # One read of Calibre-Web at a time per person; the others wait for its answer.
+        with fetching:
+            with self._lock:
+                hit = self._cards.get(key)
 
-        try:
-            payload = self._fresh(account)
-            self._note("")
-        except Unavailable as problem:
-            self._note(problem.reason)
-            payload = (hit[1] if hit and hit[1].get("available")
-                       else {"ok": True, "available": False, "reason": "unavailable"})
+            if hit and self._clock() - hit[0] < CACHE_SECONDS:
+                return hit[1]
 
-        # Failures are cached too, so a wrong password is not retried on every poll.
-        self._remember(key, payload)
+            try:
+                payload = self._fresh(account)
+                self._note("")
+            except Unavailable as problem:
+                self._note(problem.reason)
+                payload = (hit[1] if hit and hit[1].get("available")
+                           else {"ok": True, "available": False, "reason": "unavailable"})
 
-        return payload
+            # Failures are cached too, so a wrong password is not retried on every poll.
+            self._remember(key, payload)
+
+            return payload
 
     def bootstrap(self, email):
         """The card for the Home HTML, from the cache only; never waits on Calibre-Web."""
@@ -437,9 +443,18 @@ class CalibreShelf:
     def cover(self, email, book_id):
         """(bytes, content type) for a book on this person's own card, or None."""
         account = self.account_for(email)
-        payload = self.card(email)
 
-        if not account or not payload.get("available"):
+        if not account:
+            return None
+
+        with self._lock:
+            hit = self._cards.get(self._key(account))
+
+        # Covers are checked against the card already held, however old: reading
+        # Calibre-Web again for each cover tied up the server's request threads.
+        payload = hit[1] if hit and self._clock() - hit[0] < STALE_SECONDS else self.card(email)
+
+        if not payload.get("available"):
             return None
 
         if book_id not in {book["id"] for book in payload["reading"] + payload["added"]}:
