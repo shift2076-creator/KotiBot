@@ -357,6 +357,20 @@ def register_server_routes(app, ctx):
                     'Library bootstrap failed'
                 )
 
+        # The Arcade card: this user's own, from cache only.
+        arcade_bootstrap = {'ready': True, 'available': False}
+        build_arcade_bootstrap = app.extensions.get(
+            'kotibot_arcade_bootstrap'
+        )
+
+        if callable(build_arcade_bootstrap):
+            try:
+                arcade_bootstrap = build_arcade_bootstrap()
+            except Exception:
+                app.logger.exception(
+                    'Arcade bootstrap failed'
+                )
+
         home_access = getattr(security, 'dashboard_session_home_access', None)
 
         return render_template(
@@ -368,6 +382,7 @@ def register_server_routes(app, ctx):
             news_bootstrap=news_bootstrap,
             docs_bootstrap=docs_bootstrap,
             library_bootstrap=library_bootstrap,
+            arcade_bootstrap=arcade_bootstrap,
             csp_nonce=g.kotibot_csp_nonce,
         )
 

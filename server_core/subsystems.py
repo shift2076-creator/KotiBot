@@ -108,6 +108,7 @@ def build_subsystem_runtime(ctx):
         from subsystems.bluetooth.bluetooth_routes import register_bluetooth_routes
         from subsystems.media.jellyfin_shelf import register_jellyfin_shelf_routes
         from subsystems.media.calibre_shelf import register_calibre_shelf_routes
+        from subsystems.media.arcade_shelf import register_arcade_shelf_routes
         from subsystems.rss.rss_feeds import register_rss_routes
         from subsystems.documents.paperless_shelf import register_paperless_routes
         from subsystems.network.pivault_certificate import register_pivault_certificate_routes
@@ -267,6 +268,8 @@ def build_subsystem_runtime(ctx):
         register_paperless_routes(app, {'security': ctx['security']})
 
         register_calibre_shelf_routes(app, {'security': ctx['security']})
+
+        register_arcade_shelf_routes(app, {'security': ctx['security']})
 
         register_pivault_certificate_routes(app)
 

@@ -63,6 +63,19 @@ class UpdateComposeTests(unittest.TestCase):
         self.assertIn('  calibre-web:\n    ports:\n    - 172.18.0.1:8083:8083\n    image: w\n', new)
         self.assertEqual(update_compose.update(new, '78bd1c602b79'), new)
 
+    def test_arcade_is_published_to_the_bridge_gateway_once_and_kotibot_is_pointed_at_it(self):
+        old = OLD.replace('  kotibot:\n', '  arcade:\n    image: a\n    volumes:\n    - /d:/app/data\n  kotibot:\n')
+        new = update_compose.update(old, '78bd1c602b79')
+        self.assertIn('  arcade:\n    ports:\n    - 172.18.0.1:8001:8000\n    image: a\n', new)
+        self.assertIn('      KOTIBOT_ARCADE_URL: http://172.18.0.1:8001\n', new)
+        self.assertEqual(update_compose.update(new, '78bd1c602b79'), new)
+
+    def test_the_stack_file_matches(self):
+        import yaml
+        services = yaml.safe_load((ROOT / 'stack/docker-compose.yml').read_text())['services']
+        self.assertIn('172.18.0.1:8001:8000', services['arcade']['ports'])
+        self.assertEqual(services['kotibot']['environment']['KOTIBOT_ARCADE_URL'], 'http://172.18.0.1:8001')
+
     def test_the_jobs_folder_is_mounted_read_only(self):
         new = update_compose.update(OLD, '78bd1c602b79')
         self.assertIn('      KOTIBOT_JOBS_DIR: /jobs\n', new)

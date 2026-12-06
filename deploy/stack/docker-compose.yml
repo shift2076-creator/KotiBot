@@ -53,6 +53,8 @@ services:
   arcade:
     image: arianrhodsandlot/retroassembly:v7.260906.1627
     container_name: arcade
+    ports:
+    - 172.18.0.1:8001:8000
     volumes:
     - /srv/disk1/Server/Atari5200:/app/data
     restart: unless-stopped
@@ -261,6 +263,7 @@ services:
       KOTIBOT_SOUND_OUTPUT: pulse
       PULSE_SERVER: unix:/audio/native
       KOTIBOT_CALIBRE_URL: http://172.18.0.1:8083
+      KOTIBOT_ARCADE_URL: http://172.18.0.1:8001
     volumes:
     - /srv/disk1/kotibot/data:/data
     - /srv/disk1/kotibot/credentials:/credentials:ro

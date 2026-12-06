@@ -50,6 +50,13 @@ The build clones KotiBot from GitHub and fails if the checked-out commit differs
 - Each person creates a private shelf named `Reading` in Calibre-Web and adds books to it. Finished marks the book read and takes it off that shelf; Remove only takes it off.
 - Calibre-Web keeps no reading position from its web reader, so the card shows none.
 
+**Arcade (RetroAssembly).** Under Library: the game the signed-in person played last (box art, console, when, Play, which opens the game's page in Arcade).
+
+- The container reaches RetroAssembly at `KOTIBOT_ARCADE_URL` (`http://172.18.0.1:8001`); `update_compose.py` adds that and publishes the port on the bridge gateway only.
+- Sign-ins are per person, in the `arcade-accounts` credential, keyed by KotiBot email. Add or remove one on the Pi with `sudo python3 set_arcade_account.py` (hidden password prompt, checked before saving). No entry means no card; there is no shared fallback. The person needs their own RetroAssembly account, and the card appears after they have launched a game.
+- RetroAssembly has no published API: the card uses the routes its own web app calls (`/api/v1/auth/login`, `/api/v1/launch_records`, `/api/v1/files`). Re-check them when the pinned image is upgraded.
+- "Last played" is the last launch. RetroAssembly's saved states are not read.
+
 ## Settings tools and navbar links (added 2026-11-18)
 
 Every link is built in the browser as `https://<current host>[:port]/<path>`, opens in a new tab and makes no request from the dashboard. They work on the LAN only: from `https://kotibot.app` they point at `kotibot.app:<port>`, which the tunnel does not serve. KotiBot has no admin role, so every signed-in user sees every link. The PiVault portal still asks for an admin sign-in on its admin pages.
