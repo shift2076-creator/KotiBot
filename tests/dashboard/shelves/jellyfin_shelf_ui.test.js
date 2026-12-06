@@ -263,3 +263,15 @@ test('Restart does not open Jellyfin when the reset fails', async () => {
   await settle(); await settle();
   assert.equal(opened.length, 0);
 });
+
+test('the title row runs across the top; the cover sits below it, left of the film', async () => {
+  const { section, sync } = fixture([two()]);
+  await sync();
+  const [body] = findAll(section, 'dashboard-home-library-body');
+  assert.deepEqual(body.children.map(n => n.className.split(' ')[0]),
+    ['dashboard-home-nowplaying-head', 'dashboard-home-nowplaying']);
+  const [row] = findAll(body, 'dashboard-home-nowplaying');
+  assert.deepEqual(row.children.map(n => n.className.split(' ')[0]),
+    ['dashboard-home-nowplaying-poster', 'dashboard-home-nowplaying-main']);
+  assert.equal(findAll(row, 'dashboard-home-nowplaying-head').length, 0);
+});

@@ -157,7 +157,6 @@
     brand.setAttribute("aria-label", "Open Theater");
     head.appendChild(brand);
     head.appendChild(el("h2", "dashboard-home-nowplaying-title", "Theater"));
-    main.appendChild(head);
 
     // The film's own name sits one line below the card title, at the same size.
     line.appendChild(el("div", "dashboard-home-nowplaying-title", item.title));
@@ -218,9 +217,14 @@
     bar.setAttribute("aria-label", `${item.title} progress`);
     bar.appendChild(fill);
     art.appendChild(bar);
-    wrap.append(main, art);
+    wrap.append(art, main);
 
-    return wrap;
+    // The title row runs across the top like every card's; the cover and the film sit below it, cover first.
+    const body = el("div", "dashboard-home-library-body");
+
+    body.append(head, wrap);
+
+    return body;
   }
 
   function nav(section, count) {
