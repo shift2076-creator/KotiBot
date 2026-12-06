@@ -2677,7 +2677,8 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
 }
 
 .dashboard-home-search-input::placeholder {
-  color: var(--muted);
+  color: var(--text);
+  opacity: 1;
 }
 
 .dashboard-home-search-input:focus-visible {
@@ -3180,7 +3181,7 @@ a.dashboard-home-media-link:focus-visible {
    Feed and Documents cards do: half an outer space plus the page strips' width. Only the title row stays out at
    the normal padding. */
 .dashboard-home .dashboard-home-media-section:not(.dashboard-home-news-section, .dashboard-home-search-section) {
-  --cover-inset: calc(var(--outer-space) * .5 + var(--inner-space) * 2.5);
+  --cover-inset: calc(var(--outer-space) * 1.1 + var(--inner-space) * 2.5);
   padding-inline: var(--cover-inset);
 }
 
@@ -3270,7 +3271,8 @@ a.dashboard-home-media-link:focus-visible {
 }
 
 .dashboard-home-card-search-input::placeholder {
-  color: var(--muted);
+  color: var(--text);
+  opacity: 1;
 }
 
 .dashboard-home-card-search-input:focus-visible {
@@ -6157,7 +6159,7 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
 
 .dashboard-home-library-current .dashboard-home-nowplaying-nav {
   margin-block: 0;
-  margin-inline: calc(var(--inner-space) * -2.5);
+  margin-inline: calc((var(--outer-space) * .6 + var(--inner-space) * 2.5) * -1);
 }
 
 .dashboard-home-library-body {
@@ -6318,18 +6320,20 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
 }
 
 .dashboard-home .dashboard-home-news-section:not(.dashboard-home-docs-section) {
-  padding-block-end: calc(var(--outer-space) * 1.25);
+  padding-block-end: calc(var(--outer-space) * 2.25);
 }
 
 /* Theater: the Feed and Documents page chevrons down both sides of the film and its cover, and the same
    bottom padding as the Library and Arcade cards. */
 .dashboard-home .dashboard-home-media-section[data-home-media-shelf] {
   --pager-width: calc(var(--inner-space) * 2.5);
-  padding-block-end: calc(var(--outer-space) * 3);
+  /* The Resume circle's label hangs below the circle, so this padding is smaller than the Library and
+     Arcade cards': the gap under the circle comes out the same. */
+  padding-block-end: calc(var(--outer-space) * .75);
 }
 
 .dashboard-home .dashboard-home-media-section[data-home-media-shelf] > .dashboard-home-pager {
-  inset-block: calc(var(--outer-space) * 2 + var(--control-size)) calc(var(--outer-space) * 3);
+  inset-block: calc(var(--outer-space) * 2 + var(--control-size)) calc(var(--outer-space) * .75);
 }
 
 .dashboard-home .dashboard-home-media-section[data-home-media-shelf] > .dashboard-home-pager.is-previous { inset-inline-start: calc(var(--outer-space) * .5); }
