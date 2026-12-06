@@ -6162,6 +6162,24 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
   container: home-library / inline-size;
 }
 
+/* Arcade card: a compact cover beside the game's name, console and Play. */
+.dashboard-home-arcade-game {
+  display: flex;
+  align-items: stretch;
+  gap: var(--outer-space);
+}
+
+.dashboard-home-arcade-game .dashboard-home-nowplaying-poster {
+  flex: 0 0 5.5rem;
+  aspect-ratio: 3 / 4;
+}
+
+.dashboard-home-arcade-name {
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
 /* In a narrow column the three buttons move under the cover, so their circles keep their size and room. */
 @container home-library (width < 20rem) {
   .dashboard-home-library-current .dashboard-home-nowplaying {

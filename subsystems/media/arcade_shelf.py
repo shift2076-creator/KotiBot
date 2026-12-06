@@ -10,6 +10,11 @@ RetroAssembly has no published API. This uses the routes its own web app calls
 (``/api/v1/auth/login``, ``/api/v1/launch_records``, ``/api/v1/files``), taken from
 its source at the version pinned in the compose file; re-check them when it is upgraded.
 
+Box art: RetroAssembly shows a game's own uploaded art, else the public Libretro
+thumbnails its web app loads in the browser. The browser here never contacts another
+site, so KotiBot fetches that same public image (only the game's name and console
+leave the house) from a short list of hosts, and serves it from its own cache.
+
 The card is off unless ``KOTIBOT_ARCADE_URL`` is set. Every failure yields an
 "unavailable" answer; no failure detail, URL or credential reaches the browser
 or the log.
@@ -55,19 +60,45 @@ COVER_ROUTE = "/api/shelves/arcade/cover/"
 
 IMAGE_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
 
+LIBRETRO_HOST = "https://thumbnails.libretro.com/"
+IMAGE_HOSTS = frozenset({"thumbnails.libretro.com", "raw.githubusercontent.com", "cdn.jsdelivr.net"})
+THUMBNAIL_TYPES = ("Named_Boxarts", "Named_Titles", "Named_Snaps")
+IMAGE_TIMEOUT_SECONDS = 3
+MAX_THUMBNAIL_URLS = 6
+MISS_SECONDS = 60 * 60
+
 _SPACE = re.compile(r"\s+")
 _ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 # A stored file id is a relative path such as "roms/nes/<digest>.png".
 _FILE_ID = re.compile(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+){0,5}")
 _PLATFORM = re.compile(r"[a-z0-9_-]{1,40}")
+_BAD_THUMBNAIL_CHARS = re.compile(r'[&*/:`<>?\\]|\|"')
 
-# Names for the consoles a home library is likely to hold; any other shows its RetroAssembly id.
+# Names for the consoles a home library is likely to hold (RetroAssembly's own ids); any other shows its id.
 PLATFORM_NAMES = {
     "arcade": "Arcade", "atari2600": "Atari 2600", "atari5200": "Atari 5200", "atari7800": "Atari 7800",
-    "colecovision": "ColecoVision", "gb": "Game Boy", "gbc": "Game Boy Color", "gba": "Game Boy Advance",
-    "gamegear": "Game Gear", "genesis": "Genesis", "mastersystem": "Master System", "n64": "Nintendo 64",
-    "nds": "Nintendo DS", "neogeo": "Neo Geo", "nes": "NES", "psx": "PlayStation", "snes": "SNES",
-    "tg16": "TurboGrafx-16", "vb": "Virtual Boy", "wonderswan": "WonderSwan",
+    "atarilynx": "Atari Lynx", "colecovision": "ColecoVision", "famicom": "Famicom", "fds": "Famicom Disk System",
+    "gamegear": "Game Gear", "gb": "Game Boy", "gba": "Game Boy Advance", "gbc": "Game Boy Color",
+    "genesis": "Genesis", "megadrive": "Mega Drive", "n64": "Nintendo 64", "nes": "NES", "ngp": "Neo Geo Pocket",
+    "ngpc": "Neo Geo Pocket Color", "pcengine": "PC Engine", "psx": "PlayStation", "sega32x": "32X",
+    "sfc": "Super Famicom", "sms": "Master System", "snes": "SNES", "vb": "Virtual Boy",
+    "wonderswan": "WonderSwan", "wonderswancolor": "WonderSwan Color",
+}
+
+# The Libretro thumbnail folder for each console, as RetroAssembly names them. A console not listed has no art.
+LIBRETRO_SYSTEMS = {
+    "arcade": "MAME", "atari2600": "Atari - 2600", "atari5200": "Atari - 5200", "atari7800": "Atari - 7800",
+    "atarilynx": "Atari - Lynx", "channelf": "Fairchild - Channel F", "colecovision": "Coleco - ColecoVision",
+    "famicom": "Nintendo - Nintendo Entertainment System", "fds": "Nintendo - Family Computer Disk System",
+    "gamegear": "Sega - Game Gear", "gb": "Nintendo - Game Boy", "gba": "Nintendo - Game Boy Advance",
+    "gbc": "Nintendo - Game Boy Color", "genesis": "Sega - Mega Drive - Genesis",
+    "megadrive": "Sega - Mega Drive - Genesis", "nes": "Nintendo - Nintendo Entertainment System",
+    "ngp": "SNK - Neo Geo Pocket", "ngpc": "SNK - Neo Geo Pocket Color", "odyssey2": "Magnavox - Odyssey2",
+    "pcengine": "NEC - PC Engine - TurboGrafx 16", "psx": "Sony - PlayStation", "sega32x": "Sega - 32X",
+    "sfc": "Nintendo - Super Nintendo Entertainment System", "sms": "Sega - Master System - Mark III",
+    "snes": "Nintendo - Super Nintendo Entertainment System", "vb": "Nintendo - Virtual Boy",
+    "videopac": "Philips - Videopac+", "wonderswan": "Bandai - WonderSwan",
+    "wonderswancolor": "Bandai - WonderSwan Color",
 }
 
 
@@ -76,6 +107,18 @@ class _NoRedirect(urlrequest.HTTPRedirectHandler):
 
     def redirect_request(self, *args, **kwargs):
         return None
+
+
+class _ImageRedirect(urlrequest.HTTPRedirectHandler):
+    """Follow a redirect only to https on a listed image host."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        parsed = urlparse.urlsplit(newurl)
+
+        if parsed.scheme != "https" or parsed.hostname not in IMAGE_HOSTS:
+            return None
+
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 def _text(value, limit):
@@ -111,34 +154,68 @@ def _boxart(rom):
     return first if _FILE_ID.fullmatch(first) and ".." not in first else ""
 
 
+def thumbnail_urls(rom):
+    """Public Libretro thumbnail addresses for this game, best first. RetroAssembly asks for the same ones."""
+    platform = str(rom.get("platform") or "")
+    meta = rom.get("rawGameMetadata")
+    libretro = meta.get("libretro") if isinstance(meta, dict) else None
+    libretro = libretro if isinstance(libretro, dict) else {}
+    system = libretro.get("platform") if isinstance(libretro.get("platform"), str) else ""
+    system = _text(system or LIBRETRO_SYSTEMS.get(platform, ""), 80)
+
+    if not system:
+        return []
+
+    if "MAME" in system:
+        system = "MAME"
+
+    names = []
+
+    for name in (libretro.get("name"), os.path.splitext(str(rom.get("fileName") or ""))[0]):
+        name = _text(name, 200) if isinstance(name, str) else ""
+
+        if name and name not in names:
+            names.append(name)
+
+    keep = "()',!-._~ "
+    urls = [
+        LIBRETRO_HOST + "/".join((urlparse.quote(system, safe=keep), kind,
+                                  urlparse.quote(_BAD_THUMBNAIL_CHARS.sub("_", name) + ".png", safe=keep)))
+        for name in names for kind in THUMBNAIL_TYPES
+    ]
+
+    return [url.replace(" ", "%20") for url in urls][:MAX_THUMBNAIL_URLS]
+
+
 def map_game(rom):
-    """Reduce one launch record to (what the card shows, box-art file id); (None, "") when unusable."""
+    """Reduce one launch record to (what the card shows, own box-art file id, public thumbnail urls)."""
     if not isinstance(rom, dict):
-        return None, ""
+        return None, "", []
 
     rom_id = str(rom.get("id") or "")
     platform = str(rom.get("platform") or "")
     file_name = str(rom.get("fileName") or "")
 
     if not _ID.fullmatch(rom_id) or not _PLATFORM.fullmatch(platform) or not file_name or "/" in file_name:
-        return None, ""
+        return None, "", []
 
     title = _text(rom.get("gameName") or os.path.splitext(file_name)[0], TITLE_MAX)
 
     if not title:
-        return None, ""
+        return None, "", []
 
     art = _boxart(rom)
+    urls = thumbnail_urls(rom)
 
     return {
         "id": rom_id,
         "title": title,
         "platform": PLATFORM_NAMES.get(platform, platform),
         "playedAt": _played_at(rom.get("lastLaunched")),
-        "cover": f"{COVER_ROUTE}{rom_id}" if art else "",
+        "cover": f"{COVER_ROUTE}{rom_id}" if art or urls else "",
         # RetroAssembly's own page for the game; the browser adds the Arcade address.
         "path": f"/library/platform/{urlparse.quote(platform, safe='')}/rom/{urlparse.quote(file_name, safe='')}",
-    }, art
+    }, art, urls
 
 
 class RetroAssembly:
@@ -203,13 +280,42 @@ class RetroAssembly:
         return str(headers.get("Content-Type") or "").split(";")[0].strip().lower(), body
 
 
+def fetch_image(url, opener=None):
+    """(bytes, content type) of a public image on a listed host, or None. Nothing is sent but the address."""
+    parsed = urlparse.urlsplit(url)
+
+    if parsed.scheme != "https" or parsed.hostname not in IMAGE_HOSTS:
+        return None
+
+    opener = opener or urlrequest.build_opener(_ImageRedirect)
+
+    try:
+        with opener.open(urlrequest.Request(url, headers={"User-Agent": "KotiBot"}),
+                         timeout=IMAGE_TIMEOUT_SECONDS) as response:
+            if response.getcode() != 200:
+                return None
+
+            body = response.read(MAX_COVER_BYTES + 1)
+            content_type = str(response.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+    except (urlerror.URLError, OSError, ValueError):
+        return None
+
+    if not body or len(body) > MAX_COVER_BYTES or content_type not in IMAGE_TYPES:
+        return None
+
+    return body, content_type
+
+
 class ArcadeShelf:
-    def __init__(self, base_url, *, accounts=None, web=None, clock=time.monotonic):
+    def __init__(self, base_url, *, accounts=None, web=None, clock=time.monotonic, image=None):
         self.base_url = base_url
         self._accounts = accounts or _read_accounts
         self._web = web or RetroAssembly(base_url)
+        self._image = image or fetch_image
         self._clock = clock
         self._lock = Lock()
+        self._image_lock = Lock()
+        self._misses = {}
         self._cards = {}
         self._art = {}
         self._tokens = {}
@@ -269,9 +375,9 @@ class ArcadeShelf:
         if not isinstance(roms, list):
             raise Unavailable("bad_reply")
 
-        game, art = map_game(roms[0]) if roms else (None, "")
+        game, art, urls = map_game(roms[0]) if roms else (None, "", [])
 
-        return {"ok": True, "available": True, "game": game}, art
+        return {"ok": True, "available": True, "game": game}, (art, urls)
 
     def _note(self, reason):
         # Log only transitions, never details.
@@ -305,7 +411,7 @@ class ArcadeShelf:
                 self._note("")
 
                 with self._lock:
-                    self._art[key] = (payload["game"]["id"], art) if payload["game"] and art else None
+                    self._art[key] = (payload["game"]["id"], art[0], art[1]) if payload["game"] and (art[0] or art[1]) else None
             except Unavailable as problem:
                 self._note(problem.reason)
                 payload = (hit[1] if hit and hit[1].get("available")
@@ -373,30 +479,55 @@ class ArcadeShelf:
         if not held or held[0] != rom_id:
             return None
 
-        cached_key = (key, held[1])
+        _, file_id, urls = held
+        cached_key = (key, rom_id)
 
         with self._lock:
             cached = self._covers.get(cached_key)
+            missed = self._misses.get(cached_key)
 
         if cached:
             return cached
 
-        try:
-            content_type, body = self._call(
-                account, "/api/v1/files/" + urlparse.quote(held[1], safe=""), MAX_COVER_BYTES)
-        except Unavailable:
+        # A game with no art anywhere is not asked again for an hour.
+        if missed is not None and self._clock() - missed < MISS_SECONDS:
             return None
 
-        if content_type not in IMAGE_TYPES or not body:
-            return None
+        found = None
+        answered = True
+
+        if file_id:
+            try:
+                content_type, body = self._call(
+                    account, "/api/v1/files/" + urlparse.quote(file_id, safe=""), MAX_COVER_BYTES)
+
+                if content_type in IMAGE_TYPES and body:
+                    found = (body, content_type)
+            except Unavailable:
+                answered = False
+
+        if not found and urls:
+            # One outside fetch at a time, so a cold page cannot fill the request threads.
+            with self._image_lock:
+                for url in urls:
+                    found = self._image(url)
+
+                    if found:
+                        break
 
         with self._lock:
-            self._covers[cached_key] = (body, content_type)
+            if found:
+                self._covers[cached_key] = found
 
-            while len(self._covers) > COVER_CACHE_ENTRIES:
-                self._covers.popitem(last=False)
+                while len(self._covers) > COVER_CACHE_ENTRIES:
+                    self._covers.popitem(last=False)
+            elif answered:
+                self._misses[cached_key] = self._clock()
 
-        return body, content_type
+                while len(self._misses) > MAX_CACHE_ENTRIES:
+                    self._misses.pop(next(iter(self._misses)))
+
+        return found
 
 
 def register_arcade_shelf_routes(app, context=None):

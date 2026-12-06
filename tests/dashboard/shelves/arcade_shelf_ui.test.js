@@ -64,11 +64,12 @@ function fixture(replies, boot) {
   return { section, calls, sync, settle, window: context.window };
 }
 
-test('shows the last game with its console, how long ago and a Play link into Arcade', async () => {
+test('the title row says Arcade; under it the last game with its console, how long ago and a Play link', async () => {
   const page = fixture([card()]);
   await page.sync();
   assert.equal(page.section.hidden, false);
-  assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title')[0]), 'Missile Command');
+  assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title')[0]), 'Arcade');
+  assert.equal(text(all(page.section, 'dashboard-home-arcade-name')[0]), 'Missile Command');
   assert.equal(text(all(page.section, 'dashboard-home-nowplaying-meta')[0]), 'Atari 5200 · Played 2 h ago');
   assert.equal(button(page.section, 'Play').href,
     'https://arcade.kotibot.lan/library/platform/atari5200/rom/Missile%20Command.bin');

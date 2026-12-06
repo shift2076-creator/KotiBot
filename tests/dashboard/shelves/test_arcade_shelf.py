@@ -10,7 +10,8 @@ from flask import Flask
 
 from server_core.credentials import read_text_credential
 from subsystems.media.arcade_shelf import (
-    ACCOUNTS_CREDENTIAL, ArcadeShelf, RetroAssembly, Unavailable, map_game, register_arcade_shelf_routes)
+    ACCOUNTS_CREDENTIAL, ArcadeShelf, RetroAssembly, Unavailable, fetch_image, map_game,
+    register_arcade_shelf_routes, thumbnail_urls, _ImageRedirect)
 from subsystems.media.calibre_shelf import parse_accounts
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -70,8 +71,15 @@ class ArcadeShelfTests(unittest.TestCase):
     def setUp(self):
         self.now = 1000.0
         self.web = FakeWeb()
-        self.shelf = ArcadeShelf("http://arcade:8000", accounts=lambda: ACCOUNTS,
-                                 web=self.web, clock=lambda: self.now)
+        self.image_calls = []
+        self.images = {}
+        self.shelf = ArcadeShelf("http://arcade:8000", accounts=lambda: ACCOUNTS, web=self.web,
+                                 clock=lambda: self.now, image=self.fetch)
+
+    def fetch(self, url):
+        self.image_calls.append(url)
+
+        return self.images.get(url)
 
     def test_each_person_sees_only_their_own_last_game(self):
         ann = self.shelf.card("Ann@Example.com")
@@ -82,7 +90,8 @@ class ArcadeShelfTests(unittest.TestCase):
             "path": "/library/platform/atari5200/rom/Missile%20Command.bin"})
         self.assertEqual(bob["game"]["title"], "Super Metroid")
         self.assertEqual(bob["game"]["platform"], "SNES")
-        self.assertEqual(bob["game"]["cover"], "")
+        # No art of its own, but a console with public thumbnails.
+        self.assertEqual(bob["game"]["cover"], "/api/shelves/arcade/cover/rom2")
         self.assertNotIn("pw-a", json.dumps(ann))
         self.assertNotIn("roms/atari5200", json.dumps(ann))
 
@@ -122,7 +131,7 @@ class ArcadeShelfTests(unittest.TestCase):
         self.assertEqual(self.shelf.cover("ann@example.com", "rom1"), (b"PNG-ann", "image/png"))
         self.assertIsNone(self.shelf.cover("ann@example.com", "rom2"))
         self.assertIsNone(self.shelf.cover("bob@example.com", "rom1"))
-        self.assertIsNone(self.shelf.cover("bob@example.com", "rom2"))
+        self.assertIsNone(self.shelf.cover("bob@example.com", "rom2"))  # no thumbnail found
         self.assertIsNone(self.shelf.cover("eve@example.com", "rom1"))
         self.assertIsNone(self.shelf.cover("ann@example.com", "../rom1"))
 
@@ -133,6 +142,31 @@ class ArcadeShelfTests(unittest.TestCase):
         self.assertIsNotNone(self.shelf.cover("ann@example.com", "rom1"))
         self.assertIsNotNone(self.shelf.cover("ann@example.com", "rom1"))
         self.assertEqual([c[1] for c in self.web.calls], ["/api/v1/files/roms%2Fatari5200%2Fart.png"])
+        self.assertEqual(self.image_calls, [])
+
+    SNES = ("https://thumbnails.libretro.com/Nintendo%20-%20Super%20Nintendo%20Entertainment%20System"
+            "/Named_Boxarts/Super%20Metroid.png")
+
+    def test_a_game_with_no_art_of_its_own_gets_the_public_libretro_thumbnail_and_it_is_remembered(self):
+        self.images[self.SNES] = (b"LIBRETRO", "image/png")
+        self.assertEqual(self.shelf.cover("bob@example.com", "rom2"), (b"LIBRETRO", "image/png"))
+        self.assertEqual(self.shelf.cover("bob@example.com", "rom2"), (b"LIBRETRO", "image/png"))
+        self.assertEqual(self.image_calls, [self.SNES])
+
+    def test_a_game_with_no_art_anywhere_is_not_asked_again_for_an_hour(self):
+        self.assertIsNone(self.shelf.cover("bob@example.com", "rom2"))
+        count = len(self.image_calls)
+        self.assertGreater(count, 0)
+        self.assertIsNone(self.shelf.cover("bob@example.com", "rom2"))
+        self.assertEqual(len(self.image_calls), count)
+        self.now += 3601
+        self.assertIsNone(self.shelf.cover("bob@example.com", "rom2"))
+        self.assertGreater(len(self.image_calls), count)
+
+    def test_the_next_thumbnail_is_tried_when_the_first_is_missing(self):
+        self.images[self.SNES.replace("Named_Boxarts", "Named_Titles")] = (b"TITLE", "image/png")
+        self.assertEqual(self.shelf.cover("bob@example.com", "rom2"), (b"TITLE", "image/png"))
+        self.assertEqual(len(self.image_calls), 2)
 
     def test_bootstrap_answers_from_the_cache_only(self):
         self.assertEqual(self.shelf.bootstrap("eve@example.com"), {"ready": True, "available": False})
@@ -158,14 +192,14 @@ class ArcadeShelfTests(unittest.TestCase):
 
 class MapGameTests(unittest.TestCase):
     def test_unusable_records_are_dropped(self):
-        self.assertEqual(map_game(None), (None, ""))
-        self.assertEqual(map_game(rom(1, "A", platform="Bad Platform")), (None, ""))
-        self.assertEqual(map_game({**rom(1, "A"), "id": "../x"}), (None, ""))
-        self.assertEqual(map_game({**rom(1, "A"), "fileName": "a/b.bin"}), (None, ""))
+        self.assertEqual(map_game(None), (None, "", []))
+        self.assertEqual(map_game(rom(1, "A", platform="Bad Platform")), (None, "", []))
+        self.assertEqual(map_game({**rom(1, "A"), "id": "../x"}), (None, "", []))
+        self.assertEqual(map_game({**rom(1, "A"), "fileName": "a/b.bin"}), (None, "", []))
 
     def test_a_box_art_path_that_escapes_is_ignored(self):
-        game, art = map_game(rom(1, "A", art="../secret.png"))
-        self.assertEqual((game["cover"], art), ("", ""))
+        game, art, urls = map_game(rom(1, "A", art="../secret.png", platform="unknownconsole"))
+        self.assertEqual((game["cover"], art, urls), ("", "", []))
         self.assertEqual(map_game(rom(1, "A", art="a.png,b.png"))[1], "a.png")
 
     def test_the_launch_time_may_be_an_iso_string_or_milliseconds(self):
@@ -177,10 +211,80 @@ class MapGameTests(unittest.TestCase):
             self.assertEqual(map_game(rom(1, "A", played=value))[0]["playedAt"], "", value)
 
     def test_the_title_falls_back_to_the_file_name_and_the_time_to_empty(self):
-        game, _ = map_game({**rom(1, "A"), "gameName": None, "fileName": "River  Raid.a52", "lastLaunched": "x"})
+        game, _, _ = map_game({**rom(1, "A"), "gameName": None, "fileName": "River  Raid.a52", "lastLaunched": "x"})
         self.assertEqual(game["title"], "River Raid")
         self.assertEqual(game["playedAt"], "")
         self.assertEqual(map_game(rom(1, "A", platform="dreamcast"))[0]["platform"], "dreamcast")
+
+    def test_the_thumbnail_addresses_are_the_ones_retroassembly_asks_for(self):
+        joust = {"platform": "atari5200", "fileName": "Joust.a52"}
+        self.assertEqual(thumbnail_urls(joust), [
+            "https://thumbnails.libretro.com/Atari%20-%205200/" + kind + "/Joust.png"
+            for kind in ("Named_Boxarts", "Named_Titles", "Named_Snaps")])
+        named = {**joust, "rawGameMetadata": {"libretro": {"name": "Joust (1983) (Atari)"}}}
+        urls = thumbnail_urls(named)
+        self.assertEqual(urls[0], "https://thumbnails.libretro.com/Atari%20-%205200/Named_Boxarts/Joust%20(1983)%20(Atari).png")
+        self.assertEqual(len(urls), 6)
+
+    def test_thumbnail_names_are_cleaned_and_unknown_consoles_get_none(self):
+        urls = thumbnail_urls({"platform": "nes", "fileName": "Q*bert: The/Game?.nes"})
+        self.assertTrue(urls[0].endswith("/Named_Boxarts/Q_bert_%20The_Game_.png"), urls[0])
+        self.assertEqual(thumbnail_urls({"platform": "n64", "fileName": "a.z64"}), [])
+        mame = thumbnail_urls({"platform": "arcade", "fileName": "joust.zip"})
+        self.assertTrue(mame[0].startswith("https://thumbnails.libretro.com/MAME/"))
+
+
+class FetchImageTests(unittest.TestCase):
+    def test_only_https_on_a_listed_host_is_fetched(self):
+        class Opener:
+            def open(self, *args, **kwargs):
+                raise AssertionError("must not be called")
+
+        for url in ("http://thumbnails.libretro.com/a.png", "https://example.com/a.png",
+                    "https://thumbnails.libretro.com.evil.test/a.png", "file:///etc/passwd"):
+            self.assertIsNone(fetch_image(url, Opener()), url)
+
+    def test_only_a_small_image_reply_is_kept(self):
+        def opener(body, kind, status=200):
+            class Response:
+                headers = {"Content-Type": kind}
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *args):
+                    return False
+
+                def getcode(self):
+                    return status
+
+                def read(self, limit):
+                    return body[:limit]
+
+            class Opener:
+                def open(self, *args, **kwargs):
+                    return Response()
+
+            return Opener()
+
+        url = "https://thumbnails.libretro.com/a.png"
+        self.assertEqual(fetch_image(url, opener(b"x", "image/png; charset=x")), (b"x", "image/png"))
+        self.assertIsNone(fetch_image(url, opener(b"x", "text/html")))
+        self.assertIsNone(fetch_image(url, opener(b"", "image/png")))
+        self.assertIsNone(fetch_image(url, opener(b"x", "image/png", 404)))
+        self.assertIsNone(fetch_image(url, opener(b"x" * (module_max() + 1), "image/png")))
+
+    def test_a_redirect_is_followed_only_to_https_on_a_listed_host(self):
+        handler = _ImageRedirect()
+        request = mock.Mock()
+        args = (request, None, 302, "Found", {})
+        self.assertIsNone(handler.redirect_request(*args, "http://thumbnails.libretro.com/b.png"))
+        self.assertIsNone(handler.redirect_request(*args, "https://evil.example/b.png"))
+
+
+def module_max():
+    from subsystems.media.arcade_shelf import MAX_COVER_BYTES
+    return MAX_COVER_BYTES
 
 
 class RetroAssemblyCallTests(unittest.TestCase):

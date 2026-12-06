@@ -119,22 +119,21 @@
     return row;
   }
 
+  // The title row says "Arcade" like every other card; the game sits under it: cover, name, console and time, Play.
   function current(game) {
     const { el, control } = parts();
-    const wrap = el("div", "dashboard-home-library-current");
-    const row = el("div", "dashboard-home-nowplaying");
+    const wrap = el("div", "dashboard-home-arcade-game");
     const main = el("div", "dashboard-home-nowplaying-main");
     const controls = el("div", "dashboard-home-nowplaying-controls");
     const play = link(control("a", "play", "Play", "is-primary"),
       arcadeUrl(GAME_PATH.test(String(game.path)) ? game.path : "/"));
 
     controls.appendChild(play);
-    main.appendChild(head(game.title));
+    main.appendChild(el("div", "dashboard-home-arcade-name", game.title));
     main.appendChild(el("div", "dashboard-home-nowplaying-meta",
       [game.platform, ago(game.playedAt)].filter(Boolean).join(" · ")));
     main.appendChild(controls);
-    row.append(art(game), main);
-    wrap.appendChild(row);
+    wrap.append(art(game), main);
 
     return wrap;
   }
@@ -167,7 +166,7 @@
     if (ui.signature === signature) return;
 
     ui.signature = signature;
-    ui.body.replaceChildren(current(data.game));
+    ui.body.replaceChildren(head("Arcade"), current(data.game));
   }
 
   function refresh() {
