@@ -195,7 +195,7 @@ test('the card shows two rows, and three by three when narrow', () => {
   const css = fs.readFileSync(path.resolve(__dirname, '../../..', 'static/css/style.css'), 'utf8');
 
   assert.ok(css.includes('var(--docs-rows, 2)'));
-  assert.match(css, /@container home-docs \(width < 28rem\) \{\s+\.dashboard-home-docs-grid \{\s+--docs-rows: 3;\s+grid-template-columns: repeat\(3, var\(--docs-tile-width\)\);/);
+  assert.match(css, /@container home-docs \(width < 28rem\) \{\s+\.dashboard-home-docs-grid \{\s+--docs-rows: 3;\s+grid-template-columns: repeat\(3, minmax\(0, var\(--docs-tile-width\)\)\);/);
 });
 
 test('the card carries the Paperless mark in the same circle as the Jellyfin one', async () => {

@@ -2561,9 +2561,11 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
 
 /*
  * Page chevrons for the News and Documents cards: a full-height strip down each
- * side of the contents, laid in the card's side padding so nothing moves in.
+ * side of the contents. The contents start and end at the strips' inner edges,
+ * whether or not a strip is showing.
  */
 .dashboard-home .dashboard-home-news-section:not([hidden]) {
+  --pager-width: calc(var(--inner-space) * 2.5);
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -2578,7 +2580,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  inline-size: calc(var(--inner-space) * 2.5);
+  inline-size: var(--pager-width);
   min-inline-size: 0;
   margin: 0;
   padding: 0;
@@ -2587,6 +2589,10 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
   border: 1px solid transparent;
   border-radius: var(--inner-radius);
   cursor: pointer;
+}
+
+.dashboard-home .dashboard-home-news-section > :is(.dashboard-home-news-list, .dashboard-home-docs-grid) {
+  margin-inline: calc(var(--pager-width) - var(--outer-space));
 }
 
 .dashboard-home .dashboard-home-pager.is-previous { inset-inline-start: calc(var(--outer-space) * -1); }
@@ -2632,6 +2638,13 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
 
 .dashboard-home-news-row .dashboard-home-section-head {
   line-height: 1.3;
+}
+
+.dashboard-home-news-row .dashboard-home-subtitle {
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .dashboard-home-news-empty {
@@ -2705,7 +2718,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
 @container home-docs (width < 28rem) {
   .dashboard-home-docs-grid {
     --docs-rows: 3;
-    grid-template-columns: repeat(3, var(--docs-tile-width));
+    grid-template-columns: repeat(3, minmax(0, var(--docs-tile-width)));
   }
 }
 
