@@ -198,7 +198,7 @@ test('the card shows two rows, and three by three when narrow', () => {
   assert.match(css, /@container home-docs \(width < 28rem\) \{\s+\.dashboard-home-docs-grid \{\s+--docs-rows: 3;\s+grid-template-columns: repeat\(3, minmax\(0, var\(--docs-tile-width\)\)\);/);
 });
 
-test('the card carries the Paperless mark in the same circle as the Jellyfin one', async () => {
+test('the card carries the Documents icon, linking to Paperless', async () => {
   const { section } = await run([doc('A')]);
   const [brand, title] = section.children[0].children;
 
@@ -207,7 +207,7 @@ test('the card carries the Paperless mark in the same circle as the Jellyfin one
   assert.equal(brand.href, 'https://paperless.kotibot.lan/documents');
 
   assert.equal(brand.className, 'ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand');
-  assert.equal(brand.children[0].src, '/static/img/paperless-icon.svg');
+  assert.match(brand.children[0].className, /koti-fa-file-lines/);
 });
 
 test('searching asks the server after a short pause', async () => {

@@ -141,7 +141,7 @@
     });
   }
 
-  function tile(section, item, pager) {
+  function tile(section, item) {
     const href = detailsUrl(item.id);
     const main = el("div", "dashboard-home-nowplaying-main");
     const head = el("div", "dashboard-home-nowplaying-head");
@@ -169,10 +169,23 @@
       main.appendChild(el("p", "dashboard-home-nowplaying-overview", item.overview));
     }
 
+    // Length, then how far along they are as a thin bar (where the time left used to be).
+    const meta = el("div", "dashboard-home-nowplaying-meta");
     const length = lengthText(item.runtime_minutes);
-    const left = timeLeft(item.minutes_left) || `${percentOf(item)}%`;
+    const played = el("span", "dashboard-home-nowplaying-track");
+    const playedFill = el("span");
 
-    main.appendChild(el("div", "dashboard-home-nowplaying-meta", [length, left].filter(Boolean).join(" · ")));
+    if (length) meta.appendChild(el("span", "dashboard-home-nowplaying-length", length));
+
+    playedFill.style.width = `${percentOf(item)}%`;
+    played.setAttribute("role", "progressbar");
+    played.setAttribute("aria-valuemin", "0");
+    played.setAttribute("aria-valuemax", "100");
+    played.setAttribute("aria-valuenow", String(percentOf(item)));
+    played.setAttribute("aria-label", `${item.title} progress`);
+    played.appendChild(playedFill);
+    meta.appendChild(played);
+    main.appendChild(meta);
 
     const controls = el("div", "dashboard-home-nowplaying-controls");
     const resume = control(href ? "a" : "button", "play", "Resume", "is-primary");
@@ -206,74 +219,36 @@
 
     const wrap = el("div", "dashboard-home-nowplaying");
     const art = poster(item);
-    const bar = el("div", "dashboard-home-media-progress");
-    const fill = el("span");
-
-    fill.style.width = `${percentOf(item)}%`;
-    bar.setAttribute("role", "progressbar");
-    bar.setAttribute("aria-valuemin", "0");
-    bar.setAttribute("aria-valuemax", "100");
-    bar.setAttribute("aria-valuenow", String(percentOf(item)));
-    bar.setAttribute("aria-label", `${item.title} progress`);
-    bar.appendChild(fill);
-    art.appendChild(bar);
     wrap.append(main, art);
 
-    // The title row runs across the top like every card's; the film and its cover sit below it, with the
-    // pager under them, laid out the way the Library card does it.
+    // The title row runs across the top like every card's; the film and its cover sit below it.
     const body = el("div", "dashboard-home-library-body");
-    const current = el("div", "dashboard-home-library-current");
 
-    current.appendChild(wrap);
-    if (pager) current.appendChild(pager);
-    body.append(head, current);
+    body.append(head, wrap);
 
     return body;
   }
 
-  function nav(section, count) {
-    const bar = el("nav", "dashboard-home-nowplaying-nav");
+  // The same page chevrons as the Feed and Documents cards, one title a page; a chevron is hidden at the end.
+  function chevrons(section, count) {
     const show = position => {
       index = position;
       shownId = items[position].id;
       render(section);
     };
-    const step = delta => () => show((index + delta + count) % count);
-    const prev = el("button", "dashboard-home-nowplaying-step");
-    const next = el("button", "dashboard-home-nowplaying-step");
-    const segments = el("div", "dashboard-home-nowplaying-segments");
 
-    bar.setAttribute("aria-label", "Now playing");
+    return [["previous", "left", "Previous title", -1], ["next", "right", "Next title", 1]].map(([side, name, label, delta]) => {
+      const button = el("button", `dashboard-home-pager is-${side}`);
 
-    [[prev, "chevron-left", "Previous title", -1], [next, "chevron-right", "Next title", 1]]
-      .forEach(([button, name, label, delta]) => {
-        button.type = "button";
-        button.setAttribute("aria-label", label);
-        button.appendChild(icon(name));
-        button.addEventListener("click", step(delta));
-      });
+      button.type = "button";
+      button.title = label;
+      button.setAttribute("aria-label", label);
+      button.hidden = index + delta < 0 || index + delta >= count;
+      button.appendChild(icon(`chevron-${name}`));
+      button.addEventListener("click", () => show(index + delta));
 
-    items.forEach((entry, position) => {
-      const segment = el("button", "dashboard-home-nowplaying-segment");
-      const track = el("span", "dashboard-home-nowplaying-track");
-      const fill = el("span");
-
-      segment.type = "button";
-      segment.setAttribute("aria-label", entry.title);
-      if (position === index) {
-        segment.classList.add("is-current");
-        segment.setAttribute("aria-current", "true");
-      }
-      fill.style.width = `${percentOf(entry)}%`;
-      track.appendChild(fill);
-      segment.appendChild(track);
-      segment.addEventListener("click", () => show(position));
-      segments.appendChild(segment);
+      return button;
     });
-
-    bar.append(prev, segments, next);
-
-    return bar;
   }
 
   function render(section) {
@@ -302,7 +277,7 @@
 
     if (section.dataset.shelfSignature === signature) return;
 
-    section.replaceChildren(tile(section, items[index], items.length > 1 ? nav(section, items.length) : null));
+    section.replaceChildren(tile(section, items[index]), ...(items.length > 1 ? chevrons(section, items.length) : []));
     section.dataset.shelfSignature = signature;
   }
 

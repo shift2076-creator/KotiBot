@@ -54,8 +54,8 @@
     return node;
   }
 
-  function icon(name) {
-    return el("span", `koti-icon koti-fa-${name}`);
+  function icon(name, extra) {
+    return el("span", `koti-icon koti-fa-${name}${extra ? ` ${extra}` : ""}`);
   }
 
   function fadeIn(node) {
@@ -309,14 +309,11 @@
 
   function build(section) {
     const list = el("div", "dashboard-home-docs-grid");
-    // The Paperless mark: the same circle as the Jellyfin one on Now playing.
+    // The Documents icon (the one the footer uses), linking to Paperless.
     const head = el("div", "dashboard-home-nowplaying-head");
     const brand = el("a", "ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand");
-    const mark = el("img", "dashboard-home-nowplaying-mark");
 
-    mark.alt = "Paperless-ngx";
-    mark.src = "/static/img/paperless-icon.svg";
-    brand.appendChild(mark);
+    brand.appendChild(icon("file-lines", "dashboard-home-mode-icon"));
     brand.href = paperlessUrl("/documents");
     brand.target = "_blank";
     brand.rel = "noopener noreferrer";

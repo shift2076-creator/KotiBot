@@ -83,7 +83,7 @@ const item = (extra = {}) => ({
 });
 const two = () => ({ body: { available: true, items: [item(), item({ id: id('b'), title: 'Metropolis', year: 1927, percent: 60, minutes_left: 20, runtime_minutes: 150, image: '' })] } });
 
-test('shows one title: year after it, overview, length and time left, poster', async () => {
+test('shows one title: year after it, overview, length with a progress bar, poster', async () => {
   const { section, sync } = fixture([two()]);
   await sync();
   assert.equal(section.hidden, false);
@@ -91,9 +91,13 @@ test('shows one title: year after it, overview, length and time left, poster', a
   assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[1].textContent, 'Nosferatu');
   assert.equal(findAll(section, 'dashboard-home-nowplaying-year')[0].textContent, '1922');
   assert.equal(findAll(section, 'dashboard-home-nowplaying-overview')[0].textContent, 'A vampire comes to town.');
-  assert.equal(findAll(section, 'dashboard-home-nowplaying-meta')[0].textContent, '1h 40m · 1h 15m left');
+  // Length, then the bar where the time left used to be; no "left" label and no bar on the cover.
+  const [meta] = findAll(section, 'dashboard-home-nowplaying-meta');
+  assert.equal(findAll(meta, 'dashboard-home-nowplaying-length')[0].textContent, '1h 40m');
+  assert.doesNotMatch(text(meta), /left/);
   assert.equal(findAll(section, 'dashboard-home-media-image').length, 1);
-  const [bar] = findAll(section, 'dashboard-home-media-progress');
+  assert.equal(findAll(section, 'dashboard-home-media-progress').length, 0);
+  const [bar] = findAll(meta, 'dashboard-home-nowplaying-track');
   assert.equal(bar.attrs['aria-valuenow'], '25');
   assert.equal(findAll(section, 'dashboard-home-nowplaying-brand').length, 1);
   assert.match(findAll(section, 'dashboard-home-nowplaying-brand')[0].href, /\/web\/$/);
@@ -113,30 +117,27 @@ test('controls reuse the Scenes circle component', async () => {
   }
 });
 
-test('the bottom bar cycles titles, wraps, and marks the current one', async () => {
+test('the Feed and Documents chevrons turn the titles and hide at the ends', async () => {
   const { section, sync } = fixture([two()]);
   await sync();
-  const [prev, next] = findAll(section, 'dashboard-home-nowplaying-step');
-  assert.equal(findAll(section, 'dashboard-home-nowplaying-segment').length, 2);
-  next.listeners.click();
+  const chevrons = () => findAll(section, 'dashboard-home-pager');
+  assert.equal(findAll(section, 'dashboard-home-nowplaying-nav').length, 0);
+  assert.equal(chevrons().length, 2);
+  assert.equal(chevrons()[0].hidden, true);
+  assert.equal(chevrons()[1].hidden, false);
+  chevrons()[1].listeners.click();
   assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[1].textContent, 'Metropolis');
   assert.equal(findAll(section, 'dashboard-home-nowplaying-year')[0].textContent, '1927');
-  const [first, second] = findAll(section, 'dashboard-home-nowplaying-segment');
-  assert.equal(second.attrs['aria-current'], 'true');
-  assert.equal(first.attrs['aria-current'], undefined);
-  findAll(section, 'dashboard-home-nowplaying-step')[1].listeners.click();
+  assert.equal(chevrons()[0].hidden, false);
+  assert.equal(chevrons()[1].hidden, true);
+  chevrons()[0].listeners.click();
   assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[1].textContent, 'Nosferatu');
-  findAll(section, 'dashboard-home-nowplaying-step')[0].listeners.click();
-  assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[1].textContent, 'Metropolis');
-  findAll(section, 'dashboard-home-nowplaying-segment')[0].listeners.click();
-  assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[1].textContent, 'Nosferatu');
-  assert.ok(prev);
 });
 
-test('a single title has no bottom bar', async () => {
+test('a single title has no chevrons', async () => {
   const { section, sync } = fixture([{ body: { available: true, items: [item()] } }]);
   await sync();
-  assert.equal(findAll(section, 'dashboard-home-nowplaying-nav').length, 0);
+  assert.equal(findAll(section, 'dashboard-home-pager').length, 0);
 });
 
 test('an episode shows its season marker after the series title', async () => {
@@ -187,7 +188,7 @@ test('an unchanged list is not rebuilt, a changed one is, and the shown title is
   changed.body = { available: true, items: [item({ id: id('c'), title: 'New' }), ...changed.body.items.map(i => ({ ...i, percent: 70 }))] };
   const { section, clock, sync } = fixture([two(), changed]);
   await sync();
-  findAll(section, 'dashboard-home-nowplaying-step')[1].listeners.click();
+  findAll(section, 'dashboard-home-pager')[1].listeners.click();
   const shown = section.children[0];
   await sync();
   assert.equal(section.children[0], shown);
@@ -196,7 +197,7 @@ test('an unchanged list is not rebuilt, a changed one is, and the shown title is
   assert.notEqual(section.children[0], shown);
   // The list gained a title in front; the viewer stays on Metropolis.
   assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[1].textContent, 'Metropolis');
-  assert.equal(findAll(section, 'dashboard-home-media-progress')[0].attrs['aria-valuenow'], '70');
+  assert.equal(findAll(section, 'dashboard-home-nowplaying-track')[0].attrs['aria-valuenow'], '70');
 });
 
 test('a poster that fails to load falls back to the initial', async () => {
@@ -269,7 +270,7 @@ test('the title row runs across the top; the film and its cover sit below it, co
   await sync();
   const [body] = findAll(section, 'dashboard-home-library-body');
   assert.deepEqual(body.children.map(n => n.className.split(' ')[0]),
-    ['dashboard-home-nowplaying-head', 'dashboard-home-library-current']);
+    ['dashboard-home-nowplaying-head', 'dashboard-home-nowplaying']);
   const [row] = findAll(body, 'dashboard-home-nowplaying');
   assert.deepEqual(row.children.map(n => n.className.split(' ')[0]),
     ['dashboard-home-nowplaying-main', 'dashboard-home-nowplaying-poster']);

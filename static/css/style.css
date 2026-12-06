@@ -3297,6 +3297,11 @@ a.dashboard-home-media-link:focus-visible {
 .dashboard-home-nowplaying-year {
   color: var(--muted);
   font-size: 1.05em;
+  flex: 0 0 auto;
+}
+
+.dashboard-home-nowplaying-line > .dashboard-home-nowplaying-title {
+  flex: 0 1 auto;
 }
 
 .dashboard-home-nowplaying-overview {
@@ -3312,8 +3317,16 @@ a.dashboard-home-media-link:focus-visible {
 }
 
 .dashboard-home-nowplaying-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--inner-space);
   color: var(--muted);
   font-size: .8125rem;
+}
+
+.dashboard-home-nowplaying-meta > .dashboard-home-nowplaying-track {
+  flex: 1 1 0;
+  min-inline-size: 2rem;
 }
 
 .dashboard-home-nowplaying-controls {
@@ -6295,4 +6308,59 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
     grid-column: 1 / -1;
     justify-content: space-around;
   }
+}
+
+
+/* Bottom padding: Scenes and Security match Documents and the media cards; Feed is a little taller. */
+.dashboard-home .dashboard-home-light-section,
+.dashboard-home .dashboard-home-arm-section {
+  padding-block-end: calc(var(--outer-space) * 2);
+}
+
+.dashboard-home .dashboard-home-news-section:not(.dashboard-home-docs-section) {
+  padding-block-end: calc(var(--outer-space) * 1.25);
+}
+
+/* Theater: the Feed and Documents page chevrons down both sides of the film and its cover, and the same
+   bottom padding as the Library and Arcade cards. */
+.dashboard-home .dashboard-home-media-section[data-home-media-shelf] {
+  --pager-width: calc(var(--inner-space) * 2.5);
+  padding-block-end: calc(var(--outer-space) * 3);
+}
+
+.dashboard-home .dashboard-home-media-section[data-home-media-shelf] > .dashboard-home-pager {
+  inset-block: calc(var(--outer-space) * 2 + var(--control-size)) calc(var(--outer-space) * 3);
+}
+
+.dashboard-home .dashboard-home-media-section[data-home-media-shelf] > .dashboard-home-pager.is-previous { inset-inline-start: calc(var(--outer-space) * .5); }
+.dashboard-home .dashboard-home-media-section[data-home-media-shelf] > .dashboard-home-pager.is-next { inset-inline-end: calc(var(--outer-space) * .5); }
+
+/* Everything on Home that is not a title or a hero value reads in one style: size, weight, colour, face, no shadow. */
+.dashboard-home {
+  --dashboard-home-text-size: .85rem;
+  --dashboard-home-text-weight: 400;
+  --dashboard-home-text-line: 1.3;
+}
+
+.dashboard-home :is(
+  .dashboard-home-news-row .dashboard-home-news-title,
+  .dashboard-home-news-row .dashboard-home-subtitle,
+  .dashboard-home-news-empty,
+  .dashboard-home-docs-name,
+  :is(.dashboard-home-light-btn, .dashboard-home-arm-btn) > span:not(.ui-icon-circle),
+  .dashboard-home-nowplaying-controls .dashboard-home-light-btn > span:not(.ui-icon-circle),
+  .dashboard-home-nowplaying-meta,
+  .dashboard-home-nowplaying-overview,
+  .dashboard-home-nowplaying-year,
+  .dashboard-home-environment-section .dashboard-home-environment-label,
+  .dashboard-home-environment-section .dashboard-home-environment-metric:not(.dashboard-home-environment-metric-hero) .dashboard-home-environment-value
+) {
+  font-family: inherit;
+  font-size: var(--dashboard-home-text-size);
+  font-weight: var(--dashboard-home-text-weight);
+  line-height: var(--dashboard-home-text-line);
+  color: var(--text);
+  opacity: 1;
+  text-shadow: none;
+  letter-spacing: normal;
 }
