@@ -40,11 +40,14 @@ ENVIRONMENT = [
     ('KOTIBOT_CALIBRE_URL', 'http://172.18.0.1:8083'),
     # Home page Arcade card.
     ('KOTIBOT_ARCADE_URL', 'http://172.18.0.1:8001'),
+    # Home page Jukebox card (Navidrome answers under its base path, /music).
+    ('KOTIBOT_JUKEBOX_URL', 'http://172.18.0.1:4533'),
 ]
 # Ports other services publish on the Compose bridge gateway only, for the KotiBot container on the host network.
 PUBLISHED = [
     ('calibre-web', '172.18.0.1:8083:8083'),
     ('arcade', '172.18.0.1:8001:8000'),
+    ('navidrome', '172.18.0.1:4533:4533'),
 ]
 VOLUMES = [
     NEW_HOME + '/pki:/opt/kotibot-pki:ro',
