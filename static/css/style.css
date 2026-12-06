@@ -1653,10 +1653,6 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
   box-shadow: none;
 }
 
-.dashboard-home :is(.dashboard-home-light-section, .dashboard-home-arm-section) {
-  padding-inline: var(--inner-space);
-}
-
 /* Home cards are clipped to their rounded corners; Scenes and Security carry a watermark, */
 .dashboard-home :is(.dashboard-home-environment-section, .dashboard-home-light-section, .dashboard-home-arm-section, .dashboard-home-media-section) {
   position: relative;
@@ -3328,11 +3324,6 @@ a.dashboard-home-media-link:focus-visible {
 
 .dashboard-home .dashboard-home-nowplaying-brand .koti-icon {
   --icon-size: var(--dashboard-home-title-icon);
-}
-
-/* Scenes and Security cards are padded less at the sides; their titles line up with the other cards'. */
-.dashboard-home-pair .dashboard-home-nowplaying-head {
-  padding-inline-start: calc(var(--outer-space) - var(--inner-space));
 }
 
 [data-theme="light"] .dashboard-home .dashboard-home-nowplaying-brand {
