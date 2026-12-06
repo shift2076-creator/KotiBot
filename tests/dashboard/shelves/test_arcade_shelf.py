@@ -168,6 +168,14 @@ class MapGameTests(unittest.TestCase):
         self.assertEqual((game["cover"], art), ("", ""))
         self.assertEqual(map_game(rom(1, "A", art="a.png,b.png"))[1], "a.png")
 
+    def test_the_launch_time_may_be_an_iso_string_or_milliseconds(self):
+        # RetroAssembly's max(createdAt) reaches KotiBot as an ISO string; the other forms are tolerated.
+        for value in ("2026-12-06T14:46:14.298Z", "2026-12-06T09:46:14.298-05:00",
+                      1796568374298, "1796568374298", "2026-12-06T14:46:14"):
+            self.assertEqual(map_game(rom(1, "A", played=value))[0]["playedAt"][:16], "2026-12-06T14:46", value)
+        for value in (None, "", "x", True, [], {}):
+            self.assertEqual(map_game(rom(1, "A", played=value))[0]["playedAt"], "", value)
+
     def test_the_title_falls_back_to_the_file_name_and_the_time_to_empty(self):
         game, _ = map_game({**rom(1, "A"), "gameName": None, "fileName": "River  Raid.a52", "lastLaunched": "x"})
         self.assertEqual(game["title"], "River Raid")

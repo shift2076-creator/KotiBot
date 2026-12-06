@@ -87,13 +87,21 @@ def _read_accounts():
 
 
 def _played_at(value):
-    """ISO time for a launch time that arrives as milliseconds (RetroAssembly's aggregate) or text."""
+    """ISO time for a launch time that arrives as an ISO date string (RetroAssembly's aggregate) or milliseconds."""
     try:
-        moment = datetime.fromtimestamp(float(value) / 1000, timezone.utc)
+        if isinstance(value, str) and not re.fullmatch(r"\d{10,16}", value.strip()):
+            moment = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+
+            if moment.tzinfo is None:
+                moment = moment.replace(tzinfo=timezone.utc)
+        elif isinstance(value, (int, float, str)) and not isinstance(value, bool):
+            moment = datetime.fromtimestamp(float(value) / 1000, timezone.utc)
+        else:
+            return ""
     except (TypeError, ValueError, OverflowError, OSError):
         return ""
 
-    return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
+    return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _boxart(rom):
