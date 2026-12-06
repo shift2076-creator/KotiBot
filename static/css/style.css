@@ -2739,20 +2739,21 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
 .dashboard-home-docs-icon.koti-fa-file-image { --koti-icon-color: #20C1E9; }
 .dashboard-home-docs-icon.koti-fa-file-zipper { --koti-icon-color: #9520E9; }
 
-/* The PDF lettering sits beside the page: white on dark, the page's red on light. */
-.dashboard-home-docs-icon.koti-fa-file-pdf::after {
+/* PDF and CSV are two-tone: a coloured page with the lettering in the text colour. */
+.dashboard-home-docs-icon.koti-fa-file-csv { --koti-icon-url: url("../img/dashboard-icons/fas__file-pdf.svg"); }
+
+.dashboard-home-docs-icon:is(.koti-fa-file-pdf, .koti-fa-file-csv)::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: #FFFFFF;
-  -webkit-mask: url("../img/dashboard-icons/fas__file-pdf-letters.svg") center / contain no-repeat;
-  mask: url("../img/dashboard-icons/fas__file-pdf-letters.svg") center / contain no-repeat;
+  background: var(--text);
+  -webkit-mask: var(--letters) center / contain no-repeat;
+  mask: var(--letters) center / contain no-repeat;
   pointer-events: none;
 }
 
-[data-theme="light"] .dashboard-home-docs-icon.koti-fa-file-pdf::after {
-  background: var(--koti-icon-color);
-}
+.dashboard-home-docs-icon.koti-fa-file-pdf { --letters: url("../img/dashboard-icons/fas__file-pdf-letters.svg"); }
+.dashboard-home-docs-icon.koti-fa-file-csv { --letters: url("../img/dashboard-icons/fas__file-csv-letters.svg"); }
 
 .dashboard-home-docs-name {
   display: -webkit-box;

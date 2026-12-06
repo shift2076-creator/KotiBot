@@ -149,7 +149,7 @@ test('every file icon is registered, in the repository, and coloured by kind', (
 
   assert.equal(listed.length, 9);
 
-  for (const name of [...listed, 'file', 'file-pdf-letters']) {
+  for (const name of [...listed, 'file', 'file-pdf-letters', 'file-csv-letters']) {
     assert.ok(registry.includes(`.koti-fa-${name} { --koti-icon-url: url("../img/dashboard-icons/fas__${name}.svg"); }`), name);
     assert.ok(read(`static/img/dashboard-icons/fas__${name}.svg`).includes('<path'), name);
   }
@@ -254,6 +254,13 @@ test('the chevrons turn the files a page at a time and hide at either end', asyn
   assert.deepEqual([previous.hidden, next.hidden], [false, true]);
   previous.listeners.click();
   assert.equal(titles(section)[0], 'f0');
+});
+
+test('PDF and CSV are two-tone: the lettering takes the text colour in either theme', () => {
+  const style = fs.readFileSync(path.resolve(__dirname, '../../..', 'static/css/style.css'), 'utf8');
+
+  assert.match(style, /\.dashboard-home-docs-icon:is\(\.koti-fa-file-pdf, \.koti-fa-file-csv\)::after \{[^}]*background: var\(--text\);/);
+  assert.ok(!style.includes('[data-theme="light"] .dashboard-home-docs-icon'));
 });
 
 test('the card never builds its page with innerHTML', () => {
