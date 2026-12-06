@@ -61,11 +61,16 @@ COVER_ROUTE = "/api/shelves/arcade/cover/"
 IMAGE_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
 
 LIBRETRO_HOST = "https://thumbnails.libretro.com/"
-IMAGE_HOSTS = frozenset({"thumbnails.libretro.com", "raw.githubusercontent.com", "cdn.jsdelivr.net"})
+IMAGE_HOSTS = frozenset({"thumbnails.libretro.com", "raw.githubusercontent.com", "api.github.com"})
+GITHUB_TREE = "https://api.github.com/repos/libretro-thumbnails/%s/git/trees/master?recursive=1"
+GITHUB_RAW = "https://raw.githubusercontent.com/libretro-thumbnails/%s/master/"
 THUMBNAIL_TYPES = ("Named_Boxarts", "Named_Titles", "Named_Snaps")
 IMAGE_TIMEOUT_SECONDS = 3
 MAX_THUMBNAIL_URLS = 6
 MISS_SECONDS = 60 * 60
+MAX_LISTING_BYTES = 8 * 1024 * 1024
+LISTING_CACHE_ENTRIES = 12
+LISTING_SECONDS = 24 * 60 * 60
 
 _SPACE = re.compile(r"\s+")
 _ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
@@ -306,12 +311,73 @@ def fetch_image(url, opener=None):
     return body, content_type
 
 
+def fetch_listing(repo, opener=None):
+    """{folder: [file names]} of one Libretro thumbnail repository (GitHub's file list), or None."""
+    if not re.fullmatch(r"[A-Za-z0-9_.()+-]{1,80}", repo):
+        return None
+
+    opener = opener or urlrequest.build_opener(_ImageRedirect)
+
+    try:
+        with opener.open(urlrequest.Request(GITHUB_TREE % repo, headers={
+                "User-Agent": "KotiBot", "Accept": "application/vnd.github+json"}),
+                timeout=IMAGE_TIMEOUT_SECONDS * 3) as response:
+            if response.getcode() != 200:
+                return None
+
+            body = response.read(MAX_LISTING_BYTES + 1)
+
+        if not body or len(body) > MAX_LISTING_BYTES:
+            return None
+
+        tree = json.loads(body).get("tree")
+    except (urlerror.URLError, OSError, ValueError, AttributeError):
+        return None
+
+    folders = {}
+
+    for item in tree if isinstance(tree, list) else []:
+        path = item.get("path") if isinstance(item, dict) else None
+        folder, _, name = path.partition("/") if isinstance(path, str) else ("", "", "")
+
+        if folder in THUMBNAIL_TYPES and name.lower().endswith(".png") and "/" not in name:
+            folders.setdefault(folder, []).append(name)
+
+    return folders or None
+
+
+def _plain(name):
+    """A game's name without region tags, case or punctuation, so 'Joust (USA)' matches 'Joust'."""
+    name = re.sub(r"\([^)]*\)|\[[^\]]*\]", " ", os.path.splitext(name)[0])
+
+    return re.sub(r"[^a-z0-9]+", "", name.lower())
+
+
+def closest_name(wanted, names):
+    """The listed file that is this game under another region or spelling, preferring USA and World."""
+    target = _plain(wanted)
+
+    if not target:
+        return None
+
+    matches = [name for name in names if _plain(name) == target]
+
+    if not matches:
+        return None
+
+    matches.sort(key=lambda name: (0 if "(USA" in name or "(World" in name else 1, len(name), name))
+
+    return matches[0]
+
+
 class ArcadeShelf:
-    def __init__(self, base_url, *, accounts=None, web=None, clock=time.monotonic, image=None):
+    def __init__(self, base_url, *, accounts=None, web=None, clock=time.monotonic, image=None, listing=None):
         self.base_url = base_url
         self._accounts = accounts or _read_accounts
         self._web = web or RetroAssembly(base_url)
         self._image = image or fetch_image
+        self._listing = listing or fetch_listing
+        self._listings = {}
         self._clock = clock
         self._lock = Lock()
         self._image_lock = Lock()
@@ -456,6 +522,42 @@ class ArcadeShelf:
             with self._lock:
                 self._warming.discard(key)
 
+    def _near(self, url):
+        """The same game under the name Libretro files it as (region tags, spelling), from its file list."""
+        parts = urlparse.urlsplit(url).path.split("/")
+
+        if len(parts) != 4 or parts[2] not in THUMBNAIL_TYPES:
+            return None
+
+        repo = urlparse.unquote(parts[1]).replace(" ", "_")
+        kind, name = parts[2], urlparse.unquote(parts[3])
+        names = self._listing_of(repo).get(kind, [])
+        pick = closest_name(name, names)
+
+        if not pick:
+            return None
+
+        return self._image(GITHUB_RAW % repo + kind + "/" + urlparse.quote(pick, safe="()'!-._~ ").replace(" ", "%20"))
+
+    def _listing_of(self, repo):
+        now = self._clock()
+
+        with self._lock:
+            held = self._listings.get(repo)
+
+        if held and now - held[0] < LISTING_SECONDS:
+            return held[1]
+
+        folders = self._listing(repo)
+
+        with self._lock:
+            self._listings[repo] = (now, folders or {})
+
+            while len(self._listings) > LISTING_CACHE_ENTRIES:
+                self._listings.pop(next(iter(self._listings)))
+
+        return folders or {}
+
     def cover(self, email, rom_id):
         """(bytes, content type) for the box art of the game on this person's card, or None."""
         account = self.account_for(email)
@@ -510,7 +612,7 @@ class ArcadeShelf:
             # One outside fetch at a time, so a cold page cannot fill the request threads.
             with self._image_lock:
                 for url in urls:
-                    found = self._image(url)
+                    found = self._image(url) or self._near(url)
 
                     if found:
                         break

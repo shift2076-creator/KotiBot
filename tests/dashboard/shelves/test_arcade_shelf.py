@@ -11,7 +11,7 @@ from flask import Flask
 from server_core.credentials import read_text_credential
 from subsystems.media.arcade_shelf import (
     ACCOUNTS_CREDENTIAL, ArcadeShelf, RetroAssembly, Unavailable, fetch_image, map_game,
-    register_arcade_shelf_routes, thumbnail_urls, _ImageRedirect)
+    register_arcade_shelf_routes, thumbnail_urls, _ImageRedirect, closest_name, fetch_listing)
 from subsystems.media.calibre_shelf import parse_accounts
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -72,9 +72,16 @@ class ArcadeShelfTests(unittest.TestCase):
         self.now = 1000.0
         self.web = FakeWeb()
         self.image_calls = []
+        self.listing_calls = []
+        self.listings = {}
         self.images = {}
         self.shelf = ArcadeShelf("http://arcade:8000", accounts=lambda: ACCOUNTS, web=self.web,
-                                 clock=lambda: self.now, image=self.fetch)
+                                 clock=lambda: self.now, image=self.fetch, listing=self.list_folder)
+
+    def list_folder(self, url):
+        self.listing_calls.append(url)
+
+        return self.listings.get(url)
 
     def fetch(self, url):
         self.image_calls.append(url)
@@ -163,6 +170,15 @@ class ArcadeShelfTests(unittest.TestCase):
         self.assertIsNone(self.shelf.cover("bob@example.com", "rom2"))
         self.assertGreater(len(self.image_calls), count)
 
+    def test_the_game_is_found_under_the_name_libretro_files_it_as(self):
+        repo = "Nintendo_-_Super_Nintendo_Entertainment_System"
+        self.listings[repo] = {"Named_Boxarts": ["Other (USA).png", "Super Metroid (Japan, USA) (En,Ja).png"]}
+        raw = "https://raw.githubusercontent.com/libretro-thumbnails/" + repo + "/master/Named_Boxarts/"
+        self.images[raw + "Super%20Metroid%20(Japan%2C%20USA)%20(En%2CJa).png"] = (b"NEAR", "image/png")
+        self.assertEqual(self.shelf.cover("bob@example.com", "rom2"), (b"NEAR", "image/png"))
+        self.shelf.cover("bob@example.com", "rom2")
+        self.assertEqual(self.listing_calls.count(repo), 1)
+
     def test_the_next_thumbnail_is_tried_when_the_first_is_missing(self):
         self.images[self.SNES.replace("Named_Boxarts", "Named_Titles")] = (b"TITLE", "image/png")
         self.assertEqual(self.shelf.cover("bob@example.com", "rom2"), (b"TITLE", "image/png"))
@@ -232,6 +248,42 @@ class MapGameTests(unittest.TestCase):
         self.assertEqual(thumbnail_urls({"platform": "n64", "fileName": "a.z64"}), [])
         mame = thumbnail_urls({"platform": "arcade", "fileName": "joust.zip"})
         self.assertTrue(mame[0].startswith("https://thumbnails.libretro.com/MAME/"))
+
+
+class ListingTests(unittest.TestCase):
+    def test_closest_name_ignores_region_tags_and_prefers_usa(self):
+        names = ["Joust (Europe).png", "Joust (USA).png", "Joust 2.png"]
+        self.assertEqual(closest_name("Joust.png", names), "Joust (USA).png")
+        self.assertIsNone(closest_name("Pitfall.png", names))
+        self.assertIsNone(closest_name("", names))
+
+    def test_listing_reads_the_png_names_per_folder_from_githubs_file_list(self):
+        import json as _json
+        tree = {"tree": [{"path": "Named_Boxarts/Joust (USA).png"}, {"path": "Named_Titles/Joust (USA).png"},
+                         {"path": "Named_Boxarts/sub/x.png"}, {"path": "README.md"}]}
+
+        class Response:
+            headers = {}
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def getcode(self):
+                return 200
+
+            def read(self, limit):
+                return _json.dumps(tree).encode()
+
+        class Opener:
+            def open(self, *args, **kwargs):
+                return Response()
+
+        self.assertEqual(fetch_listing("Atari_-_5200", Opener()),
+                         {"Named_Boxarts": ["Joust (USA).png"], "Named_Titles": ["Joust (USA).png"]})
+        self.assertIsNone(fetch_listing("../evil", Opener()))
 
 
 class FetchImageTests(unittest.TestCase):

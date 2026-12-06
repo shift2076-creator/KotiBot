@@ -129,11 +129,11 @@
       arcadeUrl(GAME_PATH.test(String(game.path)) ? game.path : "/"));
 
     controls.appendChild(play);
+    main.appendChild(el("div", "dashboard-home-arcade-label", "Last played"));
     main.appendChild(el("div", "dashboard-home-arcade-name", game.title));
     main.appendChild(el("div", "dashboard-home-nowplaying-meta",
       [game.platform, ago(game.playedAt)].filter(Boolean).join(" · ")));
-    main.appendChild(controls);
-    wrap.append(art(game), main);
+    wrap.append(art(game), main, controls);
 
     return wrap;
   }

@@ -6162,22 +6162,47 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
   container: home-library / inline-size;
 }
 
-/* Arcade card: a compact cover beside the game's name, console and Play. */
+/* Arcade card: cover, name and time spread across the row, Play on the right edge. */
 .dashboard-home-arcade-game {
   display: flex;
-  align-items: stretch;
+  align-items: center;
   gap: var(--outer-space);
 }
 
 .dashboard-home-arcade-game .dashboard-home-nowplaying-poster {
-  flex: 0 0 5.5rem;
-  aspect-ratio: 3 / 4;
+  flex: 0 0 7rem;
+  aspect-ratio: 1;
+}
+
+.dashboard-home-arcade-game .dashboard-home-nowplaying-main {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.dashboard-home-arcade-game .dashboard-home-nowplaying-controls {
+  flex: none;
+}
+
+.dashboard-home-arcade-label {
+  font-size: .8125rem;
+  color: var(--muted);
 }
 
 .dashboard-home-arcade-name {
+  font-size: 1.5rem;
   font-weight: 700;
   line-height: 1.2;
   overflow-wrap: anywhere;
+}
+
+@container home-library (width < 20rem) {
+  .dashboard-home-arcade-game {
+    flex-wrap: wrap;
+  }
+
+  .dashboard-home-arcade-game .dashboard-home-nowplaying-poster {
+    flex-basis: 5rem;
+  }
 }
 
 /* In a narrow column the three buttons move under the cover, so their circles keep their size and room. */
