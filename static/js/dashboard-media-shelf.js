@@ -141,7 +141,7 @@
     });
   }
 
-  function tile(section, item) {
+  function tile(section, item, pager) {
     const href = detailsUrl(item.id);
     const main = el("div", "dashboard-home-nowplaying-main");
     const head = el("div", "dashboard-home-nowplaying-head");
@@ -217,12 +217,16 @@
     bar.setAttribute("aria-label", `${item.title} progress`);
     bar.appendChild(fill);
     art.appendChild(bar);
-    wrap.append(art, main);
+    wrap.append(main, art);
 
-    // The title row runs across the top like every card's; the cover and the film sit below it, cover first.
+    // The title row runs across the top like every card's; the film and its cover sit below it, with the
+    // pager under them, laid out the way the Library card does it.
     const body = el("div", "dashboard-home-library-body");
+    const current = el("div", "dashboard-home-library-current");
 
-    body.append(head, wrap);
+    current.appendChild(wrap);
+    if (pager) current.appendChild(pager);
+    body.append(head, current);
 
     return body;
   }
@@ -298,11 +302,7 @@
 
     if (section.dataset.shelfSignature === signature) return;
 
-    const parts = [tile(section, items[index])];
-
-    if (items.length > 1) parts.push(nav(section, items.length));
-
-    section.replaceChildren(...parts);
+    section.replaceChildren(tile(section, items[index], items.length > 1 ? nav(section, items.length) : null));
     section.dataset.shelfSignature = signature;
   }
 

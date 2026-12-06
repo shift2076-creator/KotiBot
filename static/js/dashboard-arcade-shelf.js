@@ -108,7 +108,7 @@
   // The watermark: one of each Font Awesome Free icon below, in a fixed spot per person (the server sends a
   // seed made from their Arcade user name), scattered over the right of the card with none overlapping.
   const MARKS = ["gamepad", "coins", "dice", "puzzle-piece", "trophy", "ghost", "robot", "hat-wizard"];
-  const MARK_BOX = { width: 300, height: 230 };
+  const MARK_BOX = { width: 450, height: 345 };
 
   function random(seed) {
     let state = (parseInt(String(seed || ""), 16) || 1) >>> 0;
@@ -126,7 +126,7 @@
 
   function layout(seed) {
     const next = random(seed);
-    const sizes = MARKS.map(name => ({ name, size: Math.round(30 + next() * 34) })).sort((a, b) => b.size - a.size);
+    const sizes = MARKS.map(name => ({ name, size: Math.round(45 + next() * 51) })).sort((a, b) => b.size - a.size);
     const placed = [];
 
     for (const mark of sizes) {

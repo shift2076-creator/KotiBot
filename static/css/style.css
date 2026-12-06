@@ -3169,14 +3169,16 @@ a.dashboard-home-media-link:focus-visible {
   padding-block-end: 0;
 }
 
-/* Cards with a cover (Theater, Library, Arcade) start their contents under the title icon's glyph, like the
-   weather, Feed and Scenes cards whose first thing is that glyph. The title row itself stays where it was. */
+/* Cards with a cover (Theater, Library, Arcade) hold their contents in from the card edge by exactly what the
+   Feed and Documents cards do: half an outer space plus the page strips' width. Only the title row stays out at
+   the normal padding. */
 .dashboard-home .dashboard-home-media-section:not(.dashboard-home-news-section, .dashboard-home-search-section) {
-  padding-inline: calc(var(--outer-space) + (var(--control-size) - var(--dashboard-home-title-icon)) / 2);
+  --cover-inset: calc(var(--outer-space) * .5 + var(--inner-space) * 2.5);
+  padding-inline: var(--cover-inset);
 }
 
 .dashboard-home-library-body > .dashboard-home-nowplaying-head {
-  margin-inline: calc((var(--dashboard-home-title-icon) - var(--control-size)) / 2);
+  margin-inline: calc(var(--outer-space) - var(--cover-inset));
 }
 
 /* The search card has no bottom bar, so it keeps the same padding on every side. */
@@ -6113,6 +6115,7 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
 
 .dashboard-home-library-current .dashboard-home-nowplaying-nav {
   margin-block: 0;
+  margin-inline: calc(var(--inner-space) * -2.5);
 }
 
 .dashboard-home-library-body {
@@ -6212,8 +6215,8 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
   position: absolute;
   inset-block-start: 50%;
   inset-inline-end: 0;
-  inline-size: 18.75rem;
-  block-size: 14.375rem;
+  inline-size: 28.125rem;
+  block-size: 21.5625rem;
   transform: translateY(-50%);
   z-index: -1;
   opacity: .09;
