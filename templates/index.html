@@ -17,6 +17,7 @@
     window.KOTIBOT_DOCS_BOOTSTRAP = {{ (docs_bootstrap or {"ready": true, "available": false}) | tojson }};
     window.KOTIBOT_LIBRARY_BOOTSTRAP = {{ (library_bootstrap or {"ready": true, "available": false}) | tojson }};
     window.KOTIBOT_ARCADE_BOOTSTRAP = {{ (arcade_bootstrap or {"ready": true, "available": false}) | tojson }};
+    window.KOTIBOT_JUKEBOX_BOOTSTRAP = {{ (jukebox_bootstrap or {"ready": true, "available": false}) | tojson }};
 
     (() => {
       const theme = localStorage.getItem("dashboardTheme") === "light" ? "light" : "dark";
@@ -104,6 +105,7 @@
   <script src="{{ url_for('static', filename='js/dashboard-media-shelf.js') }}?v={{ static_version }}"></script>
   <script src="{{ url_for('static', filename='js/dashboard-library-shelf.js') }}?v={{ static_version }}"></script>
   <script src="{{ url_for('static', filename='js/dashboard-arcade-shelf.js') }}?v={{ static_version }}"></script>
+  <script src="{{ url_for('static', filename='js/dashboard-jukebox-shelf.js') }}?v={{ static_version }}"></script>
   <script src="{{ url_for('static', filename='js/dashboard-news-shelf.js') }}?v={{ static_version }}"></script>
   <script src="{{ url_for('static', filename='js/dashboard-documents-shelf.js') }}?v={{ static_version }}"></script>
   <script src="{{ url_for('static', filename='js/dashboard-main.js') }}?v={{ static_version }}"></script>

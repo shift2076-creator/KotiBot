@@ -1,0 +1,268 @@
+import importlib.util
+import json
+import unittest
+from pathlib import Path
+
+from flask import Flask
+
+from subsystems.media.calibre_shelf import Unavailable
+from subsystems.media.jukebox_shelf import (
+    JukeboxShelf, Navidrome, recent_items, register_jukebox_shelf_routes)
+
+ROOT = Path(__file__).resolve().parents[3]
+spec = importlib.util.spec_from_file_location(
+    "set_jukebox_account", ROOT / "deploy/stack/kotibot/set_jukebox_account.py")
+setter = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(setter)
+
+ACCOUNTS = {"ann@example.com": ("ann", "pw-a"), "bob@example.com": ("bob", "pw-b")}
+
+
+def song(number, album, minutes_ago, title=None, artist="Tchaikovsky"):
+    """A song as Navidrome's native API lists it; the play date counts back from 2026-12-06 12:00Z."""
+    hour, minute = divmod(720 - minutes_ago, 60)
+    return {"id": f"s{number}", "title": title or f"Song {number}", "album": f"Album {album}" if album else "",
+            "albumId": f"al{album}" if album else "", "artist": artist, "albumArtist": artist,
+            "playDate": f"2026-12-06T{hour:02d}:{minute:02d}:00Z"}
+
+
+class RecentItemsTests(unittest.TestCase):
+    def test_songs_in_a_row_from_one_album_show_the_album_once(self):
+        items = recent_items([song(1, "A", 1), song(2, "A", 2), song(3, "A", 3), song(4, "B", 9)])
+        self.assertEqual([(i["kind"], i["id"]) for i in items], [("album", "alA"), ("song", "s4")])
+        self.assertEqual(items[0]["title"], "Album A")
+        self.assertEqual(items[0]["cover"], "/api/shelves/jukebox/cover/alA")
+        self.assertEqual(items[0]["path"], "/music/app/#/album/alA/show")
+
+    def test_a_song_on_its_own_stays_a_song_with_artist_and_album(self):
+        items = recent_items([song(1, "A", 1), song(2, "B", 2), song(3, "A", 3)])
+        self.assertEqual([i["kind"] for i in items], ["song", "song", "song"])
+        self.assertEqual(items[0]["subtitle"], "Tchaikovsky · Album A")
+        self.assertEqual(items[0]["cover"], "/api/shelves/jukebox/cover/alA")
+
+    def test_at_most_three_entries_and_an_album_is_not_repeated(self):
+        songs = [song(1, "A", 1), song(2, "A", 2), song(3, "B", 3), song(4, "A", 4), song(5, "A", 5), song(6, "C", 6),
+                 song(7, "D", 7)]
+        items = recent_items(songs)
+        self.assertEqual([i["id"] for i in items], ["alA", "s3", "s6"])
+
+    def test_songs_never_played_or_unusable_are_left_out(self):
+        never = {**song(1, "A", 1), "playDate": "0001-01-01T00:00:00Z"}
+        bad = {**song(2, "A", 2), "id": "../x"}
+        self.assertEqual(recent_items([never, bad, None, "x", {"id": "s9", "title": "T"}]), [])
+        self.assertEqual(recent_items("nope"), [])
+
+    def test_a_song_with_no_album_has_no_cover_and_never_groups(self):
+        items = recent_items([song(1, None, 1), song(2, None, 2)])
+        self.assertEqual([(i["kind"], i["cover"]) for i in items], [("song", ""), ("song", "")])
+
+
+class FakeWeb:
+    def __init__(self):
+        self.calls = []
+        self.fail = None
+        self.history = {"ann": [song(1, "A", 1), song(2, "A", 2), song(3, "B", 5)], "bob": [song(4, "C", 3)]}
+        self.sessions = {}
+
+    def sign_in(self, account):
+        self.calls.append(("sign_in", account[0]))
+
+        if self.fail == "sign_in":
+            raise Unavailable("sign_in")
+
+        count = len([c for c in self.calls if c[0] == "sign_in"])
+        session = {"token": f"tok-{account[0]}-{count}", "user": account[0], "salt": "s", "sonic": "t"}
+        self.sessions[account[0]] = session["token"]
+
+        return session
+
+    def songs(self, session):
+        self.calls.append(("songs", session["user"]))
+
+        if self.fail in ("network", "http_500"):
+            raise Unavailable(self.fail)
+
+        if self.sessions.get(session["user"]) != session["token"]:
+            raise Unavailable("session")
+
+        return self.history[session["user"]]
+
+    def cover(self, session, album_id):
+        self.calls.append(("cover", session["user"], album_id))
+
+        if self.fail == "no_art":
+            raise Unavailable("http_404")
+
+        return "image/jpeg", b"JPG-" + session["user"].encode()
+
+
+class Clock:
+    now = 1000.0
+
+    def __call__(self):
+        return self.now
+
+
+class ShelfTests(unittest.TestCase):
+    def setUp(self):
+        self.web = FakeWeb()
+        self.clock = Clock()
+        self.shelf = JukeboxShelf("http://nd", accounts=lambda: ACCOUNTS, web=self.web, clock=self.clock)
+
+    def test_each_person_sees_only_their_own_history(self):
+        ann = self.shelf.card("ann@example.com")
+        bob = self.shelf.card("bob@example.com")
+        self.assertEqual([i["id"] for i in ann["items"]], ["alA", "s3"])
+        self.assertEqual([i["id"] for i in bob["items"]], ["s4"])
+        self.assertEqual(self.shelf.card("eve@example.com"), {"ok": True, "available": False})
+
+    def test_the_card_is_cached_and_the_session_reused(self):
+        self.shelf.card("ann@example.com")
+        self.shelf.card("ann@example.com")
+        self.assertEqual([c[0] for c in self.web.calls], ["sign_in", "songs"])
+        self.clock.now += 31
+        self.shelf.card("ann@example.com")
+        self.assertEqual([c[0] for c in self.web.calls], ["sign_in", "songs", "songs"])
+
+    def test_an_ended_session_signs_in_again_once(self):
+        self.shelf.card("ann@example.com")
+        self.web.sessions["ann"] = "other"
+        self.clock.now += 31
+        self.assertTrue(self.shelf.card("ann@example.com")["available"])
+        self.assertEqual([c[0] for c in self.web.calls].count("sign_in"), 2)
+
+    def test_a_failure_is_unavailable_and_keeps_the_last_good_card(self):
+        good = self.shelf.card("ann@example.com")
+        self.web.fail = "network"
+        self.clock.now += 31
+        self.assertEqual(self.shelf.card("ann@example.com"), good)
+        self.assertEqual(self.shelf.card("bob@example.com"),
+                         {"ok": True, "available": False, "reason": "unavailable"})
+
+    def test_a_wrong_password_is_not_retried_on_every_poll(self):
+        self.web.fail = "sign_in"
+        self.shelf.card("ann@example.com")
+        self.shelf.card("ann@example.com")
+        self.assertEqual(len(self.web.calls), 1)
+
+    def test_covers_only_for_albums_on_the_persons_own_card(self):
+        self.shelf.card("ann@example.com")
+        self.assertEqual(self.shelf.cover("ann@example.com", "alA"), (b"JPG-ann", "image/jpeg"))
+        self.assertIsNone(self.shelf.cover("ann@example.com", "alC"))
+        self.assertIsNone(self.shelf.cover("ann@example.com", "../x"))
+        self.assertIsNone(self.shelf.cover("eve@example.com", "alA"))
+
+    def test_a_cover_is_fetched_once_and_a_missing_one_is_not_asked_again_for_a_while(self):
+        self.shelf.card("ann@example.com")
+        self.shelf.cover("ann@example.com", "alA")
+        self.shelf.cover("ann@example.com", "alA")
+        self.assertEqual([c[0] for c in self.web.calls].count("cover"), 1)
+        self.web.fail = "no_art"
+        self.assertIsNone(self.shelf.cover("ann@example.com", "alB"))
+        self.assertIsNone(self.shelf.cover("ann@example.com", "alB"))
+        self.assertEqual([c[0] for c in self.web.calls].count("cover"), 2)
+
+    def test_bootstrap_answers_from_the_cache_only(self):
+        self.assertEqual(self.shelf.bootstrap("eve@example.com"), {"ready": True, "available": False})
+        self.shelf.card("ann@example.com")
+        self.web.calls.clear()
+        booted = self.shelf.bootstrap("ann@example.com")
+        self.assertTrue(booted["ready"] and booted["available"])
+
+    def test_routes_act_for_the_signed_in_person(self):
+        class Security:
+            def dashboard_session_email(self):
+                return "ann@example.com"
+
+        app = Flask(__name__)
+        register_jukebox_shelf_routes(app, {"shelf": self.shelf, "security": Security()})
+        client = app.test_client()
+        self.assertEqual(client.get("/api/shelves/jukebox/card").get_json()["items"][0]["id"], "alA")
+        self.assertEqual(client.get("/api/shelves/jukebox/cover/alA").data, b"JPG-ann")
+        self.assertEqual(client.get("/api/shelves/jukebox/cover/alC").status_code, 404)
+        self.assertEqual(client.post("/api/shelves/jukebox/card").status_code, 405)
+        self.assertIn("kotibot_jukebox_bootstrap", app.extensions)
+
+
+class NavidromeTests(unittest.TestCase):
+    class Opener:
+        def __init__(self, status=200, body=b"{}", headers=None):
+            self.seen = []
+            self.status, self.body, self.headers = status, body, headers or {}
+
+        def open(self, request, timeout=0):
+            self.seen.append(request)
+            outer = self
+
+            class Response:
+                headers = outer.headers
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *args):
+                    return False
+
+                def read(self, count):
+                    return outer.body[:count]
+
+                def getcode(self):
+                    return outer.status
+
+            return Response()
+
+    def test_sign_in_posts_json_under_the_base_path_and_returns_the_session(self):
+        body = json.dumps({"token": "T", "username": "ann", "subsonicSalt": "S", "subsonicToken": "H"}).encode()
+        opener = self.Opener(body=body)
+        session = Navidrome("http://nd:4533", "/music", opener).sign_in(("ann", "pw"))
+        self.assertEqual(session, {"token": "T", "user": "ann", "salt": "S", "sonic": "H"})
+        request = opener.seen[0]
+        self.assertEqual(request.full_url, "http://nd:4533/music/auth/login")
+        self.assertEqual(json.loads(request.data), {"username": "ann", "password": "pw"})
+
+    def test_a_refused_or_odd_sign_in_is_unavailable(self):
+        for opener in (self.Opener(status=401), self.Opener(body=b"not json"), self.Opener(body=b"{}")):
+            with self.assertRaises(Unavailable):
+                Navidrome("http://nd", "/music", opener).sign_in(("ann", "pw"))
+
+    def test_songs_ask_for_the_newest_plays_with_the_token_in_the_header(self):
+        opener = self.Opener(body=b"[]")
+        Navidrome("http://nd", "/music", opener).songs({"token": "T"})
+        request = opener.seen[0]
+        self.assertIn("/music/api/song?", request.full_url)
+        self.assertIn("_sort=playDate", request.full_url)
+        self.assertIn("_order=DESC", request.full_url)
+        self.assertEqual(request.get_header("X-nd-authorization"), "Bearer T")
+        for status, reason in ((401, "session"), (500, "http_500")):
+            with self.assertRaises(Unavailable) as caught:
+                Navidrome("http://nd", "/music", self.Opener(status=status)).songs({"token": "T"})
+            self.assertEqual(caught.exception.reason, reason)
+
+    def test_the_cover_is_signed_with_the_salt_and_token_not_the_password(self):
+        opener = self.Opener(body=b"IMG", headers={"Content-Type": "image/png"})
+        kind, data = Navidrome("http://nd", "/music", opener).cover(
+            {"user": "ann", "salt": "S", "sonic": "H"}, "al1")
+        self.assertEqual((kind, data), ("image/png", b"IMG"))
+        url = opener.seen[0].full_url
+        self.assertIn("/music/rest/getCoverArt?", url)
+        for part in ("id=al-al1", "u=ann", "t=H", "s=S"):
+            self.assertIn(part, url)
+        self.assertNotIn("pw", url)
+
+
+class SetterTests(unittest.TestCase):
+    def test_merge_adds_replaces_and_removes_one_person_in_one_line(self):
+        text = setter.merge("", "ann@example.com", "ann", "pw")
+        self.assertEqual(json.loads(text), {"ann@example.com": {"username": "ann", "password": "pw"}})
+        self.assertEqual(text.count("\n"), 1)
+        text = setter.merge(text, "bob@example.com", "bob", "pw2")
+        text = setter.merge(text, "ann@example.com", "", "")
+        self.assertEqual(list(json.loads(text)), ["bob@example.com"])
+
+    def test_it_checks_the_navidrome_music_address_and_writes_the_jukebox_credential(self):
+        self.assertEqual(setter.JUKEBOX, "http://172.18.0.1:4533/music")
+        self.assertTrue(setter.PATH.endswith("/jukebox-accounts"))
+
+
+if __name__ == "__main__":
+    unittest.main()

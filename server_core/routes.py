@@ -371,6 +371,20 @@ def register_server_routes(app, ctx):
                     'Arcade bootstrap failed'
                 )
 
+        # The Jukebox card: this user's own, from cache only.
+        jukebox_bootstrap = {'ready': True, 'available': False}
+        build_jukebox_bootstrap = app.extensions.get(
+            'kotibot_jukebox_bootstrap'
+        )
+
+        if callable(build_jukebox_bootstrap):
+            try:
+                jukebox_bootstrap = build_jukebox_bootstrap()
+            except Exception:
+                app.logger.exception(
+                    'Jukebox bootstrap failed'
+                )
+
         home_access = getattr(security, 'dashboard_session_home_access', None)
 
         return render_template(
@@ -383,6 +397,7 @@ def register_server_routes(app, ctx):
             docs_bootstrap=docs_bootstrap,
             library_bootstrap=library_bootstrap,
             arcade_bootstrap=arcade_bootstrap,
+            jukebox_bootstrap=jukebox_bootstrap,
             csp_nonce=g.kotibot_csp_nonce,
         )
 

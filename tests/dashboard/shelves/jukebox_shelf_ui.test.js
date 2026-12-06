@@ -1,0 +1,94 @@
+// Run with: node --test tests/dashboard/shelves/jukebox_shelf_ui.test.js
+// Executes the real card script (and the parts it borrows) against a minimal DOM.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { test } = require('node:test');
+
+const read = name => fs.readFileSync(path.resolve(__dirname, '../../..', 'static/js', name), 'utf8');
+const scripts = ['dashboard-service-links.js', 'dashboard-media-shelf.js', 'dashboard-jukebox-shelf.js'].map(read);
+
+class FakeNode {
+  constructor(tag) {
+    Object.assign(this, { tagName: tag, children: [], attrs: {}, dataset: {}, style: {}, listeners: {}, hidden: false,
+      className: '', textContent: '' });
+    this.classList = { add: name => { this.className = `${this.className} ${name}`.trim(); } };
+  }
+  appendChild(child) { child.parent = this; this.children.push(child); return child; }
+  append(...nodes) { nodes.forEach(n => this.appendChild(n)); }
+  replaceChildren(...nodes) { this.children = []; nodes.forEach(n => this.appendChild(n)); }
+  setAttribute(name, value) { this.attrs[name] = value; }
+  addEventListener(type, fn) { this.listeners[type] = fn; }
+  remove() {}
+}
+
+const all = (node, name, found = []) => {
+  if (String(node.className).split(' ').includes(name)) found.push(node);
+  node.children.forEach(child => all(child, name, found));
+  return found;
+};
+const text = node => [node.textContent, ...node.children.map(text)].join('');
+const item = (extra = {}) => ({ kind: 'album', id: 'al1', title: 'The Nutcracker', subtitle: 'Tchaikovsky', albumId: 'al1',
+  playedAt: '2026-12-06T11:00:00Z', cover: '/api/shelves/jukebox/cover/al1', path: '/music/app/#/album/al1/show', ...extra });
+const card = items => ({ ok: true, available: true, items });
+
+function fixture(replies, boot) {
+  const section = new FakeNode('section');
+  section.hidden = true;
+  const context = {
+    window: { KOTIBOT_JUKEBOX_BOOTSTRAP: boot },
+    location: { protocol: 'https:', hostname: 'kotibot.lan' },
+    document: { createElement: tag => new FakeNode(tag), querySelector: () => section },
+    fetch: async () => ({ ok: true, json: async () => (replies.length > 1 ? replies.shift() : replies[0]) }),
+  };
+  Object.assign(context, { setTimeout, clearTimeout, Date });
+  context.window.location = context.location;
+  vm.createContext(context);
+  scripts.forEach(source => vm.runInContext(source, context));
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  const sync = async () => {
+    context.window.syncDashboardHomeJukeboxShelf({ querySelector: () => section });
+    await settle();
+    await settle();
+  };
+  return { section, sync };
+}
+
+test('the title row says Jukebox; under it each album or song with its cover, name and artist', async () => {
+  const page = fixture([card([item(), item({ kind: 'song', id: 's2', title: 'Maple Leaf Rag', subtitle: 'Joplin · Rags',
+    albumId: 'al2', cover: '/api/shelves/jukebox/cover/al2', path: '/music/app/#/album/al2/show' })])]);
+  await page.sync();
+  assert.equal(page.section.hidden, false);
+  assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title')[0]), 'Jukebox');
+  assert.equal(all(page.section, 'dashboard-home-nowplaying-brand')[0].href, 'https://music.kotibot.lan/music/');
+  assert.equal(all(page.section, 'dashboard-home-jukebox-item').length, 2);
+  assert.deepEqual(all(page.section, 'dashboard-home-jukebox-name').map(text), ['The Nutcracker', 'Maple Leaf Rag']);
+  assert.deepEqual(all(page.section, 'dashboard-home-jukebox-by').map(text), ['Tchaikovsky', 'Joplin · Rags']);
+  assert.equal(all(page.section, 'dashboard-home-jukebox-item')[0].href,
+    'https://music.kotibot.lan/music/app/#/album/al1/show');
+  assert.equal(all(page.section, 'dashboard-home-media-image')[0].src, '/api/shelves/jukebox/cover/al1');
+});
+
+test('the card comes from the page when cached, without asking the server', async () => {
+  const page = fixture([{ ok: true, available: false }], { ready: true, ...card([item()]) });
+  await page.sync();
+  assert.equal(page.section.hidden, false);
+  assert.equal(all(page.section, 'dashboard-home-jukebox-item').length, 1);
+});
+
+test('the card hides when there is nothing to show', async () => {
+  const page = fixture([{ ok: true, available: false }]);
+  await page.sync();
+  assert.equal(page.section.hidden, true);
+  assert.equal(page.section.children.length, 0);
+});
+
+test('hostile text and unexpected paths or covers are never trusted', async () => {
+  const hostile = '<img src=x onerror=alert(1)>';
+  const page = fixture([card([item({ title: hostile, subtitle: hostile, path: 'javascript:alert(1)', cover: 'https://evil.example/x.png' })])]);
+  await page.sync();
+  assert.equal(text(all(page.section, 'dashboard-home-jukebox-name')[0]), hostile);
+  assert.equal(all(page.section, 'dashboard-home-jukebox-item')[0].href, 'https://music.kotibot.lan/music/');
+  assert.equal(all(page.section, 'dashboard-home-media-image').length, 0);
+});

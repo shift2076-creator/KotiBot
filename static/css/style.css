@@ -6356,6 +6356,8 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
   .dashboard-home-nowplaying-meta,
   .dashboard-home-nowplaying-overview,
   .dashboard-home-nowplaying-year,
+  .dashboard-home-jukebox-name,
+  .dashboard-home-jukebox-by,
   .dashboard-home-environment-section .dashboard-home-environment-label,
   .dashboard-home-environment-section .dashboard-home-environment-metric:not(.dashboard-home-environment-metric-hero) .dashboard-home-environment-value
 ) {
@@ -6367,4 +6369,49 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
   opacity: 1;
   text-shadow: none;
   letter-spacing: normal;
+}
+
+/* Jukebox: what was played lately, as covers (square, the shared cover height) with the name and artist under each. */
+.dashboard-home-jukebox-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--inner-space);
+}
+
+.dashboard-home-jukebox-item {
+  display: flex;
+  flex: 0 1 var(--dashboard-home-cover-height);
+  flex-direction: column;
+  gap: calc(var(--inner-space) * .4);
+  min-inline-size: 0;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.dashboard-home-jukebox-cover {
+  position: relative;
+  block-size: var(--dashboard-home-cover-height);
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--background-2);
+  border-radius: var(--inner-radius);
+}
+
+.dashboard-home-jukebox-cover .dashboard-home-media-image {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.dashboard-home-jukebox-name,
+.dashboard-home-jukebox-by {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dashboard-home-jukebox-item:is(:hover, :focus-visible) .dashboard-home-jukebox-name {
+  text-decoration: underline;
 }
