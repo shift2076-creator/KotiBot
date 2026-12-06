@@ -2631,6 +2631,10 @@ window.renderDashboardHome = function () {
     <div class="dashboard-home-block">
     <section class="dashboard-home-card dashboard-home-media-section dashboard-home-library-section" aria-label="Library" data-home-library-shelf hidden></section>
     </div>
+
+    <div class="dashboard-home-block">
+    <section class="dashboard-home-card dashboard-home-media-section dashboard-home-library-section" aria-label="Arcade" data-home-arcade-shelf hidden></section>
+    </div>
     </div>
   `;
 
@@ -2660,6 +2664,7 @@ window.renderDashboardHome = function () {
   window.syncDashboardHomeSearch?.(home);
   window.syncDashboardHomeMediaShelf?.(home);
   window.syncDashboardHomeLibraryShelf?.(home);
+  window.syncDashboardHomeArcadeShelf?.(home);
   window.syncDashboardHomeNewsShelf?.(home);
   window.syncDashboardHomeDocumentsShelf?.(home);
 
