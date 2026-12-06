@@ -13,9 +13,14 @@ class HomeHoverTests(unittest.TestCase):
                 self.assertNotIn("#1295b5", body, selector)
                 self.assertNotIn("border-color: #fff", body, selector)
 
-    def test_scenes_security_and_title_circles_share_the_one_hover(self):
+    def test_scenes_and_security_buttons_light_up_per_button_not_in_a_box(self):
         shared = next(s for s, b in RULES if ".dashboard-home-docs-tile:is(:hover" in s and "--tapo-card-menu-hover-bg" in b)
-        self.assertIn(":is(.dashboard-home-light-btn, .dashboard-home-arm-btn).settings-item:is(:hover, :focus-visible)", shared)
+        self.assertNotIn(".dashboard-home-arm-btn", shared)
+        circle = next(b for s, b in RULES if s.endswith(".dashboard-home-mode-circle") and ":is(:hover, :focus-visible) .dashboard-home-mode-circle" in s and "dashboard-home-pair" in s)
+        self.assertIn("--ui-icon-circle-bg: var(--dashboard-home-mode-circle-bg);", circle)
+        self.assertIn("--ui-icon-circle-color: var(--dashboard-home-mode-icon-active);", circle)
+
+    def test_title_circles_share_the_one_hover(self):
         circle = next(b for s, b in RULES if "button.dashboard-home-card-search-btn):is(:hover" in s)
         self.assertIn("--ui-icon-circle-bg: var(--tapo-card-menu-hover-bg);", circle)
         self.assertIn("--ui-icon-circle-border-color: var(--tapo-card-menu-hover-border);", circle)

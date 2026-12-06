@@ -2557,9 +2557,10 @@ window.renderDashboardHome = function () {
     <div class="dashboard-home-pair">
     <div class="dashboard-home-block">
     <section class="dashboard-home-card dashboard-home-light-section" aria-label="Scenes">
-      <div class="dashboard-home-nowplaying-head">
+      <div class="dashboard-home-nowplaying-head dashboard-home-card-head">
         <span class="ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand" aria-hidden="true">${window.dashboardIconHtml("emoji_objects", "dashboard-home-mode-icon")}</span>
         <h2 class="dashboard-home-nowplaying-title">Scenes</h2>
+        <button class="ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand dashboard-home-card-search-btn" type="button" data-dashboard-action="show-home-lighting-settings" title="Scenes settings" aria-label="Scenes settings"><span class="koti-icon koti-fa-ellipsis-vertical"></span></button>
       </div>
       <div class="dashboard-home-light-row">
         <button class="settings-item dashboard-home-light-btn power-toggle" type="button" data-dashboard-action="set-home-light-mode" data-mode="day">
@@ -2584,9 +2585,10 @@ window.renderDashboardHome = function () {
 
     <div class="dashboard-home-block">
     <section class="dashboard-home-card dashboard-home-arm-section" aria-label="Security">
-      <div class="dashboard-home-nowplaying-head">
+      <div class="dashboard-home-nowplaying-head dashboard-home-card-head">
         <span class="ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand" aria-hidden="true">${window.dashboardIconHtml("security", "dashboard-home-mode-icon")}</span>
         <h2 class="dashboard-home-nowplaying-title">Security</h2>
+        <button class="ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand dashboard-home-card-search-btn" type="button" data-dashboard-action="show-home-arming-settings" title="Security settings" aria-label="Security settings"><span class="koti-icon koti-fa-ellipsis-vertical"></span></button>
       </div>
       <div class="dashboard-home-arm-row">
         <button class="settings-item dashboard-home-arm-btn power-toggle" type="button" data-dashboard-action="set-home-arm-mode" data-mode="day">
@@ -2625,7 +2627,7 @@ window.renderDashboardHome = function () {
 
     <div class="dashboard-home-column">
     <div class="dashboard-home-block">
-    <section class="dashboard-home-card dashboard-home-media-section" aria-label="Continue watching" data-home-media-shelf hidden></section>
+    <section class="dashboard-home-card dashboard-home-media-section dashboard-home-library-section" aria-label="Arcade" data-home-arcade-shelf hidden></section>
     </div>
 
     <div class="dashboard-home-block">
@@ -2633,7 +2635,7 @@ window.renderDashboardHome = function () {
     </div>
 
     <div class="dashboard-home-block">
-    <section class="dashboard-home-card dashboard-home-media-section dashboard-home-library-section" aria-label="Arcade" data-home-arcade-shelf hidden></section>
+    <section class="dashboard-home-card dashboard-home-media-section" aria-label="Continue watching" data-home-media-shelf hidden></section>
     </div>
     </div>
   `;

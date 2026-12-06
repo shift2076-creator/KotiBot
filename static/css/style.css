@@ -3074,6 +3074,13 @@ a.dashboard-home-media-link:focus-visible {
   justify-self: center;
 }
 
+/* Security's three buttons keep Scenes' column width but sit centred in the card. */
+.dashboard-home-pair .dashboard-home-arm-row {
+  --dashboard-home-pair-gap: calc(var(--inner-space) * .5);
+  grid-template-columns: repeat(3, minmax(0, calc((100% - (var(--dashboard-home-pair-gap) * 3)) / 4)));
+  justify-content: center;
+}
+
 .dashboard-home-arm-btn,
 .dashboard-home-light-btn {
   flex: 0 0 min(100%, var(--dashboard-home-mode-button-width));
@@ -3339,6 +3346,12 @@ a.dashboard-home-media-link:focus-visible {
   --icon-size: var(--dashboard-home-title-icon);
 }
 
+/* Every title icon is white (text colour on the light theme), including the Scenes bulb that otherwise takes the bulb role colour. */
+.dashboard-home .dashboard-home-nowplaying-brand .koti-fa-lightbulb {
+  --koti-icon-color: var(--ui-icon-circle-color);
+  --koti-icon-glow-color: transparent;
+}
+
 [data-theme="light"] .dashboard-home .dashboard-home-nowplaying-brand {
   --ui-icon-circle-color: var(--text);
 }
@@ -3477,7 +3490,6 @@ a.dashboard-home-media-link:focus-visible {
   .dashboard-home-pager:is(:hover, :focus-visible),
   .dashboard-home-environment-section:is(:hover, :focus-visible),
   .dashboard-home-nowplaying-controls .dashboard-home-light-btn.settings-item:is(:hover, :focus-visible),
-  :is(.dashboard-home-light-btn, .dashboard-home-arm-btn).settings-item:is(:hover, :focus-visible),
   .dashboard-home-nowplaying-step:is(:hover, :focus-visible),
   .dashboard-home-nowplaying-segment:is(:hover, :focus-visible)
 ) {
@@ -3487,6 +3499,23 @@ a.dashboard-home-media-link:focus-visible {
   border-radius: var(--inner-radius);
   box-shadow: var(--tapo-card-menu-hover-shadow);
   outline: none;
+}
+
+/* Scenes and Security buttons light up per button on hover and keyboard focus: the circle takes the button's
+   own colour and the icon its own tint, as the selected button does, with no box around the button. */
+:is(.dashboard-home-pair, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn):is(:hover, :focus-visible) {
+  outline: none;
+}
+
+:is(.dashboard-home-pair, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn):is(:hover, :focus-visible) .dashboard-home-mode-circle {
+  --ui-icon-circle-bg: var(--dashboard-home-mode-circle-bg);
+  --ui-icon-circle-color: var(--dashboard-home-mode-icon-active);
+}
+
+:is(.dashboard-home-pair, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn):is(:hover, :focus-visible) .dashboard-home-mode-icon {
+  --koti-icon-color: var(--dashboard-home-mode-icon-active);
+  color: var(--dashboard-home-mode-icon-active);
+  filter: var(--dashboard-home-mode-icon-filter, none);
 }
 
 /* The weather tile reserves the hover border, without moving anything inside it. */
@@ -6090,7 +6119,7 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
   display: flex;
   flex-direction: column;
   gap: var(--outer-space);
-  padding-block-end: var(--outer-space);
+  padding-block-end: calc(var(--outer-space) * 3);
 }
 
 .dashboard-home .dashboard-home-library-section[hidden] {
@@ -6218,7 +6247,7 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
 .dashboard-home-arcade-watermark {
   position: absolute;
   inset-block-start: 50%;
-  inset-inline-end: 0;
+  inset-inline-end: -1.5rem;
   inline-size: 28.125rem;
   block-size: 21.5625rem;
   transform: translateY(-50%);
