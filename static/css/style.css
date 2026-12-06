@@ -6122,15 +6122,19 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
   gap: var(--outer-space);
 }
 
+/* The newly added covers are the same height as every other cover on Home; they spread across the row. */
 .dashboard-home-library-covers {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  justify-content: space-between;
   gap: var(--inner-space);
 }
 
 .dashboard-home-library-cover {
   position: relative;
   display: block;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  block-size: var(--dashboard-home-cover-height);
   aspect-ratio: 2 / 3;
   overflow: hidden;
   color: var(--text);
@@ -6247,7 +6251,7 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
 @container home-library (width < 20rem) {
   .dashboard-home-library-current .dashboard-home-nowplaying {
     display: grid;
-    grid-template-columns: 5.5rem minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
   }
 
   .dashboard-home-library-current .dashboard-home-nowplaying-main {
@@ -6256,8 +6260,6 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
 
   .dashboard-home-library-current .dashboard-home-nowplaying-poster {
     grid-row: span 2;
-    inline-size: 5.5rem;
-    block-size: auto;
   }
 
   .dashboard-home-library-current .dashboard-home-nowplaying-controls {
