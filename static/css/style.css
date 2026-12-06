@@ -6190,11 +6190,6 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
   flex: none;
 }
 
-.dashboard-home-arcade-label {
-  font-size: .8125rem;
-  color: var(--muted);
-}
-
 /* The game's name uses the card title font, like the film's name and the weather hero values. */
 .dashboard-home-arcade-name {
   font-size: 1.3em;
