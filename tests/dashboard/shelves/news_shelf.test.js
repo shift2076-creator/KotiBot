@@ -9,6 +9,9 @@ const { test } = require('node:test');
 const source = fs.readFileSync(
   path.resolve(__dirname, '../../..', 'static/js/dashboard-news-shelf.js'), 'utf8');
 
+const cardPager = fs.readFileSync(
+  path.resolve(__dirname, '../../..', 'static/js/dashboard-card-pager.js'), 'utf8');
+
 const cardSearch = fs.readFileSync(
   path.resolve(__dirname, '../../..', 'static/js/dashboard-card-search.js'), 'utf8');
 
@@ -77,6 +80,7 @@ async function run(items, { routes, extra = {}, timers, bootstrap, early } = {})
   };
   vm.createContext(ctx);
   vm.runInContext(cardSearch, ctx);
+  vm.runInContext(cardPager, ctx);
   vm.runInContext(source, ctx);
   window.syncDashboardHomeNewsShelf(home);
   if (early) early(section);
@@ -137,55 +141,52 @@ test('the only button on the card is the search', async () => {
   const many = Array.from({ length: 9 }, (_, i) => item(`n${i}`, { link: `https://e.test/${i}`, kind: i % 2 ? 'video' : 'article' }));
   const { section } = await run(many);
   const buttons = walk(section).filter(n => n.tag === 'button');
-  assert.deepEqual(buttons.map(n => n.attributes['aria-label']), ['Search feed']);
-  assert.equal(rows(section).length, 9);
+  assert.deepEqual(buttons.map(n => n.attributes['aria-label']), ['Search feed', 'Previous page', 'Next page']);
+  assert.equal(rows(section).length, 5);
 });
 
 const manyItems = count => Array.from({ length: count }, (_, i) => item(`story ${i}`, { link: `https://e.test/s${i}`, feed: i % 2 ? 'Odd' : 'Even' }));
-const scrollTo = (section, { top, height = 1000, view = 100 }) => {
-  const list = section.children[1];
-  Object.assign(list, { scrollTop: top, scrollHeight: height, clientHeight: view });
-  list.listeners.scroll();
-};
+const chevrons = section => section.children.slice(2);
+const shownChevrons = section => chevrons(section).map(b => !b.hidden);
+const turn = async (section, side) => { chevrons(section)[side === 'next' ? 1 : 0].listeners.click(); await flush(); };
 const feedCalls = calls => calls.filter(c => c.url.startsWith('/api/rss/items?limit'));
+const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => `story ${from + i}`);
 
-test('the first batch is small and the next ones load as the list is scrolled to its end', async () => {
-  const { section, calls } = await run(manyItems(25));
-  assert.equal(feedCalls(calls)[0].url, '/api/rss/items?limit=10&offset=0');
-  assert.equal(rows(section).length, 10);
-  scrollTo(section, { top: 100 });
-  await flush();
-  assert.equal(feedCalls(calls).length, 1, 'far from the end: nothing is requested');
-  scrollTo(section, { top: 850 });
-  await flush();
-  assert.equal(feedCalls(calls)[1].url, '/api/rss/items?limit=10&offset=10');
-  assert.equal(rows(section).length, 20);
-  scrollTo(section, { top: 850 });
-  await flush();
-  assert.equal(feedCalls(calls)[2].url, '/api/rss/items?limit=10&offset=20');
-  assert.deepEqual(titles(section).slice(-2), ['story 23', 'story 24']);
-  assert.equal(rows(section).length, 25);
-  scrollTo(section, { top: 850 });
-  await flush();
-  assert.equal(feedCalls(calls).length, 3, 'the end of the stream: nothing more is requested');
+test('a page is five stories and each chevron hides when there is nothing further that way', async () => {
+  const { section } = await run(manyItems(12));
+  assert.deepEqual(titles(section), range(0, 4));
+  assert.deepEqual(shownChevrons(section), [false, true]);
+  await turn(section, 'next');
+  assert.deepEqual(titles(section), range(5, 9));
+  assert.deepEqual(shownChevrons(section), [true, true]);
+  await turn(section, 'next');
+  assert.deepEqual(titles(section), range(10, 11));
+  assert.deepEqual(shownChevrons(section), [true, false]);
+  await turn(section, 'previous');
+  assert.deepEqual(titles(section), range(5, 9));
 });
 
-test('scrolling again while a batch is loading does not ask twice', async () => {
+test('the next batch is asked for as the last loaded page comes up, once, until the stream ends', async () => {
   const { section, calls } = await run(manyItems(25));
-  scrollTo(section, { top: 850 });
-  scrollTo(section, { top: 860 });
-  scrollTo(section, { top: 870 });
-  await flush();
-  assert.equal(feedCalls(calls).filter(c => c.url.includes('offset=10')).length, 1);
+  assert.deepEqual(feedCalls(calls).map(c => c.url), ['/api/rss/items?limit=10&offset=0']);
+  for (let i = 0; i < 4; i += 1) await turn(section, 'next');
+  assert.deepEqual(feedCalls(calls).map(c => c.url.split('offset=')[1]), ['0', '10', '20']);
+  assert.deepEqual(titles(section), range(20, 24));
+  assert.deepEqual(shownChevrons(section), [true, false]);
 });
 
-test('a batch that repeats rows already shown does not duplicate them', async () => {
+test('a batch that repeats stories already loaded does not duplicate them', async () => {
   const list = manyItems(12);
   const { section } = await run(list, { routes: url => (url.includes('offset=10')
     ? { body: { ok: true, items: [list[9], list[10], list[11]], has_more: false } } : null) });
-  scrollTo(section, { top: 850 });
-  await flush();
-  assert.equal(rows(section).length, 12);
+  await turn(section, 'next');
+  await turn(section, 'next');
+  assert.deepEqual(titles(section), range(10, 11));
+});
+
+test('one story short of a second page shows no chevrons', async () => {
+  const { section } = await run(manyItems(5));
+  assert.deepEqual(shownChevrons(section), [false, false]);
 });
 
 test('searching asks the server, which searches the whole stream, and starts again from the top', async () => {
@@ -200,6 +201,7 @@ test('searching asks the server, which searches the whole stream, and starts aga
   assert.equal(searches.length, 1, 'typing is debounced into one request');
   assert.equal(searches[0].url, '/api/rss/items?limit=10&offset=0&q=story%2039');
   assert.deepEqual(titles(section), ['story 39']);
+  assert.deepEqual(shownChevrons(section), [false, false]);
   box.value = 'zzz';
   box.listeners.input();
   await flush(320);
@@ -208,22 +210,22 @@ test('searching asks the server, which searches the whole stream, and starts aga
   box.value = '';
   box.listeners.input();
   await flush(320);
-  assert.equal(rows(section).length, 10);
+  assert.deepEqual(titles(section), range(0, 4));
 });
 
-test('a refresh reloads as many rows as are showing, not just the first batch', async () => {
+test('a refresh reloads everything loaded and stays on the page showing', async () => {
   const { section, window, calls } = await run(manyItems(25));
-  scrollTo(section, { top: 850 });
-  await flush();
+  await turn(section, 'next');
   window.refreshDashboardHomeNewsShelf();
   await flush();
   assert.equal(feedCalls(calls).at(-1).url, '/api/rss/items?limit=20&offset=0');
-  assert.equal(rows(section).length, 20);
+  assert.deepEqual(titles(section), range(5, 9));
 });
 
 test('the card is the title row and the list, with nothing under it and no watermark', async () => {
   const { section } = await run([item('a', { folder: 'Climate' })]);
-  assert.equal(section.children.length, 2);
+  assert.deepEqual(section.children.slice(2).map(n => n.className),
+    ['dashboard-home-pager is-previous', 'dashboard-home-pager is-next']);
   assert.ok(has(section.children[1], 'dashboard-home-news-list'));
   assert.ok(!walk(section).some(n => has(n, 'dashboard-home-watermark') || has(n, 'dashboard-home-news-folder-tag')));
   assert.equal(searchBox(section).attributes['aria-label'], 'Search feed');

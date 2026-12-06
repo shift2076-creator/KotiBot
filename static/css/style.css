@@ -2560,9 +2560,44 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
 }
 
 /*
- * News list: sized for five entries with two-line titles. Each entry is its own
- * row, one --outer-space apart; anything beyond seven scrolls inside the card.
- * The row height is in em so the seven-row window follows the text size.
+ * Page chevrons for the News and Documents cards: a full-height strip down each
+ * side of the contents, laid in the card's side padding so nothing moves in.
+ */
+.dashboard-home .dashboard-home-news-section:not([hidden]) {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+
+.dashboard-home .dashboard-home-pager {
+  position: absolute;
+  inset-block: 0;
+  grid-area: 2 / 1 / 3 / 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: calc(var(--inner-space) * 2.5);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--inner-radius);
+  cursor: pointer;
+}
+
+.dashboard-home .dashboard-home-pager.is-previous { inset-inline-start: calc(var(--outer-space) * -1); }
+.dashboard-home .dashboard-home-pager.is-next { inset-inline-end: calc(var(--outer-space) * -1); }
+.dashboard-home .dashboard-home-pager[hidden] { display: none; }
+.dashboard-home .dashboard-home-pager .koti-icon { --icon-size: 1.25rem; }
+
+/*
+ * News list: a page of five entries with two-line titles. Each entry is its own
+ * row, one --outer-space apart; the rest are on other pages. The row height is
+ * in em so the five-row window follows the text size.
  */
 .dashboard-home-news-list {
   --news-row-size: calc(4.1em + 1rem);
@@ -2570,9 +2605,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
   flex-direction: column;
   gap: var(--outer-space);
   block-size: calc((var(--news-row-size) * 5) + (var(--outer-space) * 4));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
+  overflow: hidden;
 }
 
 .dashboard-home-news-row {
@@ -2644,8 +2677,8 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
 
 /*
  * Documents card: an icon-view file browser. Each tile is as wide as a mode
- * button and its icon is the circle size. Two rows show, or three by three in a
- * narrow card; the rest scroll.
+ * button and its icon is the circle size. A page is two rows, or three by
+ * three in a narrow card.
  */
 .dashboard-home-docs-section {
   container: home-docs / inline-size;
@@ -2666,9 +2699,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
   align-content: start;
   gap: var(--inner-space) calc(var(--inner-space) * .5);
   block-size: calc((var(--docs-tile-height) * var(--docs-rows, 2)) + (var(--inner-space) * (var(--docs-rows, 2) - 1)));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
+  overflow: hidden;
 }
 
 @container home-docs (width < 28rem) {
@@ -3410,11 +3441,13 @@ a.dashboard-home-media-link:focus-visible {
 }
 
 /* The one hover and keyboard-focus look on Home, the same as the footer links: feed stories, documents,
+   page chevrons,
    the weather tile, Scenes, Security, and the Now playing and Library buttons and bottom bar.
    The arming window shares the Scenes and Security buttons, so it takes the same look. */
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(
   .dashboard-home-news-row:is(:hover, :focus-within),
   .dashboard-home-docs-tile:is(:hover, :focus-visible),
+  .dashboard-home-pager:is(:hover, :focus-visible),
   .dashboard-home-environment-section:is(:hover, :focus-visible),
   .dashboard-home-nowplaying-controls .dashboard-home-light-btn.settings-item:is(:hover, :focus-visible),
   :is(.dashboard-home-light-btn, .dashboard-home-arm-btn).settings-item:is(:hover, :focus-visible),

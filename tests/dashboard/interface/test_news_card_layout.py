@@ -30,10 +30,15 @@ class NewsCardLayoutTests(unittest.TestCase):
         self.assertIn("background: transparent;", row)
         self.assertIn("border: 1px solid transparent;", row)
 
-    def test_the_list_window_is_five_rows_and_four_gaps_tall_and_scrolls(self):
+    def test_the_list_window_is_five_rows_and_four_gaps_tall_and_pages(self):
         listing = rule(self.css, ".dashboard-home-news-list")
         self.assertIn("block-size: calc((var(--news-row-size) * 5) + (var(--outer-space) * 4));", listing)
-        self.assertIn("overflow-y: auto;", listing)
+        self.assertIn("overflow: hidden;", listing)
+        self.assertIn("const PAGE = 5;", self.js)
+        pager = rule(self.css, ".dashboard-home .dashboard-home-pager")
+        self.assertIn("grid-area: 2 / 1 / 3 / 2;", pager)
+        self.assertIn("border: 1px solid transparent;", pager)
+        self.assertIn(".dashboard-home-pager:is(:hover, :focus-visible),", self.css)
 
     def test_a_row_holds_exactly_two_title_lines_and_one_subtitle_line(self):
         self.assertIn("--news-row-size: calc(4.1em + 1rem);", self.css)
@@ -71,7 +76,7 @@ class NewsCardLayoutTests(unittest.TestCase):
 
     def test_the_card_loads_in_batches_and_never_writes_markup(self):
         self.assertIn("const BATCH = 10;", self.js)
-        self.assertIn("if (nearEnd()) loadMore();", self.js)
+        self.assertIn("if (items && pager.runningOut(items.length)) loadMore();", self.js)
         self.assertNotIn("ROW_LIMIT", self.js)
         self.assertNotIn("innerHTML", self.js)
 

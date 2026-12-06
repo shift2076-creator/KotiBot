@@ -11,6 +11,9 @@ const source = fs.readFileSync(
 const links = fs.readFileSync(
   path.resolve(__dirname, '../../..', 'static/js/dashboard-service-links.js'), 'utf8');
 
+const cardPager = fs.readFileSync(
+  path.resolve(__dirname, '../../..', 'static/js/dashboard-card-pager.js'), 'utf8');
+
 const cardSearch = fs.readFileSync(
   path.resolve(__dirname, '../../..', 'static/js/dashboard-card-search.js'), 'utf8');
 
@@ -74,6 +77,7 @@ async function run(items, { bootstrap, answer, early, hostname = 'kotibot.lan' }
   vm.createContext(ctx);
   vm.runInContext(links, ctx);
   vm.runInContext(cardSearch, ctx);
+  vm.runInContext(cardPager, ctx);
   vm.runInContext(source, ctx);
   window.syncDashboardHomeDocumentsShelf(home);
   if (early) early(section);
@@ -177,7 +181,7 @@ test('off the kotibot domains the server public address is used, and anything no
 test('there are no tabs: one list is asked for', async () => {
   const { section, calls } = await run([doc('A')]);
 
-  assert.deepEqual(walk(section).filter(n => n.tag === 'button' && !has(n, 'dashboard-home-card-search-btn')), []);
+  assert.deepEqual(walk(section).filter(n => n.tag === 'button' && !has(n, 'dashboard-home-card-search-btn') && !has(n, 'dashboard-home-pager')), []);
   assert.ok(calls.every(u => !u.includes('tab=')));
 });
 
@@ -233,8 +237,23 @@ test('an empty list says so, and a failed refresh keeps what is showing', async 
 test('the card is the title row and the files, with nothing under them', async () => {
   const { section } = await run([doc('A')]);
 
-  assert.equal(section.children.length, 2);
+  assert.deepEqual(section.children.slice(2).map(n => n.className),
+    ['dashboard-home-pager is-previous', 'dashboard-home-pager is-next']);
   assert.ok(has(section.children[1], 'dashboard-home-docs-grid'));
+});
+
+test('the chevrons turn the files a page at a time and hide at either end', async () => {
+  const list = Array.from({ length: 11 }, (_, i) => doc(`f${i}`));
+  const { section } = await run(list, { bootstrap: { ready: true, ...page(list) } });
+  const [previous, next] = section.children.slice(2);
+
+  assert.equal(rows(section).length, 9);
+  assert.deepEqual([previous.hidden, next.hidden], [true, false]);
+  next.listeners.click();
+  assert.deepEqual(titles(section), ['f9', 'f10']);
+  assert.deepEqual([previous.hidden, next.hidden], [false, true]);
+  previous.listeners.click();
+  assert.equal(titles(section)[0], 'f0');
 });
 
 test('the card never builds its page with innerHTML', () => {

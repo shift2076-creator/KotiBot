@@ -9,9 +9,10 @@
 // size and the files fade in.
 (function () {
   const REFRESH_MS = 60 * 1000;
-  // Enough to fill both rows of the widest card on the first frame.
+  // Enough for the first few pages of the widest card on the first frame.
   const BATCH = 50;
-  const MORE_PX = 160;
+  // Three by three, until the card has a width to measure.
+  const PAGE = 9;
   const SEARCH_MS = 250;
   // Font Awesome icon per file extension; style.css colours them by kind. Anything else gets the blank page.
   const ICONS = new Map(Object.entries({
@@ -40,7 +41,7 @@
   let ui = null;
   let listSignature = "";
   let rowCache = new Map();
-  let scrollTop = 0;
+  let pager = null;
   let searchTimer = 0;
   let search = null;
 
@@ -143,7 +144,7 @@
       .catch(() => null);
   }
 
-  // Loads the first batch, or reloads as many files as already show.
+  // Loads the first batch, or reloads as many files as are already loaded.
   function load(force) {
     if (inFlight) return inFlight;
 
@@ -192,7 +193,7 @@
     items = null;
     hasMore = false;
     loadedAt = 0;
-    scrollTop = 0;
+    if (pager) pager.reset();
     listSignature = "";
     token += 1;
     inFlight = null;
@@ -265,27 +266,39 @@
     if (!ui) return;
 
     const shown = items || [];
-    const signature = JSON.stringify([query, loadingMore, shown]);
+    const page = pager.page(shown, hasMore);
+    const signature = JSON.stringify([query, loadingMore, pager.start(), page.length, shown]);
 
     if (signature === listSignature) return;
 
     listSignature = signature;
 
-    const more = loadingMore ? [el("p", "dashboard-home-news-empty", "Loading more…")] : [];
-    const cache = new Map();
-    const nodes = shown.length
-      ? shown.map(item => tileFor(item, cache)).concat(more)
-      : [el("p", "dashboard-home-news-empty", items ? emptyText() : "")];
+    // Files on other pages are kept, so turning back does not rebuild them.
+    const cache = new Map(shown.filter(item => rowCache.has(item.id)).map(item => [item.id, rowCache.get(item.id)]));
+    const nodes = page.length
+      ? page.map(item => tileFor(item, cache))
+      : [el("p", "dashboard-home-news-empty", loadingMore ? "Loading more…" : items ? emptyText() : "")];
 
     rowCache = cache;
     syncChildren(ui.list, nodes);
-    ui.list.scrollTop = scrollTop;
 
     if (loaded) animateRows = true;
   }
 
-  function nearEnd() {
-    return ui.list.scrollHeight - ui.list.scrollTop - ui.list.clientHeight < MORE_PX;
+  // The columns and rows the card's width gives the grid.
+  function perPage() {
+    if (!ui || !ui.list.clientWidth) return PAGE;
+
+    const style = window.getComputedStyle(ui.list);
+    const columns = style.gridTemplateColumns.split(" ").filter(width => parseFloat(width) > 0).length;
+
+    return columns * (parseInt(style.getPropertyValue("--docs-rows"), 10) || 2) || PAGE;
+  }
+
+  function turn() {
+    renderList();
+
+    if (items && pager.runningOut(items.length)) loadMore();
   }
 
   function changeQuery(text) {
@@ -314,17 +327,17 @@
     search.attach(head);
 
     list.setAttribute("role", "list");
-    list.addEventListener("scroll", () => {
-      scrollTop = list.scrollTop;
-
-      if (nearEnd()) loadMore();
-    });
+    pager = pager || window.createDashboardCardPager({ size: perPage, onTurn: turn });
 
     section.replaceChildren(head, list);
+    pager.attach(section);
     ui = { section, list };
     listSignature = "";
     rowCache = new Map();
     section.dataset.docsBuilt = "1";
+
+    // A new width can change how many files fit a page.
+    if (window.ResizeObserver) new window.ResizeObserver(() => renderList()).observe(list);
   }
 
   function render(section) {

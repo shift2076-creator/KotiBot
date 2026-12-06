@@ -2,9 +2,9 @@
 // never contacts a feed host. Feed text is untrusted, so every node is built
 // with textContent and links are limited to http(s).
 //
-// One newest-first stream from every feed in a scrolling list sized for five
-// two-line entries. It loads a few rows at a time as the list is scrolled, and
-// the search in the title row searches the whole stream, not just what has
+// One newest-first stream from every feed, shown five two-line entries to a
+// page and turned with the chevrons at the card's sides. It loads a few rows at
+// a time as the pages are turned, and the search in the title row searches the whole stream, not just what has
 // loaded. Each row starts with the favicon of the site the item links to (served
 // by KotiBot, never fetched by the browser) and ends with a small icon for what
 // the item is (article, video or audio). Hidden and saved articles are not
@@ -12,7 +12,7 @@
 (function () {
   const REFRESH_MS = 5 * 60 * 1000;
   const BATCH = 10;
-  const MORE_PX = 160;
+  const PAGE = 5;
   const SEARCH_MS = 250;
   // A site icon the server had not fetched yet is asked for again, twice.
   const ICON_RETRY_MS = [4000, 20000];
@@ -27,7 +27,7 @@
   let inFlight = null;
   let query = "";
   let ui = null;
-  let scrollTop = 0;
+  let pager = null;
   let listSignature = "";
   let rowCache = new Map();
   // False until the first page (from the HTML or from the server) has arrived.
@@ -70,8 +70,8 @@
     return `/api/rss/items?limit=${limit}&offset=${offset}${text ? `&q=${encodeURIComponent(text)}` : ""}`;
   }
 
-  // Loads the first batch, or reloads as many rows as are already showing so a
-  // refresh does not throw away how far the person has scrolled.
+  // Loads the first batch, or reloads as many rows as are already loaded so a
+  // refresh does not throw away how far the person has paged.
   function load() {
     if (inFlight) return inFlight;
 
@@ -101,7 +101,7 @@
     return inFlight;
   }
 
-  // The next batch, appended when the list is scrolled near its end.
+  // The next batch, asked for as the last loaded page comes up.
   function loadMore() {
     if (!hasMore || loadingMore || !items) return;
 
@@ -128,7 +128,6 @@
       }
 
       renderList();
-      fillIfShort();
     });
   }
 
@@ -136,7 +135,7 @@
   function searchFeed() {
     const token = ++feedToken;
 
-    scrollTop = 0;
+    if (pager) pager.reset();
     loadingMore = false;
 
     send(feedUrl(BATCH, 0)).then(result => {
@@ -146,19 +145,7 @@
 
       loadedAt = Date.now();
       refresh();
-      fillIfShort();
     });
-  }
-
-  function nearEnd() {
-    return ui && ui.list.scrollHeight - ui.list.scrollTop - ui.list.clientHeight < MORE_PX;
-  }
-
-  // If the rows loaded so far do not fill the list, there is nothing to scroll.
-  function fillIfShort() {
-    if (ui && hasMore && ui.list.clientHeight > 0 && ui.list.scrollHeight <= ui.list.clientHeight) {
-      loadMore();
-    }
   }
 
   function send(url) {
@@ -361,26 +348,34 @@
     if (!ui) return;
 
     const shown = items || [];
-    const signature = JSON.stringify([query, loadingMore, shown]);
+    const page = pager.page(shown, hasMore);
+    const signature = JSON.stringify([query, loadingMore, pager.start(), shown]);
 
     if (signature === listSignature) return;
 
     listSignature = signature;
-    const more = loadingMore ? [el("p", "dashboard-home-news-empty", "Loading more…")] : [];
-    const cache = new Map();
+    // Rows on other pages are kept, so turning back does not rebuild them.
+    const cache = new Map(shown.filter(item => rowCache.has(item.id)).map(item => [item.id, rowCache.get(item.id)]));
     const empty = query.trim() ? "No matches" : "";
-    const nodes = shown.length ? shown.map(item => rowFor(item, cache)).concat(more) : [el("p", "dashboard-home-news-empty", empty)];
+    const nodes = page.length
+      ? page.map(item => rowFor(item, cache))
+      : [el("p", "dashboard-home-news-empty", loadingMore ? "Loading more…" : empty)];
 
     rowCache = cache;
     syncChildren(ui.list, nodes);
-    ui.list.scrollTop = scrollTop;
 
     if (loaded) animateRows = true;
   }
 
+  function turn() {
+    renderList();
+
+    if (items && pager.runningOut(items.length)) loadMore();
+  }
+
   function changeQuery(text) {
     query = text;
-    scrollTop = 0;
+    if (pager) pager.reset();
     clearTimeout(searchTimer);
     searchTimer = setTimeout(searchFeed, SEARCH_MS);
   }
@@ -400,13 +395,10 @@
     search.attach(head);
 
     list.setAttribute("role", "list");
-    list.addEventListener("scroll", () => {
-      scrollTop = list.scrollTop;
-
-      if (nearEnd()) loadMore();
-    });
+    pager = pager || window.createDashboardCardPager({ size: () => PAGE, onTurn: turn });
 
     section.replaceChildren(head, list);
+    pager.attach(section);
     ui = { section, list };
     listSignature = "";
     rowCache = new Map();
