@@ -6169,16 +6169,33 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
   container: home-library / inline-size;
 }
 
-/* Arcade card: cover, name and time spread across the row, Play on the right edge. */
+/* Arcade card: the cover keeps its own shape (fixed height, width from the image); name, console and time sit
+   beside it with Play under them; a Font Awesome watermark fills the right of the card. */
 .dashboard-home-arcade-game {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: var(--outer-space);
 }
 
 .dashboard-home-arcade-game .dashboard-home-nowplaying-poster {
-  flex: 0 0 7rem;
-  aspect-ratio: 1;
+  display: grid;
+  flex: 0 0 auto;
+  aspect-ratio: auto;
+  block-size: 9.5rem;
+  min-inline-size: 7rem;
+  max-inline-size: 45%;
+}
+
+.dashboard-home-arcade-game :is(.dashboard-home-media-initial, .dashboard-home-media-image) {
+  position: static;
+  grid-area: 1 / 1;
+}
+
+.dashboard-home-arcade-game .dashboard-home-media-image {
+  inline-size: auto;
+  max-inline-size: 100%;
+  object-fit: contain;
+  justify-self: center;
 }
 
 .dashboard-home-arcade-game .dashboard-home-nowplaying-main {
@@ -6187,7 +6204,25 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
 }
 
 .dashboard-home-arcade-game .dashboard-home-nowplaying-controls {
-  flex: none;
+  margin-block-start: auto;
+}
+
+.dashboard-home-arcade-watermark {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 0;
+  inline-size: 18.75rem;
+  block-size: 14.375rem;
+  transform: translateY(-50%);
+  z-index: -1;
+  opacity: .09;
+  color: var(--text);
+  pointer-events: none;
+}
+
+.dashboard-home-arcade-watermark .koti-icon {
+  position: absolute;
+  --koti-icon-color: currentColor;
 }
 
 /* The game's name uses the card title font, like the film's name and the weather hero values. */
@@ -6198,13 +6233,9 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
   overflow-wrap: anywhere;
 }
 
-@container home-library (width < 20rem) {
-  .dashboard-home-arcade-game {
-    flex-wrap: wrap;
-  }
-
-  .dashboard-home-arcade-game .dashboard-home-nowplaying-poster {
-    flex-basis: 5rem;
+@container home-library (width < 30rem) {
+  .dashboard-home-arcade-watermark {
+    display: none;
   }
 }
 

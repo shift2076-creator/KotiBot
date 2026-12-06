@@ -11,12 +11,13 @@ const scripts = ['dashboard-service-links.js', 'dashboard-media-shelf.js', 'dash
 
 class FakeNode {
   constructor(tag) {
-    Object.assign(this, { tagName: tag, children: [], attrs: {}, dataset: {}, style: {},
+    Object.assign(this, { tagName: tag, children: [], attrs: {}, dataset: {}, style: { setProperty(name, value) { this[name] = value; } },
       listeners: {}, hidden: false, className: '', textContent: '' });
     this.classList = { add: name => { this.className = `${this.className} ${name}`.trim(); } };
   }
   appendChild(child) { child.parent = this; this.children.push(child); return child; }
   append(...nodes) { nodes.forEach(n => this.appendChild(n)); }
+  insertBefore(child, before) { child.parent = this; this.children.splice(Math.max(this.children.indexOf(before), 0), 0, child); return child; }
   replaceChildren(...nodes) { this.children = []; nodes.forEach(n => this.appendChild(n)); }
   setAttribute(name, value) { this.attrs[name] = value; }
   addEventListener(type, fn) { this.listeners[type] = fn; }
@@ -34,7 +35,7 @@ const minutesAgo = minutes => new Date(Date.now() - minutes * 60000).toISOString
 const game = (extra = {}) => ({ id: 'rom1', title: 'Missile Command', platform: 'Atari 5200',
   playedAt: minutesAgo(125), cover: '/api/shelves/arcade/cover/rom1',
   path: '/library/platform/atari5200/rom/Missile%20Command.bin', ...extra });
-const card = (extra = {}) => ({ ok: true, available: true, game: game(), ...extra });
+const card = (extra = {}) => ({ ok: true, available: true, game: game(), seed: 'a1b2c3d4', ...extra });
 
 function fixture(replies, boot) {
   const section = new FakeNode('section');
@@ -124,4 +125,32 @@ test('the card in the page HTML shows at once and makes no request until it is d
   assert.equal(page.section.hidden, false);
   assert.deepEqual(page.calls, []);
   assert.equal(page.window.KOTIBOT_ARCADE_BOOTSTRAP, null);
+});
+
+test('the watermark has one of each Font Awesome icon, none overlapping, and is fixed for a person', async () => {
+  const { section, sync, window } = fixture([card()]);
+  await sync();
+  const [mark] = all(section, 'dashboard-home-arcade-watermark');
+  const icons = mark.children.map(node => node.className.split(' ').find(c => c.startsWith('koti-fa-')));
+  assert.deepEqual(icons.slice().sort(), ['gamepad', 'coins', 'dice', 'puzzle-piece', 'trophy', 'ghost', 'robot', 'hat-wizard']
+    .map(n => `koti-fa-${n}`).sort());
+  assert.equal(mark.attrs['aria-hidden'], 'true');
+  const spots = window.dashboardArcadeLayout('a1b2c3d4');
+  assert.equal(spots.length, 8);
+  for (const a of spots) {
+    for (const b of spots) {
+      if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > a.radius + b.radius, `${a.name} overlaps ${b.name}`);
+    }
+    assert.ok(Math.abs(a.turn) <= 25);
+  }
+  assert.deepEqual(window.dashboardArcadeLayout('a1b2c3d4'), spots);
+  assert.notDeepEqual(window.dashboardArcadeLayout('00ff00ff'), spots);
+});
+
+test('Play sits under the game name and console inside the text column', async () => {
+  const { section, sync } = fixture([card()]);
+  await sync();
+  const [main] = all(section, 'dashboard-home-nowplaying-main');
+  assert.deepEqual(main.children.map(n => n.className.split(' ')[0]),
+    ['dashboard-home-arcade-name', 'dashboard-home-nowplaying-meta', 'dashboard-home-nowplaying-controls']);
 });

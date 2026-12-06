@@ -109,7 +109,7 @@ class ArcadeShelfTests(unittest.TestCase):
 
     def test_a_person_with_no_history_gets_a_card_with_no_game(self):
         self.web.history["ann"] = []
-        self.assertEqual(self.shelf.card("ann@example.com"), {"ok": True, "available": True, "game": None})
+        self.assertEqual(self.shelf.card("ann@example.com"), {"ok": True, "available": True, "game": None, "seed": mock.ANY})
 
     def test_one_sign_in_serves_later_reads_and_an_ended_session_signs_in_again(self):
         self.shelf.card("ann@example.com")
@@ -120,6 +120,15 @@ class ArcadeShelfTests(unittest.TestCase):
         self.now += 31
         self.assertTrue(self.shelf.card("ann@example.com")["available"])
         self.assertEqual(len([c for c in self.web.calls if c[0] == "sign_in"]), 2)
+
+    def test_the_card_carries_a_fixed_seed_that_is_per_person_and_never_made_from_the_password(self):
+        ann = self.shelf.card("ann@example.com")
+        bob = self.shelf.card("bob@example.com")
+        self.assertRegex(ann["seed"], r"^[0-9a-f]{8}$")
+        self.assertNotEqual(ann["seed"], bob["seed"])
+        other = ArcadeShelf("http://arcade:8000", accounts=lambda: {"ann@example.com": ("ann", "changed")},
+                            web=self.web, clock=lambda: self.now, image=self.fetch, listing=self.list_folder)
+        self.assertEqual(other.card("ann@example.com")["seed"], ann["seed"])
 
     def test_a_failure_is_cached_and_a_later_one_keeps_the_last_card(self):
         self.web.fail = "sign_in"
@@ -411,3 +420,16 @@ class SetArcadeAccountTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ArcadeWatermarkIconTests(unittest.TestCase):
+    def test_every_watermark_icon_is_a_registered_font_awesome_free_file(self):
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[3]
+        css = (root / "static/css/kotibot-icons.css").read_text(encoding="utf-8")
+        script = (root / "static/js/dashboard-arcade-shelf.js").read_text(encoding="utf-8")
+        for name in ("gamepad", "coins", "dice", "puzzle-piece", "trophy", "ghost", "robot", "hat-wizard"):
+            svg = root / f"static/img/dashboard-icons/fas__{name}.svg"
+            self.assertIn("Font Awesome Free Solid", svg.read_text(encoding="utf-8"), name)
+            self.assertIn(f'.koti-fa-{name} {{ --koti-icon-url: url("../img/dashboard-icons/fas__{name}.svg"); }}', css)
+            self.assertIn(f'"{name}"', script)

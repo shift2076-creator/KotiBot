@@ -215,6 +215,13 @@
 .koti-fa-toggle-off { --koti-icon-url: url("../img/dashboard-icons/fas__toggle-off.svg"); }
 .koti-fa-toggle-on { --koti-icon-url: url("../img/dashboard-icons/fas__toggle-on.svg"); }
 .koti-fa-gamepad { --koti-icon-url: url("../img/dashboard-icons/fas__gamepad.svg"); }
+.koti-fa-coins { --koti-icon-url: url("../img/dashboard-icons/fas__coins.svg"); }
+.koti-fa-dice { --koti-icon-url: url("../img/dashboard-icons/fas__dice.svg"); }
+.koti-fa-puzzle-piece { --koti-icon-url: url("../img/dashboard-icons/fas__puzzle-piece.svg"); }
+.koti-fa-trophy { --koti-icon-url: url("../img/dashboard-icons/fas__trophy.svg"); }
+.koti-fa-ghost { --koti-icon-url: url("../img/dashboard-icons/fas__ghost.svg"); }
+.koti-fa-robot { --koti-icon-url: url("../img/dashboard-icons/fas__robot.svg"); }
+.koti-fa-hat-wizard { --koti-icon-url: url("../img/dashboard-icons/fas__hat-wizard.svg"); }
 .koti-fa-file-lines { --koti-icon-url: url("../img/dashboard-icons/fas__file-lines.svg"); }
 .koti-fa-file { --koti-icon-url: url("../img/dashboard-icons/fas__file.svg"); }
 .koti-fa-file-code { --koti-icon-url: url("../img/dashboard-icons/fas__file-code.svg"); }

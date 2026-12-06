@@ -443,7 +443,10 @@ class ArcadeShelf:
 
         game, art, urls = map_game(roms[0]) if roms else (None, "", [])
 
-        return {"ok": True, "available": True, "game": game}, (art, urls)
+        # Fixed per person (from the user name, never the password): the card's watermark layout.
+        seed = hashlib.sha256(str(account[0]).encode()).hexdigest()[:8]
+
+        return {"ok": True, "available": True, "game": game, "seed": seed}, (art, urls)
 
     def _note(self, reason):
         # Log only transitions, never details.

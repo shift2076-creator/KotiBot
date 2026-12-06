@@ -105,6 +105,66 @@
     return box;
   }
 
+  // The watermark: one of each Font Awesome Free icon below, in a fixed spot per person (the server sends a
+  // seed made from their Arcade user name), scattered over the right of the card with none overlapping.
+  const MARKS = ["gamepad", "coins", "dice", "puzzle-piece", "trophy", "ghost", "robot", "hat-wizard"];
+  const MARK_BOX = { width: 300, height: 230 };
+
+  function random(seed) {
+    let state = (parseInt(String(seed || ""), 16) || 1) >>> 0;
+
+    return function () {
+      state = (state + 0x6D2B79F5) >>> 0;
+
+      let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+
+      mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+
+      return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function layout(seed) {
+    const next = random(seed);
+    const sizes = MARKS.map(name => ({ name, size: Math.round(30 + next() * 34) })).sort((a, b) => b.size - a.size);
+    const placed = [];
+
+    for (const mark of sizes) {
+      const radius = mark.size / 2 + 5;
+
+      for (let tries = 0; tries < 400; tries += 1) {
+        const x = radius * 0.4 + next() * (MARK_BOX.width - radius * 0.4);
+        const y = radius * 0.3 + next() * (MARK_BOX.height - radius * 0.6);
+
+        if (placed.every(other => Math.hypot(other.x - x, other.y - y) > other.radius + radius)) {
+          placed.push({ name: mark.name, size: mark.size, radius, x, y, turn: Math.round((next() - 0.5) * 50) });
+          break;
+        }
+      }
+    }
+
+    return placed;
+  }
+
+  function watermark(seed) {
+    const { el } = parts();
+    const box = el("div", "dashboard-home-arcade-watermark");
+
+    box.setAttribute("aria-hidden", "true");
+
+    for (const mark of layout(seed)) {
+      const node = el("span", `koti-icon koti-fa-${mark.name}`);
+
+      node.style.setProperty("--icon-size", `${mark.size}px`);
+      node.style.left = `${Math.round(mark.x - mark.size / 2)}px`;
+      node.style.top = `${Math.round(mark.y - mark.size / 2)}px`;
+      node.style.transform = `rotate(${mark.turn}deg)`;
+      box.appendChild(node);
+    }
+
+    return box;
+  }
+
   function head(title) {
     const { el, icon } = parts();
     const row = el("div", "dashboard-home-nowplaying-head");
@@ -132,7 +192,8 @@
     main.appendChild(el("div", "dashboard-home-arcade-name", game.title));
     main.appendChild(el("div", "dashboard-home-nowplaying-meta",
       [game.platform, ago(game.playedAt)].filter(Boolean).join(" · ")));
-    wrap.append(art(game), main, controls);
+    main.appendChild(controls);
+    wrap.append(art(game), main);
 
     return wrap;
   }
@@ -155,17 +216,22 @@
     if (!ui || ui.section !== section) {
       const { el } = parts();
 
-      ui = { section, body: el("div", "dashboard-home-library-body"), signature: "" };
+      ui = { section, body: el("div", "dashboard-home-library-body"), mark: null, signature: "" };
       section.replaceChildren(ui.body);
     }
 
     // The time is part of the signature, so "2 h ago" moves on without rebuilding the card each refresh.
-    const signature = JSON.stringify([data.game, ago(data.game.playedAt)]);
+    const signature = JSON.stringify([data.game, data.seed, ago(data.game.playedAt)]);
 
     if (ui.signature === signature) return;
 
     ui.signature = signature;
     ui.body.replaceChildren(head("Arcade"), current(data.game));
+
+    if (ui.mark) ui.mark.remove();
+
+    ui.mark = watermark(data.seed);
+    section.insertBefore(ui.mark, ui.body);
   }
 
   function refresh() {
@@ -176,6 +242,7 @@
 
   takeBootstrap();
 
+  window.dashboardArcadeLayout = layout;
   window.syncDashboardHomeArcadeShelf = function (home) {
     const section = home && home.querySelector("[data-home-arcade-shelf]");
 
