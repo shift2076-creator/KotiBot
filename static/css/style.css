@@ -1623,6 +1623,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
 
 .dashboard-home {
   --dashboard-home-title-icon: 1.9rem;
+  --dashboard-home-cover-height: 9.5rem;
   display: flex;
   flex-direction: column;
   gap: var(--outer-space);
@@ -3389,9 +3390,11 @@ a.dashboard-home-media-link:focus-visible {
   color: var(--text);
 }
 
+/* Movie, book and game covers share one height; the width follows each one's shape. */
 .dashboard-home-nowplaying-poster {
   position: relative;
-  flex: 0 0 clamp(7rem, 32%, 10rem);
+  flex: 0 0 auto;
+  block-size: var(--dashboard-home-cover-height);
   aspect-ratio: 2 / 3;
   overflow: hidden;
   background: var(--background-2);
@@ -6183,7 +6186,7 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
   justify-content: center;
   flex: 0 0 auto;
   aspect-ratio: auto;
-  block-size: 9.5rem;
+  block-size: var(--dashboard-home-cover-height);
   min-inline-size: 7rem;
   max-inline-size: 45%;
 }
@@ -6251,6 +6254,7 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
   .dashboard-home-library-current .dashboard-home-nowplaying-poster {
     grid-row: span 2;
     inline-size: 5.5rem;
+    block-size: auto;
   }
 
   .dashboard-home-library-current .dashboard-home-nowplaying-controls {
