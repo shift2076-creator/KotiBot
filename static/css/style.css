@@ -3271,6 +3271,13 @@ a.dashboard-home-media-link:focus-visible {
   overflow-wrap: anywhere;
 }
 
+.dashboard-home-nowplaying-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: calc(var(--inner-space) * .75);
+}
+
 .dashboard-home-nowplaying-year {
   color: var(--muted);
   font-size: 1.05em;
@@ -6188,10 +6195,11 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
   color: var(--muted);
 }
 
+/* The game's name uses the card title font, like the film's name and the weather hero values. */
 .dashboard-home-arcade-name {
-  font-size: 1.5rem;
+  font-size: 1.3em;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.15;
   overflow-wrap: anywhere;
 }
 

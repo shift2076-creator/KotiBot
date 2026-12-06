@@ -88,7 +88,7 @@ test('shows one title: year after it, overview, length and time left, poster', a
   await sync();
   assert.equal(section.hidden, false);
   assert.equal(findAll(section, 'dashboard-home-nowplaying').length, 1);
-  assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[0].textContent, 'Nosferatu');
+  assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[1].textContent, 'Nosferatu');
   assert.equal(findAll(section, 'dashboard-home-nowplaying-year')[0].textContent, '1922');
   assert.equal(findAll(section, 'dashboard-home-nowplaying-overview')[0].textContent, 'A vampire comes to town.');
   assert.equal(findAll(section, 'dashboard-home-nowplaying-meta')[0].textContent, '1h 40m · 1h 15m left');
@@ -97,8 +97,10 @@ test('shows one title: year after it, overview, length and time left, poster', a
   assert.equal(bar.attrs['aria-valuenow'], '25');
   assert.equal(findAll(section, 'dashboard-home-nowplaying-brand').length, 1);
   assert.match(findAll(section, 'dashboard-home-nowplaying-brand')[0].href, /\/web\/$/);
-  const marks = findAll(section, 'dashboard-home-nowplaying-mark');
-  assert.deepEqual(marks.map(m => [m.src, m.alt]), [['/static/img/jellyfin-icon.svg', 'Jellyfin']]);
+  // The title row says Theater with the film icon, and the film's name sits one line below it.
+  assert.equal(findAll(section, 'dashboard-home-nowplaying-mark').length, 0);
+  assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[0].textContent, 'Theater');
+  assert.equal(findAll(findAll(section, 'dashboard-home-nowplaying-brand')[0], 'koti-fa-clapperboard').length, 1);
 });
 
 test('controls reuse the Scenes circle component', async () => {
@@ -117,17 +119,17 @@ test('the bottom bar cycles titles, wraps, and marks the current one', async () 
   const [prev, next] = findAll(section, 'dashboard-home-nowplaying-step');
   assert.equal(findAll(section, 'dashboard-home-nowplaying-segment').length, 2);
   next.listeners.click();
-  assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[0].textContent, 'Metropolis');
+  assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[1].textContent, 'Metropolis');
   assert.equal(findAll(section, 'dashboard-home-nowplaying-year')[0].textContent, '1927');
   const [first, second] = findAll(section, 'dashboard-home-nowplaying-segment');
   assert.equal(second.attrs['aria-current'], 'true');
   assert.equal(first.attrs['aria-current'], undefined);
   findAll(section, 'dashboard-home-nowplaying-step')[1].listeners.click();
-  assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[0].textContent, 'Nosferatu');
+  assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[1].textContent, 'Nosferatu');
   findAll(section, 'dashboard-home-nowplaying-step')[0].listeners.click();
-  assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[0].textContent, 'Metropolis');
+  assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[1].textContent, 'Metropolis');
   findAll(section, 'dashboard-home-nowplaying-segment')[0].listeners.click();
-  assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[0].textContent, 'Nosferatu');
+  assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[1].textContent, 'Nosferatu');
   assert.ok(prev);
 });
 
@@ -148,7 +150,8 @@ test('text is inserted as text, never as markup', async () => {
   const { section, sync } = fixture([{ body: { available: true, items: [item({ title: hostile, overview: hostile })] } }]);
   await sync();
   for (const name of ['dashboard-home-nowplaying-title', 'dashboard-home-nowplaying-overview']) {
-    const [node] = findAll(section, name);
+    const nodes = findAll(section, name);
+    const node = nodes[nodes.length - 1];
     assert.equal(node.textContent, hostile);
     assert.equal(node.children.length, 0);
   }
@@ -192,7 +195,7 @@ test('an unchanged list is not rebuilt, a changed one is, and the shown title is
   await sync();
   assert.notEqual(section.children[0], shown);
   // The list gained a title in front; the viewer stays on Metropolis.
-  assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[0].textContent, 'Metropolis');
+  assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[1].textContent, 'Metropolis');
   assert.equal(findAll(section, 'dashboard-home-media-progress')[0].attrs['aria-valuenow'], '70');
 });
 
@@ -239,7 +242,7 @@ test('Remove posts a reset for that title and reloads the list', async () => {
   await settle(); await settle(); await settle();
   assert.ok(calls.includes('POST /api/shelves/jellyfin/progress/' + id('a') + '/reset'));
   assert.equal(calls.filter(call => call === '/api/shelves/jellyfin/continue').length, 2);
-  assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[0].textContent, 'Metropolis');
+  assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[1].textContent, 'Metropolis');
 });
 
 test('Restart posts a reset, then opens the title in Jellyfin', async () => {

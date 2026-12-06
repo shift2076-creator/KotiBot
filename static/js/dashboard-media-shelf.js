@@ -146,24 +146,25 @@
     const main = el("div", "dashboard-home-nowplaying-main");
     const head = el("div", "dashboard-home-nowplaying-head");
     const brand = el("a", "ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand");
-    const title = el("h2", "dashboard-home-nowplaying-title", item.title);
+    const line = el("div", "dashboard-home-nowplaying-line");
     const afterTitle = item.year ? String(item.year) : item.subtitle;
 
-    const mark = el("img", "dashboard-home-nowplaying-mark");
-
-    mark.alt = "Jellyfin";
-    mark.src = "/static/img/jellyfin-icon.svg";
-    brand.appendChild(mark);
+    brand.appendChild(icon("clapperboard", "dashboard-home-mode-icon"));
     brand.href = window.dashboardServiceUrl("theater", "/web/");
     brand.target = "_blank";
     brand.rel = "noopener noreferrer";
-    brand.title = "Open Jellyfin";
+    brand.title = "Open Theater";
+    brand.setAttribute("aria-label", "Open Theater");
     head.appendChild(brand);
-    head.appendChild(title);
-
-    if (afterTitle) head.appendChild(el("span", "dashboard-home-nowplaying-year", afterTitle));
-
+    head.appendChild(el("h2", "dashboard-home-nowplaying-title", "Theater"));
     main.appendChild(head);
+
+    // The film's own name sits one line below the card title, at the same size.
+    line.appendChild(el("div", "dashboard-home-nowplaying-title", item.title));
+
+    if (afterTitle) line.appendChild(el("span", "dashboard-home-nowplaying-year", afterTitle));
+
+    main.appendChild(line);
 
     if (item.overview) {
       main.appendChild(el("p", "dashboard-home-nowplaying-overview", item.overview));
