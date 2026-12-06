@@ -6169,7 +6169,8 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
 }
 
 .dashboard-home-arcade-game .dashboard-home-nowplaying-poster {
-  display: grid;
+  display: flex;
+  justify-content: center;
   flex: 0 0 auto;
   aspect-ratio: auto;
   block-size: 9.5rem;
@@ -6177,16 +6178,12 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
   max-inline-size: 45%;
 }
 
-.dashboard-home-arcade-game :is(.dashboard-home-media-initial, .dashboard-home-media-image) {
-  position: static;
-  grid-area: 1 / 1;
-}
-
 .dashboard-home-arcade-game .dashboard-home-media-image {
+  position: static;
   inline-size: auto;
+  block-size: 100%;
   max-inline-size: 100%;
   object-fit: contain;
-  justify-self: center;
 }
 
 .dashboard-home-arcade-game .dashboard-home-nowplaying-main {
