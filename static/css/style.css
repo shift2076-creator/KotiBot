@@ -3168,6 +3168,16 @@ a.dashboard-home-media-link:focus-visible {
   padding-block-end: 0;
 }
 
+/* Cards with a cover (Theater, Library, Arcade) start their contents under the title icon's glyph, like the
+   weather, Feed and Scenes cards whose first thing is that glyph. The title row itself stays where it was. */
+.dashboard-home .dashboard-home-media-section:not(.dashboard-home-news-section, .dashboard-home-search-section) {
+  padding-inline: calc(var(--outer-space) + (var(--control-size) - var(--dashboard-home-title-icon)) / 2);
+}
+
+.dashboard-home-library-body > .dashboard-home-nowplaying-head {
+  margin-inline: calc((var(--dashboard-home-title-icon) - var(--control-size)) / 2);
+}
+
 /* The search card has no bottom bar, so it keeps the same padding on every side. */
 .dashboard-home .dashboard-home-media-section.dashboard-home-search-section {
   padding-block-end: var(--outer-space);
