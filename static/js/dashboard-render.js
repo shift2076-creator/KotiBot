@@ -937,9 +937,10 @@ const DASHBOARD_SMART_HOME_FILTERS = [
 
 function syncDashboardSmartHomeFilter(show) {
   const cards = document.getElementById("clientCards");
+  const slot = cards?.querySelector(":scope > .dashboard-grouped-hero [data-dashboard-header-nav]");
   let row = document.getElementById("smartHomeFilter");
 
-  if (!show || !cards) {
+  if (!show || !slot) {
     row?.remove();
     return;
   }
@@ -958,8 +959,9 @@ function syncDashboardSmartHomeFilter(show) {
         <span class="smart-home-filter-label">${label}</span>
       </button>
     `).join("");
-    cards.parentElement.insertBefore(row, cards);
   }
+
+  if (row.parentElement !== slot) slot.appendChild(row);
 
   row.querySelectorAll("[data-filter]").forEach(button => {
     button.setAttribute("aria-pressed", button.dataset.filter === current ? "true" : "false");
@@ -2135,7 +2137,19 @@ function dashboardPageHeaderLabel(mode) {
   return "KotiBot home";
 }
 
-function dashboardHeaderMarkup() {
+// The standard page header (Home, Smart Home): logo and title on the left, the page's own navigation on
+// the right. The title is a breadcrumb trail written as plain words, e.g. ["KotiBot", "Smart Home"].
+const DASHBOARD_HEADER_TRAILS = { home: ["KotiBot"], smarthome: ["KotiBot", "Smart Home"] };
+
+function dashboardHeaderMarkup(trail) {
+  if (Array.isArray(trail)) {
+    return `
+    <img class="dashboard-home-logo" src="/static/img/KotiBot.svg" alt="">
+    <h1 class="dashboard-home-title">${trail.map(part => `<span>${part}</span>`).join(" ")}</h1>
+    <div class="dashboard-header-nav" data-dashboard-header-nav></div>
+  `;
+  }
+
   return `
     <img class="dashboard-home-logo" src="/static/img/KotiBot.svg" alt="">
     <div class="dashboard-home-title-wrap">
@@ -2477,6 +2491,21 @@ function syncDashboardPageHeader(container) {
   hero.dataset.dashboardHero = mode;
   hero.setAttribute("aria-label", label);
 
+  if (DASHBOARD_HEADER_TRAILS[mode]) {
+    hero.classList.add("dashboard-standard-header");
+
+    if (!hero.querySelector("[data-dashboard-header-nav]")) {
+      hero.innerHTML = dashboardHeaderMarkup(DASHBOARD_HEADER_TRAILS[mode]);
+    }
+
+    syncDashboardSmartHomeFilter(mode === "smarthome");
+    return hero;
+  }
+
+  if (hero.querySelector("[data-dashboard-header-nav]")) {
+    hero.innerHTML = dashboardHeaderMarkup();
+  }
+
   if (!hero.querySelector(".dashboard-home-logo") || !hero.querySelector(".dashboard-home-title")) {
     hero.innerHTML = dashboardHeaderMarkup();
   }
@@ -2598,8 +2627,8 @@ window.renderDashboardHome = function () {
 
   if (!homeHeader) {
     home.insertAdjacentHTML("afterbegin", `
-      <section class="dashboard-home-card dashboard-home-hero" aria-label="KotiBot home">
-        ${dashboardHeaderMarkup()}
+      <section class="dashboard-home-card dashboard-home-hero dashboard-standard-header" aria-label="KotiBot home">
+        ${dashboardHeaderMarkup(DASHBOARD_HEADER_TRAILS.home)}
       </section>
     `);
     homeHeader = home.querySelector(":scope > .dashboard-home-hero");

@@ -6546,16 +6546,10 @@ body[data-dashboard-page="smarthome"] :is(.dashboard-device-card, .cameracard) :
   background: var(--smart-circle);
 }
 
-/* Filter row: All, Monitor, Controls, Sensors. Only the body attribute changes when one is picked. */
+/* Filter row: All, Monitor, Controls, Sensors. It sits in the standard header's right side; only the body attribute changes when one is picked. */
 .smart-home-filter {
   display: flex;
   gap: var(--outer-space);
-  inline-size: 100%;
-  box-sizing: border-box;
-  padding: var(--outer-space);
-  margin-block-end: var(--outer-space);
-  background: var(--dashboard-aside-bg);
-  border-radius: var(--outer-radius);
 }
 
 .smart-home-filter-btn {
@@ -6580,7 +6574,7 @@ body[data-dashboard-page="smarthome"] :is(.dashboard-device-card, .cameracard) :
   inline-size: var(--control-size);
   block-size: var(--control-size);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--text) 10%, var(--dashboard-aside-bg));
+  background: color-mix(in srgb, var(--text) 16%, var(--dashboard-home-bg, var(--background)));
   --koti-icon-color: var(--text);
 }
 
@@ -6603,5 +6597,51 @@ body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientC
 body[data-dashboard-page="smarthome"][data-smart-home-filter="monitor"] #clientCards .room-group:not(:has(.room-camera-row:not([hidden]))),
 body[data-dashboard-page="smarthome"][data-smart-home-filter="controls"] #clientCards .room-group:not(:has(.room-control-row:not([hidden]))),
 body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientCards .room-group:not(:has(.room-sensor-row:not([hidden]))) {
+  display: none;
+}
+
+/* Standard page header (Home, Smart Home): no background, logo and title on the left, the page's navigation on the right. The title is a breadcrumb written as plain words in the text colour. */
+.dashboard-home-hero.dashboard-standard-header,
+body #clientCards.room-dashboard > .dashboard-grouped-hero.dashboard-standard-header {
+  display: flex;
+  flex: 0 0 auto;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--outer-space);
+  inline-size: 100%;
+  box-sizing: border-box;
+  padding: 0;
+  background: none;
+  text-align: start;
+}
+
+.dashboard-home-hero.dashboard-standard-header {
+  padding-block-start: var(--outer-space);
+}
+
+.dashboard-standard-header .dashboard-home-logo {
+  flex: none;
+  inline-size: calc(var(--control-size) * 1.25);
+  max-inline-size: none;
+  block-size: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+}
+
+.dashboard-standard-header .dashboard-home-title {
+  display: flex;
+  gap: .3em;
+  margin: 0;
+  color: var(--text);
+  font-size: 1.4em;
+  font-weight: 700;
+}
+
+.dashboard-header-nav {
+  margin-inline-start: auto;
+}
+
+.dashboard-header-nav:empty {
   display: none;
 }
