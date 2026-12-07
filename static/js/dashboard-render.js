@@ -1577,16 +1577,11 @@ window.ensureRoomGroup = function (container, room) {
       <section class="room-group" data-room="${esc(room)}" data-room-label="${esc(roomTitle)}">
         <div class="room-head">
           <div class="room-title-wrap">
-            <button
-              class="icon-btn dashboard-zone-drag-handle"
-              type="button"
-              title="Drag to reorder ${esc(roomTitle)} zone"
-              aria-label="Reorder ${esc(roomTitle)} zone"
+            <h3
+              class="modal-section-title room-title dashboard-zone-drag-handle"
+              title="Drag to reorder"
               data-dashboard-zone-drag-handle
-            >
-              ${window.dashboardIconHtml("koti-fa-grip")}
-            </button>
-            <h3 class="modal-section-title room-title">${esc(roomTitle)}</h3>
+            >${esc(roomTitle)}</h3>
             <span class="room-environment" data-room-environment hidden></span>
           </div>
           <div class="room-actions" data-room-actions></div>

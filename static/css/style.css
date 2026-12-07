@@ -1300,19 +1300,13 @@ body.debug-off .card .debug-area { display: none; }
   padding-inline-start: var(--inner-space);
 }
 
+/* The zone title is the reorder handle. */
 .dashboard-zone-drag-handle {
-  flex: 0 0 var(--control-size);
-  color: var(--muted);
   cursor: grab;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-}
-
-.dashboard-zone-drag-handle:hover,
-.dashboard-zone-drag-handle:focus-visible {
-  color: var(--system);
 }
 
 .dashboard-zone-drag-handle:active {

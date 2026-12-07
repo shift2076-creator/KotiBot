@@ -17,7 +17,7 @@ class DashboardZoneReorderHandleTests(unittest.TestCase):
         end = source.index(end_marker, start)
         return source[start:end]
 
-    def test_zone_header_renders_an_accessible_handle_before_the_title(self):
+    def test_zone_title_is_the_handle_and_no_grip_button_renders(self):
         render_source = self.source("static/js/dashboard-render.js")
         room_group_source = self.source_block(
             render_source,
@@ -25,18 +25,12 @@ class DashboardZoneReorderHandleTests(unittest.TestCase):
             "window.ensureRoomLanes = function",
         )
 
-        handle_index = room_group_source.index(
-            'class="icon-btn dashboard-zone-drag-handle"'
-        )
-        title_index = room_group_source.index(
-            'class="modal-section-title room-title"'
-        )
+        title_source = self.source_block(room_group_source, "<h3", "</h3>")
 
-        self.assertLess(handle_index, title_index)
-        self.assertIn('type="button"', room_group_source)
-        self.assertIn('aria-label="Reorder ${esc(roomTitle)} zone"', room_group_source)
-        self.assertIn("data-dashboard-zone-drag-handle", room_group_source)
-        self.assertIn('dashboardIconHtml("koti-fa-grip")', room_group_source)
+        self.assertIn("room-title dashboard-zone-drag-handle", title_source)
+        self.assertIn("data-dashboard-zone-drag-handle", title_source)
+        self.assertNotIn("koti-fa-grip", room_group_source)
+        self.assertNotIn("<button", room_group_source.split("room-actions")[0])
 
     def test_drag_ownership_is_limited_to_the_handle(self):
         actions_source = self.source("static/js/dashboard-actions.js")
