@@ -1131,8 +1131,11 @@ body.debug-off .card .debug-area { display: none; }
   display: flex;
   align-items: stretch;
   justify-content: center;
+  box-sizing: border-box;
+  flex: 0 0 auto;
   block-size: calc(var(--control-icon-size) * .8);
-  inline-size: auto;
+  inline-size: calc(var(--control-icon-size) * .5);
+  min-inline-size: calc(var(--control-icon-size) * .5);
   aspect-ratio: 5 / 8;
   padding: 2px;
   border: .5px solid var(--muted);
@@ -1151,10 +1154,10 @@ body.debug-off .card .debug-area { display: none; }
   content: "";
   position: absolute;
   inset-block-start: -3px;
-  inset-inline-start: 50%;
+  inset-inline: 0;
+  margin-inline: auto;
   block-size: calc(var(--inner-space) * .125);
   inline-size: calc(var(--inner-space) * .3);
-  transform: translateX(-50%);
   background: var(--muted);
   border-radius: 1px 1px 0 0;
 }
