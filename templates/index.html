@@ -42,6 +42,13 @@
 
     <div class="app-main">
       <section class="section" id="sectionClients" style="display:none;">
+        <header id="dashboardHeader" class="dashboard-standard-header" data-dashboard-page="home">
+          <div class="dashboard-header-brand">
+            <img class="dashboard-home-logo" src="{{ url_for('static', filename='img/KotiBot.svg') }}" alt="">
+            <h1 class="dashboard-home-title"><span aria-current="page">KotiBot</span></h1>
+          </div>
+          <div class="dashboard-header-nav" data-dashboard-header-nav></div>
+        </header>
         <div>
           <div id="clientCards" class="cards"></div>
           <div id="cameraClients" class="camera-cards"></div>

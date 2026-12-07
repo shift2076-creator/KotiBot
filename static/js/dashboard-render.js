@@ -936,8 +936,7 @@ const DASHBOARD_SMART_HOME_FILTERS = [
 ];
 
 function syncDashboardSmartHomeFilter(show) {
-  const cards = document.getElementById("clientCards");
-  const slot = cards?.querySelector(":scope > .dashboard-grouped-hero [data-dashboard-header-nav]");
+  const slot = document.querySelector("#dashboardHeader [data-dashboard-header-nav]");
   let row = document.getElementById("smartHomeFilter");
 
   if (!show || !slot) {
@@ -1685,8 +1684,7 @@ function ensureDashboardFeaturedCamera(container) {
     featured.innerHTML = '<div class="dashboard-featured-camera-row" data-dashboard-featured-camera-row></div>';
   }
 
-  const hero = container.querySelector(":scope > .dashboard-grouped-hero");
-  const expectedNext = hero?.nextElementSibling || container.firstElementChild || null;
+  const expectedNext = container.firstElementChild || null;
 
   if (featured.parentElement !== container || featured !== expectedNext) {
     container.insertBefore(featured, expectedNext);
@@ -1825,12 +1823,11 @@ window.renderGroupedDashboard = function ({
     home.setAttribute("aria-hidden", "true");
   }
 
-  syncDashboardPageHeader(container);
+  syncDashboardPageHeader();
 
   Array.from(container.children).forEach(child => {
     if (
       !child.classList.contains("dashboard-home") &&
-      !child.classList.contains("dashboard-grouped-hero") &&
       !child.classList.contains("dashboard-featured-camera") &&
       !child.classList.contains("room-group") &&
       !child.classList.contains("room-lane")
@@ -2123,17 +2120,8 @@ function dashboardPageHeaderMode() {
   );
 }
 
-function dashboardPageHeaderLabel(mode) {
-  if (mode === "activity") return "KotiBot activity";
-  if (mode === "monitor") return "KotiBot monitor";
-  if (mode === "sensors") return "KotiBot sensors";
-  if (mode === "controls") return "KotiBot controls";
-  if (mode === "smarthome") return "KotiBot smart home";
-  return "KotiBot home";
-}
-
-// The standard page header (Home, Smart Home): logo and title on the left, the page's own navigation on
-// the right. The title is a breadcrumb trail written as plain words, e.g. ["KotiBot", "Smart Home"].
+// The standard page header is one element in index.html, shown on every page and never rebuilt: the logo
+// stays put and only the title (a breadcrumb of plain words) and the page's own navigation change.
 const DASHBOARD_HEADER_TRAILS = {
   home: ["KotiBot"],
   smarthome: ["KotiBot", "Smart Home"],
@@ -2144,18 +2132,13 @@ const DASHBOARD_HEADER_TRAILS = {
 };
 
 // Every crumb but the last takes the person one step back; the first goes Home.
-function dashboardHeaderMarkup(trail) {
+function dashboardHeaderCrumbs(trail) {
   const last = trail.length - 1;
-  const crumbs = trail.map((part, index) => index === last
+
+  return trail.map((part, index) => index === last
     ? `<span aria-current="page">${part}</span>`
     : `<button class="dashboard-header-crumb" type="button" data-dashboard-action="aside-home">${part}</button>`
   ).join(" ");
-
-  return `
-    <img class="dashboard-home-logo" src="/static/img/KotiBot.svg" alt="">
-    <h1 class="dashboard-home-title">${crumbs}</h1>
-    <div class="dashboard-header-nav" data-dashboard-header-nav></div>
-  `;
 }
 
 function dashboardHomeEnvironmentSnapshot() {
@@ -2453,53 +2436,21 @@ function dashboardHomeEnvironmentLoadingSection() {
 
 window.dashboardHomeEnvironmentTileHtml = dashboardHomeEnvironmentLoadingSection;
 
-function syncDashboardPageHeader(container) {
-  if (!container) return null;
-
-  document.getElementById("sectionClients")
-    ?.querySelectorAll(":scope > .dashboard-page-hero")
-    .forEach(hero => hero.remove());
+function syncDashboardPageHeader() {
+  const header = document.getElementById("dashboardHeader");
+  if (!header) return null;
 
   const mode = dashboardPageHeaderMode();
 
-  if (mode === "home") {
-    container.querySelectorAll(":scope > .dashboard-grouped-hero").forEach(hero => hero.remove());
-    return null;
-  }
-
-  const label = dashboardPageHeaderLabel(mode);
-  let hero = container.querySelector(
-    ":scope > .dashboard-grouped-hero, " +
-    ":scope > .dashboard-page-hero, " +
-    ":scope > .dashboard-controls-hero"
-  );
-
-  if (!hero) {
-    hero = document.createElement("section");
-    container.insertBefore(hero, container.firstElementChild || null);
-  } else if (hero !== container.firstElementChild) {
-    container.insertBefore(hero, container.firstElementChild || null);
-  }
-
-  const previousMode = hero.dataset.dashboardHero;
-
-  hero.className = [
-    "dashboard-grouped-hero",
-    "dashboard-home-card",
-    "dashboard-home-hero",
-    `dashboard-${mode}-hero`
-  ].join(" ");
-  hero.dataset.dashboardHero = mode;
-  hero.setAttribute("aria-label", label);
-
-  hero.classList.add("dashboard-standard-header");
-
-  if (previousMode !== mode || !hero.querySelector("[data-dashboard-header-nav]")) {
-    hero.innerHTML = dashboardHeaderMarkup(DASHBOARD_HEADER_TRAILS[mode] || DASHBOARD_HEADER_TRAILS.home);
+  if (header.dataset.dashboardPage !== mode) {
+    header.dataset.dashboardPage = mode;
+    header.querySelector(".dashboard-home-title").innerHTML = dashboardHeaderCrumbs(
+      DASHBOARD_HEADER_TRAILS[mode] || DASHBOARD_HEADER_TRAILS.home
+    );
   }
 
   syncDashboardSmartHomeFilter(mode === "smarthome");
-  return hero;
+  return header;
 }
 
 let dashboardHomeFoundSectionShown = false;
@@ -2587,21 +2538,6 @@ window.renderDashboardHome = function () {
 
   home.hidden = false;
   home.removeAttribute("aria-hidden");
-
-  let homeHeader = home.querySelector(":scope > .dashboard-home-hero");
-
-  if (!homeHeader) {
-    home.insertAdjacentHTML("afterbegin", `
-      <section class="dashboard-home-card dashboard-home-hero dashboard-standard-header" aria-label="KotiBot home">
-        ${dashboardHeaderMarkup(DASHBOARD_HEADER_TRAILS.home)}
-      </section>
-    `);
-    homeHeader = home.querySelector(":scope > .dashboard-home-hero");
-  }
-
-  if (homeHeader && homeHeader !== home.firstElementChild) {
-    home.insertBefore(homeHeader, home.firstElementChild || null);
-  }
 
   let homeControls = home.querySelector(":scope > .dashboard-home-control-wrap");
 
@@ -2739,7 +2675,7 @@ window.renderDashboardHome = function () {
   window.syncDashboardHomeNewsShelf?.(home);
   window.syncDashboardHomeDocumentsShelf?.(home);
 
-  syncDashboardPageHeader(clientContainer);
+  syncDashboardPageHeader();
 
   Array.from(clientContainer.children).forEach(child => {
     if (child !== home) child.remove();

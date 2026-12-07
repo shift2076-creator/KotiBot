@@ -48,7 +48,6 @@ function page() {
     syncDashboardHomeFoundSection: () => true,
     syncDashboardPageHeader: () => null,
     dashboardSyncHomeModeButtons: () => {},
-    dashboardHeaderMarkup: () => '',
     dashboardHomeEnvironmentLoadingSection: () => ''
   });
 

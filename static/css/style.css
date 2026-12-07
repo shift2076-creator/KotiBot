@@ -70,6 +70,7 @@
   --icon-size: calc(var(--inner-space) * 2);
   --control-icon-size: calc(var(--inner-space) * 1.75);
   --control-size: 2.75rem;
+  --dashboard-header-block-size: calc(var(--control-size) * 1.5);
   --ui-icon-circle-size: var(--control-size);
   --ui-icon-circle-border-width: 1px;
   --ui-icon-circle-bg: color-mix(in srgb, var(--system) 14%, transparent);
@@ -1649,7 +1650,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   flex-direction: column;
   gap: var(--outer-space);
   inline-size: 100%;
-  min-block-size: calc(100dvh - (var(--outer-space) * 2));
+  min-block-size: calc(100dvh - (var(--outer-space) * 3) - var(--dashboard-header-block-size));
   padding: 0 var(--outer-space) var(--outer-space);
 }
 
@@ -4461,7 +4462,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-c
   }
 
   .dashboard-home {
-    min-block-size: calc(100dvh - var(--footer-touch-size) - (var(--inner-space) * 4));
+    min-block-size: calc(100dvh - var(--footer-touch-size) - (var(--inner-space) * 4) - var(--outer-space) - var(--dashboard-header-block-size));
     padding: 0 var(--outer-space) var(--outer-space);
   }
 
@@ -6551,26 +6552,23 @@ body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientC
   display: none;
 }
 
-/* Standard page header, on every page: no background, logo and title on the left, the page's navigation on the right. The title is a breadcrumb of plain words in the text colour; every crumb but the last goes back. */
-.dashboard-home-hero.dashboard-standard-header,
-body #clientCards.room-dashboard > .dashboard-grouped-hero.dashboard-standard-header {
+/* Standard page header: one element on every page (index.html), never rebuilt. No background; logo and title on the left in a row of fixed height, so the logo never moves; the page's navigation on the right. The title is a breadcrumb of plain words in the text colour; every crumb but the last goes back. */
+.dashboard-standard-header {
   display: flex;
-  flex: 0 0 auto;
   flex-flow: row wrap;
-  align-items: center;
-  justify-content: flex-start;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: var(--outer-space);
-  inline-size: 100%;
-  box-sizing: border-box;
+  margin-block: var(--outer-space);
   padding: 0 calc(var(--outer-space) * .7);
   background: none;
-  text-align: start;
 }
 
-/* Home sits inside the card columns' side padding; the header steps out of it so the logo is in the same place on every page. */
-.dashboard-home > .dashboard-home-hero.dashboard-standard-header {
-  inline-size: auto;
-  margin-inline: calc(var(--outer-space) * -1);
+.dashboard-header-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--outer-space);
+  block-size: var(--dashboard-header-block-size);
 }
 
 .dashboard-standard-header .dashboard-home-logo {
@@ -6613,4 +6611,11 @@ body #clientCards.room-dashboard > .dashboard-grouped-hero.dashboard-standard-he
 
 .dashboard-header-nav:empty {
   display: none;
+}
+
+/* The main area insets its content two outer spaces from the top in landscape and none in portrait; the header sits one from the top in both, as in the approved mockup. */
+@media (min-aspect-ratio: 2/3) {
+  .dashboard-standard-header {
+    margin-block-start: calc(var(--outer-space) * -1);
+  }
 }

@@ -21,10 +21,19 @@ class StandardHeaderTests(unittest.TestCase):
         # Plain words joined by a space: no separator glyph and no second colour.
         self.assertIn('${part}</span>`', self.render)
         self.assertIn(').join(" ")', self.render)
-        self.assertIn("dashboardHeaderMarkup(DASHBOARD_HEADER_TRAILS.home)", self.render)
-        self.assertIn("dashboardHeaderMarkup(DASHBOARD_HEADER_TRAILS[mode]", self.render)
-        # A page change rebuilds the trail.
-        self.assertIn("previousMode !== mode", self.render)
+        self.assertIn("dashboardHeaderCrumbs(\n      DASHBOARD_HEADER_TRAILS[mode]", self.render)
+        # A page change rewrites only the title, never the logo.
+        self.assertIn('header.dataset.dashboardPage !== mode', self.render)
+        self.assertNotIn("dashboard-home-logo", self.render)
+
+    def test_the_header_is_one_static_element_shared_by_every_page(self):
+        template = read("templates/index.html")
+        self.assertEqual(template.count('id="dashboardHeader"'), 1)
+        self.assertEqual(template.count("img/KotiBot.svg"), 1)
+        self.assertNotIn("dashboard-home-hero", self.render)
+        self.assertNotIn("dashboard-grouped-hero", self.render)
+        # The logo row has a fixed height, so the logo sits at the same place with or without a nav.
+        self.assertIn("block-size: var(--dashboard-header-block-size);", self.block)
 
     def test_every_crumb_but_the_last_goes_back_home(self):
         self.assertIn('class="dashboard-header-crumb" type="button" data-dashboard-action="aside-home"', self.render)
@@ -35,7 +44,7 @@ class StandardHeaderTests(unittest.TestCase):
         self.assertNotIn("aside-brand", self.css)
 
     def test_the_smart_home_filter_lives_in_the_header_nav(self):
-        self.assertIn('":scope > .dashboard-grouped-hero [data-dashboard-header-nav]"', self.render)
+        self.assertIn('"#dashboardHeader [data-dashboard-header-nav]"', self.render)
         self.assertIn("slot.appendChild(row)", self.render)
 
     def test_the_header_has_no_background_and_a_square_logo(self):
