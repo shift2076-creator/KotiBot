@@ -36,7 +36,7 @@
   <meta name="theme-color" content="#01CFFF">
 </head>
 
-<body{% if home_access is defined and not home_access.controls %} data-no-controls{% endif %}{% if home_access is defined and not home_access.monitor %} data-no-monitor{% endif %}>
+<body{% if home_access is defined and not home_access.controls %} data-no-controls{% endif %}{% if home_access is defined and not home_access.monitor %} data-no-monitor{% endif %}{% if smart_home_view is defined and smart_home_view == 'combined' %} data-smart-home-view="combined"{% endif %}>
   <div id="appShell" class="app-shell">
     <aside id="dashboardAside" class="dashboard-aside" aria-label="Dashboard navigation"></aside>
 

@@ -1387,6 +1387,28 @@ class KotiBotSecurity:
             )
             return jsonify({"ok": True, **result})
 
+        @app.post("/api/security/my-smart-home-view")
+        def security_set_my_smart_home_view():
+            # Any signed-in account may change its own view; nobody else's.
+            session = self.current_dashboard_session()
+
+            if not session or self._dashboard_session_principal_type(session[1]) != "dashboard_user":
+                return jsonify({"ok": False, "error": "account sign-in required"}), 403
+
+            data = request.get_json(silent=True) or {}
+
+            try:
+                view = self.set_dashboard_user_smart_home_view(
+                    session[1].get("email"),
+                    data.get("view"),
+                )
+            except LookupError as e:
+                return jsonify({"ok": False, "error": str(e)}), 404
+            except ValueError as e:
+                return jsonify({"ok": False, "error": str(e)}), 400
+
+            return jsonify({"ok": True, "view": view})
+
         @app.post("/api/security/dashboard-users/access")
         def security_set_dashboard_user_access():
             blocked = self.require_admin()
@@ -1775,6 +1797,40 @@ class KotiBotSecurity:
         saved = saved_service_access(record.get("service_access"))
 
         return {area: saved["kotibot_" + area] == "on" for area in access}
+
+    def dashboard_session_smart_home_view(self) -> str:
+        """The signed-in person's Smart Home view: "combined" or "separate"."""
+        session = self.current_dashboard_session()
+
+        if not session or self._dashboard_session_principal_type(session[1]) != "dashboard_user":
+            return "separate"
+
+        email = self._normalize_dashboard_email(session[1].get("email"))
+        record = self.dashboard_users(include_disabled=True).get(email) or {}
+
+        return "combined" if record.get("smart_home_view") == "combined" else "separate"
+
+    def set_dashboard_user_smart_home_view(self, email: str, view) -> str:
+        email = self._normalize_dashboard_email(email)
+        view = str(view or "").strip().lower()
+
+        if view not in ("combined", "separate"):
+            raise ValueError("view must be combined or separate")
+
+        with self._state_lock:
+            users = self.state.get("dashboard_users")
+            record = users.get(email) if isinstance(users, dict) else None
+
+            if not isinstance(record, dict):
+                raise LookupError("dashboard user not found")
+
+            # Written only when the choice changes.
+            if record.get("smart_home_view") != view:
+                record["smart_home_view"] = view
+                record["updated_at"] = _now()
+                self._save_state()
+
+        return view
 
     def require_home_area(self, area: str):
         if self.dashboard_session_home_access().get(area):
