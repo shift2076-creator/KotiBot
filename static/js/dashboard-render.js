@@ -1000,16 +1000,11 @@ window.renderDashboardAside = function () {
 
   el.dataset.asideSignature = asideSignature;
 
-  // Landscape: a footer of groups (brand, smart home, documents, entertainment, wiki and system).
-  // Portrait: the home links and "More" are a tab bar; the other links sit in the More panel and the brand
-  // is hidden. In landscape the panel wrapper has no box and "More" is hidden.
+  // Landscape: a footer of groups (smart home, documents, entertainment, wiki and system).
+  // Portrait: the home links and "More" are a tab bar; the other links sit in the More panel.
+  // In landscape the panel wrapper has no box and "More" is hidden.
   el.innerHTML = `
     <nav class="aside-nav">
-      <div class="aside-group aside-brand" aria-label="KotiBot">
-        <img class="aside-brand-logo" src="/static/img/KotiBot.svg" alt="">
-        <span class="aside-brand-title">KotiBot</span>
-      </div>
-
       <div class="aside-group aside-group-home">
         <button
           id="asideHomeLogoToggle"
@@ -2139,23 +2134,27 @@ function dashboardPageHeaderLabel(mode) {
 
 // The standard page header (Home, Smart Home): logo and title on the left, the page's own navigation on
 // the right. The title is a breadcrumb trail written as plain words, e.g. ["KotiBot", "Smart Home"].
-const DASHBOARD_HEADER_TRAILS = { home: ["KotiBot"], smarthome: ["KotiBot", "Smart Home"] };
+const DASHBOARD_HEADER_TRAILS = {
+  home: ["KotiBot"],
+  smarthome: ["KotiBot", "Smart Home"],
+  controls: ["KotiBot", "Controls"],
+  monitor: ["KotiBot", "Monitor"],
+  sensors: ["KotiBot", "Sensors"],
+  activity: ["KotiBot", "Activity"]
+};
 
+// Every crumb but the last takes the person one step back; the first goes Home.
 function dashboardHeaderMarkup(trail) {
-  if (Array.isArray(trail)) {
-    return `
-    <img class="dashboard-home-logo" src="/static/img/KotiBot.svg" alt="">
-    <h1 class="dashboard-home-title">${trail.map(part => `<span>${part}</span>`).join(" ")}</h1>
-    <div class="dashboard-header-nav" data-dashboard-header-nav></div>
-  `;
-  }
+  const last = trail.length - 1;
+  const crumbs = trail.map((part, index) => index === last
+    ? `<span aria-current="page">${part}</span>`
+    : `<button class="dashboard-header-crumb" type="button" data-dashboard-action="aside-home">${part}</button>`
+  ).join(" ");
 
   return `
     <img class="dashboard-home-logo" src="/static/img/KotiBot.svg" alt="">
-    <div class="dashboard-home-title-wrap">
-      <h1 class="dashboard-home-title">KotiBot</h1>
-      <div class="dashboard-home-subtitle">Smart Home Command Center</div>
-    </div>
+    <h1 class="dashboard-home-title">${crumbs}</h1>
+    <div class="dashboard-header-nav" data-dashboard-header-nav></div>
   `;
 }
 
@@ -2482,6 +2481,8 @@ function syncDashboardPageHeader(container) {
     container.insertBefore(hero, container.firstElementChild || null);
   }
 
+  const previousMode = hero.dataset.dashboardHero;
+
   hero.className = [
     "dashboard-grouped-hero",
     "dashboard-home-card",
@@ -2491,49 +2492,13 @@ function syncDashboardPageHeader(container) {
   hero.dataset.dashboardHero = mode;
   hero.setAttribute("aria-label", label);
 
-  if (DASHBOARD_HEADER_TRAILS[mode]) {
-    hero.classList.add("dashboard-standard-header");
+  hero.classList.add("dashboard-standard-header");
 
-    if (!hero.querySelector("[data-dashboard-header-nav]")) {
-      hero.innerHTML = dashboardHeaderMarkup(DASHBOARD_HEADER_TRAILS[mode]);
-    }
-
-    syncDashboardSmartHomeFilter(mode === "smarthome");
-    return hero;
+  if (previousMode !== mode || !hero.querySelector("[data-dashboard-header-nav]")) {
+    hero.innerHTML = dashboardHeaderMarkup(DASHBOARD_HEADER_TRAILS[mode] || DASHBOARD_HEADER_TRAILS.home);
   }
 
-  if (hero.querySelector("[data-dashboard-header-nav]")) {
-    hero.innerHTML = dashboardHeaderMarkup();
-  }
-
-  if (!hero.querySelector(".dashboard-home-logo") || !hero.querySelector(".dashboard-home-title")) {
-    hero.innerHTML = dashboardHeaderMarkup();
-  }
-
-  const logo = hero.querySelector("img");
-  if (logo) {
-    logo.className = "dashboard-home-logo";
-    logo.setAttribute("src", "/static/img/KotiBot.svg");
-    logo.setAttribute("alt", "");
-  }
-
-  const titleWrap = hero.querySelector("div");
-  if (titleWrap) {
-    titleWrap.className = "dashboard-home-title-wrap";
-  }
-
-  const title = hero.querySelector("h1");
-  if (title) {
-    title.className = "dashboard-home-title";
-    title.textContent = "KotiBot";
-  }
-
-  const subtitle = hero.querySelector(".dashboard-home-subtitle, .dashboard-controls-subtitle");
-  if (subtitle) {
-    subtitle.className = "dashboard-home-subtitle";
-    subtitle.textContent = "Smart Home Command Center";
-  }
-
+  syncDashboardSmartHomeFilter(mode === "smarthome");
   return hero;
 }
 

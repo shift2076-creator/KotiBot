@@ -5957,10 +5957,6 @@ button:hover,
   display: contents;
 }
 
-.aside-brand {
-  display: none;
-}
-
 /* The More panel and its tab only exist in portrait. */
 .aside-sheet {
   display: contents;
@@ -6035,11 +6031,6 @@ button:hover,
     border-inline-start: 1px solid var(--border);
   }
 
-  /* No divider between the brand and the first group. */
-  .aside-brand + .aside-group {
-    border-inline-start: 0;
-  }
-
   .aside-group-home,
   .aside-group-entertainment {
     --aside-columns: 2;
@@ -6063,54 +6054,18 @@ button:hover,
     inline-size: auto;
   }
 
-  .aside-brand {
-    display: flex;
-    flex: 0 0 auto;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: calc(var(--inner-space) * .35);
-    inline-size: calc(var(--control-size) * 3.6);
-    text-align: center;
-  }
-
-  /* The logo is always square: it never shrinks and ignores the global image width cap. */
-  .aside-brand-logo {
-    flex: none;
-    inline-size: calc(var(--control-size) * 1.75);
-    max-inline-size: none;
-    block-size: auto;
-    aspect-ratio: 1 / 1;
-    object-fit: contain;
-  }
-
-  .aside-brand-title {
-    color: var(--text);
-    font-size: 1.2em;
-    font-weight: 700;
-  }
-
-  /* Collapsed: the logo and title become their own row above the groups. */
+  /* Collapsed: the groups wrap into rows. */
   @container koti-footer (max-width: 50.5rem) {
     .aside-nav {
       flex-wrap: wrap;
       row-gap: calc(var(--outer-space) * 1.5);
     }
 
-    .aside-nav .aside-brand {
-      flex: 0 0 100%;
-      inline-size: 100%;
-    }
-
-    .aside-nav .aside-brand-logo {
-      inline-size: var(--control-size);
-    }
-
     .aside-nav .aside-group-home {
       border-inline-start: 0;
     }
 
-    .aside-nav .aside-group:not(.aside-brand) {
+    .aside-nav .aside-group {
       flex: var(--aside-columns, 1) 1 0;
       padding-inline: calc(var(--inner-space) * .35);
     }
@@ -6128,12 +6083,8 @@ button:hover,
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
-    .aside-nav .aside-group:not(.aside-brand) {
+    .aside-nav .aside-group {
       display: contents;
-    }
-
-    .aside-nav .aside-brand {
-      grid-column: 1 / -1;
     }
   }
 
@@ -6600,7 +6551,7 @@ body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientC
   display: none;
 }
 
-/* Standard page header (Home, Smart Home): no background, logo and title on the left, the page's navigation on the right. The title is a breadcrumb written as plain words in the text colour. */
+/* Standard page header, on every page: no background, logo and title on the left, the page's navigation on the right. The title is a breadcrumb of plain words in the text colour; every crumb but the last goes back. */
 .dashboard-home-hero.dashboard-standard-header,
 body #clientCards.room-dashboard > .dashboard-grouped-hero.dashboard-standard-header {
   display: flex;
@@ -6611,13 +6562,15 @@ body #clientCards.room-dashboard > .dashboard-grouped-hero.dashboard-standard-he
   gap: var(--outer-space);
   inline-size: 100%;
   box-sizing: border-box;
-  padding: 0;
+  padding: 0 calc(var(--outer-space) * .7);
   background: none;
   text-align: start;
 }
 
-.dashboard-home-hero.dashboard-standard-header {
-  padding-block-start: var(--outer-space);
+/* Home sits inside the card columns' side padding; the header steps out of it so the logo is in the same place on every page. */
+.dashboard-home > .dashboard-home-hero.dashboard-standard-header {
+  inline-size: auto;
+  margin-inline: calc(var(--outer-space) * -1);
 }
 
 .dashboard-standard-header .dashboard-home-logo {
@@ -6631,11 +6584,27 @@ body #clientCards.room-dashboard > .dashboard-grouped-hero.dashboard-standard-he
 
 .dashboard-standard-header .dashboard-home-title {
   display: flex;
+  align-items: baseline;
   gap: .3em;
   margin: 0;
   color: var(--text);
-  font-size: 1.4em;
+  font-size: 1.375rem;
   font-weight: 700;
+  line-height: 1.2;
+}
+
+.dashboard-header-crumb {
+  min-block-size: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dashboard-header-crumb:is(:hover, :focus-visible) {
+  text-decoration: underline;
 }
 
 .dashboard-header-nav {

@@ -32,7 +32,6 @@ class AsideServiceLinksTests(unittest.TestCase):
         nav = self.render[self.render.index('<nav class="aside-nav">'):]
         nav = nav[:nav.index("</nav>")]
         order = [
-            nav.index("aside-brand"),
             nav.index("aside-group-home"),
             nav.index('id="asideHomeLogoToggle"'),
             nav.index('id="asideRenderSensorsToggle"'),
@@ -47,16 +46,17 @@ class AsideServiceLinksTests(unittest.TestCase):
         self.assertNotIn('<div class="aside-group ', wiki)
         self.assertNotIn("aside-brand-subtitle", self.render)
         self.assertEqual(order, sorted(order))
-        self.assertEqual(nav.count('class="aside-group '), 5)
+        self.assertEqual(nav.count('class="aside-group '), 4)
+        # The brand lives in the page header, not the footer.
+        self.assertNotIn("aside-brand", nav)
         self.assertNotIn("aside-double-space", self.render)
 
     def test_footer_layout_uses_the_spacing_tokens_and_leaves_portrait_alone(self):
         css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
         block = css[css.index("Navigation footer (landscape)"):]
-        # Outside the landscape query the groups are transparent and the brand is hidden.
+        # Outside the landscape query the groups are transparent.
         base = block[:block.index("@media (min-aspect-ratio: 2/3)")]
         self.assertIn(".aside-group {\n  display: contents;", base)
-        self.assertIn(".aside-brand {\n  display: none;", base)
         landscape = block[block.index("@media (min-aspect-ratio: 2/3)"):]
         # Only the narrow aside floats over the page; the wide footer follows the content.
         self.assertIn("order: 2;\n    position: static;", landscape)
@@ -73,7 +73,7 @@ class AsideServiceLinksTests(unittest.TestCase):
 
     def test_the_logo_can_never_be_squeezed(self):
         css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
-        rule = css[css.index("  .aside-brand-logo {"):]
+        rule = css[css.index(".dashboard-standard-header .dashboard-home-logo {"):]
         rule = rule[:rule.index("}")]
         for declaration in ("flex: none;", "max-inline-size: none;", "block-size: auto;",
                             "aspect-ratio: 1 / 1;", "object-fit: contain;"):
@@ -87,7 +87,6 @@ class AsideServiceLinksTests(unittest.TestCase):
         stacked = block[block.index("@container koti-footer (max-width: 50.5rem)"):]
         stacked = stacked[:stacked.index("@container koti-footer (max-width: 34.5rem)")]
         self.assertIn("flex-wrap: wrap;", stacked)
-        self.assertIn("flex: 0 0 100%;", stacked)
         # The title stays under the logo and there is no rule line below the brand row.
         self.assertNotIn("flex-direction: row;", stacked)
         self.assertNotIn("border-block-end", stacked)
