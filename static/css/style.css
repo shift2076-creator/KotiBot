@@ -4922,6 +4922,14 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row :is
   box-shadow: none;
 }
 
+/* An unknown-state power button never gets a background or border, whichever card class or state it is in. */
+#clientCards :is(.tapo-power-toggle, .power-toggle, .room-light-power).unknown,
+#clientCards :is(.tapo-power-toggle, .power-toggle, .room-light-power).unknown:is(:hover, :focus, :focus-visible, :active) {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
 .tapo-power-toggle:hover:not(.unknown),
 .tapo-scheme-toggle:hover:not(.unknown),
 .room-light-power:hover:not(.unknown),
