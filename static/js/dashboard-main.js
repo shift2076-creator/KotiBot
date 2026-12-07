@@ -191,7 +191,7 @@ async function loadDashboardVoiceSubsystem() {
   // Camera talk is owned by the Monitor page, not by a specific dashboard
   // wrapper. Keep WebRTC code lazy, but load it for any authenticated viewer
   // before Android camera controls are rendered.
-  if (pageMode !== "monitor") {
+  if (pageMode !== "monitor" && pageMode !== "smarthome") {
     window.dashboardLoadMark?.("deferred voice script load skipped", {
       reason: "voice controls not active page"
     });
@@ -297,22 +297,22 @@ async function prepareDashboardInitialPageRender() {
   // policy before the first Monitor render so the control cannot disappear
   // merely because deferred interaction hydration has not run yet.
   if (
-    pageMode === "monitor" &&
+    (pageMode === "monitor" || pageMode === "smarthome") &&
     typeof window.shouldRenderAndroidCameraTalkButton !== "function"
   ) {
     dependencies.push(loadDashboardVoiceSubsystem());
   }
 
   if (
-    ["monitor", "sensors"].includes(pageMode) &&
+    ["monitor", "sensors", "smarthome"].includes(pageMode) &&
     typeof window.syncMatterRoomEnvironmentHeader !== "function"
   ) {
     dependencies.push(loadDashboardMatterSubsystem());
   }
 
   if (
-    (pageMode === "monitor" && typeof window.renderCameraCard !== "function") ||
-    (pageMode === "sensors" && typeof window.renderAndroidMotionSensorCard !== "function")
+    ((pageMode === "monitor" || pageMode === "smarthome") && typeof window.renderCameraCard !== "function") ||
+    ((pageMode === "sensors" || pageMode === "smarthome") && typeof window.renderAndroidMotionSensorCard !== "function")
   ) {
     dependencies.push(
       loadDashboardSubsystemScript("client-android-home", "js/client-android-home-render.js")
@@ -320,11 +320,11 @@ async function prepareDashboardInitialPageRender() {
   }
 
   if (
-    ["monitor", "sensors"].includes(pageMode) &&
+    ["monitor", "sensors", "smarthome"].includes(pageMode) &&
     window.KOTIBOT_TAPO_ENABLED === true &&
     (
-      (pageMode === "monitor" && typeof window.renderTapoCameraCard !== "function") ||
-      (pageMode === "sensors" && typeof window.renderTapoClientCard !== "function")
+      ((pageMode === "monitor" || pageMode === "smarthome") && typeof window.renderTapoCameraCard !== "function") ||
+      ((pageMode === "sensors" || pageMode === "smarthome") && typeof window.renderTapoClientCard !== "function")
     )
   ) {
     dependencies.push(
@@ -332,7 +332,7 @@ async function prepareDashboardInitialPageRender() {
     );
   }
 
-  if (pageMode === "controls" && window.KOTIBOT_TAPO_ENABLED === true) {
+  if ((pageMode === "controls" || pageMode === "smarthome") && window.KOTIBOT_TAPO_ENABLED === true) {
     dependencies.push(
       loadDashboardSubsystemScript("client-tapo", "js/tapo-render.js"),
       loadDashboardInitialTapoLightingState()
@@ -396,7 +396,7 @@ async function loadDashboardInteractionScriptsAfterInitialPaint() {
       || S.activeDashboardPage
       || "home";
 
-    if (["controls", "monitor", "sensors"].includes(pageMode)) {
+    if (["controls", "monitor", "sensors", "smarthome"].includes(pageMode)) {
       queueDashboardHydrationRender(currentDashboardRenderData());
     }
   } catch (err) {
@@ -441,7 +441,7 @@ async function loadDashboardTapoScriptsAfterInitialPaint() {
 
   const pageMode = window.cleanDashboardPage?.(S.activeDashboardPage) || S.activeDashboardPage || "home";
 
-  if (pageMode === "monitor") {
+  if (pageMode === "monitor" || pageMode === "smarthome") {
     window.initTapoCameraVideos?.();
   }
 }
@@ -450,7 +450,7 @@ async function loadDashboardSubsystemsAfterInitialPaint() {
   window.dashboardLoadMark?.("deferred subsystem script load start");
 
   const pageMode = window.cleanDashboardPage?.(S.activeDashboardPage) || S.activeDashboardPage || "home";
-  const loadMatterAfterPaint = pageMode === "home" || pageMode === "controls";
+  const loadMatterAfterPaint = pageMode === "home" || pageMode === "controls" || pageMode === "smarthome";
   const loaders = [
     loadDashboardVoiceSubsystem()
   ];

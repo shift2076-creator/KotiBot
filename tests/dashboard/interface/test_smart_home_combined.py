@@ -48,6 +48,14 @@ class SmartHomeCombinedTests(unittest.TestCase):
         self.assertIn('"set-smart-home-filter"', self.events)
         self.assertIn('[data-smart-home-filter="monitor"]', self.css)
 
+    def test_a_direct_load_of_the_combined_page_loads_every_page_dependency(self):
+        main = read("static/js/dashboard-main.js")
+
+        self.assertIn('["monitor", "sensors", "smarthome"].includes(pageMode) &&\n    typeof window.syncMatterRoomEnvironmentHeader', main)
+        self.assertIn('pageMode === "controls" || pageMode === "smarthome") && window.KOTIBOT_TAPO_ENABLED', main)
+        self.assertIn('pageMode !== "monitor" && pageMode !== "smarthome"', main)
+        self.assertIn('pageMode === "controls" || pageMode === "smarthome";', main)
+
     def test_the_combined_page_css_is_flat_and_solid(self):
         start = self.css.index("/* Smart Home, combined page")
         block = self.css[start:]
