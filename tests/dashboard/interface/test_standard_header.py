@@ -30,6 +30,9 @@ class StandardHeaderTests(unittest.TestCase):
         template = read("templates/index.html")
         self.assertEqual(template.count('id="dashboardHeader"'), 1)
         self.assertEqual(template.count("img/KotiBot.svg"), 1)
+        # It sits in the app shell above every page section, so no per-page section rule can move it.
+        shell = template[template.index('<div class="app-main">'):]
+        self.assertLess(shell.index('id="dashboardHeader"'), shell.index('id="sectionClients"'))
         self.assertNotIn("dashboard-home-hero", self.render)
         self.assertNotIn("dashboard-grouped-hero", self.render)
         # The logo row has a fixed height, so the logo sits at the same place with or without a nav.

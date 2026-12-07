@@ -3903,7 +3903,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
 @media (max-aspect-ratio: 2/3) {
   .app-shell {
     --footer-touch-size: var(--control-size);
-    --controls-page-block: calc(100dvh - var(--footer-touch-size) - (var(--inner-space) * 2));
+    --controls-page-block: calc(100dvh - var(--footer-touch-size) - (var(--inner-space) * 2) - var(--dashboard-header-block-size) - (var(--outer-space) * 2));
     display: block;
     min-block-size: 100dvh;
   }
@@ -6555,12 +6555,13 @@ body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientC
 /* Standard page header: one element on every page (index.html), never rebuilt. No background; logo and title on the left in a row of fixed height, so the logo never moves; the page's navigation on the right. The title is a breadcrumb of plain words in the text colour; every crumb but the last goes back. */
 .dashboard-standard-header {
   display: flex;
+  flex: 0 0 auto;
   flex-flow: row wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--outer-space);
   margin-block: var(--outer-space);
-  padding: 0 calc(var(--outer-space) * .7);
+  padding: 0 calc(var(--outer-space) * 1.7);
   background: none;
 }
 
