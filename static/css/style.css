@@ -6000,9 +6000,19 @@ button:hover,
     border-inline-start: 1px solid var(--border);
   }
 
+  /* No divider between the brand and the first group. */
+  .aside-brand + .aside-group {
+    border-inline-start: 0;
+  }
+
   .aside-group-home,
   .aside-group-entertainment {
     --aside-columns: 2;
+  }
+
+  /* A combined account has Home and Smart Home only; Smart Home sits under Home. */
+  body[data-smart-home-view="combined"] .aside-group-home {
+    --aside-columns: 1;
   }
 
   .aside-group .aside-link {
