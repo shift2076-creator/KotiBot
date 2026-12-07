@@ -324,14 +324,20 @@ window.clientVisibleInCurrentMode = function (c) {
 
   const actionOnly = window.dashboardClientIsMatterActionOnly?.(c) === true;
 
-  if (actionOnly && !S.renderControls) return false;
-  if ((S.renderMonitors || S.renderControls || S.renderSensors) && !dashboardClientHasAssignedRoom(c)) return false;
+  if (actionOnly && !S.renderControls && !S.renderSmartHome) return false;
+  if ((S.renderMonitors || S.renderControls || S.renderSensors || S.renderSmartHome) && !dashboardClientHasAssignedRoom(c)) return false;
 
   const isCamera = dashboardClientIsCamera(c);
   const isDoorSensor = hasClientRole(c, "DSS");
   const isTapoControl = hasClientRole(c, "TAPO") && c.tapo_dashboard_section !== "camera";
   const isMatterDevice = window.dashboardClientIsMatter?.(c) === true;
   const isAndroidMotionSensor = isCamera && !hasClientRole(c, "TAPO") && !isMatterDevice;
+
+  // The combined page shows every kind of device a zone has.
+  if (S.renderSmartHome) {
+    return isCamera || actionOnly || isDoorSensor || isAndroidMotionSensor || isMatterDevice ||
+      (isTapoControl && !dashboardTapoExplicitlyHidden(c));
+  }
 
   if (S.renderMonitors) {
     return isCamera;
@@ -920,6 +926,53 @@ window.addEventListener?.("click", event => {
 
 window.matchMedia?.("(min-aspect-ratio: 2/3)")?.addEventListener?.("change", closeDashboardAsideSheet);
 
+// The combined page's filter row: All, Monitor, Controls, Sensors. It only sets an attribute on the body;
+// CSS hides the rows and zones that do not match, so choosing one never re-renders the devices.
+const DASHBOARD_SMART_HOME_FILTERS = [
+  ["all", "All", "koti-fa-house"],
+  ["monitor", "Monitor", "videocam"],
+  ["controls", "Controls", "toggle_on"],
+  ["sensors", "Sensors", "sensors"]
+];
+
+function syncDashboardSmartHomeFilter(show) {
+  const cards = document.getElementById("clientCards");
+  let row = document.getElementById("smartHomeFilter");
+
+  if (!show || !cards) {
+    row?.remove();
+    return;
+  }
+
+  const current = document.body.dataset.smartHomeFilter || "all";
+
+  if (!row) {
+    row = document.createElement("div");
+    row.id = "smartHomeFilter";
+    row.className = "smart-home-filter";
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", "Show devices");
+    row.innerHTML = DASHBOARD_SMART_HOME_FILTERS.map(([key, label, icon]) => `
+      <button class="smart-home-filter-btn" type="button" data-dashboard-action="set-smart-home-filter" data-filter="${key}">
+        <span class="smart-home-filter-circle">${window.dashboardIconHtml(icon)}</span>
+        <span class="smart-home-filter-label">${label}</span>
+      </button>
+    `).join("");
+    cards.parentElement.insertBefore(row, cards);
+  }
+
+  row.querySelectorAll("[data-filter]").forEach(button => {
+    button.setAttribute("aria-pressed", button.dataset.filter === current ? "true" : "false");
+  });
+}
+
+window.setDashboardSmartHomeFilter = function (filter) {
+  const clean = ["monitor", "controls", "sensors"].includes(filter) ? filter : "all";
+
+  document.body.dataset.smartHomeFilter = clean;
+  syncDashboardSmartHomeFilter(S.renderSmartHome);
+};
+
 window.renderDashboardAside = function () {
   const el = document.getElementById("dashboardAside");
   if (!el) return;
@@ -929,10 +982,13 @@ window.renderDashboardAside = function () {
   const renderControls = pageMode === "controls";
   const renderMonitors = pageMode === "monitor";
   const renderSensors = pageMode === "sensors";
+  const renderSmartHome = pageMode === "smarthome";
+  const combinedView = document.body.dataset.smartHomeView === "combined";
   const homeDiscoveryAttention = window.dashboardHomeHasDiscoveryAttention?.() === true;
 
   const asideSignature = JSON.stringify({
     pageMode,
+    combinedView,
     homeDiscoveryAttention
   });
 
@@ -965,6 +1021,19 @@ window.renderDashboardAside = function () {
           <span class="aside-label">Home</span>
         </button>
 
+${combinedView ? `
+        <button
+          id="asideRenderSmartHomeToggle"
+          class="aside-link ${renderSmartHome ? "active" : ""}"
+          type="button"
+          title="Smart Home"
+          aria-label="Smart Home"
+          data-dashboard-action="aside-render-smarthome"
+        >
+          ${window.dashboardIconHtml("koti-fa-table-cells-large")}
+          <span class="aside-label">Smart Home</span>
+        </button>
+` : `
         <button
           id="asideRenderControlsToggle"
           class="aside-link ${renderControls ? "active" : ""}"
@@ -1000,6 +1069,7 @@ window.renderDashboardAside = function () {
           ${window.dashboardIconHtml("sensors")}
           <span class="aside-label">Sensors</span>
         </button>
+`}
 
         <button
           id="asideMoreToggle"
@@ -1871,8 +1941,9 @@ window.renderGroupedDashboard = function ({
           return entry.data.cameras.length;
         }
 
-        if (S.renderControls) {
-          return entry.data.controls.length || entry.data.bulbs.length;
+        if (S.renderControls || S.renderSmartHome) {
+          return entry.data.controls.length || entry.data.bulbs.length ||
+            (S.renderSmartHome && (entry.data.cameras.length || entry.data.sensors.length));
         }
 
         if (S.renderSensors) {
@@ -1942,7 +2013,9 @@ window.renderGroupedDashboard = function ({
         1,
         Math.min(gridColumns, Number(packedRoomSpan) || getRoomColumnSpan(roomData, gridColumns))
       );
-      const roomItemCount = S.renderControls
+      const roomItemCount = S.renderSmartHome
+        ? Math.max(roomData.controls.length, roomData.cameras.length, roomData.sensors.length)
+        : S.renderControls
         ? roomData.controls.length
         : S.renderSensors
           ? roomData.sensors.length
@@ -1970,7 +2043,7 @@ window.renderGroupedDashboard = function ({
 
       const roomEnvironment = group.querySelector("[data-room-environment]");
 
-      if (S.renderSensors) {
+      if (S.renderSensors || S.renderSmartHome) {
         window.syncMatterRoomEnvironmentHeader?.(
           group,
           room,
@@ -2062,6 +2135,7 @@ function dashboardPageHeaderLabel(mode) {
   if (mode === "monitor") return "KotiBot monitor";
   if (mode === "sensors") return "KotiBot sensors";
   if (mode === "controls") return "KotiBot controls";
+  if (mode === "smarthome") return "KotiBot smart home";
   return "KotiBot home";
 }
 
@@ -3835,34 +3909,37 @@ window.render = function (data) {
   const renderMonitors = pageMode === "monitor";
   const renderSensors = pageMode === "sensors";
   const renderHomepage = pageMode === "home";
+  const renderSmartHome = pageMode === "smarthome";
 
+  S.renderSmartHome = renderSmartHome;
   S.renderHomepage = renderHomepage;
   S.renderControls = renderControls;
   S.renderMonitors = renderMonitors;
   S.renderSensors = renderSensors;
 
-  const visibleControlClients = renderControls
+  const visibleControlClients = (renderControls || renderSmartHome)
     ? controlClients.filter(dashboardClientHasAssignedRoom)
     : [];
 
-  const visibleSensorClients = renderSensors
+  const visibleSensorClients = (renderSensors || renderSmartHome)
     ? sensorClients.filter(dashboardClientHasAssignedRoom)
     : [];
 
-  const visibleCameras = renderMonitors
+  const visibleCameras = (renderMonitors || renderSmartHome)
     ? cameras.filter(dashboardClientHasAssignedRoom)
     : [];
 
-  const visibleTapoPlugs = renderControls
+  const visibleTapoPlugs = (renderControls || renderSmartHome)
     ? tapoPlugs.filter(dashboardClientHasAssignedRoom)
     : [];
 
-  const visibleTapoBulbs = renderControls
+  const visibleTapoBulbs = (renderControls || renderSmartHome)
     ? tapoBulbs.filter(dashboardClientHasAssignedRoom)
     : [];
 
   document.body.dataset.dashboardPage = pageMode;
   document.body.dataset.dashboardRender = window.dashboardRenderModeName?.(pageMode) || pageMode;
+  syncDashboardSmartHomeFilter(renderSmartHome);
   document.body.removeAttribute("data-render-controls");
   document.body.removeAttribute("data-render-monitors");
   document.body.removeAttribute("data-render-sensors");
@@ -3892,7 +3969,9 @@ window.render = function (data) {
   document.getElementById("sectionClients").style.display = hasVisibleDashboardContent ? "" : "none";
 
   if (emptySection) {
-    emptySection.textContent = renderControls
+    emptySection.textContent = renderSmartHome
+      ? "No devices assigned."
+      : renderControls
       ? "No controls assigned."
       : renderMonitors
         ? "No monitors assigned."
@@ -4053,6 +4132,7 @@ function dashboardSettingsBodyHtml() {
   return `
     ${dashboardSettingsGroupHtml("Appearance", [
       tile({ id: "dashboardInfoToggle", action: "toggle-dashboard-info", icon: "info", label: "Client Info", valueId: "dashboardInfoToggleLabel", value: "Shown" }),
+      tile({ id: "dashboardSmartHomeViewToggle", action: "toggle-dashboard-smart-home-view", icon: "koti-fa-table-cells-large", label: "Smart Home View", valueId: "dashboardSmartHomeViewToggleLabel", value: "Separate" }),
       tile({ id: "dashboardTextSizeToggle", action: "toggle-dashboard-text-size", icon: "format_size", label: "Text Size", valueId: "dashboardTextSizeToggleLabel", value: "Normal" }),
       tile({ id: "dashboardThemeToggle", action: "toggle-dashboard-theme", icon: "dark_mode", label: "Theme", valueId: "dashboardThemeToggleLabel", value: "System" })
     ])}

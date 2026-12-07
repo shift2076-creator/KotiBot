@@ -194,6 +194,14 @@
       window.showRenderSensors?.();
       return true;
     },
+    "set-smart-home-filter": (el) => {
+      window.setDashboardSmartHomeFilter?.(el.dataset.filter);
+      return true;
+    },
+    "aside-render-smarthome": () => {
+      window.showRenderSmartHome?.();
+      return true;
+    },
     "aside-show-activity": () => {
       window.showActivityModal?.();
       return true;
@@ -476,6 +484,10 @@
     },
     "toggle-dashboard-text-size": () => {
       window.toggleDashboardTextSize?.();
+      return true;
+    },
+    "toggle-dashboard-smart-home-view": async () => {
+      await window.toggleDashboardSmartHomeView?.();
       return true;
     },
     "toggle-dashboard-theme": () => {

@@ -138,3 +138,13 @@
 :root[data-shade="charcoal"] { --dashboard-home-bg: #0e0f0f; --dashboard-aside-bg: #191b1b; }
 :root[data-shade="graphite"] { --dashboard-home-bg: #171919; --dashboard-aside-bg: #242727; }
 :root[data-shade="grey"] { --dashboard-home-bg: #222525; --dashboard-aside-bg: #313535; }
+
+/* Smart Home combined page: solid (no transparency) stripe colours, mixed from the shade's page colour. */
+:root {
+  --smart-base: color-mix(in srgb, #000 48%, var(--dashboard-home-bg));
+  --smart-ctl: color-mix(in srgb, #00ffc3 6.8%, var(--smart-base));
+  --smart-cam: color-mix(in srgb, #8a2bff 15.7%, var(--smart-base));
+  --smart-sen: color-mix(in srgb, #00aaff 19.7%, var(--smart-base));
+  --smart-line: #293133;
+  --smart-circle: color-mix(in srgb, #fff 12%, var(--smart-tile));
+}

@@ -4205,6 +4205,36 @@ window.showRenderSensors = async function () {
   renderDashboardNavigationNow();
 };
 
+window.showRenderSmartHome = async function () {
+  window.setDashboardPageState?.("smarthome", { syncDocument: false });
+
+  // The combined page shows cameras, controls and sensors, so it needs all their helpers.
+  const dependencies = [];
+
+  if (typeof window.syncMatterRoomEnvironmentHeader !== "function") {
+    dependencies.push(
+      Promise.resolve(window.loadDashboardMatterSubsystem?.()).catch(err => {
+        console.warn("[dashboard-load] Smart Home Matter dependency failed", err);
+      })
+    );
+  }
+
+  if (typeof window.shouldRenderAndroidCameraTalkButton !== "function") {
+    dependencies.push(
+      Promise.resolve(window.loadDashboardVoiceSubsystem?.()).catch(err => {
+        console.warn("[dashboard-load] Smart Home voice dependency failed", err);
+      })
+    );
+  }
+
+  if (dependencies.length) {
+    await Promise.all(dependencies);
+  }
+
+  showView("dashboard", { render: false, renderAside: false });
+  renderDashboardNavigationNow();
+};
+
 window.showDashboardClientsModal = async function () {
   window.ensureSettingsModal?.();
 
@@ -6395,6 +6425,54 @@ window.syncDashboardThemeControls = function () {
   if (label) label.textContent = name;
 };
 
+// Settings, Appearance, Smart Home View: this account's choice between Controls, Monitor and Sensors as
+// separate pages and one combined page. Saved on the account; the server writes only when it changes.
+window.syncDashboardSmartHomeViewControl = function () {
+  const combined = document.body.dataset.smartHomeView === "combined";
+  const btn = document.getElementById("dashboardSmartHomeViewToggle");
+  const label = document.getElementById("dashboardSmartHomeViewToggleLabel");
+  const title = `Smart Home View: ${combined ? "Combined" : "Separate"}`;
+
+  if (btn) {
+    btn.title = title;
+    btn.setAttribute("aria-label", title);
+  }
+
+  if (label) label.textContent = combined ? "Combined" : "Separate";
+};
+
+window.toggleDashboardSmartHomeView = async function () {
+  const next = document.body.dataset.smartHomeView === "combined" ? "separate" : "combined";
+  const res = await dashboardFetch("/api/security/my-smart-home-view", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ view: next })
+  });
+
+  if (!res?.ok) return;
+
+  if (next === "combined") {
+    document.body.dataset.smartHomeView = "combined";
+  } else {
+    delete document.body.dataset.smartHomeView;
+  }
+
+  syncDashboardSmartHomeViewControl();
+
+  // A page that no longer exists in the new view moves to its counterpart; Home stays Home.
+  const page = cleanDashboardPage(S.activeDashboardPage);
+
+  if (next === "combined" && ["controls", "monitor", "sensors"].includes(page)) {
+    await window.showRenderSmartHome?.();
+  } else if (next === "separate" && page === "smarthome") {
+    const filter = document.body.dataset.smartHomeFilter;
+
+    await ({ monitor: window.showRenderMonitors, sensors: window.showRenderSensors }[filter] || window.showRenderControls)?.();
+  }
+
+  renderDashboardAside?.();
+};
+
 window.syncDashboardTextSizeControls = function () {
   const clean = dashboardCleanTextSizeMode(document.body.dataset.dashboardTextSize || localStorage.getItem("dashboardTextSize"));
   const btn = document.getElementById("dashboardTextSizeToggle");
@@ -6448,6 +6526,7 @@ window.syncServerViewControls = function () {
 
   syncDashboardTextSizeControls?.();
   syncDashboardThemeControls?.();
+  syncDashboardSmartHomeViewControl?.();
   setDashboardSecurityStatus?.("");
 };
 
@@ -7163,7 +7242,7 @@ window.toggleCardDebugInfo = function () {
 };
 
 function dashboardZoneDragMode() {
-  if (S.renderControls) return "controls";
+  if (S.renderControls || S.renderSmartHome) return "controls";
   if (S.renderMonitors) return "monitors";
   if (S.renderSensors) return "sensors";
 

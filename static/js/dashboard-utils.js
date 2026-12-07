@@ -1387,6 +1387,10 @@ window.getRoomColumnSpan = function (roomData, gridColumns) {
   const sensors = (roomData.sensors || []).length;
   const cameras = (roomData.cameras || []).length;
 
+  if (S.renderSmartHome) {
+    return Math.max(1, Math.min(1 + Math.floor(Math.max(controls, sensors, cameras) / 4), gridColumns));
+  }
+
   if (S.renderMonitors) {
     return Math.max(1, Math.min(cameras || 1, gridColumns));
   }

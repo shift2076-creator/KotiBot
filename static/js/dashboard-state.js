@@ -54,7 +54,7 @@ function cleanDashboardPage(value) {
   const clean = String(value || "").trim().toLowerCase();
 
   if (clean === "monitors") return "monitor";
-  if (["home", "controls", "monitor", "sensors"].includes(clean)) return clean;
+  if (["home", "controls", "monitor", "sensors", "smarthome"].includes(clean)) return clean;
 
   return "home";
 }
@@ -67,6 +67,8 @@ function dashboardRenderModeName(page) {
   if (cleanPage === "controls") return "render-controls";
   if (cleanPage === "monitor") return "render-monitors";
   if (cleanPage === "sensors") return "render-sensors";
+  // The combined page borrows the Controls layout; body[data-dashboard-page="smarthome"] adds the rest.
+  if (cleanPage === "smarthome") return "render-controls";
 
   return "render-homepage";
 }
@@ -80,7 +82,23 @@ function savedDashboardPage() {
 window.savedDashboardPage = savedDashboardPage;
 
 // The server marks the body when this account has Controls or Monitor off.
+// A combined account has no separate pages: they open the combined page with that type selected.
 function dashboardAllowedPage(page) {
+  const combined = document.body?.dataset.smartHomeView === "combined";
+
+  if (combined && ["controls", "monitor", "sensors"].includes(page)) {
+    document.body.dataset.smartHomeFilter = page;
+    page = "smarthome";
+  } else if (!combined && page === "smarthome") {
+    return "home";
+  }
+
+  if (page === "smarthome") {
+    const body = document.body;
+
+    return body.hasAttribute("data-no-controls") && body.hasAttribute("data-no-monitor") ? "home" : page;
+  }
+
   const off = { controls: "data-no-controls", monitor: "data-no-monitor" }[page];
 
   return off && document.body?.hasAttribute(off) ? "home" : page;
@@ -96,6 +114,7 @@ window.setDashboardPageState = function (page, options = {}) {
   S.renderControls = cleanPage === "controls";
   S.renderMonitors = cleanPage === "monitor";
   S.renderSensors = cleanPage === "sensors";
+  S.renderSmartHome = cleanPage === "smarthome";
 
   if (syncDocument) {
     document.body.dataset.dashboardPage = cleanPage;
@@ -247,6 +266,7 @@ const initialRenderHomepage = initialDashboardPage === "home";
 const initialRenderControls = initialDashboardPage === "controls";
 const initialRenderMonitors = initialDashboardPage === "monitor";
 const initialRenderSensors = initialDashboardPage === "sensors";
+const initialRenderSmartHome = initialDashboardPage === "smarthome";
 
 localStorage.removeItem("dashboardSpacing");
 localStorage.removeItem("dashboardActiveRoomFilter");
@@ -303,6 +323,7 @@ window.appState = {
   renderControls: initialRenderControls,
   renderMonitors: initialRenderMonitors,
   renderSensors: initialRenderSensors,
+  renderSmartHome: initialRenderSmartHome,
   groupByRoom: initialGroupByRoom,
 
   previewViewerId: localStorage.getItem("previewViewerId") || ("viewer_" + Math.random().toString(36).slice(2)),
@@ -346,7 +367,7 @@ S = window.S = window.dashboardState = window.appState;
 localStorage.setItem("previewViewerId", window.appState.previewViewerId);
 
 function dashboardRoomOrderStorageKey(mode) {
-  if (mode === "controls" || (mode !== "dashboard" && S.renderControls)) {
+  if (mode === "controls" || (mode !== "dashboard" && (S.renderControls || S.renderSmartHome))) {
     return DASHBOARD_CONTROLS_ROOM_ORDER_STORAGE_KEY;
   }
 

@@ -101,8 +101,8 @@ class AsideServiceLinksTests(unittest.TestCase):
         tabs = nav[:sheet_at]
         self.assertEqual(
             re.findall(r'id="(aside\w+Toggle)"', tabs),
-            ["asideHomeLogoToggle", "asideRenderControlsToggle", "asideRenderMonitorsToggle",
-             "asideRenderSensorsToggle", "asideMoreToggle"],
+            ["asideHomeLogoToggle", "asideRenderSmartHomeToggle", "asideRenderControlsToggle",
+             "asideRenderMonitorsToggle", "asideRenderSensorsToggle", "asideMoreToggle"],
         )
         self.assertIn('popovertarget="asideMoreSheet"', tabs)
         for group in ("aside-group-docs", "aside-group-entertainment", "aside-group-wiki"):

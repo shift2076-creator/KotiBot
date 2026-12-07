@@ -3920,6 +3920,11 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
     padding-inline: 0;
   }
 
+  /* A combined account has three tabs: Home, Smart Home and More. */
+  body[data-smart-home-view="combined"] .aside-nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   #asideRenderControlsToggle {
     margin-inline-start: 0;
   }
@@ -6129,6 +6134,10 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
   display: none !important;
 }
 
+body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-smarthome"] {
+  display: none !important;
+}
+
 /* Library card: the current book (cover, then title and buttons), new covers, search. */
 .dashboard-home .dashboard-home-media-section.dashboard-home-library-section {
   display: flex;
@@ -6431,4 +6440,129 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
 
 .dashboard-home-jukebox-item:is(:hover, :focus-visible) .dashboard-home-jukebox-name {
   text-decoration: underline;
+}
+
+/* Smart Home, combined page (body[data-dashboard-page="smarthome"]). It borrows the Controls layout, so only
+   what differs is here: every device row shows, each device type sits on its own solid vertical-stripe band,
+   device boxes are a grey between the page and the cards, and nothing has a border, shadow or transparency. */
+:root {
+  --smart-tile: color-mix(in srgb, var(--dashboard-home-bg) 50%, var(--dashboard-aside-bg));
+}
+
+body[data-dashboard-page="smarthome"][data-dashboard-render] #clientCards.room-dashboard :is(.room-sensor-row, .room-camera-row):not([hidden]):not(:empty) {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  block-size: auto !important;
+  min-block-size: 0 !important;
+  max-block-size: none !important;
+  padding: var(--outer-space) !important;
+  margin: 0 !important;
+  overflow: visible !important;
+}
+
+body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-group {
+  background: var(--smart-base);
+  border: 0;
+  box-shadow: none;
+}
+
+body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-head {
+  background: var(--dashboard-aside-bg);
+  border: 0;
+}
+
+body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row {
+  --smart-fill: var(--smart-ctl);
+  background-color: var(--smart-fill);
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--smart-fill) 0 1px,
+    color-mix(in srgb, var(--smart-line) 75%, var(--smart-fill)) 1px calc(1px * 2),
+    var(--smart-line) calc(1px * 2) calc(1px * 3),
+    color-mix(in srgb, var(--smart-line) 25%, var(--smart-fill)) calc(1px * 3) calc(1px * 4)
+  );
+  border: 0;
+}
+
+body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-camera-row { --smart-fill: var(--smart-cam); }
+body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-sensor-row { --smart-fill: var(--smart-sen); }
+
+body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row > :is(.dashboard-device-card, .cameracard, .tapo-camera-card) {
+  background: var(--smart-tile);
+  border: 0;
+  box-shadow: none;
+  --smart-card-pad: calc(var(--inner-space) * 2);
+}
+
+/* More room inside the device boxes, left and right. */
+body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row > .dashboard-device-card .dashboard-device-card-head {
+  padding-inline: var(--smart-card-pad) calc(var(--inner-space) * .5) !important;
+}
+
+body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row > .dashboard-device-card :is(.card-actions, .status-area, .card-body) {
+  padding-inline: var(--smart-card-pad);
+}
+
+body[data-dashboard-page="smarthome"] :is(.dashboard-device-card, .cameracard) :is(.ui-icon-circle, .icon-btn, .icon-menu) {
+  background: var(--smart-circle);
+}
+
+/* Filter row: All, Monitor, Controls, Sensors. Only the body attribute changes when one is picked. */
+.smart-home-filter {
+  display: flex;
+  gap: var(--outer-space);
+  inline-size: 100%;
+  box-sizing: border-box;
+  padding: var(--outer-space);
+  margin-block-end: var(--outer-space);
+  background: var(--dashboard-aside-bg);
+  border-radius: var(--outer-radius);
+}
+
+.smart-home-filter-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--inner-space) * .5);
+  min-inline-size: 4rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--dashboard-home-text-size, .85rem);
+  cursor: pointer;
+}
+
+.smart-home-filter-circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--control-size);
+  block-size: var(--control-size);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text) 10%, var(--dashboard-aside-bg));
+  --koti-icon-color: var(--text);
+}
+
+.smart-home-filter-btn[aria-pressed="true"] .smart-home-filter-circle {
+  background: #1295b5;
+  --koti-icon-color: #fff;
+}
+
+.smart-home-filter-btn:is(:hover, :focus-visible):not([aria-pressed="true"]) .smart-home-filter-circle {
+  background: var(--tapo-card-menu-hover-bg);
+}
+
+/* The filter hides the other rows, and any zone left with nothing to show. */
+body[data-dashboard-page="smarthome"][data-smart-home-filter="monitor"] #clientCards .room-card-row:not(.room-camera-row),
+body[data-dashboard-page="smarthome"][data-smart-home-filter="controls"] #clientCards .room-card-row:not(.room-control-row),
+body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientCards .room-card-row:not(.room-sensor-row) {
+  display: none !important;
+}
+
+body[data-dashboard-page="smarthome"][data-smart-home-filter="monitor"] #clientCards .room-group:not(:has(.room-camera-row:not([hidden]))),
+body[data-dashboard-page="smarthome"][data-smart-home-filter="controls"] #clientCards .room-group:not(:has(.room-control-row:not([hidden]))),
+body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientCards .room-group:not(:has(.room-sensor-row:not([hidden]))) {
+  display: none;
 }
