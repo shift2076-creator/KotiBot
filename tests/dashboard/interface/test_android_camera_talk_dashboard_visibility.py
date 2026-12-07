@@ -89,7 +89,7 @@ class AndroidCameraTalkDashboardVisibilityTests(unittest.TestCase):
         block = main[start:end]
 
         self.assertIn(
-            'pageMode === "monitor" &&',
+            '(pageMode === "monitor" || pageMode === "smarthome") &&',
             block,
         )
         self.assertIn(
