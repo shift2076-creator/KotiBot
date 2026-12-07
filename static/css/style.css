@@ -1575,6 +1575,30 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
   text-shadow: var(--title-text-shadow);
 }
 
+/* Zone icon and title follow the Home card titles: a circle-less white icon at the title-icon size in the
+   site-wide control box, the card title font, and the same gap between them. */
+body[data-dashboard-render] #clientCards.room-dashboard .dashboard-zone-icon {
+  --ui-icon-circle-bg: transparent;
+  --ui-icon-circle-color: #fff;
+  --ui-icon-circle-border-color: transparent;
+}
+
+[data-theme="light"] #clientCards.room-dashboard .dashboard-zone-icon {
+  --ui-icon-circle-color: var(--text);
+}
+
+#clientCards.room-dashboard .dashboard-zone-icon .koti-icon {
+  --icon-size: var(--dashboard-home-title-icon, 1.9rem);
+}
+
+body[data-dashboard-render] #clientCards.room-dashboard .room-title {
+  font-size: 1.3em;
+  font-weight: 700;
+  line-height: 1.15;
+  min-block-size: 0;
+  text-shadow: none;
+}
+
 /* ==========================================================================
    Two-row dashboard client cards
    ========================================================================== */

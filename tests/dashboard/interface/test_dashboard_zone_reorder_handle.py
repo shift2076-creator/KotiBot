@@ -29,6 +29,8 @@ class DashboardZoneReorderHandleTests(unittest.TestCase):
 
         self.assertIn("room-title dashboard-zone-drag-handle", title_source)
         self.assertIn("data-dashboard-zone-drag-handle", title_source)
+        self.assertIn("dashboard-zone-icon", room_group_source)
+        self.assertIn("getRoomIcon", room_group_source)
         self.assertNotIn("koti-fa-grip", room_group_source)
         self.assertNotIn("<button", room_group_source.split("room-actions")[0])
 

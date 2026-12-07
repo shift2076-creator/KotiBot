@@ -1577,6 +1577,7 @@ window.ensureRoomGroup = function (container, room) {
       <section class="room-group" data-room="${esc(room)}" data-room-label="${esc(roomTitle)}">
         <div class="room-head">
           <div class="room-title-wrap">
+            <span class="ui-icon-circle dashboard-zone-icon" aria-hidden="true">${window.dashboardIconHtml(window.getRoomIcon?.(room) || "meeting_room")}</span>
             <h3
               class="modal-section-title room-title dashboard-zone-drag-handle"
               title="Drag to reorder"
