@@ -6337,7 +6337,7 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
 }
 
 .dashboard-home .dashboard-home-news-section:not(.dashboard-home-docs-section) {
-  padding-block-end: calc(var(--outer-space) * 2.25);
+  padding-block-end: calc(var(--outer-space) * 2.75);
 }
 
 /* Theater: the Feed and Documents page chevrons down both sides of the film and its cover, and the same
@@ -6346,11 +6346,11 @@ body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
   --pager-width: calc(var(--inner-space) * 2.5);
   /* The Resume circle's label hangs below the circle, so this padding is smaller than the Library and
      Arcade cards': the gap under the circle comes out the same. */
-  padding-block-end: calc(var(--outer-space) * .75);
+  padding-block-end: calc(var(--outer-space) * 1.5);
 }
 
 .dashboard-home .dashboard-home-media-section[data-home-media-shelf] > .dashboard-home-pager {
-  inset-block: calc(var(--outer-space) * 2 + var(--control-size)) calc(var(--outer-space) * .75);
+  inset-block: calc(var(--outer-space) * 2 + var(--control-size)) calc(var(--outer-space) * 1.5);
 }
 
 .dashboard-home .dashboard-home-media-section[data-home-media-shelf] > .dashboard-home-pager.is-previous { inset-inline-start: calc(var(--outer-space) * .5); }
