@@ -194,7 +194,6 @@ const DASHBOARD_ICON_CLASSES = Object.freeze({
   door_open: "koti-fa-door-open",
   droplet: "koti-fa-droplet",
   eco: "koti-fa-leaf",
-  edit: "koti-fa-pencil",
   electrical_services: "koti-fa-plug",
   emoji_objects: "koti-fa-lightbulb",
   fiber_manual_record: "koti-fa-circle",

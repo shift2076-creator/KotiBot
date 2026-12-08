@@ -13,7 +13,7 @@ window.ensureAndroidHomeModalShells = function () {
 
             <div class="modal-head-actions">
               <button id="clientMenuEditToggle" class="modal-close" type="button" aria-label="Edit client settings" title="Edit client settings" data-dashboard-action="toggle-client-menu-edit">
-                ${window.dashboardIconHtml("edit")}
+                ${window.dashboardIconHtml("more_vert")}
               </button>
 
               <button class="modal-close" type="button" aria-label="Close client menu" data-dashboard-action="hide-client-menu">${window.dashboardIconHtml("close")}</button>

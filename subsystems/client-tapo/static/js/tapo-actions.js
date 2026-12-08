@@ -3397,7 +3397,7 @@ function ensureTapoLightModal() {
 
           <div class="modal-head-actions">
             <button id="tapoLightEditToggle" class="modal-close" type="button" aria-label="Edit device settings" title="Edit device settings">
-              ${window.dashboardIconHtml("edit")}
+              ${window.dashboardIconHtml("more_vert")}
             </button>
 
             <button
@@ -4091,7 +4091,7 @@ function ensureTapoCameraModal() {
 
           <div class="modal-head-actions">
             <button id="tapoCameraEditToggle" class="modal-close" type="button" aria-label="Edit camera settings" title="Edit camera settings">
-              ${window.dashboardIconHtml("edit")}
+              ${window.dashboardIconHtml("more_vert")}
             </button>
 
             <button

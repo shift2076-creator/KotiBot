@@ -322,7 +322,7 @@
                   aria-label="Environment settings"
                   title="Environment settings"
                 >
-                  ${window.dashboardIconHtml("edit")}
+                  ${window.dashboardIconHtml("more_vert")}
                 </button>
 
                 <button
