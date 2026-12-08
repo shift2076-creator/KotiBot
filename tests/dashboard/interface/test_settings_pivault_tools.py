@@ -133,7 +133,8 @@ class SettingsPivaultToolsTests(unittest.TestCase):
 
     def test_every_new_action_has_a_handler_and_a_template_user(self):
         events = (ROOT / "static/js/dashboard-events.js").read_text(encoding="utf-8")
-        actions = (ROOT / "static/js/dashboard-actions.js").read_text(encoding="utf-8")
+        actions = "".join((ROOT / f"static/js/{name}.js").read_text(encoding="utf-8")
+                          for name in ("dashboard-actions", "dashboard-android-sync"))
         for action in ("pivault-notification-resolve", "pivault-notifications-clear", "pivault-device-rename",
                        "pivault-device-toggle", "pivault-device-version", "pivault-device-sync"):
             self.assertIn(f'"{action}"', events)
@@ -159,19 +160,27 @@ class SettingsPivaultToolsTests(unittest.TestCase):
         hide = actions[actions.index("window.hideDashboardContactsModal"):actions.index("window.addDashboardContactsDevice")]
         self.assertIn('dashboardContactsShowPassword("");', hide)
 
-    def test_kotibot_apps_are_listed_under_app_versions_not_system_downloads(self):
-        settings = self.render[self.render.index('<div id="settingsModal"'):]
-        settings = settings[:settings.index('<div id="dashboardClientsModal"')]
-        self.assertNotIn(">Downloads</h2>", settings)
+    def test_android_sync_is_one_grid_of_apps(self):
         devices = self.render[self.render.index('<div id="dashboardDevicesModal"'):]
         devices = devices[:devices.index('<div id="dashboardUsersSettingsModal"')]
-        versions = devices[devices.index(">App versions</h2>"):]
-        self.assertIn('id="dashboardDevicesOwnApps"', versions)
-        self.assertIn('dashboardOwnAppRow("home", "KotiBot Monitor")', self.render)
-        self.assertIn('dashboardOwnAppRow("key", "KotiBot Key")', self.render)
+        self.assertEqual(re.findall(r'class="modal-section-title">([^<]+)<', devices), ["Sync helper", "Apps"])
+        self.assertIn('id="dashboardDevicesApps" class="android-sync-grid"', devices)
+        script = (ROOT / "static/js/dashboard-android-sync.js").read_text(encoding="utf-8")
+        style = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
+        for icon in set(re.findall(r'icon: "([a-z]+)"', script)):
+            self.assertIn(f'data-mark="{icon}"] {{ --android-sync-mark: url("../img/app-icons/{icon}.png")', style)
+            self.assertTrue((ROOT / f"static/img/app-icons/{icon}.png").is_file(), icon)
+        clients = (ROOT / "subsystems/pivault_admin/client_packages.py").read_text(encoding="utf-8")
+        offered = re.findall(r"^(?:CLIENTS = \{| {11})'([a-z0-9]+)': \('", clients, re.M)
+        self.assertEqual(re.findall(r'\{ key: "([a-z0-9]+)", name: "[^"]+", icon: "[a-z]+" \}', script), offered)
+        template = (ROOT / "templates/index.html").read_text(encoding="utf-8")
+        self.assertIn("js/dashboard-android-sync.js", template)
+        events = (ROOT / "static/js/dashboard-events.js").read_text(encoding="utf-8")
+        for action in ("android-sync-select", "android-sync-rename"):
+            self.assertIn(f'"{action}"', events)
         actions = (ROOT / "static/js/dashboard-actions.js").read_text(encoding="utf-8")
         opener = actions[actions.index("window.showDashboardDevicesModal"):actions.index("window.hideDashboardDevicesModal")]
-        self.assertIn("window.syncDashboardOwnApps?.();", opener)
+        self.assertIn("window.dashboardAndroidSync.open();", opener)
         self.assertIn("window.refreshFileServerApks?.();", opener)
 
     def test_settings_open_reads_each_result_from_its_own_request(self):

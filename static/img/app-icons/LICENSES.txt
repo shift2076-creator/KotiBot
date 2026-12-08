@@ -1,0 +1,43 @@
+Flat one-colour app marks for the Android Sync grid. Each was rendered from the
+project's own artwork to a white PNG on a transparent background; the page uses
+only its shape. Names and logos belong to their projects and are used only to
+identify the app.
+
+adaway.png       drawable/icon_monochrome.xml, https://github.com/AdAway/AdAway
+                 GPL-3.0 (repository licence).
+bitwarden.png    release drawable/ic_launcher_monochrome.xml,
+                 https://github.com/bitwarden/android  GPL-3.0 (repository licence).
+fdroid.png       full drawable/ic_launcher_monochrome.xml,
+                 https://github.com/f-droid/fdroidclient  GPL-3.0 (repository licence).
+jellyfin.png     ../jellyfin-icon.svg recoloured. CC BY-SA 4.0, see
+                 ../jellyfin-icon.LICENSE.txt. This PNG is CC BY-SA 4.0.
+kotibot.png      ../KotiBot.svg, KotiBot's own mark.
+organicmaps.png  mipmap-xxxhdpi/ic_launcher_foreground.png,
+                 https://github.com/organicmaps/organicmaps  Apache-2.0.
+                 Organic Maps Project, https://organicmaps.app
+                 Copyright 2020 My.com B.V.; 2020-2026 Organic Maps Contributors.
+vibrdrome.png    Waveform cut from drawable-nodpi/ic_launcher_foreground.png and
+                 thickened, https://github.com/ddmoney420/vibrdrome-android
+                 MIT License, Copyright (c) 2026 Damion Denton.
+
+MIT License
+
+Copyright (c) 2026 Damion Denton
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -3981,34 +3981,6 @@ function dashboardLatestApk(kind) {
   return apks.sort((a, b) => dashboardCompareApkVersions(b, a))[0];
 }
 
-// KotiBot's own phone apps, listed in Android Sync under App versions. Both rows are
-// always drawn so the section keeps its height while the file list is read.
-function dashboardOwnAppRow(kind, label) {
-  const apk = dashboardLatestApk(kind);
-  const href = String(apk?.url || apk?.download_url || "").trim();
-  const version = String(apk?.version || "").trim();
-  const meta = href ? (version ? `Newest ${version}` : "Available") : "No APK on the server";
-  const download = href
-    ? `<a class="settings-item settings-dashboard-user-action" href="${escAttr(href)}"><span>Download</span></a>`
-    : "";
-
-  return `
-    <div class="settings-bluetooth-device-row">
-      <span class="settings-bluetooth-device-copy">
-        <span class="settings-bluetooth-device-name">${esc(label)}</span>
-        <span class="settings-bluetooth-device-meta">${esc(meta)}</span>
-      </span>
-      <span class="settings-bluetooth-device-actions">${download}</span>
-    </div>`;
-}
-
-function dashboardOwnAppRowsHtml() {
-  return [
-    dashboardOwnAppRow("home", "KotiBot Monitor"),
-    dashboardOwnAppRow("key", "KotiBot Key")
-  ].join("");
-}
-
 // PiVault tools linked from Settings. Each link follows the domain this page was opened
 // on (dashboard-service-links.js). KotiBot only links to them; the PiVault portal still decides who may
 // open each one (the admin-only pages ask for an admin sign-in).
@@ -4187,19 +4159,6 @@ window.syncSettingsCertificate = async function () {
   status.textContent = ready
     ? "Download the file and trust it on each phone or computer. After a fresh PiVault install, download it again."
     : "The certificate is not available yet. Run the PiVault installer to publish it, then reopen this window.";
-};
-
-window.syncDashboardOwnApps = function () {
-  const container = document.getElementById("dashboardDevicesOwnApps");
-  if (!container) return;
-
-  const html = dashboardOwnAppRowsHtml();
-  if (html === container.dashboardOwnAppsHtml) return;
-
-  const filled = container.dashboardOwnAppsHtml !== undefined;
-  container.innerHTML = html;
-  container.dashboardOwnAppsHtml = html;
-  if (filled) window.dashboardFadeIn?.(container);
 };
 
 window.ensureSettingsModal = function () {
@@ -4703,16 +4662,13 @@ window.ensureSettingsModal = function () {
           </div>
 
           <div class="modal-section">
-            <h2 class="modal-section-title">App versions</h2>
-
-            <div id="dashboardDevicesOwnApps" class="settings-bluetooth-device-list"></div>
+            <h2 class="modal-section-title">Apps</h2>
 
             <p>Downloaded each night at 2:00 AM from the official sources. The version chosen here is what every phone syncs; pick an older one to revert.</p>
 
-            <div id="dashboardDevicesClients" class="settings-bluetooth-device-list"></div>
+            <div id="dashboardDevicesApps" class="android-sync-grid"></div>
+            <div id="dashboardDevicesApp" class="settings-bluetooth-device-list" hidden></div>
           </div>
-
-          <div id="dashboardDevicesList"></div>
         </div>
       </div>
     </div>

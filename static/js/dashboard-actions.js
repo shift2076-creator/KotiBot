@@ -8803,63 +8803,6 @@ window.importDashboardContacts = async function () {
 };
 
 const DASHBOARD_SYNC_SERVICE = "http://127.0.0.1:8765";
-let dashboardSyncReady = false;
-
-function dashboardDevicesRender(data) {
-  const clients = document.getElementById("dashboardDevicesClients");
-  const list = document.getElementById("dashboardDevicesList");
-
-  if (clients) {
-    const apps = {};
-    for (const device of data.devices) {
-      for (const app of device.apps) apps[app.client] = app;
-    }
-
-    clients.innerHTML = data.clients.map(row => {
-      const app = apps[row.key];
-      const picker = app && app.versions.length
-        ? `<select id="dashboardDeviceVersion-${escAttr(row.key)}" class="form-input settings-input" aria-label="${escAttr(row.label)} version">
-             ${app.pinned ? "" : '<option value="" disabled selected>Choose</option>'}
-             ${app.versions.map(v => `<option value="${escAttr(v.id)}"${v.id === app.pinned ? " selected" : ""}>${esc(v.version)}</option>`).join("")}
-           </select>
-           ${dashboardPivaultAction("Use", "pivault-device-version", { client: row.key })}`
-        : "";
-
-      return dashboardPivaultRow(row.label, `Offered ${row.current} · Newest ${row.latest} · ${row.status}`, picker);
-    }).join("");
-  }
-
-  if (!list) return;
-
-  list.innerHTML = data.devices.length ? data.devices.map(device => `
-    <div class="modal-section">
-      <h2 class="modal-section-title">${esc(device.name)}</h2>
-
-      <p>Android ${esc(device.android_release || "unknown")} · Last seen ${esc(device.last_seen ? new Date(device.last_seen).toLocaleString() : "never")}</p>
-
-      <label class="settings-field-row">
-        <span class="settings-field-label">Name</span>
-        <input id="dashboardDeviceName-${escAttr(device.id)}" class="form-input settings-input" type="text" maxlength="80" value="${escAttr(device.name)}" autocomplete="off" />
-      </label>
-
-      <div class="settings-actions">
-        <button class="settings-item" type="button" data-dashboard-action="pivault-device-rename" data-device-id="${escAttr(device.id)}">
-          ${window.dashboardIconHtml("save")}<span>Rename</span>
-        </button>
-      </div>
-
-      <div class="settings-bluetooth-device-list">
-        ${device.apps.map(app => {
-          const state = app.state === "enabled" ? "Synced" : (app.state === "error" ? "Install failed" : "Not synced");
-          const meta = app.on_phone ? `${state} · On phone ${app.on_phone}` : `${state} · ${app.description}`;
-          const sync = `<button class="settings-item settings-dashboard-user-action" type="button" data-dashboard-action="pivault-device-sync" data-client="${escAttr(app.client)}"${dashboardSyncReady ? "" : " disabled"}><span>${app.state === "error" ? "Retry" : "Sync"}</span></button>`;
-          const toggle = dashboardPivaultAction(app.enabled ? "Disable" : "Enable", "pivault-device-toggle", { "device-id": device.id, client: app.client, enabled: app.enabled ? "0" : "1" });
-
-          return dashboardPivaultRow(app.name, meta, sync + toggle);
-        }).join("")}
-      </div>
-    </div>`).join("") : '<div class="modal-section"><p>No devices yet. Plug a phone into the sync computer and run the helper.</p></div>';
-}
 
 async function dashboardDevicesLoad() {
   try {
@@ -8870,7 +8813,7 @@ async function dashboardDevicesLoad() {
       return;
     }
 
-    dashboardDevicesRender(data);
+    window.dashboardAndroidSync.show(data);
   } catch (err) {
     dashboardPivaultSay("dashboardDevicesStatus", "Devices could not be loaded.", "error");
   }
@@ -8880,19 +8823,20 @@ window.showDashboardDevicesModal = async function () {
   if (!dashboardPivaultOpenModal("dashboardDevicesModal")) return;
 
   dashboardPivaultSay("dashboardDevicesStatus", "");
-  dashboardSyncReady = false;
-  window.syncDashboardOwnApps?.();
+  window.dashboardAndroidSync.open();
   window.refreshFileServerApks?.();
 
   // Sync buttons work only while the helper's local service answers on this computer.
+  let ready = false;
   try {
     const probe = await fetch(`${DASHBOARD_SYNC_SERVICE}/status`, { cache: "no-store" });
-    dashboardSyncReady = probe.ok;
+    ready = probe.ok;
   } catch (err) {
-    dashboardSyncReady = false;
+    ready = false;
   }
 
-  if (!dashboardSyncReady) dashboardPivaultSay("dashboardDevicesStatus", "Start the PiVault sync service on this computer to enable Sync to phone.");
+  window.dashboardAndroidSync.helperReady(ready);
+  if (!ready) dashboardPivaultSay("dashboardDevicesStatus", "Start the PiVault sync service on this computer to enable Sync to phone.");
 
   await dashboardDevicesLoad();
 };
@@ -8906,6 +8850,7 @@ window.renameDashboardDevice = async function (id) {
   const { ok, data } = await dashboardPivaultJson(`/api/pivault/devices/${encodeURIComponent(id)}/rename`, { name: input ? input.value : "" });
 
   dashboardPivaultSay("dashboardDevicesStatus", ok ? "" : (data.error || "Could not rename the device."), "error");
+  if (ok) window.dashboardAndroidSync.renamed();
   await dashboardDevicesLoad();
 };
 

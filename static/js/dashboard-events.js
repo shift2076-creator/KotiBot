@@ -599,6 +599,14 @@
       window.hideDashboardDevicesModal?.();
       return true;
     },
+    "android-sync-select": (el) => {
+      window.dashboardAndroidSync?.select(el.dataset.app);
+      return true;
+    },
+    "android-sync-rename": (el) => {
+      window.dashboardAndroidSync?.rename(el.dataset.deviceId);
+      return true;
+    },
     "pivault-device-rename": async (el) => {
       await window.renameDashboardDevice?.(el.dataset.deviceId);
       return true;
