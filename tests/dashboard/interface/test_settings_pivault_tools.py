@@ -51,6 +51,10 @@ class SettingsPivaultToolsTests(unittest.TestCase):
             labels = [a or b for a, b in re.findall(r'label: "([^"]+)"|ToolTileHtml\("([^"]+)"\)', group)]
             self.assertEqual(labels, sorted(labels, key=str.lower))
 
+    def test_content_is_one_group_and_the_account_group_is_people(self):
+        names = re.findall(r'dashboardSettingsGroupHtml\("([^"]+)"', self.settings_body())
+        self.assertEqual(names, ["Appearance", "Devices", "Home", "My Content", "People", "Server"])
+
     def test_every_setting_is_still_there(self):
         body = self.settings_body()
         for action in ("toggle-dashboard-info", "toggle-dashboard-text-size", "toggle-dashboard-theme",

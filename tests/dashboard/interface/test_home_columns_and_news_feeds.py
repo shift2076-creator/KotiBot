@@ -58,7 +58,7 @@ class HomeColumnsAndNewsFeedsTests(unittest.TestCase):
         self.assertIn('["auto", "video", "audio", "article"]', self.actions)
 
     def test_news_feeds_has_its_own_section_that_every_user_sees(self):
-        group = self.render[self.render.index('dashboardSettingsGroupHtml("Personal"'):]
+        group = self.render[self.render.index('dashboardSettingsGroupHtml("My Content"'):]
         group = group[:group.index("])}") + 3]
         self.assertIn('action: "show-rss-feeds"', group)
         self.assertNotIn("admin", group)

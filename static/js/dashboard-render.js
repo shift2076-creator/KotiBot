@@ -4039,9 +4039,6 @@ function dashboardSettingsBodyHtml() {
       tile({ id: "dashboardTextSizeToggle", action: "toggle-dashboard-text-size", icon: "format_size", label: "Text Size", valueId: "dashboardTextSizeToggleLabel", value: "Normal" }),
       tile({ id: "dashboardThemeToggle", action: "toggle-dashboard-theme", icon: "dark_mode", label: "Theme", valueId: "dashboardThemeToggleLabel", value: "System" })
     ])}
-    ${dashboardSettingsGroupHtml("Content", [
-      tile({ action: "show-videos", icon: "koti-fa-clapperboard", label: "Videos" })
-    ])}
     ${dashboardSettingsGroupHtml("Devices", [
       tile({ action: "show-pivault-devices", icon: "mobile_screen", label: "Android Sync" }),
       tile({ action: "show-dashboard-matter-settings", icon: "matter", label: "Matter" }),
@@ -4052,14 +4049,15 @@ function dashboardSettingsBodyHtml() {
       tile({ action: "show-home-lighting-settings", icon: "auto_awesome", label: "Scenes" }),
       tile({ action: "show-home-arming-settings", icon: "security", label: "Security" })
     ])}
-    ${dashboardSettingsGroupHtml("People and Access", [
-      tile({ action: "show-dashboard-users-settings", icon: "manage_accounts", label: "Accounts" }),
-      dashboardPivaultToolTileHtml("Add User")
-    ])}
-    ${dashboardSettingsGroupHtml("Personal", [
+    ${dashboardSettingsGroupHtml("My Content", [
       tile({ action: "show-contacts", icon: "koti-fa-id-badge", label: "Contacts" }),
       tile({ action: "show-rss-feeds", icon: "koti-fa-globe", label: "News Feeds", valueId: "settingsRssSummary" }),
-      dashboardPivaultToolTileHtml("Passwords")
+      dashboardPivaultToolTileHtml("Passwords"),
+      tile({ action: "show-videos", icon: "koti-fa-clapperboard", label: "Videos" })
+    ])}
+    ${dashboardSettingsGroupHtml("People", [
+      tile({ action: "show-dashboard-users-settings", icon: "manage_accounts", label: "Accounts" }),
+      dashboardPivaultToolTileHtml("Add User")
     ])}
     ${dashboardSettingsGroupHtml("Server", [
       tile({ action: "show-bluetooth-settings", icon: "bluetooth", label: "Bluetooth" }),
