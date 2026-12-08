@@ -84,23 +84,8 @@ function matterBatteryIconValue(c) {
 function matterBatteryText(c) {
   const low = matterBatteryLow(c);
 
-  if (low === true) return "LOW";
+  if (low === true) return "Low";
   if (low === false) return "OK";
-
-  return "—";
-}
-
-function matterBatteryDebugRows(c) {
-  const battery = matterBatteryText(c);
-
-  return battery === "—" ? [] : [["BATTERY", battery]];
-}
-
-function matterBoolText(value) {
-  const boolValue = matterBool(value);
-
-  if (boolValue === true) return "TRUE";
-  if (boolValue === false) return "FALSE";
 
   return "—";
 }
@@ -713,10 +698,6 @@ function matterKinds(c) {
   return cleanKinds.length ? cleanKinds : [matterKind(c)];
 }
 
-function matterKindText(c) {
-  return matterKinds(c).join(", ");
-}
-
 function matterCapabilityLabel(kind) {
   const cleanKind = String(kind || "").trim().toLowerCase();
 
@@ -913,7 +894,7 @@ function matterStatusClass(c) {
   return "green";
 }
 
-function matterDebugIdsText(c) {
+function matterIdsText(c) {
   if (Array.isArray(c?.matter_device_ids) && c.matter_device_ids.length) {
     return c.matter_device_ids.join(", ");
   }
@@ -921,40 +902,13 @@ function matterDebugIdsText(c) {
   return matterDebugText(c?.deviceID);
 }
 
-function matterDebugEndpointsText(c) {
+function matterEndpointsText(c) {
   if (Array.isArray(c?.matter_endpoints) && c.matter_endpoints.length) {
     return c.matter_endpoints.join(", ");
   }
 
   return matterDebugText(c?.matter_endpoint);
 }
-
-window.dashboardDebugRowsForMatter = function (c) {
-  const grouped = Array.isArray(c?.matter_device_ids) && c.matter_device_ids.length > 1;
-
-  return [
-    ["STATUS", matterStatusText(c)],
-    [grouped ? "IDS" : "ID", matterDebugIdsText(c)],
-    ["NODE", matterDebugText(c?.matter_node_id)],
-    [grouped ? "ENDPOINTS" : "ENDPOINT", matterDebugEndpointsText(c)],
-    ["KIND", matterDebugText(matterKindText(c))],
-    ["LABEL", matterDebugText(c?.matter_node_label)],
-    ["SERIAL", matterDebugText(c?.matter_serial_number)],
-    ...(["switch", "onoff"].includes(matterKind(c)) ? [
-      ["ON/OFF", matterBoolText(c?.matter_onoff)]
-    ] : []),
-    ...(matterKind(c) === "button" ? [
-      ["BUTTON EVENT", matterDebugText(c?.matter_button_event)],
-      ["POSITION", matterDebugText(c?.matter_switch_position)],
-      ["POSITIONS", matterDebugText(c?.matter_switch_positions)],
-      ["MULTI PRESS MAX", matterDebugText(c?.matter_switch_multipress_max)],
-      ["PRESS COUNT", matterDebugText(c?.matter_button_press_count)]
-    ] : []),
-    ...matterBatteryDebugRows(c),
-    ["ZONE", matterDebugText(c?.zone_name || c?.zoneName)],
-    ["LAST UPDATE", matterLastUpdateText(c)]
-  ];
-};
 
 window.renderMatterClientCard = function (c) {
   const id = matterEsc(c?.deviceID || "");
@@ -1633,20 +1587,6 @@ window.syncMatterFoundHomeSection = function (root, clients) {
   slot.hidden = false;
   slot.innerHTML = window.renderMatterFoundHomeSection?.(clients) || "";
 
-  const section = slot.querySelector('[data-home-client-section="matter"]');
-
-  if (!section) return;
-
-  foundClients.forEach(c => {
-    const deviceID = String(c?.deviceID || "");
-    const card = deviceID
-      ? [...section.querySelectorAll("[data-device-id]")].find(el => String(el.dataset.deviceId || "") === deviceID)
-      : null;
-
-    if (card) {
-      window.syncClientDebugArea?.(card, c);
-    }
-  });
 };
 
 function matterMenuRows(c) {
@@ -1655,27 +1595,68 @@ function matterMenuRows(c) {
     ["Serial", matterDebugText(c?.matter_serial_number)]
   ];
   const kinds = matterKinds(c);
+  const kind = matterKind(c);
+  const status = matterStatusText(c);
 
   if (kinds.includes("temperature")) rows.push(["Temperature", matterTemperatureText(c?.temperature_c)]);
   if (kinds.includes("humidity")) rows.push(["Humidity", c?.humidity_percent == null ? "—" : matterPercent(c.humidity_percent)]);
-  if (matterKind(c) === "contact") rows.push(["Contact", matterStatusText(c)]);
-  if (matterKind(c) === "motion") rows.push(["Motion", matterStatusText(c)]);
-  if (matterKind(c) === "switch" || matterKind(c) === "onoff") rows.push(["Switch", matterStatusText(c)]);
-  if (matterKind(c) === "button") rows.push(["Button", matterButtonEventText(c)]);
+  if (kind === "contact") rows.push(["Contact", status]);
+  if (kind === "motion") rows.push(["Motion", status]);
+  if (kind === "switch" || kind === "onoff") rows.push(["Switch", status]);
+  if (kind === "button") rows.push(["Button", matterButtonEventText(c)]);
+
+  // Status is left out when a reading above already says it.
+  const offline = c?.stale || matterBool(c?.matter_reachable) === false;
+  const reading = kinds.includes("temperature") || kinds.includes("humidity");
+
+  if (offline || (!reading && !rows.some(([, value]) => value === status))) {
+    rows.push(["Status", /^[A-Z ]+$/.test(status) ? status.charAt(0) + status.slice(1).toLowerCase() : status]);
+  }
+
+  if (kind === "button") {
+    rows.push(
+      ["Position", matterDebugText(c?.matter_switch_position)],
+      ["Positions", matterDebugText(c?.matter_switch_positions)],
+      ["Multi Press Max", matterDebugText(c?.matter_switch_multipress_max)],
+      ["Press Count", matterDebugText(c?.matter_button_press_count)]
+    );
+  }
+
+  const battery = matterBatteryText(c);
+  if (battery !== "—") rows.push(["Battery", battery]);
+
+  const grouped = Array.isArray(c?.matter_device_ids) && c.matter_device_ids.length > 1;
+
+  rows.push(
+    ["Zone", matterDebugText(c?.zone_name || c?.zoneName)],
+    ["Last Update", matterLastUpdateText(c)],
+    ["Node", matterDebugText(c?.matter_node_id)],
+    [grouped ? "Endpoints" : "Endpoint", matterDebugText(matterEndpointsText(c))],
+    ["Kind", matterDebugText(matterCapabilityText(c))],
+    [grouped ? "IDs" : "ID", matterIdsText(c)]
+  );
 
   return rows;
 }
 
-function renderMatterMenuRows(c) {
-  return matterMenuRows(c)
-    .map(([label, value]) => `
-      <div class="client-menu-row">
-        <span class="client-menu-label">${matterEsc(label)}</span>
-        <span class="client-menu-value">${matterEsc(value)}</span>
-      </div>
-    `)
-    .join("");
+// One physical Matter device can report as several clients; its window shows them as one.
+function matterMenuClient(deviceID) {
+  const currentClients = window.appState?.currentClients || [];
+  const sourceClient = currentClients.find(item => item?.deviceID === deviceID) || null;
+  if (!sourceClient) return null;
+
+  const matterClients = currentClients.filter(item => window.dashboardClientIsMatter?.(item) === true);
+
+  return matterGroupedClientFromSerial(
+    matterPhysicalClientGroups(matterClients).find(group => group.includes(sourceClient)) || [sourceClient]
+  );
 }
+
+window.matterDeviceInfoRows = function (deviceID) {
+  const client = matterMenuClient(deviceID);
+
+  return client ? matterMenuRows(client) : [];
+};
 
 function matterSetClientMenuEditMode() {
   const modal = document.getElementById("clientMenuModal");
@@ -1714,13 +1695,7 @@ window.renderMatterClientMenu = function (deviceID) {
 
   if (!modal || !body) return;
 
-  const currentClients = window.appState?.currentClients || [];
-  const sourceClient = currentClients.find(item => item?.deviceID === deviceID) || null;
-  const matterClients = currentClients.filter(item => window.dashboardClientIsMatter?.(item) === true);
-  const relatedClients = sourceClient
-    ? (matterPhysicalClientGroups(matterClients).find(group => group.includes(sourceClient)) || [sourceClient])
-    : [];
-  const client = matterGroupedClientFromSerial(relatedClients);
+  const client = matterMenuClient(deviceID);
 
   if (!client) {
     window.hideClientMenuModal?.();
@@ -1763,10 +1738,7 @@ window.renderMatterClientMenu = function (deviceID) {
   if (subtitle) subtitle.textContent = matterSubtitle(client);
 
   body.innerHTML = `
-    <div class="modal-section">
-      <div class="modal-section-title">Matter Sensor</div>
-      ${renderMatterMenuRows(client)}
-    </div>
+    <div class="modal-section" data-device-info="${matterEscAttr(deviceID)}" data-device-info-title="Matter Sensor"></div>
 
     ${automationTriggerGroups.length ? `
       <div class="modal-section">
@@ -1801,4 +1773,5 @@ window.renderMatterClientMenu = function (deviceID) {
   `;
 
   matterSetClientMenuEditMode();
+  window.syncDeviceInfoSections?.();
 };

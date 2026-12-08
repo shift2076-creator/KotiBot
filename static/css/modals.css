@@ -633,6 +633,7 @@
   line-height: 1;
 }
 .client-menu-label { color: var(--text); }
+.client-menu-value { min-inline-size: 0; overflow-wrap: anywhere; text-align: end; }
 .client-menu-subtle { color: var(--muted); }
 .camera-menu-preview {
   display: block;

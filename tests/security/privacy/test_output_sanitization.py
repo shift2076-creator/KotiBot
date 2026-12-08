@@ -274,19 +274,19 @@ class Sec005OutputSanitizationTests(unittest.TestCase):
             for record in listing:
                 self.assertTrue(forbidden_keys.isdisjoint(record.keys()))
 
-    def test_dashboard_debug_rows_do_not_request_removed_network_identity(self):
+    def test_dashboard_device_info_rows_do_not_request_removed_network_identity(self):
         render_path = ROOT / "static" / "js" / "dashboard-render.js"
         source = render_path.read_text(encoding="utf-8")
 
         tapo_block = source.split(
-            "function dashboardTapoDebugBaseRows(c) {",
+            "function dashboardDeviceInfoRowsForTapo(c) {",
             1,
         )[1].split(
             "\nfunction ",
             1,
         )[0]
         android_block = source.split(
-            "function dashboardDebugRowsForAndroid(c, el) {",
+            "function dashboardDeviceInfoRowsForAndroid(c) {",
             1,
         )[1].split(
             "\nfunction ",

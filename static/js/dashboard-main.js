@@ -625,11 +625,6 @@ document.addEventListener("animationend", (event) => {
 }, true);
 
 document.addEventListener("keydown", (e) => {
-  if (e.ctrlKey && e.key.toLowerCase() === "d") {
-    e.preventDefault();
-    toggleDebug();
-  }
-
   if (e.key === "Escape" && document.getElementById("cameraVideoModal")?.hidden === false) {
     e.preventDefault();
     window.hideCameraVideoModal?.();
@@ -667,16 +662,6 @@ document.addEventListener("click", (event) => {
 /* ==========================================================================
   INITIALIZATION & STARTUP
   ========================================================================== */
-
-const savedInfoShown = localStorage.getItem("dashboardInfoShown");
-
-if (savedInfoShown === "0") {
-  document.body.classList.add("debug-off");
-} else if (savedInfoShown === "1") {
-  document.body.classList.remove("debug-off");
-} else {
-  document.body.classList.toggle("debug-off", !S.debugMode);
-}
 
 document.getElementById("sectionClients").style.display = "none";
 document.getElementById("sectionEmpty").style.display = "none";
@@ -774,8 +759,6 @@ window.renderDashboard = function () {
     server: S.serverState || S.server || {},
     used_zones: S.currentUsedZones || []
   });
-
-  window.applyCardDebugVisibility?.();
 };
 
 window.showView = function (view, options = {}) {

@@ -131,12 +131,10 @@ DYNAMIC_BROWSER_STORAGE_NAMES = (
 
 # Each value is: data class, household/personal classification, lifecycle.
 BROWSER_STORAGE_REVIEW = {
-    "cardDebugInfo": ("UI preference", "No", "Active"),
     "dashboardActiveRoomFilter": ("Legacy UI preference", "No", "Removal only"),
     "dashboardControlsRoomOrder": ("Household layout", "Household room names/order", "Active"),
     "dashboardDefaultsVersion": ("UI schema marker", "No", "Active"),
     "dashboardGroupByRoom": ("UI preference", "No", "Active"),
-    "dashboardInfoShown": ("UI preference", "No", "Active"),
     "dashboardMaxColumns": ("Legacy UI preference", "No", "Removal only"),
     "dashboardMonitorsRoomOrder": ("Household layout", "Household room names/order", "Active"),
     "dashboardPage": ("UI preference", "No", "Active"),
@@ -146,7 +144,6 @@ BROWSER_STORAGE_REVIEW = {
     "dashboardSpacing": ("Legacy UI preference", "No", "Removal only"),
     "dashboardTextSize": ("Accessibility preference", "No", "Active"),
     "dashboardTheme": ("UI preference", "No", "Active read"),
-    "debugMode": ("Legacy UI preference", "No", "Compatibility write"),
     "kotibot.tapo.activeLightSchemes": ("Legacy lighting configuration", "Household lighting state", "Removal only"),
     "kotibot.tapo.lightSchemes": ("Legacy lighting configuration", "Household lighting presets", "Removal only"),
     "kotibot_environment_temperature_unit": ("Legacy UI preference", "No", "Removal only"),

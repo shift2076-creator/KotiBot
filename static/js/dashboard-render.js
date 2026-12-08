@@ -301,10 +301,6 @@ function dashboardApplyColumnBuilderLayoutVars() {
   return dashboardOptionalFunction("applyColumnBuilderLayoutVars")?.();
 }
 
-function dashboardApplyCardDebugVisibility() {
-  dashboardOptionalFunction("applyCardDebugVisibility")?.();
-}
-
 function dashboardClientHasAssignedRoom(c) {
   const room = String(
     c?.zone_name ||
@@ -1111,14 +1107,6 @@ ${combinedView ? `
   revealDashboardNavigation(el);
 };
 
-window.applyCardDebugVisibility = function () {
-  const showDebug = document.body.dataset.cardDebug !== "off";
-
-  document.querySelectorAll(".debug-area").forEach(el => {
-    el.hidden = !showDebug;
-  });
-};
-
 window.renderCardSubtitle = function (c) {
   return esc(clientRoomName(c));
 };
@@ -1236,7 +1224,7 @@ function dashboardDebugBatteryText(c) {
   const low = dashboardBatteryLowValue(c);
 
   if (dashboardBatteryIsMatter(c)) {
-    if (low === true) return "LOW";
+    if (low === true) return "Low";
     if (low === false) return "OK";
     return "—";
   }
@@ -1244,7 +1232,7 @@ function dashboardDebugBatteryText(c) {
   const percent = dashboardBatteryPercentValue(c);
 
   if (percent !== null) return dashboardDebugPercent(percent);
-  if (low === true) return "LOW";
+  if (low === true) return "Low";
   if (low === false) return "OK";
 
   return "—";
@@ -1264,8 +1252,8 @@ function dashboardTapoKind(c) {
 function dashboardTapoPowerText(c) {
   const power = dashboardBool(c?.tapo_is_on ?? c?.is_on ?? c?.device_on ?? c?.state);
 
-  if (power === true) return "ON";
-  if (power === false) return "OFF";
+  if (power === true) return "On";
+  if (power === false) return "Off";
 
   return "—";
 }
@@ -1274,9 +1262,9 @@ function dashboardTapoControlText(c) {
   const controlReady = dashboardBool(c?.tapo_control_ready ?? c?.control_ready);
   const controlError = dashboardDebugText(c?.tapo_control_error ?? c?.control_error, "");
 
-  if (controlError) return `ERROR: ${controlError}`;
-  if (controlReady === true) return "READY";
-  if (controlReady === false) return "ERROR";
+  if (controlError) return `Error: ${controlError}`;
+  if (controlReady === true) return "Ready";
+  if (controlReady === false) return "Error";
 
   return "—";
 }
@@ -1295,36 +1283,20 @@ function dashboardTapoStreamText(c) {
   return "—";
 }
 
-function dashboardTapoDebugBaseRows(c) {
-  return [
-    ["STATUS", dashboardTapoStatusText(c)],
-    ["ID", dashboardDebugText(c?.deviceID)],
-    ["MODEL", dashboardDebugText(c?.tapo_model || c?.tapo_device_type || c?.model)],
-    ["KIND", dashboardDebugText(dashboardTapoKind(c))]
-  ];
-}
-
-function dashboardTapoDebugTailRows(c) {
-  return [
-    ["ZONE", dashboardDebugText(c?.zone_name || c?.zoneName)],
-    ["LAST UPDATE", dashboardDebugText(formatLastUpdateText(c?.last_update))]
-  ];
-}
-
 function dashboardTapoStatusText(c) {
-  if (c?.stale) return "UNKNOWN";
+  if (c?.stale) return "Unknown";
 
   const kind = dashboardTapoKind(c);
   const controlText = dashboardTapoControlText(c);
 
   if (kind === "camera") {
-    if (c?.tapo_recording || c?.tapo_recording_enabled) return "RECORDING";
-    if (dashboardTapoStreamText(c) !== "—") return "ONLINE";
+    if (c?.tapo_recording || c?.tapo_recording_enabled) return "Recording";
+    if (dashboardTapoStreamText(c) !== "—") return "Online";
 
-    return controlText === "READY" ? "READY" : "IDLE";
+    return controlText === "Ready" ? "Ready" : "Idle";
   }
 
-  if (controlText.startsWith("ERROR")) {
+  if (controlText.startsWith("Error")) {
     return controlText;
   }
 
@@ -1332,163 +1304,147 @@ function dashboardTapoStatusText(c) {
 
   if (powerText !== "—") return powerText;
 
-  return controlText === "READY" ? "READY" : "ONLINE";
+  return controlText === "Ready" ? "Ready" : "Online";
 }
 
-function dashboardAndroidStatusText(c, el) {
-  if (c?.stale) return "UNKNOWN";
+function dashboardAndroidStatusText(c) {
+  if (c?.stale) return "Unknown";
 
-  const cardKind = el?.dataset?.nodeCard || "";
-  const isCameraCard = cardKind === "camera" || !!el?.querySelector?.(".camera-preview");
-
-  if (cardKind === "motion") {
-    const motionEnabled = dashboardBool(c?.motion_detection_enabled ?? c?.motionDetectionEnabled) === true;
-    const motionActive = dashboardBool(c?.visual_motion_active ?? c?.motion_active ?? c?.motionActive) === true;
-
-    if (!motionEnabled) return "DISABLED";
-    return motionActive ? "MOTION" : "CLEAR";
-  }
-
-  if (isCameraCard || hasClientRole(c || {}, "CAM")) {
-    return c?.frame_live ? "ONLINE" : "NO FEED";
+  if (hasClientRole(c || {}, "CAM")) {
+    return c?.frame_live ? "Online" : "No Feed";
   }
 
   if (hasClientRole(c || {}, "DSS")) {
     const openScore = Number(c?.openness_score || 0).toFixed(2);
-    return `${String(c?.door_status || "unknown").toUpperCase()} (${openScore})`;
+    const door = String(c?.door_status || "unknown");
+
+    return `${door.charAt(0).toUpperCase()}${door.slice(1)} (${openScore})`;
   }
 
-  return c?.provisioned ? "ONLINE" : "NEW";
+  return c?.provisioned ? "Online" : "New";
 }
 
-function dashboardDebugRowsForTapo(c) {
+// What a device settings window shows besides its controls. The model and type are in its
+// subtitle, so they are not repeated here.
+function dashboardDeviceInfoTailRows(c) {
+  return [
+    ["Zone", dashboardDebugText(c?.zone_name || c?.zoneName)],
+    ["Last Update", dashboardDebugText(formatLastUpdateText(c?.last_update))]
+  ];
+}
+
+function dashboardDeviceInfoRowsForTapo(c) {
   const kind = dashboardTapoKind(c);
-  const rows = dashboardTapoDebugBaseRows(c);
+  const rows = [["Status", dashboardTapoStatusText(c)]];
 
   if (kind === "camera") {
-    rows.push(["RTSP", dashboardBool(c?.tapo_supports_rtsp) === true ? "TRUE" : "—"]);
-    rows.push(["ONVIF", dashboardBool(c?.tapo_supports_onvif) === true ? "TRUE" : "—"]);
-    rows.push(["STREAM", dashboardTapoStreamText(c)]);
-    rows.push(["CONTROL", dashboardTapoControlText(c)]);
-    rows.push(...dashboardTapoDebugTailRows(c));
-    return rows;
+    rows.push(["RTSP", dashboardBool(c?.tapo_supports_rtsp) === true ? "Yes" : "—"]);
+    rows.push(["ONVIF", dashboardBool(c?.tapo_supports_onvif) === true ? "Yes" : "—"]);
+    rows.push(["Stream", dashboardTapoStreamText(c)]);
+  } else {
+    rows.push(["Power", dashboardTapoPowerText(c)]);
   }
 
-  if (kind === "plug") {
-    rows.push(["POWER", dashboardTapoPowerText(c)]);
-    rows.push(["CONTROL", dashboardTapoControlText(c)]);
-
-    if (c?.tapo_parent_name || c?.tapo_child_name || c?.tapo_child_id) {
-      rows.push(["PARENT", dashboardDebugText(c?.tapo_parent_name)]);
-      rows.push(["CHILD", dashboardDebugText(c?.tapo_child_name || c?.tapo_child_id)]);
+  if (kind === "bulb" || kind === "lightstrip") {
+    if (c?.tapo_supports_brightness || c?.tapo_brightness !== undefined) {
+      rows.push(["Brightness", dashboardDebugPercent(c?.tapo_brightness)]);
     }
 
-    rows.push(...dashboardTapoDebugTailRows(c));
-    return rows;
+    if (c?.tapo_supports_color_temp || c?.tapo_color_temperature !== undefined) {
+      rows.push(["Color Temp", c?.tapo_color_temperature ? `${dashboardDebugText(c.tapo_color_temperature)}K` : "—"]);
+    }
+
+    if (c?.tapo_supports_color) {
+      rows.push(["Color", `${dashboardDebugText(c?.tapo_hue)} / ${dashboardDebugText(c?.tapo_saturation)}%`]);
+    }
+  }
+
+  rows.push(["Control", dashboardTapoControlText(c)]);
+
+  if (c?.tapo_parent_name || c?.tapo_child_name || c?.tapo_child_id) {
+    rows.push(["Parent", dashboardDebugText(c?.tapo_parent_name)]);
+    rows.push(["Child", dashboardDebugText(c?.tapo_child_name || c?.tapo_child_id)]);
   }
 
   if (kind === "outlet_extender") {
     const childCount = Array.isArray(c?.tapo_children) ? c.tapo_children.length : 0;
 
-    rows.push(["POWER", dashboardTapoPowerText(c)]);
-    rows.push(["CONTROL", dashboardTapoControlText(c)]);
-    rows.push(["CHILDREN", childCount ? String(childCount) : "—"]);
-    rows.push(...dashboardTapoDebugTailRows(c));
-    return rows;
+    rows.push(["Children", childCount ? String(childCount) : "—"]);
   }
 
-  if (kind === "bulb" || kind === "lightstrip") {
-    rows.push(["POWER", dashboardTapoPowerText(c)]);
-
-    if (c?.tapo_supports_brightness || c?.tapo_brightness !== undefined) {
-      rows.push(["BRIGHTNESS", dashboardDebugPercent(c?.tapo_brightness)]);
-    }
-
-    if (c?.tapo_supports_color_temp || c?.tapo_color_temperature !== undefined) {
-      rows.push(["COLOR TEMP", c?.tapo_color_temperature ? `${dashboardDebugText(c.tapo_color_temperature)}K` : "—"]);
-    }
-
-    if (c?.tapo_supports_color) {
-      rows.push(["COLOR", `${dashboardDebugText(c?.tapo_hue)} / ${dashboardDebugText(c?.tapo_saturation)}%`]);
-    }
-
-    rows.push(["CONTROL", dashboardTapoControlText(c)]);
-    rows.push(...dashboardTapoDebugTailRows(c));
-    return rows;
-  }
-
-  rows.push(["POWER", dashboardTapoPowerText(c)]);
-  rows.push(["CONTROL", dashboardTapoControlText(c)]);
-  rows.push(...dashboardTapoDebugTailRows(c));
-  return rows;
+  return [...rows, ...dashboardDeviceInfoTailRows(c), ["ID", dashboardDebugText(c?.deviceID)]];
 }
 
-function dashboardDebugRowsForAndroid(c, el) {
+function dashboardDeviceInfoRowsForAndroid(c) {
   const rows = [
-    ["STATUS", dashboardAndroidStatusText(c, el)],
-    ["ID", dashboardDebugText(c?.deviceID)],
-    ["CLIENT VER", dashboardDebugText(c?.version)],
-    ["BATTERY", dashboardDebugBatteryText(c)],
-    ["ZONE", dashboardDebugText(c?.zone_name || c?.zoneName)],
-    ["LAST UPDATE", dashboardDebugText(formatLastUpdateText(c?.last_update))]
+    ["Status", dashboardAndroidStatusText(c)],
+    ["Battery", dashboardDebugBatteryText(c)],
+    ...dashboardDeviceInfoTailRows(c)
   ];
 
   if (c?.brand || c?.androidVersion) {
-    rows.splice(3, 0, ["BRAND", dashboardDebugText(c?.brand)]);
-    rows.splice(4, 0, ["ANDROID VER", dashboardDebugText(c?.androidVersion)]);
+    rows.push(["Brand", dashboardDebugText(c?.brand)]);
+    rows.push(["Android Ver", dashboardDebugText(c?.androidVersion)]);
   }
+
+  rows.push(["Client Ver", dashboardDebugText(c?.version)]);
+  rows.push(["ID", dashboardDebugText(c?.deviceID)]);
 
   return rows;
 }
 
-function dashboardClientDebugRows(c, el) {
-  if (window.dashboardClientIsMatter?.(c)) {
-    return ["matter", typeof window.dashboardDebugRowsForMatter === "function" ? window.dashboardDebugRowsForMatter(c) : dashboardDebugRowsForAndroid(c, el)];
-  }
+function dashboardDeviceInfoClient(deviceID) {
+  const id = String(deviceID || "");
+  const clients = S.currentClients || [];
+  const match = client => String(client?.deviceID || "") === id;
 
-  if (hasClientRole(c || {}, "TAPO")) {
-    return ["tapo", dashboardDebugRowsForTapo(c)];
-  }
-
-  return ["android", dashboardDebugRowsForAndroid(c, el)];
+  // Extender outlets exist only in the expanded list, as parent::child.
+  return clients.find(match) || dashboardExpandTapoExtenderClients(clients).find(match) || null;
 }
 
-function dashboardDebugRowsHtml(rows) {
-  return rows
+function dashboardDeviceInfoRows(deviceID) {
+  let client = dashboardDeviceInfoClient(deviceID);
+  if (!client) return [];
+
+  if (window.dashboardClientIsMatter?.(client)) {
+    return window.matterDeviceInfoRows?.(deviceID) || [];
+  }
+
+  if (typeof window.dashboardEffectiveClientStale === "function") {
+    client = { ...client, stale: window.dashboardEffectiveClientStale(client) };
+  }
+
+  return hasClientRole(client, "TAPO")
+    ? dashboardDeviceInfoRowsForTapo(client)
+    : dashboardDeviceInfoRowsForAndroid(client);
+}
+
+function dashboardDeviceInfoHtml(deviceID, title) {
+  const rows = dashboardDeviceInfoRows(deviceID)
     .map(([label, value]) => `
-      <span class="debug-label">${esc(String(label || ""))}</span><span class="debug-val">${esc(String(dashboardDebugText(value)))}</span>
+      <div class="client-menu-row">
+        <span class="client-menu-label">${esc(String(label || ""))}</span>
+        <span class="client-menu-value">${esc(String(dashboardDebugText(value)))}</span>
+      </div>
     `)
     .join("");
+
+  return `<div class="modal-section-title">${esc(title)}</div>${rows}`;
 }
 
-window.syncClientDebugArea = function (el, c) {
-  if (!el || !c) return;
+// Fills every device info section on the page; called when a window opens and on each render.
+window.syncDeviceInfoSections = function () {
+  document.querySelectorAll("[data-device-info]").forEach(section => {
+    const deviceID = section.dataset.deviceInfo;
+    if (!deviceID) return;
 
-  if (el.dataset?.dashboardCameraPicker === "1") {
-    el.querySelector(".debug-area")?.remove();
-    return;
-  }
+    const html = dashboardDeviceInfoHtml(deviceID, section.dataset.deviceInfoTitle || "Device Info");
 
-  const [debugKind, rows] = dashboardClientDebugRows(c, el);
-  let debugArea = el.querySelector(":scope > .debug-area") || el.querySelector(".debug-area");
+    if (section.deviceInfoHtml === html) return;
 
-  if (!debugArea) {
-    debugArea = document.createElement("div");
-    debugArea.className = "debug-area";
-
-    const head = el.querySelector(":scope > .card-head") || el.querySelector(".card-head");
-
-    if (head?.parentElement === el) {
-      head.insertAdjacentElement("afterend", debugArea);
-    } else {
-      el.appendChild(debugArea);
-    }
-  }
-
-  debugArea.className = "debug-area";
-  debugArea.dataset.debugKind = debugKind;
-  debugArea.innerHTML = dashboardDebugRowsHtml(rows);
-  debugArea.hidden = document.body.dataset.cardDebug === "off";
+    section.deviceInfoHtml = html;
+    section.innerHTML = html;
+  });
 };
 
 function dashboardCardListItemID(c) {
@@ -1734,7 +1690,6 @@ function renderDashboardCameraPickerCard(c, selectedId) {
   card.setAttribute("aria-current", isSelected ? "true" : "false");
 
   card.querySelector(".camera-preview-rotator")?.remove();
-  card.querySelector(".debug-area")?.remove();
 
   if (previewContainer) {
     previewContainer.removeAttribute("data-camera-video-open");
@@ -1771,7 +1726,6 @@ function syncDashboardCameraPickerCards(container, selectedId) {
     });
 
     card.querySelector(".camera-preview-rotator")?.remove();
-    card.querySelector(".debug-area")?.remove();
   });
 };
 
@@ -2765,7 +2719,6 @@ window.updateContainer = function (containerId, clients, renderFunc) {
       if (!el) return;
 
       el.dataset.deviceId = c.deviceID;
-      window.syncClientDebugArea?.(el, c);
       container.appendChild(el);
     } else {
       updateCard(el, c);
@@ -2913,75 +2866,15 @@ window.updateCard = function (el, c) {
     }
   }
 
-  const statusText = c.stale
-    ? "UNKNOWN"
-    : (c.calibrating ? "CALIBRATING..." : (c.door_status || "unknown").toUpperCase());
-
-  const doorOpenScore = Number(c.openness_score || 0).toFixed(2);
-  const doorStatusText = `${statusText} (${doorOpenScore})`;
-
   const cardKind = el.dataset.nodeCard || "";
   const isTapoCameraCard = !!tapoVideo;
   const isCameraCard = isTapoCameraCard || cardKind === "camera" || !!el.querySelector(".camera-preview");
   const isDoorCard = cardKind === "door";
   const isMotionCard = cardKind === "motion";
 
-  const files = S.currentVideosByDeviceId[c.deviceID] || [];
-  const latestVideo = files[0] || null;
-
-  const cameraStatusText = isTapoCameraCard
-    ? (c.stale ? "UNKNOWN" : (c.preview_requested ? "ONLINE" : "IDLE"))
-    : (c.stale ? "UNKNOWN" : (c.frame_live ? "ONLINE" : "NO FEED"));
   const motionEnabled = dashboardBool(c.motion_detection_enabled ?? c.motionDetectionEnabled) === true;
   const motionActive = dashboardBool(c.visual_motion_active ?? c.motion_active ?? c.motionActive) === true;
   const cameraMotionActive = motionEnabled && motionActive;
-  const motionStatusText = c.stale
-    ? "UNKNOWN"
-    : !motionEnabled
-      ? "DISABLED"
-      : cameraMotionActive
-        ? "MOTION"
-        : "CLEAR";
-
-  const cameraLastUpdateText = isCameraCard && !isTapoCameraCard
-    ? (c.frame_live
-        ? (Number(c.frame_age || 0) < 2 ? "now" : `${Math.round(Number(c.frame_age || 0))}s ago`)
-        : formatLastUpdateText(c.last_update)
-      )
-    : formatLastUpdateText(c.last_update);
-
-  const heartbeatMs = Number(c.heartbeat_interval_ms || 30000);
-  const heartbeatSec = `${Math.round(heartbeatMs / 1000)}s`;
-  const zoneName = c.zone_name || c.zoneName || "—";
-
-  const sets = {
-    ".battery-val": c.stale ? "" : (c.battery == null ? "—" : fmt(c.battery) + "%"),
-    ".status-val": isCameraCard
-      ? cameraStatusText
-      : isDoorCard
-        ? doorStatusText
-        : isMotionCard
-          ? motionStatusText
-          : "",
-    ".ip-val": c.ip || "—",
-    ".id-val": c.deviceID || "—",
-    ".brand-val": c.brand || "—",
-    ".android-ver-val": c.androidVersion || "—",
-    ".ver-val": c.version || "unknown",
-    ".zone-val": zoneName,
-    ".heartbeat-val": heartbeatSec,
-    ".last-update-val": cameraLastUpdateText,
-    ".video-count-val": String(files.length),
-    ".latest-video-val": latestVideo ? latestVideo.name : "—",
-    ".storage-used-val": fmtBytes(S.currentVideoStorage?.used ?? 0),
-    ".storage-free-val": fmtBytes(S.currentVideoStorage?.free ?? 0)
-  };
-
-  for (const [sel, val] of Object.entries(sets)) {
-    const target = el.querySelector(sel);
-    if (target && target.textContent !== val) target.textContent = val;
-  }
-
   let batteryLevel = el.querySelector(".battery-level");
   const batteryPct = dashboardBatteryIconValue(c);
   const batteryHoverText = dashboardBatteryHoverText(c);
@@ -3163,7 +3056,6 @@ window.updateCard = function (el, c) {
   });
 
   window.syncMatterCardEnvironment?.(el, c);
-  window.syncClientDebugArea?.(el, c);
 };
 
 function dashboardBool(value) {
@@ -3527,8 +3419,6 @@ function dashboardRenderRegistryClientCard(c, groupByRoom) {
   const room = clientRoomName(c);
   const subtitle = groupByRoom ? type : room;
   const icon = dashboardRegistryClientIcon(c);
-  const [debugKind, debugRows] = dashboardClientDebugRows(c, null);
-  const debugHidden = document.body.dataset.cardDebug === "off";
 
   return `
     <article
@@ -3558,14 +3448,6 @@ function dashboardRenderRegistryClientCard(c, groupByRoom) {
             ${window.dashboardIconHtml("more_vert")}
           </button>
         </div>
-      </div>
-
-      <div
-        class="debug-area"
-        data-debug-kind="${escAttr(debugKind)}"
-        ${debugHidden ? "hidden" : ""}
-      >
-        ${dashboardDebugRowsHtml(debugRows)}
       </div>
     </article>
   `;
@@ -3880,7 +3762,6 @@ window.render = function (data) {
     document.getElementById("sectionEmpty").style.display = "none";
     document.getElementById("sectionLog").style.display = "";
     dashboardUpdatePreviewViewerState([]);
-    dashboardApplyCardDebugVisibility();
     window.dashboardLoadMeasure?.("render dashboard debug view", dashboardRenderStartedAt, {
       clients: clients.length
     });
@@ -3936,7 +3817,7 @@ window.render = function (data) {
     window.initTapoCameraVideos?.();
   }
 
-  dashboardApplyCardDebugVisibility();
+  window.syncDeviceInfoSections();
   window.dashboardLoadMeasure?.("render dashboard page", dashboardRenderStartedAt, {
     page: pageMode,
     registryClients: rawClients.length,
@@ -4034,7 +3915,6 @@ function dashboardSettingsBodyHtml() {
 
   return `
     ${dashboardSettingsGroupHtml("Appearance", [
-      tile({ id: "dashboardInfoToggle", action: "toggle-dashboard-info", icon: "info", label: "Client Info", valueId: "dashboardInfoToggleLabel", value: "Shown" }),
       tile({ id: "dashboardSmartHomeViewToggle", action: "toggle-dashboard-smart-home-view", icon: "koti-fa-table-cells-large", label: "Smart Home View", valueId: "dashboardSmartHomeViewToggleLabel", value: "Separate" }),
       tile({ id: "dashboardTextSizeToggle", action: "toggle-dashboard-text-size", icon: "format_size", label: "Text Size", valueId: "dashboardTextSizeToggleLabel", value: "Normal" }),
       tile({ id: "dashboardThemeToggle", action: "toggle-dashboard-theme", icon: "dark_mode", label: "Theme", valueId: "dashboardThemeToggleLabel", value: "System" })

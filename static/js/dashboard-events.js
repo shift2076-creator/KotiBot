@@ -443,10 +443,6 @@
 
       return true;
     },
-    "toggle-dashboard-info": () => {
-      window.toggleDashboardInfo?.();
-      return true;
-    },
     "show-environment-modal": async (el) => {
       await window.loadDashboardEnvironmentSubsystem?.();
 

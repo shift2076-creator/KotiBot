@@ -5580,10 +5580,6 @@ window.toggleSystemArmed = async function () {
   await setSystemArmed(!S.serverState?.armed);
 };
 
-window.toggleDebug = function () {
-  setDashboardInfoShown(!S.debugMode);
-};
-
 function refreshRestoredClientReturnModal(modalID) {
   const restoredModal = document.getElementById(modalID);
 
@@ -5969,7 +5965,11 @@ window.renderDashboardClientMenu = function (deviceID) {
       </div>
 
     ` : ""}
+
+    ${isProvisioned ? `<div class="modal-section" data-device-info="${escAttr(deviceID)}"></div>` : ""}
   `;
+
+  window.syncDeviceInfoSections?.();
 };
 
 window.hideAudioModal = function () {
@@ -6351,29 +6351,6 @@ window.toggleDashboardGroupByRoom = function () {
   setDashboardGroupByRoom(true);
 };
 
-window.setDashboardInfoShown = function (shown) {
-  const isShown = !!shown;
-
-  S.debugMode = isShown;
-  document.body.dataset.cardDebug = isShown ? "on" : "off";
-  document.body.classList.toggle("debug-off", !isShown);
-
-  localStorage.setItem("cardDebugInfo", isShown ? "on" : "off");
-  localStorage.setItem("dashboardInfoShown", isShown ? "1" : "0");
-  localStorage.setItem("debugMode", isShown ? "1" : "0");
-
-  applyCardDebugVisibility?.();
-  window.syncServerViewControls?.();
-
-  if (S.groupByRoom && S.currentClients) {
-    window.requestDashboardRenderSafe?.({ clients: S.currentClients, server: S.serverState || {} });
-  }
-};
-
-window.toggleDashboardInfo = function () {
-  setDashboardInfoShown(document.body.classList.contains("debug-off"));
-};
-
 function dashboardCleanTextSizeMode(mode) {
   return String(mode || "").toLowerCase() === "accessible" ? "accessible" : "normal";
 }
@@ -6503,26 +6480,6 @@ window.syncServerViewControls = function () {
   S.groupByRoom = true;
   document.body.dataset.groupByRoom = "1";
   localStorage.setItem("dashboardGroupByRoom", "1");
-
-  const infoShown = !document.body.classList.contains("debug-off");
-
-  ["dashboardInfoToggle", "asideCardDebugToggle"].forEach(id => {
-    const infoToggle = document.getElementById(id);
-    if (!infoToggle) return;
-
-    const title = id === "dashboardInfoToggle"
-      ? `${infoShown ? "Hide" : "Show"} Client Info`
-      : (infoShown ? "Hide info" : "Show info");
-
-    infoToggle.classList.toggle("active", infoShown);
-    infoToggle.title = title;
-    infoToggle.setAttribute("aria-label", title);
-  });
-
-  const dashboardInfoToggleLabel = document.getElementById("dashboardInfoToggleLabel");
-  if (dashboardInfoToggleLabel) {
-    dashboardInfoToggleLabel.textContent = infoShown ? "Shown" : "Hidden";
-  }
 
   syncDashboardTextSizeControls?.();
   syncDashboardThemeControls?.();
@@ -7230,15 +7187,6 @@ window.finalizeDashboardSessionCredentialFromSettings = async function () {
       "Failed to finalize dashboard session credential."
     );
   }
-};
-
-window.toggleCardDebugInfo = function () {
-  const next = document.body.dataset.cardDebug === "off" ? "on" : "off";
-  document.body.dataset.cardDebug = next;
-  localStorage.setItem("cardDebugInfo", next);
-
-  applyCardDebugVisibility();
-  syncServerViewControls();
 };
 
 function dashboardZoneDragMode() {

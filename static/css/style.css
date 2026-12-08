@@ -506,8 +506,6 @@ body:has(.dashboard-home) {
 
 .card.stale-client .card-title,
 .card.stale-client .card-type-label,
-.card.stale-client .debug-label,
-.card.stale-client .debug-val,
 .card.stale-client .icon-btn {
   color: var(--muted);
 }
@@ -649,12 +647,7 @@ body:has(.dashboard-home) {
 }
 
 .cameracard .camera-preview-container {
-  border-radius: var(--outer-radius) var(--outer-radius) 0 0;
-}
-
-body.debug-off .cameracard .camera-preview-container {
-  border-end-start-radius: var(--outer-radius);
-  border-end-end-radius: var(--outer-radius);
+  border-radius: var(--outer-radius);
 }
 
 .camera-preview-head {
@@ -722,37 +715,6 @@ body.debug-off .cameracard .camera-preview-container {
 .camera-motion-btn .koti-icon {
   color: currentColor;
 }
-
-/* ==========================================================================
-   Debug / Telemetry
-   ========================================================================== */
-
-.debug-area {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  column-gap: var(--inner-space);
-  row-gap: calc(var(--inner-space) * .35);
-  align-items: start;
-  padding: var(--inner-space);
-  background: var(--background);
-  color: var(--debug-color);
-  border-radius: 0 0 var(--outer-radius) var(--outer-radius);
-}
-
-.debug-label {
-  grid-column: 1;
-  color: var(--debug-label-color);
-  white-space: nowrap;
-}
-
-.debug-val {
-  grid-column: 2;
-  min-inline-size: 0;
-  color: var(--debug-value-color);
-  overflow-wrap: anywhere;
-}
-
-body.debug-off .card .debug-area { display: none; }
 
 /* ==========================================================================
    Status / Indicators
@@ -4355,8 +4317,7 @@ body[data-dashboard-render="render-monitors"] #clientCards.room-dashboard .room-
     box-shadow: none;
   }
 
-  body[data-dashboard-render="render-monitors"] #clientCards.room-dashboard .dashboard-camera-picker-card .camera-preview-rotator,
-body[data-dashboard-render="render-monitors"] #clientCards.room-dashboard .dashboard-camera-picker-card .debug-area {
+  body[data-dashboard-render="render-monitors"] #clientCards.room-dashboard .dashboard-camera-picker-card .camera-preview-rotator {
     display: none !important;
   }
 

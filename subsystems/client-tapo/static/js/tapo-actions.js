@@ -3353,27 +3353,10 @@ function updateTapoCardState(device) {
     }
   }
 
-  const status = card?.querySelector("[data-tapo-status]");
-  const brightness = card?.querySelector("[data-tapo-brightness]");
-
-  if (status) {
-    if (rawPower === true) {
-      status.textContent = "On";
-    } else if (rawPower === false) {
-      status.textContent = "Off";
-    } else {
-      status.textContent = "Unknown";
-    }
-  }
-
   const nextBrightness = device.tapo_brightness ?? device.brightness;
   const nextColorTemp = device.tapo_color_temperature ?? device.color_temperature;
   const nextHue = device.tapo_hue ?? device.hue;
   const nextSaturation = device.tapo_saturation ?? device.saturation;
-
-  if (brightness && nextBrightness != null) {
-    brightness.textContent = `${nextBrightness}%`;
-  }
 
   const settingsButton = card?.querySelector('[data-tapo-action="settings"]');
 
@@ -3537,6 +3520,7 @@ ${renderTapoWhiteTemperatureButtons()}
             </div>
           </section>
 
+          <section id="tapoLightInfoSection" class="modal-section" data-device-info="" hidden></section>
         </div>
       </div>
     </div>
@@ -3870,7 +3854,6 @@ function renderTapoRoomDeviceSection(sectionID, listID, devices) {
     // Room-settings cards must use the same shared card normalization as the
     // dashboard so title-icon size, alignment, and glow cannot diverge.
     window.normalizeDashboardDeviceCard?.(card);
-    window.syncClientDebugArea?.(card, client);
   });
 }
 
@@ -4153,6 +4136,7 @@ function ensureTapoCameraModal() {
             </div>
           </section>
 
+          <section id="tapoCameraInfoSection" class="modal-section" data-device-info=""></section>
         </div>
       </div>
     </div>
@@ -4336,6 +4320,17 @@ window.showTapoLightModal = function (data) {
     refreshTapoEnergyPanel(data);
   }
 
+  const infoSection = document.getElementById("tapoLightInfoSection");
+
+  if (infoSection) {
+    // An extender outlet is addressed as parent::child; a room has no single device.
+    infoSection.dataset.deviceInfo = isRoom
+      ? ""
+      : [data.deviceId, data.tapoChildId].filter(Boolean).join("::");
+    infoSection.hidden = isRoom;
+    window.syncDeviceInfoSections?.();
+  }
+
   const supports = getTapoLightCapabilities();
   const preferredMode = supports.white || !supports.color ? "white" : "color";
 
@@ -4397,6 +4392,13 @@ window.showTapoCameraModal = function (data) {
 
   setTapoCameraRotationUi(rotation);
   setTapoCameraPreviewUi(previewUrl, rotation);
+
+  const infoSection = document.getElementById("tapoCameraInfoSection");
+
+  if (infoSection) {
+    infoSection.dataset.deviceInfo = modal.dataset.deviceId;
+    window.syncDeviceInfoSections?.();
+  }
 
   modal.hidden = false;
   document.body.classList.add("modal-open");
@@ -4668,6 +4670,8 @@ function syncTapoLightVisibility() {
   syncTapoLightCapabilityControls();
 
   renderTapoRoomDeviceSections();
+  const infoSection = document.getElementById("tapoLightInfoSection");
+  if (infoSection) infoSection.hidden = isRoom || isSchemePicker || controlsOpen;
   if (schemesSection) schemesSection.hidden = nonLight || isSchemePicker || !hasAdjustments || controlsOpen;
   if (schemePickerSection) schemePickerSection.hidden = nonLight || !isSchemePicker || !hasAdjustments;
   if (pickerSection) pickerSection.hidden = nonLight || isSchemePicker || !controlsOpen || !(supports.white && supports.color);

@@ -54,13 +54,6 @@ window.renderDoorCard = function (c) {
         : (c.door_status === "open" ? "orange-blink" : "green")
       );
 
-  const statusText = isStale
-    ? "UNKNOWN"
-    : (c.calibrating ? "CALIBRATING..." : (c.door_status || "unknown").toUpperCase());
-
-  const openScore = Number(c.openness_score || 0).toFixed(2);
-  const doorStatusText = `${statusText} (${openScore})`;
-
   return `
     <div class="card ${isStale ? 'stale-client' : ''}" data-device-id="${id}" data-node-card="door">
       <div class="card-head lone">
@@ -101,16 +94,6 @@ window.renderDoorCard = function (c) {
             ${window.dashboardIconHtml("more_vert")}
           </button>
         </div>
-      </div>
-
-      <div class="debug-area">
-        <span class="debug-label">STATUS</span><span class="debug-val status-val">${esc(doorStatusText)}</span>
-        <span class="debug-label">IP</span><span class="debug-val ip-val">${esc(c.ip || "—")}</span>
-        <span class="debug-label">ID</span><span class="debug-val id-val">${esc(c.deviceID || "—")}</span>
-        <span class="debug-label">CLIENT VER</span><span class="debug-val ver-val">${esc(c.version || "—")}</span>
-        <span class="debug-label">BATTERY</span><span class="debug-val battery-val">${c.battery !== undefined ? esc(fmt(c.battery)) + "%" : '—'}</span>
-        <span class="debug-label">ZONE</span><span class="debug-val zone-val">${esc(c.zone_name || "—")}</span>
-        <span class="debug-label">LAST UPDATE</span><span class="debug-val last-update-val">${esc(formatLastUpdateText(c.last_update))}</span>
       </div>
     </div>
   `;
@@ -188,12 +171,6 @@ window.renderCameraCard = function (c) {
   const previewUrl = typeof window.dashboardCameraPreviewUrl === "function"
     ? window.dashboardCameraPreviewUrl(c)
     : String(c.latest_frame_url || "").trim();
-  const statusText = isStale
-    ? "UNKNOWN"
-    : (c.frame_live ? "ONLINE" : "NO FEED");
-  const lastCameraUpdate = c.frame_live
-    ? `${Number(c.frame_age || 0) < 2 ? "now" : `${Math.round(Number(c.frame_age || 0))}s ago`}`
-    : formatLastUpdateText(c.last_update);
   const isTalkActive = !!(c.camera_talk_active || c.cameraTalkActive);
   let shouldShowTalkButton = false;
 
@@ -279,15 +256,6 @@ window.renderCameraCard = function (c) {
           style="display:${previewUrl ? 'block' : 'none'};">
       </div>
 
-      </div>
-      <div class="debug-area">
-        <span class="debug-label">STATUS</span><span class="debug-val status-val">${statusText}</span>
-        <span class="debug-label">IP</span><span class="debug-val ip-val">${esc(c.ip || "—")}</span>
-        <span class="debug-label">ID</span><span class="debug-val id-val">${esc(c.deviceID || "—")}</span>
-        <span class="debug-label">CLIENT VER</span><span class="debug-val ver-val">${esc(c.version || "—")}</span>
-        <span class="debug-label">BATTERY</span><span class="debug-val battery-val">${c.battery !== undefined ? esc(fmt(c.battery)) + "%" : '—'}</span>
-        <span class="debug-label">ZONE</span><span class="debug-val zone-val">${esc(c.zone_name || "—")}</span>
-        <span class="debug-label">LAST UPDATE</span><span class="debug-val last-update-val">${esc(lastCameraUpdate)}</span>
       </div>
     </div>
   `;

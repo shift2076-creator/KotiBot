@@ -57,18 +57,23 @@ class SettingsPivaultToolsTests(unittest.TestCase):
 
     def test_every_setting_is_still_there(self):
         body = self.settings_body()
-        for action in ("toggle-dashboard-info", "toggle-dashboard-text-size", "toggle-dashboard-theme",
+        for action in ("toggle-dashboard-text-size", "toggle-dashboard-theme",
                        "show-dashboard-clients-modal", "show-bluetooth-settings", "show-dashboard-matter-settings",
                        "aside-show-activity", "show-home-lighting-settings", "show-home-arming-settings",
                        "show-dashboard-users-settings", "show-pivault-devices",
                        "show-pivault-certificate", "show-contacts", "show-rss-feeds", "show-dashboard-jobs",
                        "show-pivault-network", "show-pivault-notifications", "restart-server", "show-videos"):
             self.assertIn(action, body)
-        for value in ("dashboardInfoToggleLabel", "dashboardTextSizeToggleLabel", "dashboardThemeToggleLabel",
+        for value in ("dashboardTextSizeToggleLabel", "dashboardThemeToggleLabel",
                       "settingsRssSummary", "settingsJobsSummary", "settingsNotificationsSummary"):
             self.assertIn(value, body)
         for tool in ('ToolTileHtml("Add User")', 'ToolTileHtml("Passwords")'):
             self.assertIn(tool, body)
+
+    def test_client_info_is_gone(self):
+        body = self.settings_body()
+        for gone in ("toggle-dashboard-info", "Client Info"):
+            self.assertNotIn(gone, body)
 
     def test_android_sync_is_listed_under_devices(self):
         body = self.settings_body()

@@ -97,7 +97,7 @@ class DashboardUserAccountsUiTests(unittest.TestCase):
         session_actions = self._between(
             self.actions,
             "window.refreshDashboardSessionsFromSettings = async function",
-            "window.toggleCardDebugInfo = function",
+            "function dashboardZoneDragMode()",
         )
         self.assertIn("setDashboardSessionsStatus(", session_actions)
         self.assertNotIn("setDashboardSecurityStatus", session_actions)
@@ -140,7 +140,7 @@ class DashboardUserAccountsUiTests(unittest.TestCase):
         session_actions = self._between(
             self.actions,
             "window.refreshDashboardSessionsFromSettings = async function",
-            "window.toggleCardDebugInfo = function",
+            "function dashboardZoneDragMode()",
         )
         self.assertNotIn("setInterval", session_actions)
 

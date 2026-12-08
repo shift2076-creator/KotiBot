@@ -13,7 +13,6 @@ var S = window.S = window.dashboardState = {
   renderControls: false,
   renderMonitors: false,
   renderSensors: false,
-  cardDebugEnabled: false,
   tapoSettingsOpen: false,
   tapoSelectedRoom: "",
   tapoSelectedDeviceId: "",
@@ -21,9 +20,7 @@ var S = window.S = window.dashboardState = {
 };
 
 const DASHBOARD_DEFAULTS = {
-  cardDebugInfo: "off",
   dashboardGroupByRoom: "1",
-  dashboardInfoShown: "0",
   dashboardTextSize: "normal",
   dashboardPage: "home"
 };
@@ -258,8 +255,6 @@ window.bindDashboardSystemTheme = function () {
 };
 
 const initialGroupByRoom = true;
-const initialCardDebug = dashboardPref("cardDebugInfo") === "on" ? "on" : "off";
-const initialInfoShown = initialCardDebug === "on";
 const initialDashboardTextSize = cleanDashboardPref(dashboardPref("dashboardTextSize"), ["normal", "accessible"], "normal");
 const initialDashboardPage = dashboardAllowedPage(savedDashboardPage());
 const initialRenderHomepage = initialDashboardPage === "home";
@@ -272,16 +267,13 @@ localStorage.removeItem("dashboardSpacing");
 localStorage.removeItem("dashboardActiveRoomFilter");
 localStorage.removeItem("dashboardMaxColumns");
 
-document.body.dataset.cardDebug = initialCardDebug;
 document.body.dataset.dashboardTextSize = initialDashboardTextSize;
 document.body.dataset.groupByRoom = initialGroupByRoom ? "1" : "0";
 document.body.dataset.dashboardPage = initialDashboardPage;
 document.body.dataset.dashboardRender = dashboardRenderModeName(initialDashboardPage);
 applyDashboardSystemTheme?.();
-document.body.classList.toggle("debug-off", !initialInfoShown);
 
 window.appState = {
-  debugMode: initialCardDebug === "on",
   currentClients: [],
   currentRoutes: [],
   currentAutomations: [],

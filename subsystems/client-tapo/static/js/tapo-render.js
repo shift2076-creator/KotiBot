@@ -939,21 +939,6 @@ root.innerHTML = devices.map((d) => {
           </div>
         </div>
       </div>
-
-      <div class="debug-area">
-        <div class="debug-grid">
-          <div class="debug-label">Status</div>
-          <div class="debug-val" data-tapo-status>${d.control_ready ? (d.is_on ? "On" : "Off") : "Unknown"}</div>
-
-          <div class="debug-label">IP</div>
-          <div class="debug-val">${tapoEsc(d.ip)}</div>
-
-          ${d.brightness != null ? `
-            <div class="debug-label">Brightness</div>
-            <div class="debug-val" data-tapo-brightness>${tapoEsc(d.brightness)}%</div>
-          ` : ""}
-        </div>
-      </div>
     </article>
   `;
 }).join("");
@@ -968,10 +953,6 @@ window.renderTapoCameraCard = function (c) {
   const rotation = Number(c.preview_rotation || 0);
   const previewUrl = c.tapo_hls_url || "";
   const isRec = !!(c.tapo_recording_enabled || c.tapo_recording);
-
-  const statusText = c.stale
-    ? "UNKNOWN"
-    : (c.frame_live ? "ONLINE" : "NO FEED");
 
   return `
     <div
@@ -1036,15 +1017,6 @@ window.renderTapoCameraCard = function (c) {
             style="display:${previewUrl ? "block" : "none"}; transform: rotate(${rotation}deg);">
           </video>
         </div>
-      </div>
-
-      <div class="debug-area">
-        <span class="debug-label">STATUS</span><span class="debug-val status-val">${statusText}</span>
-        <span class="debug-label">IP</span><span class="debug-val ip-val">${tapoEsc(c.tapo_ip || c.ip || "—")}</span>
-        <span class="debug-label">ID</span><span class="debug-val id-val">${id}</span>
-        <span class="debug-label">MODEL</span><span class="debug-val">${model}</span>
-        <span class="debug-label">ZONE</span><span class="debug-val">${zone || "—"}</span>
-        <span class="debug-label">LAST UPDATE</span><span class="debug-val">${tapoEsc(formatLastUpdateText(c.last_update))}</span>
       </div>
     </div>
   `;
