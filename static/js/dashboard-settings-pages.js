@@ -23,6 +23,7 @@
     dashboardNetworkModal: ["Network", ROOT, "hideDashboardNetworkModal"],
     dashboardNotificationsModal: ["Notifications", ROOT, "hideDashboardNotificationsModal"],
     dashboardRssModal: ["News Feeds", ROOT, "hideDashboardRssModal"],
+    dashboardSessionsModal: ["Sessions", ROOT, "hideDashboardSessionsModal"],
     dashboardUsersSettingsModal: ["Accounts", ROOT, "hideDashboardUsersSettingsModal"]
   };
 

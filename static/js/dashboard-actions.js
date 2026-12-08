@@ -7079,7 +7079,7 @@ window.removeDashboardUserFromSettings = async function (email) {
 };
 
 window.refreshDashboardSessionsFromSettings = async function () {
-  setDashboardSecurityStatus?.("");
+  setDashboardSessionsStatus("");
   await renderDashboardSessions?.();
 };
 
@@ -7101,13 +7101,13 @@ window.revokeDashboardSessionFromSettings = async function (
       cleanSessionRef
     );
 
-    setDashboardSecurityStatus?.(
+    setDashboardSessionsStatus(
       "Dashboard session signed out."
     );
 
     await renderDashboardSessions?.();
   } catch (err) {
-    setDashboardSecurityStatus?.(
+    setDashboardSessionsStatus(
       err?.message ||
       "Failed to sign out dashboard session."
     );
@@ -7129,13 +7129,13 @@ window.revokeOtherDashboardSessionsFromSettings = async function () {
       data?.revoked_count || 0
     );
 
-    setDashboardSecurityStatus?.(
+    setDashboardSessionsStatus(
       `Signed out ${count} other dashboard session${count === 1 ? "" : "s"}.`
     );
 
     await renderDashboardSessions?.();
   } catch (err) {
-    setDashboardSecurityStatus?.(
+    setDashboardSessionsStatus(
       err?.message ||
       "Failed to sign out other dashboard sessions."
     );
@@ -7165,7 +7165,7 @@ window.rotateDashboardSessionCredentialFromSettings = async function () {
     window.location.assign("/");
   } catch (err) {
     if (button) button.disabled = false;
-    setDashboardSecurityStatus?.(
+    setDashboardSessionsStatus(
       err?.message ||
       "Failed to rotate dashboard session credential."
     );
@@ -7195,7 +7195,7 @@ window.rollbackDashboardSessionCredentialFromSettings = async function () {
     window.location.assign("/");
   } catch (err) {
     if (button) button.disabled = false;
-    setDashboardSecurityStatus?.(
+    setDashboardSessionsStatus(
       err?.message ||
       "Failed to restore dashboard session credential."
     );
@@ -7219,13 +7219,13 @@ window.finalizeDashboardSessionCredentialFromSettings = async function () {
     const data = await finalizeDashboardSessionCredential();
     const count = Number(data?.retired_session_count || 0);
 
-    setDashboardSecurityStatus?.(
+    setDashboardSessionsStatus(
       `Session credential rotation finalized. Deleted the previous credential and ${count} retired session record${count === 1 ? "" : "s"}.`
     );
     await syncDashboardSecurityControls?.();
   } catch (err) {
     if (button) button.disabled = false;
-    setDashboardSecurityStatus?.(
+    setDashboardSessionsStatus(
       err?.message ||
       "Failed to finalize dashboard session credential."
     );
@@ -8070,6 +8070,17 @@ window.hideDashboardUsersSettingsModal = function () {
   dashboardCloseModalOpenClassIfNeeded();
 };
 
+window.showDashboardSessionsModal = async function () {
+  if (!dashboardPivaultOpenModal("dashboardSessionsModal")) return;
+
+  setDashboardSessionsStatus("");
+  await syncDashboardSecurityControls?.();
+};
+
+window.hideDashboardSessionsModal = function () {
+  dashboardPivaultCloseModal("dashboardSessionsModal");
+};
+
 window.showBluetoothSettingsModal = async function () {
   ensureSettingsModal?.();
 
@@ -8904,6 +8915,14 @@ window.hideBluetoothSettingsModal = function () {
   if (dashboardRestoreParentModalFromSubmodal(modal)) return;
 
   dashboardCloseModalOpenClassIfNeeded();
+};
+
+window.setDashboardSessionsStatus = function (message = "") {
+  const el = document.getElementById("dashboardSessionsStatus");
+  if (!el) return;
+
+  el.textContent = message;
+  el.hidden = !message;
 };
 
 window.setDashboardSecurityStatus = function (message = "") {

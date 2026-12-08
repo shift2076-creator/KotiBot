@@ -71,6 +71,37 @@ class DashboardUserAccountsUiTests(unittest.TestCase):
             self.render,
         )
 
+    def test_sessions_has_its_own_settings_page(self):
+        accounts = self._between(
+            self.render,
+            '<div id="dashboardUsersSettingsModal"',
+            '<div id="dashboardBluetoothSettingsModal"',
+        )
+        self.assertNotIn("dashboardSession", accounts)
+        sessions = self._between(
+            self.render,
+            '<div id="dashboardSessionsModal"',
+            '<div id="dashboardUsersSettingsModal"',
+        )
+        for part in ('id="dashboardSessionsStatus"', 'id="dashboardSessionList"',
+                     'id="dashboardRotateSessionCredential"'):
+            self.assertIn(part, sessions)
+        self.assertNotIn("settings-server-card ", sessions)
+        self.assertIn('action: "show-dashboard-sessions"', self.render)
+        for action in ('"show-dashboard-sessions"', '"hide-dashboard-sessions"'):
+            self.assertIn(action, self.events)
+        pages = (ROOT / "static/js/dashboard-settings-pages.js").read_text(encoding="utf-8")
+        self.assertIn('dashboardSessionsModal: ["Sessions", ROOT, "hideDashboardSessionsModal"]', pages)
+
+    def test_session_messages_show_on_the_sessions_page(self):
+        session_actions = self._between(
+            self.actions,
+            "window.refreshDashboardSessionsFromSettings = async function",
+            "window.toggleCardDebugInfo = function",
+        )
+        self.assertIn("setDashboardSessionsStatus(", session_actions)
+        self.assertNotIn("setDashboardSecurityStatus", session_actions)
+
     def test_session_api_and_events_are_wired(self):
         self.assertIn(
             'window.listDashboardSecuritySessions = async function',
@@ -117,6 +148,7 @@ class DashboardUserAccountsUiTests(unittest.TestCase):
         self.assertIn(".settings-dashboard-session-list", self.css)
         self.assertIn(".settings-dashboard-session-row", self.css)
         self.assertIn(".settings-dashboard-session-meta", self.css)
+        self.assertNotIn(".settings-dashboard-session-row.current", self.css)
 
 
 if __name__ == "__main__":

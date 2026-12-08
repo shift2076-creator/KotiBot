@@ -4057,7 +4057,8 @@ function dashboardSettingsBodyHtml() {
     ])}
     ${dashboardSettingsGroupHtml("People", [
       tile({ action: "show-dashboard-users-settings", icon: "manage_accounts", label: "Accounts" }),
-      dashboardPivaultToolTileHtml("Add User")
+      dashboardPivaultToolTileHtml("Add User"),
+      tile({ action: "show-dashboard-sessions", icon: "koti-fa-laptop", label: "Sessions" })
     ])}
     ${dashboardSettingsGroupHtml("Server", [
       tile({ action: "show-bluetooth-settings", icon: "bluetooth", label: "Bluetooth" }),
@@ -4671,6 +4672,59 @@ window.ensureSettingsModal = function () {
       </div>
     </div>
 
+    <div id="dashboardSessionsModal" class="modal" hidden data-dashboard-modal="settings-sessions">
+      <div class="modal-shell" role="dialog" aria-modal="true" aria-labelledby="dashboardSessionsModalTitle">
+        <div class="modal-head">
+          <h1 id="dashboardSessionsModalTitle" class="modal-title">Sessions</h1>
+          <button class="modal-close" type="button" aria-label="Close sessions" data-dashboard-action="hide-dashboard-sessions">
+            Close
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <div id="dashboardSessionsSection" class="modal-section settings-server-section settings-dashboard-users-section" hidden>
+            <div id="dashboardSessionsStatus" class="settings-note" hidden></div>
+
+            <div class="settings-actions settings-server-actions settings-dashboard-session-actions">
+              <button class="settings-item settings-dashboard-user-action" type="button" data-dashboard-action="refresh-dashboard-sessions">
+                <span>Refresh</span>
+              </button>
+
+              <button id="dashboardSignOutOtherSessions" class="settings-item danger settings-dashboard-user-action" type="button" data-dashboard-action="revoke-other-dashboard-sessions">
+                <span>Sign Out Other Sessions</span>
+              </button>
+            </div>
+
+            <div id="dashboardSessionList" class="settings-dashboard-session-list"></div>
+
+            <div data-dashboard-admin-only class="settings-server-section">
+              <div class="settings-server-card-head">
+                <span>Session Credential Rotation</span>
+              </div>
+
+              <div id="dashboardSessionCredentialStatus" class="settings-note">
+                Rotate the server credential that signs dashboard sessions. Every dashboard session will be signed out and the prior credential will remain protected for rollback.
+              </div>
+
+              <div class="settings-actions settings-server-actions settings-dashboard-session-actions">
+                <button id="dashboardRotateSessionCredential" class="settings-item danger settings-dashboard-user-action" type="button" data-dashboard-action="rotate-dashboard-session-credential">
+                  <span>Rotate and Sign Out All</span>
+                </button>
+
+                <button id="dashboardRollbackSessionCredential" class="settings-item settings-dashboard-user-action" type="button" data-dashboard-action="rollback-dashboard-session-credential" hidden>
+                  <span>Restore Previous Credential</span>
+                </button>
+
+                <button id="dashboardFinalizeSessionCredential" class="settings-item danger settings-dashboard-user-action" type="button" data-dashboard-action="finalize-dashboard-session-credential" hidden>
+                  <span>Finalize and Delete Previous</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div id="dashboardUsersSettingsModal" class="modal" hidden data-dashboard-modal="settings-users">
       <div class="modal-shell" role="dialog" aria-modal="true" aria-labelledby="dashboardUsersSettingsModalTitle">
         <div class="modal-head">
@@ -4782,48 +4836,6 @@ window.ensureSettingsModal = function () {
 
                   <button class="settings-item danger settings-dashboard-user-action" type="button" data-dashboard-action="rotate-dashboard-user-password">
                     <span>Rotate Password</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div id="dashboardSessionsSection" class="settings-server-card settings-dashboard-users-section" hidden>
-              <div class="settings-server-card-head">
-                <span>Dashboard Sessions</span>
-              </div>
-
-              <div class="settings-actions settings-server-actions settings-dashboard-session-actions">
-                <button class="settings-item settings-dashboard-user-action" type="button" data-dashboard-action="refresh-dashboard-sessions">
-                  <span>Refresh</span>
-                </button>
-
-                <button id="dashboardSignOutOtherSessions" class="settings-item danger settings-dashboard-user-action" type="button" data-dashboard-action="revoke-other-dashboard-sessions">
-                  <span>Sign Out Other Sessions</span>
-                </button>
-              </div>
-
-              <div id="dashboardSessionList" class="settings-dashboard-session-list"></div>
-
-              <div data-dashboard-admin-only class="settings-server-section">
-                <div class="settings-server-card-head">
-                  <span>Session Credential Rotation</span>
-                </div>
-
-                <div id="dashboardSessionCredentialStatus" class="settings-note">
-                  Rotate the server credential that signs dashboard sessions. Every dashboard session will be signed out and the prior credential will remain protected for rollback.
-                </div>
-
-                <div class="settings-actions settings-server-actions settings-dashboard-session-actions">
-                  <button id="dashboardRotateSessionCredential" class="settings-item danger settings-dashboard-user-action" type="button" data-dashboard-action="rotate-dashboard-session-credential">
-                    <span>Rotate and Sign Out All</span>
-                  </button>
-
-                  <button id="dashboardRollbackSessionCredential" class="settings-item settings-dashboard-user-action" type="button" data-dashboard-action="rollback-dashboard-session-credential" hidden>
-                    <span>Restore Previous Credential</span>
-                  </button>
-
-                  <button id="dashboardFinalizeSessionCredential" class="settings-item danger settings-dashboard-user-action" type="button" data-dashboard-action="finalize-dashboard-session-credential" hidden>
-                    <span>Finalize and Delete Previous</span>
                   </button>
                 </div>
               </div>

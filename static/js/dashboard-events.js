@@ -143,6 +143,7 @@
       ["dashboardHomeLightingModal", "hideDashboardHomeLightingSettings"],
       ["audioModal", "hideAudioModal"],
       ["dashboardUsersSettingsModal", "hideDashboardUsersSettingsModal"],
+      ["dashboardSessionsModal", "hideDashboardSessionsModal"],
       ["dashboardRssModal", "hideDashboardRssModal"],
       ["dashboardContactsModal", "hideDashboardContactsModal"],
       ["dashboardNotificationsModal", "hideDashboardNotificationsModal"],
@@ -500,6 +501,14 @@
     },
     "hide-dashboard-users-settings": () => {
       window.hideDashboardUsersSettingsModal?.();
+      return true;
+    },
+    "show-dashboard-sessions": async () => {
+      await window.showDashboardSessionsModal?.();
+      return true;
+    },
+    "hide-dashboard-sessions": () => {
+      window.hideDashboardSessionsModal?.();
       return true;
     },
     "show-rss-feeds": async () => {

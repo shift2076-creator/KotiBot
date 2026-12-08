@@ -1166,6 +1166,7 @@ body.modal-open .modal .camera-preview {
   min-inline-size: var(--control-size);
   padding-inline: var(--inner-space);
 }
+#dashboardSessionsModal .settings-dashboard-user-action,
 #dashboardUsersSettingsModal .settings-dashboard-user-action {
   inline-size: auto;
   min-inline-size: min(6rem, 100%);
@@ -1422,8 +1423,9 @@ body.modal-open .modal .camera-preview {
   max-block-size: none;
   padding-block: calc(var(--inner-space) * .75);
 }
-.settings-dashboard-session-row.current {
-  border-color: var(--system);
+/* No outline, the current session included: the word "Current" marks it. */
+.settings-dashboard-session-row {
+  border: 0;
 }
 .modal .settings-item > .koti-icon,
 .tapo-light-scheme-main > .koti-icon {
