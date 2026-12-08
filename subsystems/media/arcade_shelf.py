@@ -47,6 +47,8 @@ LOGGER = logging.getLogger(__name__)
 URL_ENVIRONMENT = "KOTIBOT_ARCADE_URL"
 ACCOUNTS_CREDENTIAL = "arcade-accounts"
 
+# Games the card can page through, one to a page.
+SHOWN = 12
 CACHE_SECONDS = 30
 STALE_SECONDS = 6 * 60 * 60
 TIMEOUT_SECONDS = 6
@@ -436,7 +438,7 @@ class ArcadeShelf:
         raise Unavailable("session")
 
     def _fresh(self, account):
-        body = self._call(account, "/api/v1/launch_records?page=1&page_size=1")[1]
+        body = self._call(account, f"/api/v1/launch_records?page=1&page_size={SHOWN}")[1]
 
         try:
             roms = json.loads(body).get("roms")
@@ -446,9 +448,20 @@ class ArcadeShelf:
         if not isinstance(roms, list):
             raise Unavailable("bad_reply")
 
-        game, art, urls = map_game(roms[0]) if roms else (None, "", [])
+        # One entry per game, newest first (RetroAssembly groups the launches itself).
+        games = []
+        art = {}
 
-        return {"ok": True, "available": True, "game": game, "seed": watermark_seed(account[0])}, (art, urls)
+        for game, file_id, urls in map(map_game, roms[:SHOWN]):
+            if not game:
+                continue
+
+            games.append(game)
+
+            if file_id or urls:
+                art[game["id"]] = (file_id, urls)
+
+        return {"ok": True, "available": True, "games": games, "seed": watermark_seed(account[0])}, art
 
     def _note(self, reason):
         # Log only transitions, never details.
@@ -482,7 +495,7 @@ class ArcadeShelf:
                 self._note("")
 
                 with self._lock:
-                    self._art[key] = (payload["game"]["id"], art[0], art[1]) if payload["game"] and (art[0] or art[1]) else None
+                    self._art[key] = art
             except Unavailable as problem:
                 self._note(problem.reason)
                 payload = (hit[1] if hit and hit[1].get("available")
@@ -564,7 +577,7 @@ class ArcadeShelf:
         return folders or {}
 
     def cover(self, email, rom_id):
-        """(bytes, content type) for the box art of the game on this person's card, or None."""
+        """(bytes, content type) for the box art of a game on this person's card, or None."""
         account = self.account_for(email)
 
         if not account or not _ID.fullmatch(str(rom_id)):
@@ -581,12 +594,12 @@ class ArcadeShelf:
             self.card(email)
 
         with self._lock:
-            held = self._art.get(key)
+            held = self._art.get(key, {}).get(rom_id)
 
-        if not held or held[0] != rom_id:
+        if not held:
             return None
 
-        _, file_id, urls = held
+        file_id, urls = held
         cached_key = (key, rom_id)
 
         with self._lock:

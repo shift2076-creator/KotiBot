@@ -35,7 +35,7 @@ const minutesAgo = minutes => new Date(Date.now() - minutes * 60000).toISOString
 const game = (extra = {}) => ({ id: 'rom1', title: 'Missile Command', platform: 'Atari 5200',
   playedAt: minutesAgo(125), cover: '/api/shelves/arcade/cover/rom1',
   path: '/library/platform/atari5200/rom/Missile%20Command.bin', ...extra });
-const card = (extra = {}) => ({ ok: true, available: true, game: game(), seed: 'a1b2c3d4', ...extra });
+const card = (extra = {}) => ({ ok: true, available: true, games: [game()], seed: 'a1b2c3d4', ...extra });
 
 function fixture(replies, boot) {
   const section = new FakeNode('section');
@@ -79,20 +79,20 @@ test('the title row says Arcade; under it the last game with its console, how lo
 });
 
 test('a game path that is not a RetroAssembly game page falls back to the Arcade home', async () => {
-  const page = fixture([card({ game: game({ path: 'https://evil.example/x' }) })]);
+  const page = fixture([card({ games: [game({ path: 'https://evil.example/x' })] })]);
   await page.sync();
   assert.equal(button(page.section, 'Play').href, 'https://arcade.kotibot.lan/');
 });
 
 test('a game with no cover shows its initial and no picture', async () => {
-  const page = fixture([card({ game: game({ cover: '' }) })]);
+  const page = fixture([card({ games: [game({ cover: '' })] })]);
   await page.sync();
   assert.equal(all(page.section, 'dashboard-home-media-image').length, 0);
   assert.equal(text(all(page.section, 'dashboard-home-media-initial')[0]), 'M');
 });
 
 test('nothing played yet, or no sign-in, leaves the card hidden', async () => {
-  for (const reply of [{ ok: true, available: true, game: null }, { ok: true, available: false }]) {
+  for (const reply of [{ ok: true, available: true, games: [] }, { ok: true, available: false }]) {
     const page = fixture([reply]);
     await page.sync();
     assert.equal(page.section.hidden, true);
@@ -102,7 +102,7 @@ test('nothing played yet, or no sign-in, leaves the card hidden', async () => {
 
 test('a failed refresh keeps the card showing; a reply that says nothing played clears it', async () => {
   const page = fixture([card(), { ok: true, available: false, reason: 'unavailable' },
-    { ok: true, available: true, game: null }]);
+    { ok: true, available: true, games: [] }]);
   await page.sync();
   const again = () => page.sync();
   // Each sync inside the refresh window reuses the first reply, so move the clock on.
@@ -157,4 +157,22 @@ test('Play sits under the game name and console inside the text column', async (
   const [main] = all(section, 'dashboard-home-nowplaying-main');
   assert.deepEqual(main.children.map(n => n.className.split(' ')[0]),
     ['dashboard-home-arcade-name', 'dashboard-home-nowplaying-meta', 'dashboard-home-nowplaying-controls']);
+});
+
+test('one game to a page, newest first, and the chevrons loop round', async () => {
+  const { section, sync } = fixture([card({ games: [game(), game({ id: 'rom2', title: 'Joust' })] })]);
+  await sync();
+  const name = () => text(all(section, 'dashboard-home-arcade-name')[0]);
+  const chevrons = () => all(section, 'dashboard-home-pager');
+  assert.equal(name(), 'Missile Command');
+  chevrons()[0].listeners.click();
+  assert.equal(name(), 'Joust');
+  chevrons()[1].listeners.click();
+  assert.equal(name(), 'Missile Command');
+});
+
+test('a single game has no chevrons', async () => {
+  const { section, sync } = fixture([card()]);
+  await sync();
+  assert.equal(all(section, 'dashboard-home-pager').length, 0);
 });

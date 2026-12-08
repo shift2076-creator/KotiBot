@@ -1,6 +1,6 @@
 // Home-page Arcade card. Reads KotiBot's own /api/shelves/arcade routes only; the
 // browser never holds a RetroAssembly sign-in. KotiBot signs in to RetroAssembly as the
-// signed-in person, so each person sees only the game they played last. Game text is
+// signed-in person, so each person sees only their own recent games, one to a page. Game text is
 // untrusted, so every node is built with textContent and the link from a checked path.
 // The card comes in the HTML (window.KOTIBOT_ARCADE_BOOTSTRAP) when cached.
 (function () {
@@ -13,12 +13,13 @@
   let loadedAt = 0;
   let inFlight = null;
   let ui = null;
+  let index = 0;
 
   const parts = () => window.dashboardShelfParts;
 
   function usable(reply) {
-    return Boolean(reply && reply.available === true && reply.game && typeof reply.game === "object"
-      && typeof reply.game.title === "string" && reply.game.title);
+    return Boolean(reply && reply.available === true && Array.isArray(reply.games) && reply.games.length
+      && reply.games.every(game => game && typeof game === "object" && typeof game.title === "string" && game.title));
   }
 
   function takeBootstrap() {
@@ -163,13 +164,24 @@
       section.replaceChildren(ui.body);
     }
 
+    const { loop, paged } = parts();
+    const count = data.games.length;
+
+    index = loop(index, count);
+
+    const game = data.games[index];
     // The time is part of the signature, so "2 h ago" moves on without rebuilding the card each refresh.
-    const signature = JSON.stringify([data.game, data.seed, ago(data.game.playedAt)]);
+    const signature = JSON.stringify([data.games, data.seed, index, ago(game.playedAt)]);
 
     if (ui.signature === signature) return;
 
+    const turn = delta => {
+      index = loop(index + delta, count);
+      render(section);
+    };
+
     ui.signature = signature;
-    ui.body.replaceChildren(head("Arcade"), current(data.game));
+    ui.body.replaceChildren(head("Arcade"), paged(current(game), count, ["Previous game", "Next game"], turn));
 
     parts().scatter(ui, MARKS, data.seed);
   }

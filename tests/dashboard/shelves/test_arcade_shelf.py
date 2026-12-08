@@ -91,16 +91,23 @@ class ArcadeShelfTests(unittest.TestCase):
     def test_each_person_sees_only_their_own_last_game(self):
         ann = self.shelf.card("Ann@Example.com")
         bob = self.shelf.card("bob@example.com")
-        self.assertEqual(ann["game"], {
+        self.assertEqual(ann["games"], [{
             "id": "rom1", "title": "Missile Command", "platform": "Atari 5200",
             "playedAt": "2026-12-06T12:00:00Z", "cover": "/api/shelves/arcade/cover/rom1",
-            "path": "/library/platform/atari5200/rom/Missile%20Command.bin"})
-        self.assertEqual(bob["game"]["title"], "Super Metroid")
-        self.assertEqual(bob["game"]["platform"], "SNES")
+            "path": "/library/platform/atari5200/rom/Missile%20Command.bin"}])
+        self.assertEqual(bob["games"][0]["title"], "Super Metroid")
+        self.assertEqual(bob["games"][0]["platform"], "SNES")
         # No art of its own, but a console with public thumbnails.
-        self.assertEqual(bob["game"]["cover"], "/api/shelves/arcade/cover/rom2")
+        self.assertEqual(bob["games"][0]["cover"], "/api/shelves/arcade/cover/rom2")
         self.assertNotIn("pw-a", json.dumps(ann))
         self.assertNotIn("roms/atari5200", json.dumps(ann))
+
+    def test_recent_games_are_listed_newest_first_and_each_has_its_own_cover(self):
+        self.web.history["ann"] = [rom(1, "Missile Command"), rom(3, "Joust"), {"id": "../x"}]
+        card = self.shelf.card("ann@example.com")
+        self.assertEqual([g["id"] for g in card["games"]], ["rom1", "rom3"])
+        self.assertIn("/api/v1/launch_records?page=1&page_size=12", [c[1] for c in self.web.calls if c[0] == "get"])
+        self.assertIsNotNone(self.shelf.cover("ann@example.com", "rom3"))
 
     def test_no_sign_in_means_no_card_and_no_calls(self):
         self.assertEqual(self.shelf.card("eve@example.com"), {"ok": True, "available": False})
@@ -109,7 +116,7 @@ class ArcadeShelfTests(unittest.TestCase):
 
     def test_a_person_with_no_history_gets_a_card_with_no_game(self):
         self.web.history["ann"] = []
-        self.assertEqual(self.shelf.card("ann@example.com"), {"ok": True, "available": True, "game": None, "seed": mock.ANY})
+        self.assertEqual(self.shelf.card("ann@example.com"), {"ok": True, "available": True, "games": [], "seed": mock.ANY})
 
     def test_one_sign_in_serves_later_reads_and_an_ended_session_signs_in_again(self):
         self.shelf.card("ann@example.com")
@@ -208,7 +215,7 @@ class ArcadeShelfTests(unittest.TestCase):
         app = Flask(__name__)
         register_arcade_shelf_routes(app, {"shelf": self.shelf, "security": Security()})
         client = app.test_client()
-        self.assertEqual(client.get("/api/shelves/arcade/card").get_json()["game"]["id"], "rom1")
+        self.assertEqual(client.get("/api/shelves/arcade/card").get_json()["games"][0]["id"], "rom1")
         self.assertEqual(client.get("/api/shelves/arcade/cover/rom1").data, b"PNG-ann")
         self.assertEqual(client.get("/api/shelves/arcade/cover/rom2").status_code, 404)
         self.assertEqual(client.post("/api/shelves/arcade/card").status_code, 405)
