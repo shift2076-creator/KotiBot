@@ -25,16 +25,13 @@ class ValidationError(ValueError):
     pass
 
 CLIENTS = {'android': ('Android app', '.apk', 'application/vnd.android.package-archive'),
-           'firefox': ('Firefox extension', '.xpi', 'application/x-xpinstall'),
            'fdroid': ('F-Droid app', '.apk', 'application/vnd.android.package-archive'),
            'adaway': ('AdAway app', '.apk', 'application/vnd.android.package-archive'),
-           'davx5': ('DAVx5 app', '.apk', 'application/vnd.android.package-archive'),
            'jellyfin': ('Jellyfin app', '.apk', 'application/vnd.android.package-archive'),
            'organicmaps': ('Organic Maps app', '.apk', 'application/vnd.android.package-archive'),
            'vibrdrome': ('Vibrdrome app', '.apk', 'application/vnd.android.package-archive')}
 # Prefix for the file name a vault user downloads, e.g. Bitwarden-2026.10.0.apk.
-DOWNLOAD_NAMES = {'android': 'Bitwarden', 'firefox': 'Bitwarden', 'fdroid': 'F-Droid', 'adaway': 'AdAway', 'davx5': 'DAVx5', 'jellyfin': 'Jellyfin', 'organicmaps': 'OrganicMaps', 'vibrdrome': 'Vibrdrome'}
-FIREFOX_ID = '{446900e4-71c2-419f-a6a7-df9c091e268b}'
+DOWNLOAD_NAMES = {'android': 'Bitwarden', 'fdroid': 'F-Droid', 'adaway': 'AdAway', 'jellyfin': 'Jellyfin', 'organicmaps': 'OrganicMaps', 'vibrdrome': 'Vibrdrome'}
 MAX_SIZE = 256 * 1024 * 1024
 
 
@@ -48,7 +45,7 @@ def safe_url(url, *, download=False):
         raise ValidationError('Invalid official client URL.')
     hosts = ('api.github.com', 'github.com', 'release-assets.githubusercontent.com',
         'objects.githubusercontent.com', 'github-releases.githubusercontent.com',
-        'addons.mozilla.org', 'addons.cdn.mozilla.net', 'addons.mozilla.net', 'f-droid.org')
+        'f-droid.org')
     if p.hostname not in hosts:
         raise ValidationError('Unexpected official client download host.')
     return url
@@ -81,12 +78,6 @@ def _github_artifact_rule(repo, asset, url):
         raise ValidationError('Unexpected Android release artifact.')
 
 
-def _firefox_artifact_rule(url):
-    p = urlsplit(url)
-    if p.hostname != 'addons.mozilla.org' or not p.path.startswith('/firefox/downloads/file/') or not p.path.endswith('.xpi'):
-        raise ValidationError('Unexpected Firefox release artifact.')
-
-
 # Each client in CLIENTS needs one entry in ARTIFACT_RULES, DISCOVERERS and ARCHIVE_CHECKS.
 def _fdroid_artifact_rule(package_id, url):
     p = urlsplit(url)
@@ -95,7 +86,7 @@ def _fdroid_artifact_rule(package_id, url):
         raise ValidationError('Unexpected F-Droid release artifact.')
 
 
-ARTIFACT_RULES = {'android': functools.partial(_github_artifact_rule, 'bitwarden/android', re.compile(r'com\.x8bit\.bitwarden\.apk')), 'firefox': _firefox_artifact_rule, 'fdroid': functools.partial(_fdroid_artifact_rule, 'org.fdroid.fdroid'), 'adaway': functools.partial(_fdroid_artifact_rule, 'org.adaway'), 'davx5': functools.partial(_fdroid_artifact_rule, 'at.bitfire.davdroid'), 'jellyfin': functools.partial(_fdroid_artifact_rule, 'org.jellyfin.mobile'), 'organicmaps': functools.partial(_fdroid_artifact_rule, 'app.organicmaps'), 'vibrdrome': functools.partial(_github_artifact_rule, 'ddmoney420/vibrdrome-android', re.compile(r'.+\.apk'))}
+ARTIFACT_RULES = {'android': functools.partial(_github_artifact_rule, 'bitwarden/android', re.compile(r'com\.x8bit\.bitwarden\.apk')), 'fdroid': functools.partial(_fdroid_artifact_rule, 'org.fdroid.fdroid'), 'adaway': functools.partial(_fdroid_artifact_rule, 'org.adaway'), 'jellyfin': functools.partial(_fdroid_artifact_rule, 'org.jellyfin.mobile'), 'organicmaps': functools.partial(_fdroid_artifact_rule, 'app.organicmaps'), 'vibrdrome': functools.partial(_github_artifact_rule, 'ddmoney420/vibrdrome-android', re.compile(r'.+\.apk'))}
 
 
 def validate_release(client, data):
@@ -114,18 +105,6 @@ def validate_release(client, data):
     safe_url(data['url']); safe_url(data['release_url'])
     ARTIFACT_RULES[client](data['url'])
     return data
-
-
-def _discover_firefox():
-    value = read_json('https://addons.mozilla.org/api/v5/addons/addon/bitwarden-password-manager/')
-    if value.get('guid') != FIREFOX_ID:
-        raise ValidationError('The Firefox add-on identity did not match Bitwarden.')
-    current = value['current_version']; file = current['file']
-    if file.get('status') != 'public':
-        raise ValidationError('The Firefox package is not a published release.')
-    return {'version': current['version'], 'sha256': file['hash'].removeprefix('sha256:'),
-        'size': file['size'], 'url': file['url'],
-        'release_url': 'https://addons.mozilla.org/en-US/firefox/addon/bitwarden-password-manager/'}
 
 
 def _discover_github(repo, tag_suffix, asset):
@@ -185,7 +164,7 @@ def _discover_fdroid(package_id):
     raise ValidationError('The F-Droid index has no stable release of ' + package_id + '.')
 
 
-DISCOVERERS = {'android': functools.partial(_discover_github, 'bitwarden/android', '-bwpm', re.compile(r'com\.x8bit\.bitwarden\.apk')), 'firefox': _discover_firefox, 'fdroid': functools.partial(_discover_fdroid, 'org.fdroid.fdroid'), 'adaway': functools.partial(_discover_fdroid, 'org.adaway'), 'davx5': functools.partial(_discover_fdroid, 'at.bitfire.davdroid'), 'jellyfin': functools.partial(_discover_fdroid, 'org.jellyfin.mobile'), 'organicmaps': functools.partial(_discover_fdroid, 'app.organicmaps'), 'vibrdrome': functools.partial(_discover_github, 'ddmoney420/vibrdrome-android', '', re.compile(r'.+\.apk'))}
+DISCOVERERS = {'android': functools.partial(_discover_github, 'bitwarden/android', '-bwpm', re.compile(r'com\.x8bit\.bitwarden\.apk')), 'fdroid': functools.partial(_discover_fdroid, 'org.fdroid.fdroid'), 'adaway': functools.partial(_discover_fdroid, 'org.adaway'), 'jellyfin': functools.partial(_discover_fdroid, 'org.jellyfin.mobile'), 'organicmaps': functools.partial(_discover_fdroid, 'app.organicmaps'), 'vibrdrome': functools.partial(_discover_github, 'ddmoney420/vibrdrome-android', '', re.compile(r'.+\.apk'))}
 
 
 def discover(client):
@@ -238,24 +217,12 @@ def _is_cache_blob(name):
                for client, (_, extension, _) in CLIENTS.items())
 
 
-def _check_firefox_archive(archive, release):
-    if archive.getinfo('manifest.json').file_size > 1024 * 1024:
-        raise ValidationError('Invalid Firefox manifest.')
-    manifest = json.loads(archive.read('manifest.json'))
-    gecko = manifest.get('browser_specific_settings', manifest.get('applications', {})).get('gecko', {})
-    if gecko.get('id') != FIREFOX_ID or manifest.get('version') != release['version']:
-        raise ValidationError('The Firefox package identity or version did not match.')
-    names = [name.lower() for name in archive.namelist()]
-    if not any(name.startswith('meta-inf/') and name.endswith(('.rsa', '.sig')) for name in names):
-        raise ValidationError('The Firefox package has no retained signing data.')
-
-
 def _check_android_archive(archive, release):
     if 'AndroidManifest.xml' not in archive.namelist():
         raise ValidationError('The Android package is not an APK.')
 
 
-ARCHIVE_CHECKS = {client: (_check_firefox_archive if client == 'firefox' else _check_android_archive) for client in CLIENTS}
+ARCHIVE_CHECKS = {client: _check_android_archive for client in CLIENTS}
 
 
 def verify_package(path, release):
@@ -313,7 +280,8 @@ def fetch(release, progress=_quiet):
 
 def _releases(path, *columns):
     with store.connect(path) as db:
-        rows = db.execute('SELECT * FROM client_packages').fetchall()
+        # A client that is no longer offered keeps its rows; they are skipped, not read.
+        rows = [row for row in db.execute('SELECT * FROM client_packages') if row['client'] in CLIENTS]
         wanted = {row[column] for row in rows for column in columns if row[column]}
         return {identity: dict(db.execute('SELECT * FROM client_releases WHERE id = ?', (identity,)).fetchone())
                 for identity in wanted}
@@ -377,7 +345,7 @@ def maintain(check_only=False, progress=_quiet, path=None):
             latest = _releases(path, 'latest_id')
             with store.connect(path) as db:
                 rows = db.execute('SELECT client, latest_id FROM client_packages WHERE latest_id IS NOT NULL').fetchall()
-            for row in rows:
+            for row in (row for row in rows if row['client'] in CLIENTS):
                 release = latest[row['latest_id']]
                 try:
                     fetch(release, progress)

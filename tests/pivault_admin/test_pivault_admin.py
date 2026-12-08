@@ -152,7 +152,7 @@ class ClientPackageTests(Base):
     def test_night_publishes_newest_and_reports_failed_checks_once(self):
         data = apk_bytes()
         errors = self.run_night(data)
-        self.assertIn("firefox", errors)
+        self.assertIn("jellyfin", errors)
         self.assertNotIn("adaway", errors)
         row = {r["key"]: r for r in cp.client_rows()}["adaway"]
         self.assertEqual((row["current"], row["available"], row["status"]), ("1.0.0", True, "Up to date"))
@@ -198,7 +198,7 @@ class DeviceTests(Base):
         app = [a for a in devices.overview()["devices"][0]["apps"] if a["client"] == "adaway"][0]
         self.assertEqual((app["state"], app["on_phone"]), ("enabled", "1.0.0"))
         with self.assertRaises(devices.DeviceError):
-            devices.report(first["id"], {"apps": {"firefox": {"state": "enabled"}}})
+            devices.report(first["id"], {"apps": {"davx5": {"state": "enabled"}}})
         with self.assertRaises(devices.DeviceError):
             devices.report(first["id"], {"apps": {"adaway": {"state": "weird"}}})
 
@@ -206,7 +206,7 @@ class DeviceTests(Base):
         self.assertEqual(devices.manifest()["apps"]["adaway"]["url"], "/api/pivault/devices/helper/apk/adaway")
         path, name, _ = devices.apk("adaway")
         self.assertEqual(name, "AdAway-1.0.0.apk")
-        self.assertIsNone(devices.apk("firefox"))
+        self.assertIsNone(devices.apk("davx5"))
         path.unlink()
         self.assertEqual(devices.manifest()["apps"], {})
 
@@ -220,9 +220,26 @@ class DeviceTests(Base):
         with self.assertRaises(devices.DeviceError):
             devices.rename(device["id"], " ")
         with self.assertRaises(devices.DeviceError):
-            devices.set_app(device["id"], "firefox", True)
+            devices.set_app(device["id"], "davx5", True)
         with self.assertRaises(LookupError):
             devices.set_version("adaway", "0" * 64)
+
+    def test_rows_left_by_a_dropped_client_are_ignored(self):
+        device = devices.identify({"android_id": "c" * 16})
+        with store.connect() as db:
+            for client in ("firefox", "davx5"):
+                db.execute("INSERT INTO client_releases (id, client, version, sha256, size, url, release_url, discovered_at) "
+                           "VALUES (?,?,?,?,?,?,?,?)", (client * 8, client, "1.0.0", "0" * 64, 1, "u", "r", "2026-01-01"))
+                db.execute("INSERT INTO client_packages (client, current_id, latest_id) VALUES (?,?,?)",
+                           (client, client * 8, client * 8))
+                db.execute("INSERT INTO device_apps (device_id, client) VALUES (?,?)", (device["id"], client))
+        self.assertEqual(set(devices.manifest()["apps"]), {"adaway"})
+        self.assertNotIn("davx5", devices.identify({"android_id": "c" * 16})["apps"])
+        self.assertEqual({a["client"] for a in devices.overview()["devices"][0]["apps"]}, set(devices.DEVICE_PACKAGES))
+        self.assertEqual({r["key"] for r in cp.client_rows()}, set(cp.CLIENTS))
+        with mock.patch.object(cp, "discover", side_effect=cp.ValidationError("offline")), \
+                mock.patch.object(cp, "fetch", lambda release, progress=None: None):
+            self.assertEqual(set(cp.maintain()) - set(cp.CLIENTS), set())
 
     def test_tokens_expire_and_cannot_be_forged(self):
         token = devices.issue_token(now=1000)

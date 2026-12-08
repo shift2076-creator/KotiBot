@@ -22,15 +22,14 @@ from pathlib import Path
 from . import store
 from .client_packages import CLIENTS, _releases, download_filename, release_path
 
-# Android package ids for the apps a phone can receive. Firefox is a browser add-on, not an Android app.
+# Android package ids for the apps a phone can receive.
 DEVICE_PACKAGES = {'android': 'com.x8bit.bitwarden', 'fdroid': 'org.fdroid.fdroid', 'adaway': 'org.adaway',
-                   'davx5': 'at.bitfire.davdroid', 'jellyfin': 'org.jellyfin.mobile',
+                   'jellyfin': 'org.jellyfin.mobile',
                    'organicmaps': 'app.organicmaps', 'vibrdrome': 'com.vibrdrome.app'}
 DEVICE_DESCRIPTIONS = {
     'android': ('Bitwarden', 'Password manager for your Vaultwarden server'),
     'fdroid': ('F-Droid', 'Open-source app store for the local repo'),
     'adaway': ('AdAway', 'Blocks ads and trackers system-wide'),
-    'davx5': ('DAVx⁵', 'Syncs contacts and calendars with your server'),
     'jellyfin': ('Jellyfin', 'Client for your Jellyfin media server'),
     'organicmaps': ('Organic Maps', 'Offline maps and navigation'),
     'vibrdrome': ('Vibrdrome', 'Client for your Navidrome music server'),
@@ -143,8 +142,10 @@ def manifest(path=None):
     with store.connect(path) as db:
         rows = db.execute('SELECT client, current_id FROM client_packages WHERE current_id IS NOT NULL').fetchall()
     for row in rows:
+        if row['client'] not in DEVICE_PACKAGES:
+            continue
         release = releases[row['current_id']]
-        if row['client'] in DEVICE_PACKAGES and release_path(release).is_file():
+        if release_path(release).is_file():
             apps[row['client']] = {'version': release['version'], 'sha256': release['sha256'], 'size': release['size'],
                                    'url': '/api/pivault/devices/helper/apk/' + row['client']}
     return {'apps': apps}
