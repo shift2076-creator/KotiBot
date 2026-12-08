@@ -201,6 +201,10 @@ run_round() {
         if [[ -f "$BASE/state/$key.done" && -s "$VIDEO_ROOT/$title ($year)/$title ($year).mp4" ]]; then
             continue
         fi
+        # A film deleted on KotiBot's Videos page is not fetched again.
+        if grep -Fxqs -- "$title ($year)" "$NOTIFICATION_ROOT/decisions/deleted-videos.txt"; then
+            continue
+        fi
         python3 "$BASE/cinema-notifications.py" pending --root "$NOTIFICATION_ROOT" --flag "$BASE/state/$key.flag.json"
         status=$?
         if (( status == 5 )); then continue; fi
