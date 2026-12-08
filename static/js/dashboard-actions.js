@@ -8489,10 +8489,6 @@ window.hideDashboardJobsModal = function () {
 
 function dashboardRssRender(feeds) {
   const list = document.getElementById("dashboardRssList");
-  const summary = document.getElementById("settingsRssSummary");
-  const active = feeds.filter(feed => feed.enabled).length;
-
-  if (summary) summary.textContent = feeds.length ? String(active) : "";
   if (!list) return;
 
   if (!feeds.length) {

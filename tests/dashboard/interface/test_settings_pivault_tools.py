@@ -65,7 +65,7 @@ class SettingsPivaultToolsTests(unittest.TestCase):
                        "show-pivault-network", "show-pivault-notifications", "restart-server", "show-videos"):
             self.assertIn(action, body)
         for value in ("dashboardTextSizeToggleLabel", "dashboardThemeToggleLabel",
-                      "settingsRssSummary", "settingsJobsSummary", "settingsNotificationsSummary"):
+                      "settingsJobsSummary", "settingsNotificationsSummary"):
             self.assertIn(value, body)
         for tool in ('ToolTileHtml("Add User")', 'ToolTileHtml("Passwords")'):
             self.assertIn(tool, body)
@@ -74,6 +74,9 @@ class SettingsPivaultToolsTests(unittest.TestCase):
         body = self.settings_body()
         for gone in ("toggle-dashboard-info", "Client Info"):
             self.assertNotIn(gone, body)
+
+    def test_news_feeds_has_no_count_under_its_icon(self):
+        self.assertNotIn("settingsRssSummary", self.settings_body())
 
     def test_android_sync_is_listed_under_devices(self):
         body = self.settings_body()
