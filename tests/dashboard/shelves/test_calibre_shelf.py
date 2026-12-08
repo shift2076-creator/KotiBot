@@ -44,6 +44,9 @@ class FakeWeb:
         self.calls = []
         self.fail = None
         self.remove_status = 204
+        self.add_status = 204
+        self.has_shelf = True
+        self.created = None
 
     def get(self, account, path, max_bytes=0):
         user = account[0]
@@ -51,7 +54,8 @@ class FakeWeb:
         if self.fail:
             raise Unavailable(self.fail)
         if path == "/opds/shelfindex":
-            return "x", feed(shelf_entry(9, "Reading (Public)"), shelf_entry(5, "Reading"))
+            own = [shelf_entry(5, "Reading")] if self.has_shelf else []
+            return "x", feed(shelf_entry(9, "Reading (Public)"), *own)
         if path == "/opds/shelf/5":
             return "x", feed(*[book(n, t) for n, t in self.reading[user]])
         if path == "/opds/new":
@@ -65,8 +69,14 @@ class FakeWeb:
         raise AssertionError(path)
 
     def session(self, account):
-        def post(path):
+        def post(path, fields=None):
             self.posts.append(path)
+            if path == "/shelf/create":
+                self.created = (account[0], fields)
+                self.has_shelf = True
+                return 302
+            if path.startswith("/shelf/add/"):
+                return self.add_status
             if path.startswith("/shelf/remove/"):
                 return self.remove_status
             return 200
@@ -180,6 +190,30 @@ class ShelfTests(unittest.TestCase):
         self.web.remove_status = 403
         self.assertEqual(self.shelf.take_off("ann@example.com", 1, False), "unavailable")
 
+    def test_opening_a_shown_book_adds_it_to_reading_once(self):
+        self.shelf.card("ann@example.com")
+        self.assertEqual(self.shelf.start("ann@example.com", 7), "ok")
+        self.assertEqual(self.web.posts, ["/shelf/add/5/7"])
+        self.assertEqual(self.shelf.start("ann@example.com", 1), "ok")  # already there
+        self.assertEqual(self.web.posts, ["/shelf/add/5/7"])
+
+    def test_a_missing_reading_shelf_is_made_private_first(self):
+        self.web.has_shelf = False
+        self.assertEqual(self.shelf.start("ann@example.com", 7), "ok")
+        self.assertEqual(self.web.posts, ["/shelf/create", "/shelf/add/5/7"])
+        self.assertEqual(self.web.created, ("ann", {"title": "Reading"}))
+
+    def test_only_a_book_this_person_was_shown_can_be_added(self):
+        self.assertEqual(self.shelf.start("ann@example.com", 999), "not_found")
+        self.assertEqual(self.shelf.start("eve@example.com", 7), "not_found")
+        self.assertEqual(self.web.posts, [])
+        self.web.add_status = 403
+        self.assertEqual(self.shelf.start("ann@example.com", 7), "unavailable")
+
+    def test_the_latest_addition_to_reading_comes_first(self):
+        self.web.reading["ann"] = [(1, "Dracula"), (3, "Middlemarch")]
+        self.assertEqual([b["id"] for b in self.shelf.card("ann@example.com")["reading"]], [3, 1])
+
     def test_a_document_type_is_refused(self):
         with self.assertRaises(Unavailable):
             module._feed(b'<!DOCTYPE x [<!ENTITY a "b">]><feed/>')
@@ -204,6 +238,8 @@ class ShelfTests(unittest.TestCase):
         self.assertEqual(client.post("/api/shelves/calibre/books/2/remove").status_code, 404)
         self.assertEqual(client.post("/api/shelves/calibre/books/1/finished").status_code, 200)
         self.assertEqual(client.get("/api/shelves/calibre/books/1/remove").status_code, 405)
+        self.assertEqual(client.post("/api/shelves/calibre/books/7/reading").status_code, 200)
+        self.assertEqual(client.get("/api/shelves/calibre/books/7/reading").status_code, 405)
         self.assertIn("kotibot_calibre_bootstrap", app.extensions)
 
 

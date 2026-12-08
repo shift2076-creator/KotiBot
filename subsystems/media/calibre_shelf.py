@@ -6,8 +6,9 @@ or the log) and calls Calibre-Web as that person, so Calibre-Web decides what
 each may see. A user with no sign-in gets no card; there is no shared fallback.
 
 Reading comes from the OPDS feeds: the person's own shelf named "Reading",
-"recently added" and search. Finished and Remove have no OPDS call, so
-they sign in to the web app for that one action.
+"recently added" and search. Adding to Reading (which makes the shelf if there
+is none), Finished and Remove have no OPDS call, so they sign in to the web app
+for that one action.
 
 The card is off unless ``KOTIBOT_CALIBRE_URL`` is set. Every failure yields an
 "unavailable" answer; no failure detail, URL or credential reaches the browser
@@ -266,8 +267,8 @@ class CalibreWeb:
         # The profile page carries a form for every signed-in person; other pages only for some roles.
         token = csrf("/me")
 
-        def post(path):
-            return call(path, {}, {"X-CSRFToken": token, "X-Requested-With": "XMLHttpRequest"})[0]
+        def post(path, fields=None):
+            return call(path, fields or {}, {"X-CSRFToken": token, "X-Requested-With": "XMLHttpRequest"})[0]
 
         return post
 
@@ -341,6 +342,13 @@ class CalibreShelf:
 
         return [book for book in books if book][:limit]
 
+    def _shelf_books(self, account, shelf):
+        """Every book on a shelf, the latest addition first (Calibre-Web lists the oldest first)."""
+        books = [map_book(entry) for root in self._pages(account, f"/opds/shelf/{shelf}")
+                 for entry in root.findall(_ATOM + "entry")]
+
+        return [book for book in books if book][::-1]
+
     def _optional(self, call, fallback):
         # A person without the "recently added" view still gets the rest of the card.
         try:
@@ -353,7 +361,7 @@ class CalibreShelf:
 
     def _fresh(self, account):
         shelf = self._reading_shelf(account)
-        reading = self._books(account, f"/opds/shelf/{shelf}", READING_LIMIT) if shelf else []
+        reading = self._shelf_books(account, shelf)[:READING_LIMIT] if shelf else []
         added = self._optional(lambda: self._books(account, "/opds/new", ADDED_LIMIT), [])
 
         return {"ok": True, "available": True, "reading": reading, "added": added}
@@ -474,6 +482,21 @@ class CalibreShelf:
 
         return {"ok": True, "available": True, "books": books}
 
+    def _was_shown(self, email, account, book_id):
+        """True for a book on this person's card or in their recent search results."""
+        with self._lock:
+            hit = self._cards.get(self._key(account))
+
+            if book_id in self._found.get(self._key(account), ()):
+                return True
+
+        # Checked against the card already held, however old: reading Calibre-Web
+        # again for each cover tied up the server's request threads.
+        payload = hit[1] if hit and self._clock() - hit[0] < STALE_SECONDS else self.card(email)
+
+        return bool(payload.get("available")) and book_id in {
+            book["id"] for book in payload["reading"] + payload["added"]}
+
     def cover(self, email, book_id):
         """(bytes, content type) for a book on this person's card or in their search results, or None."""
         account = self.account_for(email)
@@ -481,20 +504,8 @@ class CalibreShelf:
         if not account:
             return None
 
-        with self._lock:
-            hit = self._cards.get(self._key(account))
-            searched = book_id in self._found.get(self._key(account), ())
-
-        if not searched:
-            # Covers are checked against the card already held, however old: reading
-            # Calibre-Web again for each cover tied up the server's request threads.
-            payload = hit[1] if hit and self._clock() - hit[0] < STALE_SECONDS else self.card(email)
-
-            if not payload.get("available"):
-                return None
-
-            if book_id not in {book["id"] for book in payload["reading"] + payload["added"]}:
-                return None
+        if not self._was_shown(email, account, book_id):
+            return None
 
         key = (self._key(account), book_id)
 
@@ -532,6 +543,48 @@ class CalibreShelf:
 
         return False
 
+    def start(self, email, book_id):
+        """Put a book on this person's Reading shelf, making the shelf if they have none.
+
+        Only a book KotiBot has shown this person can be added. Returns "ok",
+        "not_found" or "unavailable".
+        """
+        account = self.account_for(email)
+
+        if not account or not self._was_shown(email, account, book_id):
+            return "not_found"
+
+        with self._action_lock:
+            try:
+                shelf = self._reading_shelf(account)
+
+                if shelf and book_id in {book["id"] for book in self._shelf_books(account, shelf)}:
+                    return "ok"
+
+                post = self._web.session(account)
+
+                if not shelf:
+                    # A private shelf: no "is_public" field. Calibre-Web redirects when it has made it.
+                    if post("/shelf/create", {"title": "Reading"}) != 302:
+                        raise Unavailable("create_shelf")
+
+                    shelf = self._reading_shelf(account)
+
+                    if not shelf:
+                        raise Unavailable("create_shelf")
+
+                if post(f"/shelf/add/{shelf}/{book_id}") != 204:
+                    raise Unavailable("add")
+            except Unavailable as problem:
+                self._note(problem.reason)
+
+                return "unavailable"
+
+            with self._lock:
+                self._cards.pop(self._key(account), None)
+
+        return "ok"
+
     def take_off(self, email, book_id, finished):
         """Take a book off the Reading shelf; "finished" also marks it read.
 
@@ -552,7 +605,7 @@ class CalibreShelf:
                 if not shelf:
                     return "not_found"
 
-                books = self._books(account, f"/opds/shelf/{shelf}", READING_LIMIT)
+                books = self._shelf_books(account, shelf)
 
                 if book_id not in {book["id"] for book in books}:
                     return "not_found"
@@ -616,9 +669,7 @@ def register_calibre_shelf_routes(app, context=None):
 
         return response
 
-    def action(book_id, finished):
-        outcome = shelf.take_off(current_email(), book_id, finished)
-
+    def answer(outcome):
         if outcome == "ok":
             return jsonify({"ok": True})
 
@@ -626,6 +677,13 @@ def register_calibre_shelf_routes(app, context=None):
             return jsonify({"ok": False, "error": "not_found"}), 404
 
         return jsonify({"ok": False, "error": "unavailable"}), 502
+
+    def action(book_id, finished):
+        return answer(shelf.take_off(current_email(), book_id, finished))
+
+    @app.route(BOOKS_ROUTE + "<int:book_id>/reading", methods=["POST"])
+    def api_calibre_reading(book_id):
+        return answer(shelf.start(current_email(), book_id))
 
     @app.route(BOOKS_ROUTE + "<int:book_id>/finished", methods=["POST"])
     def api_calibre_finished(book_id):

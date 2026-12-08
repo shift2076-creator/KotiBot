@@ -3,6 +3,7 @@
 // signed-in person, so each person sees only their own books. Book text is
 // untrusted, so every node is built with textContent and links from numeric ids.
 //
+// Opening a cover or a search result adds that book to "Reading".
 // Top: the current book from the person's "Reading" shelf (cover, Read,
 // Finished, Remove). Below: new covers, four to a page. Each row has its own page
 // chevrons. Search is in the title row and shows its results in the card.
@@ -170,16 +171,33 @@
       });
   }
 
-  function act(book, what, button) {
+  // One change to a book on the server: true when it was done.
+  function post(book, what) {
     const send = typeof window.dashboardFetch === "function"
       ? window.dashboardFetch
       : (url, options) => fetch(url, { credentials: "same-origin", ...options });
 
-    button.disabled = true;
-
     return send(`${API}/books/${Number(book.id)}/${what}`, { method: "POST" })
       .then(res => !!(res && res.ok))
-      .catch(() => false)
+      .catch(() => false);
+  }
+
+  // A book opened from the card joins the Reading shelf and becomes the one showing.
+  function startReading(book) {
+    return post(book, "reading").then(ok => {
+      if (!ok) return undefined;
+
+      shownId = book.id;
+      loadedAt = 0;
+
+      return load().then(refresh);
+    });
+  }
+
+  function act(book, what, button) {
+    button.disabled = true;
+
+    return post(book, what)
       .then(ok => {
         loadedAt = 0;
 
@@ -238,10 +256,12 @@
     return paged(row, pages, ["Previous new books", "Next new books"], turn);
   }
 
-  // A cover that opens the book's page in Calibre-Web.
-  function cover(book, tag = "a") {
-    const anchor = link(art(book, "dashboard-home-library-cover", tag), libraryUrl(`/book/${Number(book.id)}`));
+  // A cover that opens the book in Calibre-Web's reader and adds it to Reading.
+  function cover(book) {
+    const anchor = link(art(book, "dashboard-home-library-cover", "a"), bookUrl(book));
 
+    // The link itself still opens as usual; the shelf is updated alongside it.
+    anchor.addEventListener("click", () => startReading(book));
     anchor.title = [book.title, book.author].filter(Boolean).join(" · ");
     anchor.setAttribute("aria-label", anchor.title);
 

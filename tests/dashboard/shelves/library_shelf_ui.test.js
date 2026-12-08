@@ -68,7 +68,7 @@ test('shows the current book and new covers, with no label or count', async () =
   assert.equal(page.section.hidden, false);
   assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title')[0]), 'Dracula');
   assert.equal(button(page.section, 'Read').href, 'https://library.kotibot.lan/read/1/epub');
-  assert.equal(all(page.section, 'dashboard-home-library-cover')[0].href, 'https://library.kotibot.lan/book/7');
+  assert.equal(all(page.section, 'dashboard-home-library-cover')[0].href, 'https://library.kotibot.lan/read/7/epub');
   assert.doesNotMatch(text(page.section), /books|Just added/);
 });
 
@@ -139,7 +139,7 @@ test('search shows what Calibre-Web finds inside the card and opens nothing', as
   await pause();
   assert.equal(page.calls.at(-1), '/api/shelves/calibre/search?q=time%20%26%20tide');
   assert.equal(text(all(page.section, 'dashboard-home-library-result-title')[0]), 'Time & Tide');
-  assert.equal(all(page.section, 'dashboard-home-library-cover')[0].href, 'https://library.kotibot.lan/book/30');
+  assert.equal(all(page.section, 'dashboard-home-library-cover')[0].href, 'https://library.kotibot.lan/read/30/epub');
   assert.equal(button(page.section, 'Read'), undefined);
   assert.equal(page.opened.length, 0);
 });
@@ -186,4 +186,14 @@ test('the card from the HTML is drawn without a request; no sign-in keeps it hid
   const none = fixture([{ ok: true, available: false }]);
   await none.sync();
   assert.equal(none.section.hidden, true);
+});
+
+test('opening a new cover adds it to Reading and shows it as the current book', async () => {
+  const after = card({ reading: [book(7, 'Walden'), book(1, 'Dracula'), book(2, 'Emma')] });
+  const page = fixture([card(), after]);
+  await page.sync();
+  all(page.section, 'dashboard-home-library-cover')[0].listeners.click();
+  for (let turn = 0; turn < 4; turn += 1) await page.settle();
+  assert.ok(page.calls.includes('POST /api/shelves/calibre/books/7/reading'));
+  assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title')[0]), 'Walden');
 });
