@@ -24,6 +24,7 @@ services:
     volumes:
     - /srv/pi-server/config/jellyfin:/config
     - /srv/disk3/videos:/media/videos:ro
+    - /srv/disk3/video-folders:/media/folders:ro
     restart: unless-stopped
   navidrome:
     image: kotibot-music:82838e7fadf89382
@@ -267,6 +268,7 @@ services:
       KOTIBOT_CALIBRE_URL: http://172.18.0.1:8083
       KOTIBOT_ARCADE_URL: http://172.18.0.1:8001
       KOTIBOT_JUKEBOX_URL: http://172.18.0.1:4533
+      KOTIBOT_VIDEO_ROOTS: /library/videos=/media/videos,/library/folders=/media/folders
     volumes:
     - /srv/disk1/kotibot/data:/data
     - /srv/disk1/kotibot/credentials:/credentials:ro
@@ -281,6 +283,8 @@ services:
     - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
     - /srv/disk1/kotibot/logs:/logs
     - /srv/disk1/kotibot/audio:/audio:ro
+    - /srv/disk3/videos:/library/videos
+    - /srv/disk3/video-folders:/library/folders
     logging:
       driver: none
   cloudflared:

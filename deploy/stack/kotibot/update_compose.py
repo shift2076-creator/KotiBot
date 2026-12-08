@@ -3,7 +3,7 @@
 
 The installer does not carry deploy/stack/docker-compose.yml, so this is the one place the by-hand edits live:
 the image tag, the environment entries and the volume mounts the KotiBot features need. It edits the
-kotibot service and the published ports its Home cards need, adds only what is missing, and can be run again safely.
+kotibot service, the published ports its Home cards need and the mounts it shares with other services, adds only what is missing, and can be run again safely.
 
     python3 update_compose.py /home/snx/pi-services/docker-compose.yml 78bd1c602b79
 """
@@ -42,6 +42,13 @@ ENVIRONMENT = [
     ('KOTIBOT_ARCADE_URL', 'http://172.18.0.1:8001'),
     # Home page Jukebox card (Navidrome answers under its base path, /music).
     ('KOTIBOT_JUKEBOX_URL', 'http://172.18.0.1:4533'),
+    # Videos page: each pair is "folder in KotiBot=the same folder in Jellyfin". New folders go under the second.
+    ('KOTIBOT_VIDEO_ROOTS', '/library/videos=/media/videos,/library/folders=/media/folders'),
+]
+# Mounts another service needs for a KotiBot feature.
+SHARED = [
+    # Folders added on the Videos page. Create the host folder first, owned by uid 1000.
+    ('jellyfin', '/srv/disk3/video-folders:/media/folders:ro'),
 ]
 # Ports other services publish on the Compose bridge gateway only, for the KotiBot container on the host network.
 PUBLISHED = [
@@ -64,6 +71,9 @@ VOLUMES = [
     NEW_HOME + '/logs:/logs',
     # The sound socket pipewire-pulse creates for KotiBot. Create the folder first.
     NEW_HOME + '/audio:/audio:ro',
+    # Videos page: uploads and deletes. Jellyfin mounts both read-only.
+    '/srv/disk3/videos:/library/videos',
+    '/srv/disk3/video-folders:/library/folders',
 ]
 # Docker's own container log lives on the system card, so it is switched off; the application writes /logs itself.
 LOGGING = ['    logging:', '      driver: none']
@@ -103,6 +113,19 @@ def publish(lines, service, port):
         lines[start + 1:start + 1] = ['    ports:', '    - ' + port]
 
 
+def mount_into(lines, service, mount):
+    """Add one volume to another service, if the file has that service with a volumes list."""
+    start = next((i for i, line in enumerate(lines) if line.rstrip() == '  ' + service + ':'), None)
+    if start is None:
+        return
+    end = next((i for i in range(start + 1, len(lines)) if re.match(r'  \S', lines[i])), len(lines))
+    if any(line.strip() == '- ' + mount for line in lines[start:end]):
+        return
+    if any(line.rstrip() == '    volumes:' for line in lines[start:end]):
+        _, stop = section_end(lines, start, end, 'volumes')
+        lines.insert(stop, '    - ' + mount)
+
+
 def update(text, tag):
     if not re.fullmatch('[0-9a-f]{12}', tag):
         raise SystemExit('The image tag must be 12 hex characters.')
@@ -113,6 +136,8 @@ def update(text, tag):
     lines = text.split('\n')
     for service, port in PUBLISHED:
         publish(lines, service, port)
+    for service, mount in SHARED:
+        mount_into(lines, service, mount)
     start, end = service_range(lines)
     image = next(i for i in range(start, end) if re.match(r'    image: (pivault-)?kotibot:', lines[i]))
     lines[image] = '    image: kotibot:' + tag

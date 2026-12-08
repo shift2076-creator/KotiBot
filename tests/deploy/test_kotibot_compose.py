@@ -77,6 +77,13 @@ class UpdateComposeTests(unittest.TestCase):
         self.assertIn('      KOTIBOT_JUKEBOX_URL: http://172.18.0.1:4533\n', new)
         self.assertEqual(update_compose.update(new, '78bd1c602b79'), new)
 
+    def test_jellyfin_gets_the_new_video_folders_once_and_read_only(self):
+        old = OLD.replace('  kotibot:\n', '  jellyfin:\n    image: j\n    volumes:\n    - /srv/disk3/videos:/media/videos:ro\n  kotibot:\n')
+        new = update_compose.update(old, '78bd1c602b79')
+        self.assertIn('    - /srv/disk3/videos:/media/videos:ro\n    - /srv/disk3/video-folders:/media/folders:ro\n  kotibot:\n', new)
+        self.assertIn('      KOTIBOT_VIDEO_ROOTS: /library/videos=/media/videos,/library/folders=/media/folders\n', new)
+        self.assertEqual(update_compose.update(new, '78bd1c602b79'), new)
+
     def test_the_stack_file_matches(self):
         import yaml
         services = yaml.safe_load((ROOT / 'stack/docker-compose.yml').read_text())['services']

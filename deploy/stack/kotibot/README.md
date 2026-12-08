@@ -135,3 +135,12 @@ Expect the container running, `Serving on http://172.18.0.1:5000` in the log, an
 ## Smoke test (2026-11-17, not on pivault)
 
 On a Debian-based workspace without Docker, the same environment variables and `waitress-serve --threads=12 wsgi:application` were run from a clean virtual environment at `08dede8d8782`. The server reached "Serving" after `requests`, `integration-credentials.json` and the Matter `controller` folder were provided. The image itself was not built, because the workspace has no Docker daemon. Build and run it on pivault before relying on it.
+
+## Videos page (Settings, Videos)
+
+- KotiBot mounts `/srv/disk3/videos` (as `/library/videos`) and `/srv/disk3/video-folders` (as `/library/folders`) read-write; Jellyfin mounts the same folders read-only as `/media/videos` and `/media/folders`. `KOTIBOT_VIDEO_ROOTS` pairs them. Create `video-folders` owned by uid 1000 before the first start; `update_compose.py` adds the lines for both containers, so both are recreated once.
+- Folder changes and scan requests need a Jellyfin API key: `sudo python3 set_jellyfin_api_key.py` (hidden prompt). Without it the page lists, uploads and deletes in the main folder only.
+- Who uploaded what is kept in `video_uploads.json` in KotiBot's data folder. Anyone deletes their own uploads; Admins delete anything. There is no undo.
+- Deleting a nightly film adds its "Title (Year)" to `/srv/pi-server/config/notifications/decisions/deleted-videos.txt`; the video job skips what is listed. Remove the line to let it download again.
+- Uploads count against the video job's size cap, since they share its folder.
+
