@@ -6392,8 +6392,9 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   text-overflow: ellipsis;
 }
 
-.dashboard-home .dashboard-home-jukebox-name {
-  font-weight: 700;
+/* Bold through the shared text rule's own weight variable, which that rule's higher specificity still reads. */
+.dashboard-home-jukebox-name {
+  --dashboard-home-text-weight: 700;
 }
 
 .dashboard-home-jukebox-item:is(:hover, :focus-visible) .dashboard-home-jukebox-name {

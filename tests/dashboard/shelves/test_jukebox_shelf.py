@@ -272,5 +272,12 @@ class SetterTests(unittest.TestCase):
         self.assertTrue(setter.PATH.endswith("/jukebox-accounts"))
 
 
+class JukeboxStyleTests(unittest.TestCase):
+    def test_names_are_bold_and_a_short_row_is_centred(self):
+        css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
+        self.assertIn(".dashboard-home-jukebox-name {\n  --dashboard-home-text-weight: 700;\n}", css)
+        self.assertIn(".dashboard-home-jukebox-row.is-short {\n  justify-content: center;", css)
+
+
 if __name__ == "__main__":
     unittest.main()
