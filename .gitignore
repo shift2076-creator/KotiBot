@@ -48,3 +48,6 @@ local.properties
 
 # Written by `PiVault-Cinema.sh install CAP_IN_GiB` on the Pi; never tracked.
 subsystems/jobs/cinema/cinema.conf
+
+# Owner-only add-ons (for example the wiki fetch scripts): kept on this computer, never published.
+/subsystems/addons/

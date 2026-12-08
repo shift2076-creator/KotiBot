@@ -62,6 +62,7 @@ class GitIgnoreBoundaryTests(unittest.TestCase):
             'art/font.ufo/glyphs/file.glif', 'art/source.psd',
             'static/img/favicons/FLASK_ROUTES.txt',
             'static/img/favicons/HEAD_SNIPPET.txt',
+            'subsystems/addons/wiki/kiwix_build_missing.sh',
         ], True)
 
     def test_explicit_secrets_and_controller_identity_remain_ignored(self):
