@@ -66,6 +66,7 @@ USER_PATHS = {
 MONITOR_PREFIXES = (
     '/video_feed/',
     '/api/video-file/',
+    '/api/videos/recordings',
     '/api/preview-viewer',
     '/api/camera-talk/',
     '/api/voice/',
@@ -106,6 +107,9 @@ DAV_BODY_LIMIT = 8 * 1024 * 1024
 # Exported contacts carry photos, so one import can be far larger than a request of JSON.
 CONTACTS_IMPORT_PATH = '/api/contacts/import'
 CONTACTS_IMPORT_BODY_LIMIT = 32 * 1024 * 1024
+# A video is uploaded in pieces of at most 8 MiB, under Cloudflare's per-request cap.
+VIDEO_CHUNK_PREFIX = '/api/videos/uploads/'
+VIDEO_CHUNK_BODY_LIMIT = 8 * 1024 * 1024
 
 
 def normalized_method(method):
@@ -189,6 +193,9 @@ def request_body_limit(path):
 
     if path == CONTACTS_IMPORT_PATH:
         return CONTACTS_IMPORT_BODY_LIMIT
+
+    if path.startswith(VIDEO_CHUNK_PREFIX):
+        return VIDEO_CHUNK_BODY_LIMIT
 
     if request.is_json:
         return JSON_BODY_LIMIT

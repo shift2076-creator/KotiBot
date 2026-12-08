@@ -210,7 +210,8 @@ class MediaRuntimePathTests(unittest.TestCase):
             subsystem_source.count(
                 "'recording_dir': recording_dir"
             ),
-            2,
+            # Video routes, Tapo routes, and the Videos page, which lists the same recordings.
+            3,
         )
         self.assertIn(
             "video_dir = Path(ctx['recording_dir'])",

@@ -110,6 +110,7 @@ def build_subsystem_runtime(ctx):
         from subsystems.media.calibre_shelf import register_calibre_shelf_routes
         from subsystems.media.arcade_shelf import register_arcade_shelf_routes
         from subsystems.media.jukebox_shelf import register_jukebox_shelf_routes
+        from subsystems.media.video_library import register_video_library_routes
         from subsystems.rss.rss_feeds import register_rss_routes
         from subsystems.documents.paperless_shelf import register_paperless_routes
         from subsystems.network.pivault_certificate import register_pivault_certificate_routes
@@ -273,6 +274,17 @@ def build_subsystem_runtime(ctx):
         register_arcade_shelf_routes(app, {'security': ctx['security']})
 
         register_jukebox_shelf_routes(app, {'security': ctx['security']})
+
+        def video_zones():
+            with state_lock:
+                return [(client or {}).get('zone_name') for client in clients.values()]
+
+        register_video_library_routes(app, {
+            'security': ctx['security'],
+            'owners_path': Path(ctx['rss_state_file']).parent / 'video_uploads.json',
+            'recording_dir': recording_dir,
+            'zones': video_zones,
+        })
 
         register_pivault_certificate_routes(app)
 
