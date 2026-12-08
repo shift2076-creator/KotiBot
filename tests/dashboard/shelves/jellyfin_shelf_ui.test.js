@@ -117,21 +117,22 @@ test('controls reuse the Scenes circle component', async () => {
   }
 });
 
-test('the Feed and Documents chevrons turn the titles and hide at the ends', async () => {
+test('the chevrons turn the titles and loop round at both ends', async () => {
   const { section, sync } = fixture([two()]);
   await sync();
   const chevrons = () => findAll(section, 'dashboard-home-pager');
+  const title = () => findAll(section, 'dashboard-home-nowplaying-title')[1].textContent;
   assert.equal(findAll(section, 'dashboard-home-nowplaying-nav').length, 0);
   assert.equal(chevrons().length, 2);
-  assert.equal(chevrons()[0].hidden, true);
-  assert.equal(chevrons()[1].hidden, false);
-  chevrons()[1].listeners.click();
-  assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[1].textContent, 'Metropolis');
-  assert.equal(findAll(section, 'dashboard-home-nowplaying-year')[0].textContent, '1927');
-  assert.equal(chevrons()[0].hidden, false);
-  assert.equal(chevrons()[1].hidden, true);
+  assert.ok(chevrons().every(node => !node.hidden));
   chevrons()[0].listeners.click();
-  assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[1].textContent, 'Nosferatu');
+  assert.equal(title(), 'Metropolis');
+  assert.equal(findAll(section, 'dashboard-home-nowplaying-year')[0].textContent, '1927');
+  chevrons()[1].listeners.click();
+  assert.equal(title(), 'Nosferatu');
+  chevrons()[1].listeners.click();
+  chevrons()[1].listeners.click();
+  assert.equal(title(), 'Nosferatu');
 });
 
 test('a single title has no chevrons', async () => {

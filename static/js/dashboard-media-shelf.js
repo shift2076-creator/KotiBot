@@ -229,26 +229,34 @@
     return body;
   }
 
-  // The same page chevrons as the Feed and Documents cards, one title a page; a chevron is hidden at the end.
-  function chevrons(section, count) {
-    const show = position => {
-      index = position;
-      shownId = items[position].id;
-      render(section);
-    };
+  // A position carried round either end of a list of this many.
+  const loop = (position, count) => (count > 0 ? ((position % count) + count) % count : 0);
 
-    return [["previous", "left", "Previous title", -1], ["next", "right", "Next title", 1]].map(([side, name, label, delta]) => {
+  // The page chevrons of the Theater, Arcade, Jukebox and Library cards: one down each side, looping round at
+  // either end. None when there is only one page.
+  function chevrons(pages, [previous, next], turn) {
+    if (pages < 2) return [];
+
+    return [["previous", "left", previous, -1], ["next", "right", next, 1]].map(([side, name, label, delta]) => {
       const button = el("button", `dashboard-home-pager is-${side}`);
 
       button.type = "button";
       button.title = label;
       button.setAttribute("aria-label", label);
-      button.hidden = index + delta < 0 || index + delta >= count;
       button.appendChild(icon(`chevron-${name}`));
-      button.addEventListener("click", () => show(index + delta));
+      button.addEventListener("click", () => turn(delta));
 
       return button;
     });
+  }
+
+  // A row of a card with its own chevrons beside it.
+  function paged(row, pages, labels, turn) {
+    const box = el("div", "dashboard-home-paged");
+
+    box.append(row, ...chevrons(pages, labels, turn));
+
+    return box;
   }
 
   function render(section) {
@@ -277,7 +285,14 @@
 
     if (section.dataset.shelfSignature === signature) return;
 
-    section.replaceChildren(tile(section, items[index]), ...(items.length > 1 ? chevrons(section, items.length) : []));
+    const turn = delta => {
+      index = loop(index + delta, items.length);
+      shownId = items[index].id;
+      render(section);
+    };
+
+    section.replaceChildren(tile(section, items[index]),
+      ...chevrons(items.length, ["Previous title", "Next title"], turn));
     section.dataset.shelfSignature = signature;
   }
 
@@ -347,7 +362,7 @@
     ui.section.insertBefore(box, ui.body);
   }
 
-  window.dashboardShelfParts = { el, icon, control, scatter, scatterLayout };
+  window.dashboardShelfParts = { el, icon, control, scatter, scatterLayout, loop, paged };
 
   window.syncDashboardHomeMediaShelf = function (home) {
     const section = home && home.querySelector("[data-home-media-shelf]");
