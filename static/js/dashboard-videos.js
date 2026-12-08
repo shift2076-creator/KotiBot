@@ -712,7 +712,7 @@
     root.hidden = false;
 
     const title = document.querySelector("#dashboardHeader .dashboard-home-title");
-    if (title) title.innerHTML = window.dashboardHeaderCrumbs(["KotiBot", "Videos"]);
+    if (title) title.innerHTML = window.dashboardHeaderCrumbs(["KotiBot", "Settings", "Videos"], ["", "settingsModal"]);
 
     document.getElementById("asideHomeLogoToggle")?.classList.remove("active");
     document.getElementById("asideSettingsToggle")?.classList.add("active");

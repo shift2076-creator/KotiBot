@@ -6899,3 +6899,91 @@ body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientC
     margin-block-start: calc(var(--outer-space) * -1);
   }
 }
+
+/* Settings pages: the Settings windows as ordinary pages. A centred column of cards with left-aligned content. The id prefix outranks the window rules in modals.css, which loads later. */
+body[data-settings-page] .app-main > :not(#dashboardHeader, #sectionSettings),
+body[data-settings-page] .dashboard-header-nav {
+  display: none !important;
+}
+
+body[data-settings-page][data-settings-page] .app-main {
+  block-size: auto;
+  overflow: visible;
+}
+
+#sectionSettings.settings-pages .modal.settings-page:not([hidden]) {
+  position: static;
+  display: block;
+  min-block-size: 0;
+  padding: 0 var(--outer-space) var(--outer-space);
+  overflow: visible;
+}
+
+#sectionSettings.settings-pages .modal.settings-page::before,
+#sectionSettings.settings-pages :is(.modal-title, .modal-close) {
+  display: none;
+}
+
+#sectionSettings.settings-pages :is(.modal-shell, .modal-body) {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  max-inline-size: 60rem;
+  max-block-size: none;
+  margin-inline: auto;
+  overflow: visible;
+  scrollbar-gutter: auto;
+}
+
+#sectionSettings.settings-pages .modal-head {
+  justify-content: flex-start;
+  padding-block-end: var(--outer-space);
+}
+
+/* With the title and close button gone, a head without a subtitle holds nothing. */
+#sectionSettings.settings-pages .modal-head:not(:has(.modal-subtitle)) {
+  display: none;
+}
+
+#sectionSettings.settings-pages .modal-body {
+  gap: var(--outer-space);
+  padding-block-start: 0;
+}
+
+#sectionSettings.settings-pages .modal-section {
+  box-sizing: border-box;
+  padding: var(--outer-space);
+  background: var(--dashboard-aside-bg);
+  border-radius: var(--outer-radius);
+}
+
+#sectionSettings.settings-pages :is(.settings-list, .settings-actions, .client-menu-actions) {
+  justify-content: flex-start;
+}
+
+#sectionSettings.settings-pages .modal-body > :is(.settings-item, button),
+#sectionSettings.settings-pages .modal-section > :is(.settings-item, button) {
+  align-self: flex-start;
+  margin-inline: 0 auto;
+}
+
+/* Left-aligned content: the mode buttons form one row, as on Home, and the action picker follows. */
+#sectionSettings.settings-pages :is(.dashboard-home-arm-row, .dashboard-home-light-row, .dashboard-home-lighting-state-tabs) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+#sectionSettings.settings-pages :is(.dashboard-home-arm-row, .dashboard-home-light-row, .dashboard-home-lighting-state-tabs) > * {
+  flex: 0 0 var(--dashboard-home-mode-button-width, calc(var(--control-size) * 2));
+  inline-size: var(--dashboard-home-mode-button-width, calc(var(--control-size) * 2));
+}
+
+#sectionSettings.settings-pages :is(.dashboard-home-arming-picker-section, #dashboardHomeArmingActionBody .modal-subtitle) {
+  align-items: flex-start;
+  text-align: start;
+}
+
+#sectionSettings.settings-pages .dashboard-home-arming-picker-actions {
+  align-self: flex-start;
+}

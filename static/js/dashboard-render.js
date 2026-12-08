@@ -740,7 +740,8 @@ window.syncDashboardActivityAutoLoad = function () {
       window.loadOlderActivity?.();
     }
   }, {
-    root: body,
+    // As a page the window scrolls, not the window's own body.
+    root: modal.classList.contains("settings-page") ? null : body,
     rootMargin: "0px 0px 160px",
     threshold: 0
   });
@@ -2131,13 +2132,16 @@ const DASHBOARD_HEADER_TRAILS = {
   activity: ["KotiBot", "Activity"]
 };
 
-// Every crumb but the last takes the person one step back; the first goes Home.
-function dashboardHeaderCrumbs(trail) {
+// Every crumb but the last takes the person back: the first goes Home, and one with a page id in
+// `pages` goes to that Settings page. Their colours alternate (style.css).
+function dashboardHeaderCrumbs(trail, pages = []) {
   const last = trail.length - 1;
 
   return trail.map((part, index) => index === last
     ? `<span aria-current="page">${part}</span>`
-    : `<button class="dashboard-header-crumb" type="button" data-dashboard-action="aside-home">${part}</button>`
+    : pages[index]
+      ? `<button class="dashboard-header-crumb" type="button" data-dashboard-action="settings-crumb" data-settings-page-id="${pages[index]}">${part}</button>`
+      : `<button class="dashboard-header-crumb" type="button" data-dashboard-action="aside-home">${part}</button>`
   ).join(" ");
 }
 
@@ -2439,7 +2443,7 @@ window.dashboardHomeEnvironmentTileHtml = dashboardHomeEnvironmentLoadingSection
 function syncDashboardPageHeader() {
   const header = document.getElementById("dashboardHeader");
   if (!header) return null;
-  if (document.body.dataset.videosOpen) return header;
+  if (document.body.dataset.videosOpen || document.body.dataset.settingsPage) return header;
 
   const mode = dashboardPageHeaderMode();
 

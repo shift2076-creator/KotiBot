@@ -12,7 +12,7 @@ class StandardHeaderTests(unittest.TestCase):
     def setUp(self):
         self.render = read("static/js/dashboard-render.js")
         self.css = read("static/css/style.css")
-        self.block = self.css[self.css.index("/* Standard page header"):]
+        self.block = self.css[self.css.index("/* Standard page header"):self.css.index("/* Settings pages:")]
 
     def test_every_page_uses_one_header_with_a_word_breadcrumb(self):
         for trail in ('home: ["KotiBot"]', 'smarthome: ["KotiBot", "Smart Home"]', 'controls: ["KotiBot", "Controls"]',
