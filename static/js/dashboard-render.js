@@ -3922,7 +3922,7 @@ function dashboardSettingsBodyHtml() {
     ${dashboardSettingsGroupHtml("My Content", [
       tile({ action: "show-pivault-devices", icon: "mobile_screen", label: "Apps", admin: true }),
       tile({ action: "show-contacts", icon: "koti-fa-id-badge", label: "Contacts" }),
-      tile({ action: "show-rss-feeds", icon: "koti-fa-globe", label: "News Feeds" }),
+      tile({ action: "show-rss-feeds", icon: "koti-fa-rss", label: "News Feeds" }),
       dashboardPivaultToolTileHtml("Passwords"),
       tile({ action: "show-videos", icon: "koti-fa-clapperboard", label: "Videos" })
     ])}

@@ -63,6 +63,7 @@ class HomeColumnsAndNewsFeedsTests(unittest.TestCase):
         self.assertIn('action: "show-rss-feeds"', group)
         line = next(l for l in group.splitlines() if 'action: "show-rss-feeds"' in l)
         self.assertNotIn("admin", line)
+        self.assertIn('icon: "koti-fa-rss"', line)
         self.assertNotIn("{ admin: true }", group)
 
     def test_settings_has_a_news_feeds_window_with_working_actions(self):
