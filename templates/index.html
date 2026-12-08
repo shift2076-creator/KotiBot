@@ -59,6 +59,8 @@
         No clients connected.
       </section>
 
+      <section id="sectionVideos" class="section videos-page" aria-label="Videos" hidden></section>
+
       <section class="section" id="sectionLog" style="display:none;">
         <div class="log-shell">
           <div class="log-card card">
@@ -115,6 +117,7 @@
   <script src="{{ url_for('static', filename='js/dashboard-jukebox-shelf.js') }}?v={{ static_version }}"></script>
   <script src="{{ url_for('static', filename='js/dashboard-news-shelf.js') }}?v={{ static_version }}"></script>
   <script src="{{ url_for('static', filename='js/dashboard-documents-shelf.js') }}?v={{ static_version }}"></script>
+  <script src="{{ url_for('static', filename='js/dashboard-videos.js') }}?v={{ static_version }}"></script>
   <script src="{{ url_for('static', filename='js/dashboard-main.js') }}?v={{ static_version }}"></script>
 </body>
 </html>

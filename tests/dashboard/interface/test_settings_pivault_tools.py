@@ -58,7 +58,7 @@ class SettingsPivaultToolsTests(unittest.TestCase):
                        "aside-show-activity", "show-home-lighting-settings", "show-home-arming-settings",
                        "show-dashboard-users-settings", "show-pivault-devices",
                        "show-pivault-certificate", "show-contacts", "show-rss-feeds", "show-dashboard-jobs",
-                       "show-pivault-network", "show-pivault-notifications", "restart-server"):
+                       "show-pivault-network", "show-pivault-notifications", "restart-server", "show-videos"):
             self.assertIn(action, body)
         for value in ("dashboardInfoToggleLabel", "dashboardTextSizeToggleLabel", "dashboardThemeToggleLabel",
                       "settingsRssSummary", "settingsJobsSummary", "settingsNotificationsSummary"):

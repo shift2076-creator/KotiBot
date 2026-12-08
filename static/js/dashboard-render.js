@@ -2439,6 +2439,7 @@ window.dashboardHomeEnvironmentTileHtml = dashboardHomeEnvironmentLoadingSection
 function syncDashboardPageHeader() {
   const header = document.getElementById("dashboardHeader");
   if (!header) return null;
+  if (document.body.dataset.videosOpen) return header;
 
   const mode = dashboardPageHeaderMode();
 
@@ -4061,6 +4062,9 @@ function dashboardSettingsBodyHtml() {
       tile({ id: "dashboardSmartHomeViewToggle", action: "toggle-dashboard-smart-home-view", icon: "koti-fa-table-cells-large", label: "Smart Home View", valueId: "dashboardSmartHomeViewToggleLabel", value: "Separate" }),
       tile({ id: "dashboardTextSizeToggle", action: "toggle-dashboard-text-size", icon: "format_size", label: "Text Size", valueId: "dashboardTextSizeToggleLabel", value: "Normal" }),
       tile({ id: "dashboardThemeToggle", action: "toggle-dashboard-theme", icon: "dark_mode", label: "Theme", valueId: "dashboardThemeToggleLabel", value: "System" })
+    ])}
+    ${dashboardSettingsGroupHtml("Content", [
+      tile({ action: "show-videos", icon: "koti-fa-clapperboard", label: "Videos" })
     ])}
     ${dashboardSettingsGroupHtml("Devices", [
       tile({ action: "show-pivault-devices", icon: "mobile_screen", label: "Android Sync" }),

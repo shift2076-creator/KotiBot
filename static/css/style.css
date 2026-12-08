@@ -5895,6 +5895,309 @@ button:hover,
   box-shadow: none;
 }
 
+/* Videos page (static/js/dashboard-videos.js). While it is open the other page sections stay hidden. */
+body[data-videos-open] .app-main > section:not(#sectionVideos) {
+  display: none !important;
+}
+
+.videos-page {
+  display: grid;
+  grid-template-columns: 22rem minmax(0, 1fr);
+  align-items: start;
+  align-content: start;
+  gap: var(--outer-space);
+  padding-block-start: 0;
+  color: var(--text);
+}
+
+.videos-page[hidden] {
+  display: none;
+}
+
+.videos-message {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--text-error-strong);
+}
+
+.videos-message:empty {
+  display: none;
+}
+
+.videos-column,
+.videos-body,
+.videos-queue,
+.videos-folder-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--inner-space);
+  min-inline-size: 0;
+}
+
+.videos-column {
+  gap: var(--outer-space);
+}
+
+.videos-card {
+  min-inline-size: 0;
+  padding: var(--outer-space);
+  background: var(--dashboard-home-card-bg, var(--dashboard-aside-bg));
+  border-radius: var(--outer-radius);
+}
+
+.videos-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--inner-space);
+  min-block-size: var(--control-size);
+  margin-block-end: var(--inner-space);
+}
+
+.videos-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.videos-head > .koti-icon {
+  inline-size: 1.9rem;
+  block-size: 1.9rem;
+  --koti-icon-color: var(--system);
+  color: var(--system);
+}
+
+/* Camera icons carry a pale role colour that does not show on the light theme's unselected circle. */
+#videosSwitch .smart-home-filter-btn[aria-pressed="false"] .koti-icon {
+  --koti-icon-color: var(--text);
+}
+
+.videos-head > :is(.videos-search, .videos-circle) {
+  margin-inline-start: auto;
+}
+
+.videos-muted {
+  color: var(--muted);
+}
+
+.videos-keep {
+  color: var(--normal);
+}
+
+.videos-warn {
+  color: var(--text-warning-strong);
+}
+
+.videos-page :is(.videos-pill, .videos-circle) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-block-size: var(--control-size);
+  background: var(--item-bg);
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.videos-page .videos-pill {
+  padding: 0 1.1rem;
+  border-radius: 99px;
+}
+
+.videos-page .videos-pill[aria-pressed="true"] {
+  background: var(--system);
+  color: #000;
+}
+
+.videos-page .videos-circle,
+.videos-circle-space {
+  flex: none;
+  inline-size: var(--control-size);
+  min-inline-size: var(--control-size);
+  block-size: var(--control-size);
+}
+
+.videos-page .videos-circle {
+  padding: 0;
+  border-radius: 50%;
+}
+
+.videos-pills,
+.videos-filters,
+.videos-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+.videos-summary,
+.videos-group-head .videos-tag {
+  margin-inline-start: auto;
+}
+
+.videos-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--inner-space);
+  padding: 2.25rem 1rem;
+  background: var(--item-bg);
+  border-radius: var(--outer-radius);
+  text-align: center;
+}
+
+.videos-drop > .koti-icon {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  color: var(--system);
+}
+
+.videos-drop.is-over {
+  box-shadow: var(--btn-hover-glow);
+}
+
+.videos-upload-line {
+  display: flex;
+  align-items: center;
+  gap: var(--inner-space);
+}
+
+.videos-upload-name {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.videos-bar {
+  block-size: 4px;
+  margin-block-start: .4rem;
+  overflow: hidden;
+  background: var(--item-bg);
+  border-radius: 9px;
+}
+
+.videos-bar i {
+  display: block;
+  block-size: 100%;
+  background: var(--system);
+}
+
+.videos-folder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--inner-space);
+}
+
+.videos-name {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.videos-search {
+  box-sizing: border-box;
+  inline-size: 18rem;
+  max-inline-size: 100%;
+  min-block-size: var(--control-size);
+  padding: 0 1.1rem;
+  background: var(--item-bg);
+  border: 0;
+  border-radius: 99px;
+  color: var(--text);
+  font: inherit;
+}
+
+.videos-list {
+  min-block-size: 20rem;
+}
+
+.videos-row {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 6rem 5rem 6rem var(--control-size);
+  align-items: center;
+  gap: var(--outer-space);
+  padding-block: .6rem;
+}
+
+.videos-recording {
+  grid-template-columns: 6rem minmax(0, 1fr) 6rem 5rem var(--control-size) var(--control-size);
+}
+
+.videos-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.75rem;
+  block-size: 4rem;
+  background: linear-gradient(160deg, var(--system-muted), #123);
+  border-radius: .4rem;
+  color: #fff;
+}
+
+.videos-recording .videos-art {
+  inline-size: 6rem;
+  block-size: 3.4rem;
+}
+
+.videos-group {
+  margin-block-start: var(--inner-space);
+  padding: var(--inner-space) var(--outer-space);
+  background: var(--item-bg);
+  border-radius: var(--outer-radius);
+}
+
+.videos-tag {
+  padding: .15rem .7rem;
+  background: var(--item-bg);
+  border-radius: 99px;
+  font-size: .85rem;
+}
+
+.videos-day {
+  margin: var(--outer-space) 0 .25rem;
+  font-size: 1rem;
+}
+
+.videos-player {
+  inline-size: 100%;
+  max-block-size: 70dvh;
+}
+
+@media (max-width: 60rem) {
+  .videos-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .videos-search {
+    inline-size: 100%;
+  }
+
+  .videos-row {
+    grid-template-columns: 2.75rem minmax(0, 1fr) auto var(--control-size);
+    gap: var(--inner-space);
+  }
+
+  .videos-row :is(.videos-res, .videos-when, .videos-keep) {
+    display: none;
+  }
+
+  .videos-recording {
+    grid-template-columns: minmax(0, 1fr) auto var(--control-size) var(--control-size);
+  }
+
+  .videos-recording :is(.videos-art, .videos-size) {
+    display: none;
+  }
+
+  .videos-recording .videos-when {
+    display: inline;
+  }
+}
+
 /* ==========================================================================
    Navigation footer (landscape)
    The navigation is a full-width footer of groups: brand, smart home,

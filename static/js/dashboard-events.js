@@ -550,6 +550,11 @@
       await window.submitDashboardJob?.();
       return true;
     },
+    "show-videos": () => {
+      window.hideSettingsModal?.();
+      window.showVideosPage?.();
+      return true;
+    },
     "show-contacts": async () => {
       await window.showDashboardContactsModal?.();
       return true;
