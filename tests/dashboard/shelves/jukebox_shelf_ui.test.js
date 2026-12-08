@@ -106,3 +106,26 @@ test('the music watermark sits behind the card, one of each icon, and is not reb
   await page.sync();
   assert.equal(all(page.section, 'dashboard-home-scatter')[0], marks[0]);
 });
+
+test('three to a page; the chevrons loop, and a page with room to spare is centred', async () => {
+  const items = [1, 2, 3, 4].map(n => item({ id: `al${n}`, title: `Album ${n}` }));
+  const page = fixture([card(items)]);
+  await page.sync();
+  const names = () => all(page.section, 'dashboard-home-jukebox-name').map(text);
+  const chevrons = () => all(page.section, 'dashboard-home-pager');
+  const short = () => all(page.section, 'dashboard-home-jukebox-row')[0].className.includes('is-short');
+  assert.deepEqual(names(), ['Album 1', 'Album 2', 'Album 3']);
+  assert.equal(short(), false);
+  chevrons()[0].listeners.click();
+  assert.deepEqual(names(), ['Album 4']);
+  assert.equal(short(), true);
+  chevrons()[1].listeners.click();
+  assert.deepEqual(names(), ['Album 1', 'Album 2', 'Album 3']);
+});
+
+test('a single page has no chevrons', async () => {
+  const page = fixture([card([item(), item({ id: 'al2' })])]);
+  await page.sync();
+  assert.equal(all(page.section, 'dashboard-home-pager').length, 0);
+  assert.equal(all(page.section, 'dashboard-home-jukebox-row')[0].className.includes('is-short'), true);
+});

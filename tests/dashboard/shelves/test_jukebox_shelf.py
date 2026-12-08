@@ -40,11 +40,12 @@ class RecentItemsTests(unittest.TestCase):
         self.assertEqual(items[0]["subtitle"], "Tchaikovsky · Album A")
         self.assertEqual(items[0]["cover"], "/api/shelves/jukebox/cover/alA")
 
-    def test_at_most_three_entries_and_an_album_is_not_repeated(self):
+    def test_at_most_twelve_entries_and_an_album_is_not_repeated(self):
         songs = [song(1, "A", 1), song(2, "A", 2), song(3, "B", 3), song(4, "A", 4), song(5, "A", 5), song(6, "C", 6),
                  song(7, "D", 7)]
         items = recent_items(songs)
-        self.assertEqual([i["id"] for i in items], ["alA", "s3", "s6"])
+        self.assertEqual([i["id"] for i in items], ["alA", "s3", "s6", "s7"])
+        self.assertEqual(len(recent_items([song(n, f"Z{n}", n) for n in range(1, 20)])), 12)
 
     def test_songs_never_played_or_unusable_are_left_out(self):
         never = {**song(1, "A", 1), "playDate": "0001-01-01T00:00:00Z"}

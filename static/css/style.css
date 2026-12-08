@@ -6354,6 +6354,16 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
 .dashboard-home .dashboard-home-media-section[data-home-media-shelf] > .dashboard-home-pager.is-previous { inset-inline-start: calc(var(--outer-space) * .5); }
 .dashboard-home .dashboard-home-media-section[data-home-media-shelf] > .dashboard-home-pager.is-next { inset-inline-end: calc(var(--outer-space) * .5); }
 
+/* Arcade, Jukebox and Library: the same chevrons beside one row, at the same place in the card as Theater's. */
+.dashboard-home-paged {
+  --pager-width: calc(var(--inner-space) * 2.5);
+  position: relative;
+}
+
+.dashboard-home .dashboard-home-paged > .dashboard-home-pager { grid-area: auto; inset-block: 0; }
+.dashboard-home .dashboard-home-paged > .dashboard-home-pager.is-previous { inset-inline-start: calc(var(--outer-space) * .5 - var(--cover-inset)); }
+.dashboard-home .dashboard-home-paged > .dashboard-home-pager.is-next { inset-inline-end: calc(var(--outer-space) * .5 - var(--cover-inset)); }
+
 /* Everything on Home that is not a title or a hero value reads in one style: size, weight, colour, face, no shadow. */
 .dashboard-home {
   --dashboard-home-text-size: .85rem;
@@ -6393,6 +6403,11 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   gap: var(--inner-space);
 }
 
+.dashboard-home-jukebox-row.is-short {
+  justify-content: center;
+  gap: var(--outer-space);
+}
+
 .dashboard-home-jukebox-item {
   display: flex;
   flex: 0 1 var(--dashboard-home-cover-height);
@@ -6425,6 +6440,10 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.dashboard-home .dashboard-home-jukebox-name {
+  font-weight: 700;
 }
 
 .dashboard-home-jukebox-item:is(:hover, :focus-visible) .dashboard-home-jukebox-name {

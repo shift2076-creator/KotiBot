@@ -7,6 +7,7 @@
 // The card comes in the HTML (window.KOTIBOT_JUKEBOX_BOOTSTRAP) when cached.
 (function () {
   const REFRESH_MS = 30000;
+  const PAGE = 3;
   const API = "/api/shelves/jukebox";
   const ALBUM_PATH = /^\/music\/(?:app\/#\/album\/[A-Za-z0-9_-]+\/show)?$/;
   const COVER = /^\/api\/shelves\/jukebox\/cover\/[A-Za-z0-9_-]+$/;
@@ -17,6 +18,7 @@
   let loadedAt = 0;
   let inFlight = null;
   let ui = null;
+  let page = 0;
 
   const parts = () => window.dashboardShelfParts;
 
@@ -135,16 +137,26 @@
       section.replaceChildren(ui.body);
     }
 
-    const signature = JSON.stringify([data.items, data.seed]);
+    const pages = Math.ceil(data.items.length / PAGE);
+
+    page = parts().loop(page, pages);
+
+    const signature = JSON.stringify([data.items, data.seed, page]);
 
     if (ui.signature === signature) return;
 
-    const { el } = parts();
-    const row = el("div", "dashboard-home-jukebox-row");
+    const { el, loop, paged } = parts();
+    const shown = data.items.slice(page * PAGE, (page + 1) * PAGE);
+    // A page with room to spare sits in the middle instead of spreading to the sides.
+    const row = el("div", `dashboard-home-jukebox-row${shown.length < PAGE ? " is-short" : ""}`);
+    const turn = delta => {
+      page = loop(page + delta, pages);
+      render(section);
+    };
 
     ui.signature = signature;
-    data.items.forEach(item => row.appendChild(tile(item)));
-    ui.body.replaceChildren(head(), row);
+    shown.forEach(item => row.appendChild(tile(item)));
+    ui.body.replaceChildren(head(), paged(row, pages, ["Previous page", "Next page"], turn));
     parts().scatter(ui, MARKS, data.seed);
   }
 

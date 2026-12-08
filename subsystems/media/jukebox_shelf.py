@@ -59,10 +59,10 @@ MISS_SECONDS = 5 * 60
 TITLE_MAX = 120
 
 # How many entries the card shows, and how many songs in a row from one album make it an album.
-SHOWN = 3
+SHOWN = 12
 ALBUM_RUN = 2
 # How many recently played songs are read to find them.
-READ_SONGS = 60
+READ_SONGS = 120
 
 IMAGE_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
 COVER_ROUTE = "/api/shelves/jukebox/cover/"
