@@ -6282,6 +6282,8 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
 
     .aside-nav .aside-group {
       flex: var(--aside-columns, 1) 1 0;
+      /* Columns fill their share, so the icons stay evenly spaced. */
+      grid-template-columns: repeat(var(--aside-columns, 1), minmax(max-content, 1fr));
       padding-inline: calc(var(--inner-space) * .35);
     }
 

@@ -92,6 +92,7 @@ class AsideServiceLinksTests(unittest.TestCase):
         self.assertNotIn("border-block-end", stacked)
         grid = block[block.index("@container koti-footer (max-width: 34.5rem)"):]
         self.assertIn("grid-template-columns: repeat(4, minmax(0, 1fr));", grid)
+        self.assertIn("repeat(var(--aside-columns, 1), minmax(max-content, 1fr))", stacked)
 
     def test_portrait_is_four_tabs_plus_a_more_panel(self):
         nav = self.render[self.render.index('<nav class="aside-nav">'):]
