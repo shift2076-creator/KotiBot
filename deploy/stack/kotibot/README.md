@@ -143,4 +143,3 @@ On a Debian-based workspace without Docker, the same environment variables and `
 - Who uploaded what is kept in `video_uploads.json` in KotiBot's data folder. Anyone deletes their own uploads; Admins delete anything. There is no undo.
 - Deleting a nightly film adds its "Title (Year)" to `/srv/pi-server/config/notifications/decisions/deleted-videos.txt`; the video job skips what is listed. Remove the line to let it download again.
 - Uploads count against the video job's size cap, since they share its folder.
-
