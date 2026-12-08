@@ -6224,8 +6224,47 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   container: home-library / inline-size;
 }
 
+/* Arcade and Jukebox cards: a faint scatter of Font Awesome icons fills the right of the card. */
+.dashboard-home-scatter {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: -1.5rem;
+  inline-size: 28.125rem;
+  block-size: 21.5625rem;
+  transform: translateY(-50%);
+  z-index: -1;
+  opacity: .09;
+  color: var(--text);
+  pointer-events: none;
+  transform-origin: right center;
+}
+
+.dashboard-home-scatter .koti-icon {
+  position: absolute;
+  --koti-icon-color: currentColor;
+}
+
+/* A narrower card scales the whole watermark down from its right edge instead of hiding it. */
+@container home-library (width < 30rem) {
+  .dashboard-home-scatter {
+    transform: translateY(-50%) scale(.8);
+  }
+}
+
+@container home-library (width < 24rem) {
+  .dashboard-home-scatter {
+    transform: translateY(-50%) scale(.65);
+  }
+}
+
+@container home-library (width < 20rem) {
+  .dashboard-home-scatter {
+    transform: translateY(-50%) scale(.5);
+  }
+}
+
 /* Arcade card: the cover keeps its own shape (fixed height, width from the image); name, console and time sit
-   beside it with Play under them; a Font Awesome watermark fills the right of the card. */
+   beside it with Play under them. */
 .dashboard-home-arcade-game {
   display: flex;
   align-items: stretch;
@@ -6259,53 +6298,12 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   margin-block-start: auto;
 }
 
-.dashboard-home-arcade-watermark {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-end: -1.5rem;
-  inline-size: 28.125rem;
-  block-size: 21.5625rem;
-  transform: translateY(-50%);
-  z-index: -1;
-  opacity: .09;
-  color: var(--text);
-  pointer-events: none;
-}
-
-.dashboard-home-arcade-watermark .koti-icon {
-  position: absolute;
-  --koti-icon-color: currentColor;
-}
-
 /* The game's name uses the card title font, like the film's name and the weather hero values. */
 .dashboard-home-arcade-name {
   font-size: 1.3em;
   font-weight: 700;
   line-height: 1.15;
   overflow-wrap: anywhere;
-}
-
-/* A narrower card scales the whole watermark down from its right edge instead of hiding it. */
-.dashboard-home-arcade-watermark {
-  transform-origin: right center;
-}
-
-@container home-library (width < 30rem) {
-  .dashboard-home-arcade-watermark {
-    transform: translateY(-50%) scale(.8);
-  }
-}
-
-@container home-library (width < 24rem) {
-  .dashboard-home-arcade-watermark {
-    transform: translateY(-50%) scale(.65);
-  }
-}
-
-@container home-library (width < 20rem) {
-  .dashboard-home-arcade-watermark {
-    transform: translateY(-50%) scale(.5);
-  }
 }
 
 /* In a narrow column the three buttons move under the cover, so their circles keep their size and room. */

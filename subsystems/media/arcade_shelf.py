@@ -126,6 +126,11 @@ class _ImageRedirect(urlrequest.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
+def watermark_seed(username):
+    """Fixed per person (from the user name, never the password): the layout of a card's watermark."""
+    return hashlib.sha256(str(username).encode()).hexdigest()[:8]
+
+
 def _text(value, limit):
     return _SPACE.sub(" ", str(value or "")).strip()[:limit]
 
@@ -443,10 +448,7 @@ class ArcadeShelf:
 
         game, art, urls = map_game(roms[0]) if roms else (None, "", [])
 
-        # Fixed per person (from the user name, never the password): the card's watermark layout.
-        seed = hashlib.sha256(str(account[0]).encode()).hexdigest()[:8]
-
-        return {"ok": True, "available": True, "game": game, "seed": seed}, (art, urls)
+        return {"ok": True, "available": True, "game": game, "seed": watermark_seed(account[0])}, (art, urls)
 
     def _note(self, reason):
         # Log only transitions, never details.

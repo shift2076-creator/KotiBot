@@ -282,7 +282,72 @@
   }
 
   // The Library card is built from the same parts as this one.
-  window.dashboardShelfParts = { el, icon, control };
+  // The faint icon watermark behind a card: one of each icon given, in a fixed spot per person (the server
+  // sends a seed made from their user name in that app), over the right of the card with none overlapping.
+  const SCATTER_BOX = { width: 450, height: 345 };
+
+  function random(seed) {
+    let state = (parseInt(String(seed || ""), 16) || 1) >>> 0;
+
+    return function () {
+      state = (state + 0x6D2B79F5) >>> 0;
+
+      let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+
+      mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+
+      return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function scatterLayout(icons, seed) {
+    const next = random(seed);
+    const sizes = icons.map(name => ({ name, size: Math.round(45 + next() * 51) })).sort((a, b) => b.size - a.size);
+    const placed = [];
+
+    for (const mark of sizes) {
+      const radius = mark.size / 2 + 5;
+
+      for (let tries = 0; tries < 400; tries += 1) {
+        const x = radius * 0.4 + next() * (SCATTER_BOX.width - radius * 0.4);
+        const y = radius * 0.3 + next() * (SCATTER_BOX.height - radius * 0.6);
+
+        if (placed.every(other => Math.hypot(other.x - x, other.y - y) > other.radius + radius)) {
+          placed.push({ name: mark.name, size: mark.size, radius, x, y, turn: Math.round((next() - 0.5) * 50) });
+          break;
+        }
+      }
+    }
+
+    return placed;
+  }
+
+  // Puts the watermark behind ui.body inside ui.section. It is rebuilt only when the person's seed changes.
+  function scatter(ui, icons, seed) {
+    if (ui.mark && ui.markSeed === seed) return;
+
+    const box = el("div", "dashboard-home-scatter");
+
+    box.setAttribute("aria-hidden", "true");
+
+    for (const mark of scatterLayout(icons, seed)) {
+      const node = el("span", `koti-icon koti-fa-${mark.name}`);
+
+      node.style.setProperty("--icon-size", `${mark.size}px`);
+      node.style.left = `${Math.round(mark.x - mark.size / 2)}px`;
+      node.style.top = `${Math.round(mark.y - mark.size / 2)}px`;
+      node.style.transform = `rotate(${mark.turn}deg)`;
+      box.appendChild(node);
+    }
+
+    if (ui.mark) ui.mark.remove();
+
+    ui.mark = box;
+    ui.markSeed = seed;
+    ui.section.insertBefore(box, ui.body);
+  }
+
+  window.dashboardShelfParts = { el, icon, control, scatter, scatterLayout };
 
   window.syncDashboardHomeMediaShelf = function (home) {
     const section = home && home.querySelector("[data-home-media-shelf]");

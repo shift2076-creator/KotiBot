@@ -130,12 +130,16 @@ test('the card in the page HTML shows at once and makes no request until it is d
 test('the watermark has one of each Font Awesome icon, none overlapping, and is fixed for a person', async () => {
   const { section, sync, window } = fixture([card()]);
   await sync();
-  const [mark] = all(section, 'dashboard-home-arcade-watermark');
+  const [mark] = all(section, 'dashboard-home-scatter');
   const icons = mark.children.map(node => node.className.split(' ').find(c => c.startsWith('koti-fa-')));
   assert.deepEqual(icons.slice().sort(), ['gamepad', 'coins', 'dice', 'puzzle-piece', 'trophy', 'ghost', 'robot', 'hat-wizard']
     .map(n => `koti-fa-${n}`).sort());
   assert.equal(mark.attrs['aria-hidden'], 'true');
-  const spots = window.dashboardArcadeLayout('a1b2c3d4');
+  const names = icons.map(c => c.slice('koti-fa-'.length));
+  const spotsFor = seed => window.dashboardShelfParts.scatterLayout(['gamepad', 'coins', 'dice', 'puzzle-piece', 'trophy',
+    'ghost', 'robot', 'hat-wizard'], seed);
+  const spots = spotsFor('a1b2c3d4');
+  assert.deepEqual(Array.from(spots, s => s.name), names);
   assert.equal(spots.length, 8);
   for (const a of spots) {
     for (const b of spots) {
@@ -143,8 +147,8 @@ test('the watermark has one of each Font Awesome icon, none overlapping, and is 
     }
     assert.ok(Math.abs(a.turn) <= 25);
   }
-  assert.deepEqual(window.dashboardArcadeLayout('a1b2c3d4'), spots);
-  assert.notDeepEqual(window.dashboardArcadeLayout('00ff00ff'), spots);
+  assert.deepEqual(spotsFor('a1b2c3d4'), spots);
+  assert.notDeepEqual(spotsFor('00ff00ff'), spots);
 });
 
 test('Play sits under the game name and console inside the text column', async () => {
