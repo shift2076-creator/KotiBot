@@ -2621,11 +2621,12 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 
 /*
  * News list: a page of five entries with two-line titles. Each entry is its own
- * row, one --outer-space apart; the rest are on other pages. The row height is
- * in em so the five-row window follows the text size.
+ * row, one --outer-space apart; the rest are on other pages. The row height comes
+ * from the Home text size so the five-row window follows it.
  */
 .dashboard-home-news-list {
-  --news-row-size: calc(4.1em + 1rem);
+  /* Three lines of the shared Home text (two of title, one of source), the row padding and its border. */
+  --news-row-size: calc((var(--dashboard-home-text-size) * var(--dashboard-home-text-line) * 3) + 1rem + 2px);
   display: flex;
   flex-direction: column;
   gap: var(--outer-space);
