@@ -4,9 +4,10 @@
 // untrusted, so every node is built with textContent and links from numeric ids.
 //
 // Opening a cover or a search result adds that book to "Reading".
-// Top: the current book from the person's "Reading" shelf (cover, Read,
-// Finished, Remove). Below: new covers, four to a page. Each row has its own page
-// chevrons. Search is in the title row and shows its results in the card.
+// Under the title row: the current book from the person's "Reading" shelf (cover,
+// name, Read, Finished, Remove), then "Recently added", four covers to a page. Each
+// row has its own page chevrons. Search is in the title row and shows its results in
+// the card.
 // The card comes in the HTML (window.KOTIBOT_LIBRARY_BOOTSTRAP) when cached.
 (function () {
   const REFRESH_MS = 30000;
@@ -113,7 +114,8 @@
     return box;
   }
 
-  function head(title) {
+  // The title row every card has: icon, "Library", search. It sits above the contents, never beside a cover.
+  function head() {
     const { el, icon } = parts();
     const row = el("div", "dashboard-home-nowplaying-head");
     const brand = link(el("a", "ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand"), libraryUrl("/"));
@@ -122,7 +124,7 @@
     brand.setAttribute("aria-label", "Open Library");
     brand.appendChild(icon("book", "dashboard-home-mode-icon"));
     row.appendChild(brand);
-    row.appendChild(el("h2", "dashboard-home-nowplaying-title", title));
+    row.appendChild(el("h2", "dashboard-home-nowplaying-title", "Library"));
     search = search || window.createDashboardCardSearch({
       label: "Search books", onInput: changeQuery, onSubmit: runSearch, onToggle: refresh
     });
@@ -223,7 +225,7 @@
     finished.addEventListener("click", () => act(book, "finished", finished));
     remove.addEventListener("click", () => act(book, "remove", remove));
     controls.append(read, finished, remove);
-    main.appendChild(head(book.title));
+    main.appendChild(el("div", "dashboard-home-library-name", book.title));
     main.appendChild(el("div", "dashboard-home-nowplaying-meta",
       [book.author, String(book.format || "").toUpperCase()].filter(Boolean).join(" · ")));
     main.appendChild(controls);
@@ -253,7 +255,12 @@
 
     shown.forEach(book => row.appendChild(cover(book)));
 
-    return paged(row, pages, ["Previous new books", "Next new books"], turn);
+    const section = el("div", "dashboard-home-library-added");
+
+    section.append(el("h3", "dashboard-home-library-name", "Recently added"),
+      paged(row, pages, ["Previous new books", "Next new books"], turn));
+
+    return section;
   }
 
   // A cover that opens the book in Calibre-Web's reader and adds it to Reading.
@@ -294,7 +301,7 @@
       // The results take the room the card already had, so nothing below moves.
       const height = Number(ui.body.offsetHeight) || 0;
       const results = el("div", "dashboard-home-library-results");
-      const row = head("Library");
+      const row = head();
 
       if (height) results.style.blockSize = `${Math.max(height - 60, RESULTS_MIN_PX)}px`;
 
@@ -362,7 +369,8 @@
 
     ui.signature = signature;
     ui.body.replaceChildren(
-      books.length ? current(books) : head("Library"),
+      head(),
+      ...(books.length ? [current(books)] : []),
       ...(data.added.length ? [added(data.added)] : [])
     );
   }

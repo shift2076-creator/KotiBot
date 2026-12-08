@@ -6103,10 +6103,6 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   justify-content: space-between;
 }
 
-.dashboard-home-library-current .dashboard-home-nowplaying-title {
-  flex: 1 1 0;
-}
-
 .dashboard-home-library-body {
   gap: var(--outer-space);
 }
@@ -6115,6 +6111,12 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
 .dashboard-home-library-covers {
   display: flex;
   justify-content: space-between;
+  gap: var(--inner-space);
+}
+
+.dashboard-home-library-added {
+  display: flex;
+  flex-direction: column;
   gap: var(--inner-space);
 }
 
@@ -6248,8 +6250,10 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   margin-block-start: auto;
 }
 
-/* The game's name uses the card title font, like the film's name and the weather hero values. */
-.dashboard-home-arcade-name {
+/* Game and book names, and "Recently added", use the card title font, like the film's name and the weather hero values. */
+.dashboard-home-arcade-name,
+.dashboard-home-library-name {
+  margin: 0;
   font-size: 1.3em;
   font-weight: 700;
   line-height: 1.15;

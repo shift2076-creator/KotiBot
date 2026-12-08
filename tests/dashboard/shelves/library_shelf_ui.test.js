@@ -66,16 +66,16 @@ test('shows the current book and new covers, with no label or count', async () =
   const page = fixture([card()]);
   await page.sync();
   assert.equal(page.section.hidden, false);
-  assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title')[0]), 'Dracula');
+  assert.equal(text(all(page.section, 'dashboard-home-library-name')[0]), 'Dracula');
   assert.equal(button(page.section, 'Read').href, 'https://library.kotibot.lan/read/1/epub');
   assert.equal(all(page.section, 'dashboard-home-library-cover')[0].href, 'https://library.kotibot.lan/read/7/epub');
-  assert.doesNotMatch(text(page.section), /books|Just added/);
+  assert.doesNotMatch(text(page.section), /\d+ books|Just added/);
 });
 
 test('the side chevrons loop through the Reading shelf', async () => {
   const page = fixture([card()]);
   await page.sync();
-  const title = () => text(all(page.section, 'dashboard-home-nowplaying-title')[0]);
+  const title = () => text(all(page.section, 'dashboard-home-library-name')[0]);
   const chevrons = () => all(page.section, 'dashboard-home-pager');
   assert.equal(chevrons().length, 2);
   chevrons()[0].listeners.click();
@@ -114,7 +114,7 @@ test('Finished and Remove post for that book and reload the card', async () => {
   await page.settle();
   await page.settle();
   assert.ok(page.calls.includes('POST /api/shelves/calibre/books/1/finished'));
-  assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title')[0]), 'Emma');
+  assert.equal(text(all(page.section, 'dashboard-home-library-name')[0]), 'Emma');
   button(page.section, 'Remove').listeners.click();
   await page.settle();
   assert.ok(page.calls.includes('POST /api/shelves/calibre/books/2/remove'));
@@ -156,7 +156,7 @@ test('no matches and a failed search each say so; closing brings the card back',
   assert.equal(message(page.section), 'Search is unavailable');
   openSearch(page.section);
   assert.equal(all(page.section, 'dashboard-home-library-results').length, 0);
-  assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title')[0]), 'Dracula');
+  assert.equal(text(all(page.section, 'dashboard-home-library-name')[0]), 'Dracula');
 });
 
 test('typing while a search is running sends only the latest text afterwards', async () => {
@@ -195,5 +195,24 @@ test('opening a new cover adds it to Reading and shows it as the current book', 
   all(page.section, 'dashboard-home-library-cover')[0].listeners.click();
   for (let turn = 0; turn < 4; turn += 1) await page.settle();
   assert.ok(page.calls.includes('POST /api/shelves/calibre/books/7/reading'));
-  assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title')[0]), 'Walden');
+  assert.equal(text(all(page.section, 'dashboard-home-library-name')[0]), 'Walden');
+});
+
+test('the title row is first and says Library, with the search; covers are never inside it', async () => {
+  const page = fixture([card()]);
+  await page.sync();
+  const [body] = all(page.section, 'dashboard-home-library-body');
+  const head = body.children[0];
+  assert.equal(head.className.split(' ')[0], 'dashboard-home-nowplaying-head');
+  assert.equal(text(all(head, 'dashboard-home-nowplaying-title')[0]), 'Library');
+  assert.equal(all(head, 'dashboard-home-card-search-btn').length > 0, true);
+  assert.equal(all(page.section, 'dashboard-home-nowplaying-head').length, 1);
+  assert.equal(all(head, 'dashboard-home-nowplaying-poster').length, 0);
+  assert.deepEqual(all(page.section, 'dashboard-home-library-name').map(text), ['Dracula', 'Recently added']);
+});
+
+test('with no new books there is no Recently added heading', async () => {
+  const page = fixture([card({ added: [] })]);
+  await page.sync();
+  assert.deepEqual(all(page.section, 'dashboard-home-library-name').map(text), ['Dracula']);
 });
