@@ -3453,47 +3453,6 @@ a.dashboard-home-media-link:focus-visible {
   border-radius: var(--inner-radius);
 }
 
-.dashboard-home-nowplaying-nav {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--inner-space) * .5);
-  margin: var(--outer-space) calc(var(--outer-space) * -1) 0;
-  padding-inline: calc(var(--inner-space) * .5);
-}
-
-.dashboard-home-nowplaying-step,
-.dashboard-home-nowplaying-segment {
-  appearance: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-block-size: calc(var(--control-size) * 1.25);
-  padding: 0;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--inner-radius);
-  color: var(--text);
-  cursor: pointer;
-}
-
-.dashboard-home-nowplaying-step {
-  flex: 0 0 calc(var(--control-size) * 1.25);
-}
-
-.dashboard-home-nowplaying-segments {
-  display: flex;
-  flex: 1 1 auto;
-  gap: calc(var(--inner-space) * .5);
-}
-
-.dashboard-home-nowplaying-segment {
-  flex: 1 1 0;
-}
-
-.dashboard-home-nowplaying-segment.is-current {
-  flex-grow: 3;
-}
-
 .dashboard-home-nowplaying-track {
   display: block;
   inline-size: 100%;
@@ -3503,32 +3462,22 @@ a.dashboard-home-media-link:focus-visible {
   overflow: hidden;
 }
 
-.dashboard-home-nowplaying-segment.is-current .dashboard-home-nowplaying-track {
-  block-size: .375rem;
-}
-
 .dashboard-home-nowplaying-track > span {
   display: block;
   block-size: 100%;
   background: var(--muted);
 }
 
-.dashboard-home-nowplaying-segment.is-current .dashboard-home-nowplaying-track > span {
-  background: var(--system);
-}
-
 /* The one hover and keyboard-focus look on Home, the same as the footer links: feed stories, documents,
    page chevrons,
-   the weather tile, Scenes, Security, and the Now playing and Library buttons and bottom bar.
+   the weather tile, Scenes, Security, and the Now playing and Library buttons.
    The arming window shares the Scenes and Security buttons, so it takes the same look. */
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(
   .dashboard-home-news-row:is(:hover, :focus-within),
   .dashboard-home-docs-tile:is(:hover, :focus-visible),
   .dashboard-home-pager:is(:hover, :focus-visible),
   .dashboard-home-environment-section:is(:hover, :focus-visible),
-  .dashboard-home-nowplaying-controls .dashboard-home-light-btn.settings-item:is(:hover, :focus-visible),
-  .dashboard-home-nowplaying-step:is(:hover, :focus-visible),
-  .dashboard-home-nowplaying-segment:is(:hover, :focus-visible)
+  .dashboard-home-nowplaying-controls .dashboard-home-light-btn.settings-item:is(:hover, :focus-visible)
 ) {
   background: var(--tapo-card-menu-hover-bg);
   color: var(--tapo-card-menu-hover-color);
@@ -6157,11 +6106,6 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   flex: 1 1 0;
 }
 
-.dashboard-home-library-current .dashboard-home-nowplaying-nav {
-  margin-block: 0;
-  margin-inline: calc((var(--outer-space) * .6 + var(--inner-space) * 2.5) * -1);
-}
-
 .dashboard-home-library-body {
   gap: var(--outer-space);
 }
@@ -6171,6 +6115,11 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   display: flex;
   justify-content: space-between;
   gap: var(--inner-space);
+}
+
+.dashboard-home-library-covers.is-short {
+  justify-content: center;
+  gap: var(--outer-space);
 }
 
 .dashboard-home-library-cover {

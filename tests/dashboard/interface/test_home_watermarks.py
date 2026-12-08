@@ -80,7 +80,7 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
     def test_home_hovers_share_the_footer_link_look(self):
         shared = self.css[self.css.index(":is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(\n  .dashboard-home-news-row:is(:hover"):]
         shared = shared[:shared.index("}")]
-        for part in ("docs-tile", "environment-section", "nowplaying-controls", "nowplaying-step", "nowplaying-segment"):
+        for part in ("docs-tile", "environment-section", "nowplaying-controls", "pager"):
             self.assertIn(part, shared)
         footer = self.css[self.css.index(".aside-link:hover,"):]
         footer = footer[:footer.index("}")]

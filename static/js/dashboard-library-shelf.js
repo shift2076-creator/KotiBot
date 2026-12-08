@@ -4,12 +4,14 @@
 // untrusted, so every node is built with textContent and links from numeric ids.
 //
 // Top: the current book from the person's "Reading" shelf (cover, Read,
-// Finished, Remove, and a pager for more than one). Below: new covers. Search is
-// in the title row and shows its results in the card.
+// Finished, Remove). Below: new covers, four to a page. Each row has its own page
+// chevrons. Search is in the title row and shows its results in the card.
 // The card comes in the HTML (window.KOTIBOT_LIBRARY_BOOTSTRAP) when cached.
 (function () {
   const REFRESH_MS = 30000;
   const SEARCH_MS = 400;
+  // Newly added covers to a page.
+  const ADDED_PAGE = 4;
   // The results area is never shorter than this, in pixels.
   const RESULTS_MIN_PX = 240;
   const API = "/api/shelves/calibre";
@@ -19,6 +21,7 @@
   let loaded = false;
   let index = 0;
   let shownId = 0;
+  let addedPage = 0;
   let loadedAt = 0;
   let inFlight = null;
   let ui = null;
@@ -189,7 +192,7 @@
   }
 
   function current(books) {
-    const { el, icon, control } = parts();
+    const { el, control } = parts();
     const book = books[index];
     const wrap = el("div", "dashboard-home-library-current");
     const row = el("div", "dashboard-home-nowplaying");
@@ -207,52 +210,32 @@
       [book.author, String(book.format || "").toUpperCase()].filter(Boolean).join(" · ")));
     main.appendChild(controls);
     row.append(art(book, "dashboard-home-nowplaying-poster"), main);
-    wrap.appendChild(row);
+    const { loop, paged } = parts();
+    const turn = delta => {
+      index = loop(index + delta, books.length);
+      shownId = books[index].id;
+      refresh();
+    };
 
-    if (books.length > 1) {
-      const bar = el("nav", "dashboard-home-nowplaying-nav");
-      const segments = el("div", "dashboard-home-nowplaying-segments");
-      const show = position => {
-        index = (position + books.length) % books.length;
-        shownId = books[index].id;
-        refresh();
-      };
-      const step = (name, label, delta) => {
-        const button = el("button", "dashboard-home-nowplaying-step");
-
-        button.type = "button";
-        button.setAttribute("aria-label", label);
-        button.appendChild(icon(name));
-        button.addEventListener("click", () => show(index + delta));
-
-        return button;
-      };
-
-      bar.setAttribute("aria-label", "Books being read");
-      books.forEach((entry, position) => {
-        const segment = el("button", `dashboard-home-nowplaying-segment${position === index ? " is-current" : ""}`);
-
-        segment.type = "button";
-        segment.setAttribute("aria-label", entry.title);
-        if (position === index) segment.setAttribute("aria-current", "true");
-        segment.appendChild(el("span", "dashboard-home-nowplaying-track"));
-        segment.addEventListener("click", () => show(position));
-        segments.appendChild(segment);
-      });
-      bar.append(step("chevron-left", "Previous book", -1), segments, step("chevron-right", "Next book", 1));
-      wrap.appendChild(bar);
-    }
+    wrap.appendChild(paged(row, books.length, ["Previous book", "Next book"], turn));
 
     return wrap;
   }
 
   function added(books) {
-    const { el } = parts();
-    const row = el("div", "dashboard-home-library-covers");
+    const { el, loop, paged } = parts();
+    const pages = Math.ceil(books.length / ADDED_PAGE);
+    const shown = books.slice(addedPage * ADDED_PAGE, (addedPage + 1) * ADDED_PAGE);
+    // A page with room to spare sits in the middle instead of spreading to the sides.
+    const row = el("div", `dashboard-home-library-covers${shown.length < ADDED_PAGE ? " is-short" : ""}`);
+    const turn = delta => {
+      addedPage = loop(addedPage + delta, pages);
+      refresh();
+    };
 
-    books.forEach(book => row.appendChild(cover(book)));
+    shown.forEach(book => row.appendChild(cover(book)));
 
-    return row;
+    return paged(row, pages, ["Previous new books", "Next new books"], turn);
   }
 
   // A cover that opens the book's page in Calibre-Web.
@@ -351,8 +334,9 @@
     if (index >= books.length || index < 0) index = 0;
 
     shownId = books.length ? books[index].id : 0;
+    addedPage = parts().loop(addedPage, Math.ceil(data.added.length / ADDED_PAGE));
 
-    const signature = JSON.stringify([books, data.added, index]);
+    const signature = JSON.stringify([books, data.added, index, addedPage]);
 
     if (ui.signature === signature) return;
 

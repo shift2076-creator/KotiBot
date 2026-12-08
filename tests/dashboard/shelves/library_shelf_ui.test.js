@@ -72,11 +72,31 @@ test('shows the current book and new covers, with no label or count', async () =
   assert.doesNotMatch(text(page.section), /books|Just added/);
 });
 
-test('the pager steps through the Reading shelf', async () => {
+test('the side chevrons loop through the Reading shelf', async () => {
   const page = fixture([card()]);
   await page.sync();
-  all(page.section, 'dashboard-home-nowplaying-step')[1].listeners.click();
-  assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title')[0]), 'Emma');
+  const title = () => text(all(page.section, 'dashboard-home-nowplaying-title')[0]);
+  const chevrons = () => all(page.section, 'dashboard-home-pager');
+  assert.equal(chevrons().length, 2);
+  chevrons()[0].listeners.click();
+  assert.equal(title(), 'Emma');
+  chevrons()[1].listeners.click();
+  assert.equal(title(), 'Dracula');
+});
+
+test('new covers come four to a page with their own looping chevrons, centred when short', async () => {
+  const added = [11, 12, 13, 14, 15].map(n => book(n, `Book ${n}`));
+  const page = fixture([card({ reading: [book(1, 'Dracula')], added })]);
+  await page.sync();
+  const row = () => all(page.section, 'dashboard-home-library-covers')[0];
+  const chevrons = () => all(page.section, 'dashboard-home-pager');
+  assert.equal(chevrons().length, 2);
+  assert.equal(row().children.length, 4);
+  chevrons()[0].listeners.click();
+  assert.equal(row().children.length, 1);
+  assert.match(row().className, /is-short/);
+  chevrons()[1].listeners.click();
+  assert.equal(row().children.length, 4);
 });
 
 test('nothing being read leaves the Library head, covers and search, no buttons', async () => {
