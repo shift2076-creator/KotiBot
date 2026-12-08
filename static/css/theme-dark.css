@@ -10,6 +10,7 @@
     --muted: #6fa28d;
     --text-attn: #9ce7c6;
     --system: #00F0FF;
+    --dashboard-crumb-accent: var(--system);
     --system-muted: #0098a2;
     --normal: #00E985;
     --warning: #E9B000;

@@ -18,7 +18,7 @@ class StandardHeaderTests(unittest.TestCase):
         for trail in ('home: ["KotiBot"]', 'smarthome: ["KotiBot", "Smart Home"]', 'controls: ["KotiBot", "Controls"]',
                       'monitor: ["KotiBot", "Monitor"]', 'sensors: ["KotiBot", "Sensors"]', 'activity: ["KotiBot", "Activity"]'):
             self.assertIn(trail, self.render)
-        # Plain words joined by a space: no separator glyph and no second colour.
+        # Plain words joined by a space: no separator glyph; colour alternation is CSS only.
         self.assertIn('${part}</span>`', self.render)
         self.assertIn(').join(" ")', self.render)
         self.assertIn("dashboardHeaderCrumbs(\n      DASHBOARD_HEADER_TRAILS[mode]", self.render)
@@ -37,6 +37,11 @@ class StandardHeaderTests(unittest.TestCase):
         self.assertNotIn("dashboard-grouped-hero", self.render)
         # The logo row has a fixed height, so the logo sits at the same place with or without a nav.
         self.assertIn("block-size: var(--dashboard-header-block-size);", self.block)
+
+    def test_crumb_colours_alternate(self):
+        self.assertIn(".dashboard-home-title > :nth-child(even)", self.block)
+        self.assertIn("--dashboard-crumb-accent: var(--system);", read("static/css/theme-dark.css"))
+        self.assertIn("--dashboard-crumb-accent: #0e7490;", read("static/css/theme-light.css"))
 
     def test_every_crumb_but_the_last_goes_back_home(self):
         self.assertIn('class="dashboard-header-crumb" type="button" data-dashboard-action="aside-home"', self.render)

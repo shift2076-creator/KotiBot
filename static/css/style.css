@@ -6881,6 +6881,10 @@ body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientC
   text-decoration: underline;
 }
 
+.dashboard-standard-header .dashboard-home-title > :nth-child(even) {
+  color: var(--dashboard-crumb-accent);
+}
+
 .dashboard-header-nav {
   margin-inline-start: auto;
 }
