@@ -116,6 +116,13 @@ class ShelfTests(unittest.TestCase):
         self.assertEqual([i["id"] for i in bob["items"]], ["s4"])
         self.assertEqual(self.shelf.card("eve@example.com"), {"ok": True, "available": False})
 
+    def test_the_card_carries_a_fixed_per_person_watermark_seed(self):
+        ann = self.shelf.card("ann@example.com")["seed"]
+        self.assertRegex(ann, r"^[0-9a-f]{8}$")
+        self.assertNotEqual(ann, self.shelf.card("bob@example.com")["seed"])
+        self.clock.now += 31
+        self.assertEqual(self.shelf.card("ann@example.com")["seed"], ann)
+
     def test_the_card_is_cached_and_the_session_reused(self):
         self.shelf.card("ann@example.com")
         self.shelf.card("ann@example.com")

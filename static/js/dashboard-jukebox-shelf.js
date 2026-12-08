@@ -10,6 +10,7 @@
   const API = "/api/shelves/jukebox";
   const ALBUM_PATH = /^\/music\/(?:app\/#\/album\/[A-Za-z0-9_-]+\/show)?$/;
   const COVER = /^\/api\/shelves\/jukebox\/cover\/[A-Za-z0-9_-]+$/;
+  const MARKS = ["music", "headphones", "guitar", "drum", "microphone", "record-vinyl", "compact-disc", "radio"];
 
   let data = null;
   let loaded = false;
@@ -134,7 +135,7 @@
       section.replaceChildren(ui.body);
     }
 
-    const signature = JSON.stringify(data.items);
+    const signature = JSON.stringify([data.items, data.seed]);
 
     if (ui.signature === signature) return;
 
@@ -144,6 +145,7 @@
     ui.signature = signature;
     data.items.forEach(item => row.appendChild(tile(item)));
     ui.body.replaceChildren(head(), row);
+    parts().scatter(ui, MARKS, data.seed);
   }
 
   function refresh() {

@@ -290,6 +290,11 @@
 .koti-fa-message { --koti-icon-url: url("../img/dashboard-icons/fas__message.svg"); }
 .koti-fa-tower-broadcast { --koti-icon-url: url("../img/dashboard-icons/fas__tower-broadcast.svg"); }
 .koti-fa-radio { --koti-icon-url: url("../img/dashboard-icons/fas__radio.svg"); }
+.koti-fa-headphones { --koti-icon-url: url("../img/dashboard-icons/fas__headphones.svg"); }
+.koti-fa-guitar { --koti-icon-url: url("../img/dashboard-icons/fas__guitar.svg"); }
+.koti-fa-drum { --koti-icon-url: url("../img/dashboard-icons/fas__drum.svg"); }
+.koti-fa-record-vinyl { --koti-icon-url: url("../img/dashboard-icons/fas__record-vinyl.svg"); }
+.koti-fa-compact-disc { --koti-icon-url: url("../img/dashboard-icons/fas__compact-disc.svg"); }
 .koti-fa-volume-high { --koti-icon-url: url("../img/dashboard-icons/fas__volume-high.svg"); }
 .koti-fa-volume-off { --koti-icon-url: url("../img/dashboard-icons/fas__volume-off.svg"); }
 .koti-fa-cloud-bolt { --koti-icon-url: url("../img/dashboard-icons/fas__cloud-bolt.svg"); }

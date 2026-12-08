@@ -11,12 +11,13 @@ const scripts = ['dashboard-service-links.js', 'dashboard-media-shelf.js', 'dash
 
 class FakeNode {
   constructor(tag) {
-    Object.assign(this, { tagName: tag, children: [], attrs: {}, dataset: {}, style: {}, listeners: {}, hidden: false,
-      className: '', textContent: '' });
+    Object.assign(this, { tagName: tag, children: [], attrs: {}, dataset: {}, style: { setProperty(name, value) { this[name] = value; } },
+      listeners: {}, hidden: false, className: '', textContent: '' });
     this.classList = { add: name => { this.className = `${this.className} ${name}`.trim(); } };
   }
   appendChild(child) { child.parent = this; this.children.push(child); return child; }
   append(...nodes) { nodes.forEach(n => this.appendChild(n)); }
+  insertBefore(child, before) { child.parent = this; this.children.splice(Math.max(this.children.indexOf(before), 0), 0, child); return child; }
   replaceChildren(...nodes) { this.children = []; nodes.forEach(n => this.appendChild(n)); }
   setAttribute(name, value) { this.attrs[name] = value; }
   addEventListener(type, fn) { this.listeners[type] = fn; }
@@ -31,7 +32,7 @@ const all = (node, name, found = []) => {
 const text = node => [node.textContent, ...node.children.map(text)].join('');
 const item = (extra = {}) => ({ kind: 'album', id: 'al1', title: 'The Nutcracker', subtitle: 'Tchaikovsky', albumId: 'al1',
   playedAt: '2026-12-06T11:00:00Z', cover: '/api/shelves/jukebox/cover/al1', path: '/music/app/#/album/al1/show', ...extra });
-const card = items => ({ ok: true, available: true, items });
+const card = items => ({ ok: true, available: true, items, seed: 'a1b2c3d4' });
 
 function fixture(replies, boot) {
   const section = new FakeNode('section');
@@ -91,4 +92,17 @@ test('hostile text and unexpected paths or covers are never trusted', async () =
   assert.equal(text(all(page.section, 'dashboard-home-jukebox-name')[0]), hostile);
   assert.equal(all(page.section, 'dashboard-home-jukebox-item')[0].href, 'https://music.kotibot.lan/music/');
   assert.equal(all(page.section, 'dashboard-home-media-image').length, 0);
+});
+
+test('the music watermark sits behind the card, one of each icon, and is not rebuilt on a refresh', async () => {
+  const page = fixture([card([item()])], { ready: true, ...card([item({ title: 'Earlier' })]) });
+  await page.sync();
+  const marks = all(page.section, 'dashboard-home-scatter');
+  assert.equal(marks.length, 1);
+  assert.equal(page.section.children[0], marks[0]);
+  assert.equal(marks[0].attrs['aria-hidden'], 'true');
+  assert.deepEqual(marks[0].children.map(node => node.className.split(' ')[1]).sort(), ['music', 'headphones', 'guitar',
+    'drum', 'microphone', 'record-vinyl', 'compact-disc', 'radio'].map(n => `koti-fa-${n}`).sort());
+  await page.sync();
+  assert.equal(all(page.section, 'dashboard-home-scatter')[0], marks[0]);
 });

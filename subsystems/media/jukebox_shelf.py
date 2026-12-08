@@ -36,7 +36,7 @@ from urllib import request as urlrequest
 from flask import Response, jsonify
 
 from server_core.credentials import CredentialMissingError, read_text_credential
-from subsystems.media.arcade_shelf import _NoRedirect, _text
+from subsystems.media.arcade_shelf import _NoRedirect, _text, watermark_seed
 from subsystems.media.calibre_shelf import Unavailable, parse_accounts
 from subsystems.media.jellyfin_shelf import normalize_base_url
 
@@ -348,7 +348,7 @@ class JukeboxShelf:
 
             try:
                 items = recent_items(self._songs(account, key))
-                payload = {"ok": True, "available": True, "items": items}
+                payload = {"ok": True, "available": True, "items": items, "seed": watermark_seed(account[0])}
                 self._note("")
 
                 with self._lock:
