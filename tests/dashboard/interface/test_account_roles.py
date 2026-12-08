@@ -18,9 +18,10 @@ class AccountRoleInterfaceTests(unittest.TestCase):
     def test_the_system_settings_are_hidden_from_a_user(self):
         body = self.render[self.render.index("function dashboardSettingsBodyHtml"):]
         body = body[:body.index("const DASHBOARD_CERTIFICATE_STEPS")]
-        for group in ("Devices", "Server"):
-            part = body[body.index(f'dashboardSettingsGroupHtml("{group}"'):]
-            self.assertIn("], { admin: true })}", part[:part.index("], {") + 20])
+        part = body[body.index('dashboardSettingsGroupHtml("Server"'):]
+        self.assertIn("], { admin: true })}", part[:part.index("], {") + 20])
+        for label in ("Apps", "Clients", "Matter"):
+            self.assertIn(f'label: "{label}", admin: true }})', body)
         # Hidden until the sign-in is known to be an Admin.
         self.assertIn('data-dashboard-admin-only hidden', self.render)
         self.assertIn("[data-dashboard-admin-only]", self.actions)

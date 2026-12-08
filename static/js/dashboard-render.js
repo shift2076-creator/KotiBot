@@ -3919,17 +3919,8 @@ function dashboardSettingsBodyHtml() {
       tile({ id: "dashboardTextSizeToggle", action: "toggle-dashboard-text-size", icon: "format_size", label: "Text Size", valueId: "dashboardTextSizeToggleLabel", value: "Normal" }),
       tile({ id: "dashboardThemeToggle", action: "toggle-dashboard-theme", icon: "dark_mode", label: "Theme", valueId: "dashboardThemeToggleLabel", value: "System" })
     ])}
-    ${dashboardSettingsGroupHtml("Devices", [
-      tile({ action: "show-pivault-devices", icon: "mobile_screen", label: "Android Sync" }),
-      tile({ action: "show-dashboard-matter-settings", icon: "matter", label: "Matter" }),
-      tile({ action: "show-dashboard-clients-modal", icon: "koti-fa-table-cells-large", label: "Smart Home" })
-    ], { admin: true })}
-    ${dashboardSettingsGroupHtml("Home", [
-      tile({ action: "aside-show-activity", icon: "history", label: "Activity" }),
-      tile({ action: "show-home-lighting-settings", icon: "auto_awesome", label: "Scenes" }),
-      tile({ action: "show-home-arming-settings", icon: "security", label: "Security" })
-    ])}
     ${dashboardSettingsGroupHtml("My Content", [
+      tile({ action: "show-pivault-devices", icon: "mobile_screen", label: "Apps", admin: true }),
       tile({ action: "show-contacts", icon: "koti-fa-id-badge", label: "Contacts" }),
       tile({ action: "show-rss-feeds", icon: "koti-fa-globe", label: "News Feeds" }),
       dashboardPivaultToolTileHtml("Passwords"),
@@ -3948,6 +3939,13 @@ function dashboardSettingsBodyHtml() {
       tile({ action: "show-pivault-notifications", icon: "notifications", label: "Notifications", valueId: "settingsNotificationsSummary", valueClass: "settings-tile-badge" }),
       tile({ action: "restart-server", icon: "restart_alt", label: "Restart Server", danger: true })
     ], { admin: true })}
+    ${dashboardSettingsGroupHtml("Smart Home", [
+      tile({ action: "aside-show-activity", icon: "history", label: "Activity" }),
+      tile({ action: "show-dashboard-clients-modal", icon: "koti-fa-table-cells-large", label: "Clients", admin: true }),
+      tile({ action: "show-dashboard-matter-settings", icon: "matter", label: "Matter", admin: true }),
+      tile({ action: "show-home-lighting-settings", icon: "auto_awesome", label: "Scenes" }),
+      tile({ action: "show-home-arming-settings", icon: "security", label: "Security" })
+    ])}
   `;
 }
 
@@ -4064,7 +4062,7 @@ window.ensureSettingsModal = function () {
         <div class="modal-head">
           <div class="modal-title-wrap">
             <h1 id="dashboardClientsModalTitle" class="modal-title">
-              Smart Home
+              Clients
             </h1>
             <div class="modal-subtitle" data-dashboard-client-count>
               0 total
@@ -4074,7 +4072,7 @@ window.ensureSettingsModal = function () {
           <button
             class="modal-close"
             type="button"
-            aria-label="Close Devices"
+            aria-label="Close Clients"
             data-dashboard-action="hide-dashboard-clients-modal"
           >
             ${window.dashboardIconHtml("close")}
@@ -4513,8 +4511,8 @@ window.ensureSettingsModal = function () {
     <div id="dashboardDevicesModal" class="modal" hidden data-dashboard-modal="settings-devices">
       <div class="modal-shell" role="dialog" aria-modal="true" aria-labelledby="dashboardDevicesModalTitle">
         <div class="modal-head">
-          <h1 id="dashboardDevicesModalTitle" class="modal-title">Android Sync</h1>
-          <button class="modal-close" type="button" aria-label="Close Android Sync" data-dashboard-action="hide-pivault-devices">
+          <h1 id="dashboardDevicesModalTitle" class="modal-title">Apps</h1>
+          <button class="modal-close" type="button" aria-label="Close Apps" data-dashboard-action="hide-pivault-devices">
             ${window.dashboardIconHtml("close")}
           </button>
         </div>

@@ -61,7 +61,9 @@ class HomeColumnsAndNewsFeedsTests(unittest.TestCase):
         group = self.render[self.render.index('dashboardSettingsGroupHtml("My Content"'):]
         group = group[:group.index("])}") + 3]
         self.assertIn('action: "show-rss-feeds"', group)
-        self.assertNotIn("admin", group)
+        line = next(l for l in group.splitlines() if 'action: "show-rss-feeds"' in l)
+        self.assertNotIn("admin", line)
+        self.assertNotIn("{ admin: true }", group)
 
     def test_settings_has_a_news_feeds_window_with_working_actions(self):
         self.assertIn('action: "show-rss-feeds"', self.render)

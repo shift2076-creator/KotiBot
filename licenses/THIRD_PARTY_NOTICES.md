@@ -32,6 +32,6 @@ SearXNG (AGPL-3.0, [github.com/searxng/searxng](https://github.com/searxng/searx
 
 KotiBot can call FFmpeg, BlueZ utilities, and Matter `chip-tool` when the corresponding features are enabled. These tools are installed separately and are not bundled in this repository. Their applicable licenses depend on the packages or builds installed on the host system.
 
-The Android Sync page bundles flat app marks from AdAway, Bitwarden, F-Droid, Jellyfin, the [Organic Maps Project](https://organicmaps.app) and Vibrdrome. Sources, changes and licences are in [`static/img/app-icons/LICENSES.txt`](../static/img/app-icons/LICENSES.txt).
+The Apps page (Android sync) bundles flat app marks from AdAway, Bitwarden, F-Droid, Jellyfin, the [Organic Maps Project](https://organicmaps.app) and Vibrdrome. Sources, changes and licences are in [`static/img/app-icons/LICENSES.txt`](../static/img/app-icons/LICENSES.txt).
 
 Third-party product names and trademarks are used only to identify compatibility or integration. Their use does not imply sponsorship or endorsement.

@@ -53,7 +53,7 @@ class SettingsPivaultToolsTests(unittest.TestCase):
 
     def test_content_is_one_group_and_the_account_group_is_people(self):
         names = re.findall(r'dashboardSettingsGroupHtml\("([^"]+)"', self.settings_body())
-        self.assertEqual(names, ["Appearance", "Devices", "Home", "My Content", "People", "Server"])
+        self.assertEqual(names, ["Appearance", "My Content", "People", "Server", "Smart Home"])
 
     def test_every_setting_is_still_there(self):
         body = self.settings_body()
@@ -78,11 +78,19 @@ class SettingsPivaultToolsTests(unittest.TestCase):
     def test_news_feeds_has_no_count_under_its_icon(self):
         self.assertNotIn("settingsRssSummary", self.settings_body())
 
-    def test_android_sync_is_listed_under_devices(self):
+    def test_the_old_device_tiles_moved_and_stay_admin_only(self):
         body = self.settings_body()
-        devices = body[body.index('dashboardSettingsGroupHtml("Devices"'):]
-        devices = devices[:devices.index("], { admin: true })}")]
-        self.assertIn('action: "show-pivault-devices", icon: "mobile_screen", label: "Android Sync"', devices)
+        for group, action, label in (("My Content", "show-pivault-devices", "Apps"),
+                                     ("Smart Home", "show-dashboard-clients-modal", "Clients"),
+                                     ("Smart Home", "show-dashboard-matter-settings", "Matter")):
+            block = body[body.index(f'dashboardSettingsGroupHtml("{group}"'):]
+            block = block[:block.index("])}")]
+            line = next(l for l in block.splitlines() if f'action: "{action}"' in l)
+            self.assertIn(f'label: "{label}", admin: true', line)
+        self.assertNotIn('dashboardSettingsGroupHtml("Devices"', body)
+        pages = (ROOT / "static/js/dashboard-settings-pages.js").read_text(encoding="utf-8")
+        self.assertIn('dashboardDevicesModal: ["Apps",', pages)
+        self.assertIn('dashboardClientsModal: ["Clients",', pages)
         self.assertNotIn("Android Devices", self.render)
 
     def test_the_sync_helper_is_only_inside_android_sync(self):
@@ -130,7 +138,7 @@ class SettingsPivaultToolsTests(unittest.TestCase):
         self.assertNotIn('"Android devices"', self.tools)
         events = (ROOT / "static/js/dashboard-events.js").read_text(encoding="utf-8")
         actions = (ROOT / "static/js/dashboard-actions.js").read_text(encoding="utf-8")
-        for key, title in (("notifications", "Admin notifications"), ("devices", "Android Sync")):
+        for key, title in (("notifications", "Admin notifications"), ("devices", "Apps")):
             self.assertIn(f'action: "show-pivault-{key}"', self.render)
             name = key.capitalize()
             modal = self.render[self.render.index(f'<div id="dashboard{name}Modal"'):]
@@ -212,7 +220,7 @@ class SettingsPivaultToolsTests(unittest.TestCase):
             self.assertIn(f'label: "{label}"', server)
         accounts = next(l for l in body.splitlines() if 'label: "Accounts"' in l)
         self.assertNotIn("admin", accounts)
-        self.assertIn('<h1 id="dashboardClientsModalTitle" class="modal-title">\n              Smart Home', self.render)
+        self.assertIn('<h1 id="dashboardClientsModalTitle" class="modal-title">\n              Clients', self.render)
         for gone in ("settings-account", "settingsServerUptime", "settingsServerIp", "All Devices"):
             self.assertNotIn(gone, body)
 
@@ -223,7 +231,7 @@ class SettingsPivaultToolsTests(unittest.TestCase):
 
     def test_the_other_device_icons_have_no_sublabels(self):
         body = self.settings_body()
-        for label in ("Smart Home", "Bluetooth", "Matter"):
+        for label in ("Clients", "Bluetooth", "Matter"):
             line = next(l for l in body.splitlines() if f'label: "{label}"' in l)
             self.assertNotIn("value", line, label)
         actions = (ROOT / "static/js/dashboard-actions.js").read_text(encoding="utf-8")
