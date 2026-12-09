@@ -1,0 +1,16 @@
+# Firebase config of the real project; each developer adds their own
+app/google-services.json
+local.properties
+*.jks
+*.keystore
+*.apk
+*.aab
+build/
+.gradle/
+.idea/
+.kotlin/
+.cxx/
+captures/
+*.iml
+.DS_Store
+.externalNativeBuild

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Enforce HTTPS for the dashboard and API -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">kotibot.app</domain>
+    </domain-config>
+
+    <!-- KotiBot on the home network uses the certificate authority installed on the phone -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">kotibot.lan</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </domain-config>
+
+    <!--
+      Allow cleartext for local network communication.
+      Note: CIDR is not supported, so we allow cleartext by default
+      but restrict it via the domain-config above for sensitive domains.
+    -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
