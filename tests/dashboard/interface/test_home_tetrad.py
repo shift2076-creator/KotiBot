@@ -12,9 +12,9 @@ PALETTES = {
     "purple": "BEB3FF AA97FF 9B82FE 8E72F2 6F58C0",
 }
 MODES = {
-    "day": ("var(--primary-1)", "var(--sun-3)"),
-    "evening": ("var(--primary-3)", "var(--sun-2)"),
-    "night": ("var(--primary-5)", "#fff"),
+    "day": ("var(--teal-1)", "var(--sun-3)"),
+    "evening": ("var(--teal-3)", "var(--sun-2)"),
+    "night": ("var(--teal-5)", "#fff"),
     "away": ("var(--away-circle)", "var(--away-icon)"),
 }
 

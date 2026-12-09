@@ -3108,19 +3108,19 @@ a.dashboard-home-media-link:focus-visible {
 }
 
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn)[data-mode="day"] {
-  --dashboard-home-mode-circle-bg: var(--primary-1);
+  --dashboard-home-mode-circle-bg: var(--teal-1);
   --dashboard-home-mode-icon-active: var(--sun-3);
   --dashboard-home-mode-icon-filter: drop-shadow(0 1px 0 color-mix(in srgb, #000 72%, transparent)) drop-shadow(0 0 calc(var(--inner-space) * .35) color-mix(in srgb, #000 42%, transparent));
 }
 
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) .dashboard-home-light-btn[data-mode="evening"] {
-  --dashboard-home-mode-circle-bg: var(--primary-3);
+  --dashboard-home-mode-circle-bg: var(--teal-3);
   --dashboard-home-mode-icon-active: var(--sun-2);
   --dashboard-home-mode-icon-filter: drop-shadow(0 1px 0 color-mix(in srgb, #000 72%, transparent)) drop-shadow(0 0 calc(var(--inner-space) * .28) color-mix(in srgb, var(--sun-2) 48%, transparent));
 }
 
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn)[data-mode="night"] {
-  --dashboard-home-mode-circle-bg: var(--primary-5);
+  --dashboard-home-mode-circle-bg: var(--teal-5);
   --dashboard-home-mode-icon-active: #fff;
   --dashboard-home-mode-icon-filter: drop-shadow(0 1px 0 color-mix(in srgb, #000 72%, transparent)) drop-shadow(0 0 calc(var(--inner-space) * .3) color-mix(in srgb, #fff 35%, transparent));
 }
