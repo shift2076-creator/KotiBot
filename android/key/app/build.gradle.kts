@@ -9,7 +9,11 @@ val appVersionCode = project.property("appVersionCode") as String
 
 android {
     namespace = "com.kotibot.keyclient"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "app.kotibot.key"
