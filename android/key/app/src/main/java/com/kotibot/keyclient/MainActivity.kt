@@ -903,7 +903,7 @@ fun KeyClientWebView(
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
 
-                    if (!hasDocumentStartScript) {
+                    if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
                         view.evaluateJavascript(kotibotDocumentStartScript(), null)
                     }
 
