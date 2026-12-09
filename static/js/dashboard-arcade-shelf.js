@@ -108,7 +108,7 @@
   // The title row says "Arcade" like every other card; the game sits under it: cover, name, console, Play.
   function current(game) {
     const { el, control } = parts();
-    const wrap = el("div", "dashboard-home-arcade-game");
+    const wrap = el("div", "dashboard-home-current-row");
     const main = el("div", "dashboard-home-nowplaying-main");
     const controls = el("div", "dashboard-home-nowplaying-controls");
     const play = link(control("a", "play", "Play", "is-primary"),

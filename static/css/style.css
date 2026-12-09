@@ -6347,17 +6347,12 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   display: none;
 }
 
-.dashboard-home-library-body,
-.dashboard-home-library-current {
+.dashboard-home-library-body {
   display: flex;
   flex-direction: column;
   gap: var(--inner-space);
 }
 
-.dashboard-home-library-current .dashboard-home-nowplaying-main {
-  align-self: stretch;
-  justify-content: space-between;
-}
 
 .dashboard-home-library-body {
   gap: var(--outer-space);
@@ -6494,15 +6489,15 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   }
 }
 
-/* Arcade card: the cover keeps its own shape (fixed height, width from the image); name, console and time sit
+/* Arcade and Library: the same row. The cover keeps its own shape (fixed height, width from the image); name, console and time sit
    beside it with Play under them. */
-.dashboard-home-arcade-game {
+.dashboard-home-current-row {
   display: flex;
   align-items: stretch;
   gap: var(--outer-space);
 }
 
-.dashboard-home-arcade-game .dashboard-home-nowplaying-poster {
+.dashboard-home-current-row .dashboard-home-nowplaying-poster {
   display: flex;
   justify-content: center;
   flex: 0 0 auto;
@@ -6512,7 +6507,7 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   max-inline-size: 45%;
 }
 
-.dashboard-home-arcade-game .dashboard-home-media-image {
+.dashboard-home-current-row .dashboard-home-media-image {
   position: static;
   inline-size: auto;
   block-size: 100%;
@@ -6520,12 +6515,12 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   object-fit: contain;
 }
 
-.dashboard-home-arcade-game .dashboard-home-nowplaying-main {
+.dashboard-home-current-row .dashboard-home-nowplaying-main {
   flex: 1 1 0;
   min-width: 0;
 }
 
-.dashboard-home-arcade-game .dashboard-home-nowplaying-controls {
+.dashboard-home-current-row .dashboard-home-nowplaying-controls {
   margin-block-start: auto;
 }
 
@@ -6538,28 +6533,6 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
-
-/* In a narrow column the three buttons move under the cover, so their circles keep their size and room. */
-@container home-library (width < 20rem) {
-  .dashboard-home-library-current .dashboard-home-nowplaying {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .dashboard-home-library-current .dashboard-home-nowplaying-main {
-    display: contents;
-  }
-
-  .dashboard-home-library-current .dashboard-home-nowplaying-poster {
-    grid-row: span 2;
-  }
-
-  .dashboard-home-library-current .dashboard-home-nowplaying-controls {
-    grid-column: 1 / -1;
-    justify-content: space-around;
-  }
-}
-
 
 /* Bottom padding: Scenes and Security match Documents and the media cards; Feed is a little taller. */
 .dashboard-home .dashboard-home-light-section,

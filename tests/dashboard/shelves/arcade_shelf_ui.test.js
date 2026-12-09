@@ -129,26 +129,45 @@ test('the card in the page HTML shows at once and makes no request until it is d
 
 const ICONS = ['gamepad', 'coins', 'dice', 'puzzle-piece', 'trophy', 'ghost', 'robot', 'hat-wizard'];
 
-test('the watermark icons sit in free space: never on content, never overlapping, at most a third off the card', async () => {
+test('the watermark icons sit in free space, gather bottom-right, and hang off the card by at most a third', async () => {
   const { window } = fixture([card()]);
+  const { freeLayout } = window.dashboardShelfParts;
   const blocks = [{ x0: 20, y0: 20, x1: 120, y1: 160 }, { x0: 140, y0: 20, x1: 300, y1: 60 }, { x0: 140, y0: 120, x1: 260, y1: 160 }];
-  const spots = window.dashboardShelfParts.freeLayout(ICONS, 'a1b2c3d4', 420, 180, blocks);
-  assert.ok(spots.length >= 4);
-  for (const a of spots) {
-    for (const b of spots) {
-      if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > a.reach + b.reach, `${a.name} overlaps ${b.name}`);
+  const content = [{ x0: 40, y0: 20, x1: 250, y1: 232 }];
+  const W = 392, H = 272;
+  let spread = 0;
+  let count = 0;
+  for (const seed of ['a1b2c3d4', '00ff00ff', '1234abcd', 'deadbeef', 'cafef00d', 'bead1234']) {
+    const spots = freeLayout(ICONS, seed, W, H, content, false);
+    assert.ok(spots.length >= 3);
+    for (const a of spots) {
+      for (const b of spots) {
+        if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > a.size / 2 + b.size / 2, `${a.name} overlaps ${b.name}`);
+      }
+      assert.ok(Math.hypot(Math.max(40 - a.x, 0, a.x - 250), Math.max(20 - a.y, 0, a.y - 232)) > a.size / 2, `${a.name} touches content`);
+      assert.ok(a.x - a.size / 2 >= -a.size * 0.33 - 0.001 && a.x + a.size / 2 <= W + a.size * 0.33 + 0.001);
+      assert.ok(a.y - a.size / 2 >= -a.size * 0.33 - 0.001 && a.y + a.size / 2 <= H + a.size * 0.33 + 0.001);
+      assert.ok(a.size >= 30 && a.size <= 64 && Math.abs(a.turn) <= 25);
+      spread += (W - a.x) + (H - a.y);
+      count += 1;
     }
-    for (const r of blocks) {
-      const dx = Math.max(r.x0 - a.x, 0, a.x - r.x1);
-      const dy = Math.max(r.y0 - a.y, 0, a.y - r.y1);
-      assert.ok(Math.hypot(dx, dy) > a.reach, `${a.name} touches content`);
-    }
-    assert.ok(a.x - a.size / 2 >= -a.size * 0.33 - 0.001 && a.x + a.size / 2 <= 420 + a.size * 0.33 + 0.001);
-    assert.ok(a.y - a.size / 2 >= -a.size * 0.33 - 0.001 && a.y + a.size / 2 <= 180 + a.size * 0.33 + 0.001);
-    assert.ok(a.size >= 24 && a.size <= 40 && Math.abs(a.turn) <= 20);
+    const sizes = spots.map(s => s.size).sort((x, y) => y - x);
+    assert.ok(sizes[0] >= 60 && sizes[0] <= 64);
+    assert.ok(sizes.slice(2).every(n => n <= 38));
+    assert.deepEqual(freeLayout(ICONS, seed, W, H, content, false), spots);
   }
-  assert.deepEqual(window.dashboardShelfParts.freeLayout(ICONS, 'a1b2c3d4', 420, 180, blocks), spots);
-  assert.notDeepEqual(window.dashboardShelfParts.freeLayout(ICONS, '00ff00ff', 420, 180, blocks), spots);
+  // Open space everywhere on the right and the bottom: the icons average well nearer the bottom-right than a uniform scatter would (W/2 + H/2).
+  assert.ok(spread / count < (W + H) / 2 * 0.8, `average distance ${spread / count}`);
+  assert.notDeepEqual(freeLayout(ICONS, '00ff00ff', W, H, blocks, false), freeLayout(ICONS, 'a1b2c3d4', W, H, blocks, false));
+});
+
+test('with a wall, nothing is placed across it', async () => {
+  const { window } = fixture([card()]);
+  for (const seed of ['a1b2c3d4', '00ff00ff', '1234abcd']) {
+    const spots = window.dashboardShelfParts.freeLayout(ICONS, seed, 392, 259, [{ x0: 40, y0: 60, x1: 300, y1: 230 }], true);
+    assert.ok(spots.length > 0);
+    assert.ok(spots.every(a => a.y + a.size / 2 <= 259), 'an icon crosses the wall');
+  }
 });
 
 test('a card with no free space gets no watermark icons', async () => {

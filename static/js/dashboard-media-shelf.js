@@ -362,37 +362,76 @@
     ui.section.insertBefore(box, ui.body);
   }
 
-  // Arcade and Library watermark: the icons sit only in the card's empty space. `blocks` are the
-  // content rectangles ({x0, y0, x1, y1}, card pixels). An icon may hang over the card edge by up to a third of its size.
-  const MARK = { min: 24, max: 40, pad: 9, gap: 7, edge: 0.33, turn: 20 };
+  // Arcade and Library watermark. Icons sit only in the card's empty space (`blocks` are the content rectangles,
+  // {x0, y0, x1, y1} in card pixels), scattered with odds that fall off from the bottom-right corner, so they gather
+  // there and thin out toward the top-left. Sizes: one big (60-64 px), one mid (46-52), the rest 30-38. An icon may hang
+  // off the card by up to a third of its size, however far chance takes it. With `flatBottom` the area ends at `height`
+  // like a wall (the Library's rule) and nothing crosses it.
+  const MARK = { pad: 9, gap: 10, edge: 0.33, turn: 25, reach: 70, tries: 2500 };
 
-  function freeLayout(icons, seed, width, height, blocks) {
+  function markSizes(count, next) {
+    const span = (low, high) => Math.round(low + next() * (high - low));
+    const sizes = [span(60, 64), span(46, 52)];
+
+    while (sizes.length < count) sizes.push(span(30, 38));
+
+    return sizes.slice(0, count).sort((a, b) => b - a);
+  }
+
+  function freeLayout(icons, seed, width, height, blocks, flatBottom) {
     const next = random(seed);
-    const sizes = icons.map(name => ({ name, size: Math.round(MARK.min + next() * (MARK.max - MARK.min)) }))
-      .sort((a, b) => b.size - a.size);
+    const sizes = markSizes(icons.length, next);
+    const names = icons.slice();
     const placed = [];
 
-    for (const mark of sizes) {
-      const reach = mark.size * 0.64;
-      const low = mark.size * (0.5 - MARK.edge);
+    // Which icon is big is the person's own draw.
+    for (let i = names.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(next() * (i + 1));
 
-      for (let tries = 0; tries < 300; tries += 1) {
+      [names[i], names[j]] = [names[j], names[i]];
+    }
+
+    sizes.forEach((size, order) => {
+      const half = size / 2;
+      const low = size * (0.5 - MARK.edge);
+      const spots = [];
+      let total = 0;
+
+      for (let tries = 0; tries < MARK.tries; tries += 1) {
         const x = low + next() * Math.max(width - 2 * low, 0);
-        const y = low + next() * Math.max(height - 2 * low, 0);
-        const turn = Math.round((next() - 0.5) * 2 * MARK.turn);
-        const clear = blocks.every(block => {
+        const yMax = flatBottom ? height - half - MARK.pad : height - low;
+        const y = low + next() * Math.max(yMax - low, 0);
+        const free = blocks.every(block => {
           const dx = Math.max(block.x0 - x, 0, x - block.x1);
           const dy = Math.max(block.y0 - y, 0, y - block.y1);
 
-          return Math.hypot(dx, dy) > reach + MARK.pad;
-        }) && placed.every(other => Math.hypot(other.x - x, other.y - y) > other.reach + reach + MARK.gap);
+          return Math.hypot(dx, dy) > half + MARK.pad;
+        }) && placed.every(other => Math.hypot(other.x - x, other.y - y) > other.size / 2 + half + MARK.gap);
 
-        if (clear) {
-          placed.push({ name: mark.name, size: mark.size, reach, x, y, turn });
+        if (free) {
+          const odds = Math.exp(-Math.hypot(width - x, height - y) / MARK.reach);
+
+          total += odds;
+          spots.push({ x, y, odds });
+        }
+      }
+
+      if (!spots.length) return;
+
+      let draw = next() * total;
+      let pick = spots[spots.length - 1];
+
+      for (const spot of spots) {
+        draw -= spot.odds;
+
+        if (draw <= 0) {
+          pick = spot;
           break;
         }
       }
-    }
+
+      placed.push({ name: names[order], size, x: pick.x, y: pick.y, turn: Math.round((next() - 0.5) * 2 * MARK.turn) });
+    });
 
     return placed;
   }
@@ -436,14 +475,17 @@
 
     const section = ui.section;
 
-    if (!section || typeof section.getBoundingClientRect !== "function") return;
+    if (!section || typeof section.getBoundingClientRect !== "function" || !ui.markIcons || !ui.markIcons.length) return;
 
     const width = section.clientWidth;
     const height = section.clientHeight;
 
     if (!width || !height) return;
 
-    const spots = freeLayout(ui.markIcons, ui.markSeed, width, height, contentBlocks(ui));
+    // The area may end at an element (the Library's rule): nothing is placed below its top edge.
+    const wall = ui.markEnd && typeof ui.body.querySelector === "function" ? ui.body.querySelector(ui.markEnd) : null;
+    const end = wall ? wall.getBoundingClientRect().top - section.getBoundingClientRect().top - (section.clientTop || 0) : height;
+    const spots = freeLayout(ui.markIcons, ui.markSeed, width, Math.min(end, height), contentBlocks(ui), Boolean(wall));
     const signature = JSON.stringify([ui.markSeed, spots]);
 
     if (ui.markSignature === signature) return;
@@ -469,10 +511,19 @@
     section.insertBefore(box, ui.body);
   }
 
+  function clearMarks(ui) {
+    if (ui.mark) ui.mark.remove();
+
+    ui.mark = null;
+    ui.markSignature = "";
+    ui.markIcons = [];
+  }
+
   // Lays the watermark out now and again whenever the card changes size (no polling).
-  function marks(ui, icons, seed) {
+  function marks(ui, icons, seed, endSelector) {
     ui.markIcons = icons;
     ui.markSeed = seed;
+    ui.markEnd = endSelector || "";
 
     if (!ui.markWatch && typeof ResizeObserver === "function") {
       ui.markWatch = new ResizeObserver(() => {
@@ -484,7 +535,7 @@
     layoutMarks(ui);
   }
 
-  window.dashboardShelfParts = { el, icon, control, scatter, scatterLayout, marks, freeLayout, loop, paged };
+  window.dashboardShelfParts = { el, icon, control, scatter, scatterLayout, marks, clearMarks, freeLayout, loop, paged };
 
   window.syncDashboardHomeMediaShelf = function (home) {
     const section = home && home.querySelector("[data-home-media-shelf]");

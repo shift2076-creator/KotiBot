@@ -108,17 +108,25 @@ test('nothing being read leaves the Library head, covers and search, no buttons'
   assert.equal(all(page.section, 'dashboard-home-card-search').length, 1);
 });
 
-test('Finished and Remove post for that book and reload the card', async () => {
+test('Remove posts for that book and reloads the card; there is no Finished button', async () => {
   const page = fixture([card(), card({ reading: [book(2, 'Emma')] })]);
   await page.sync();
-  button(page.section, 'Finished').listeners.click();
-  await page.settle();
-  await page.settle();
-  assert.ok(page.calls.includes('POST /api/shelves/calibre/books/1/finished'));
-  assert.equal(text(all(page.section, 'dashboard-home-library-name')[0]), 'Emma');
+  assert.equal(button(page.section, 'Finished'), undefined);
   button(page.section, 'Remove').listeners.click();
   await page.settle();
-  assert.ok(page.calls.includes('POST /api/shelves/calibre/books/2/remove'));
+  await page.settle();
+  assert.ok(page.calls.includes('POST /api/shelves/calibre/books/1/remove'));
+  assert.equal(text(all(page.section, 'dashboard-home-library-name')[0]), 'Emma');
+});
+
+test('the current book is laid out like Arcade: row, poster, main with name, line and buttons Read and Remove', async () => {
+  const page = fixture([card()]);
+  await page.sync();
+  const [row] = all(page.section, 'dashboard-home-current-row');
+  assert.deepEqual(row.children.map(n => n.className.split(' ')[0]), ['dashboard-home-nowplaying-poster', 'dashboard-home-nowplaying-main']);
+  assert.deepEqual(row.children[1].children.map(n => n.className.split(' ')[0]),
+    ['dashboard-home-library-name', 'dashboard-home-nowplaying-meta', 'dashboard-home-nowplaying-controls']);
+  assert.deepEqual(all(row, 'dashboard-home-light-btn').map(text), ['Read', 'Remove']);
 });
 
 const openSearch = section => all(section, 'dashboard-home-card-search-btn')[0].listeners.click();
@@ -235,4 +243,11 @@ test('the Library watermark uses the book icons', async () => {
   const books = ['book-open', 'feather-pointed', 'scroll', 'lightbulb', 'bookmark', 'pen-nib', 'landmark', 'quote-left'];
   assert.ok(mark.children.length > 0);
   assert.ok(mark.children.every(n => books.some(b => n.className.includes(`koti-fa-${b}`))));
+});
+
+test('with nothing being read the Library has no watermark', async () => {
+  const page = fixture([card({ reading: [], added: [book(11, 'A')] })]);
+  Object.assign(page.section, { clientWidth: 400, clientHeight: 500, getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 500 }) });
+  await page.sync();
+  assert.equal(all(page.section, 'dashboard-home-marks').length, 0);
 });

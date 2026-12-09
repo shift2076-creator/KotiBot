@@ -5,7 +5,7 @@
 //
 // Opening a cover or a search result adds that book to "Reading".
 // Under the title row: the current book from the person's "Reading" shelf (cover,
-// name, Read, Finished, Remove), then "Recently added", three covers to a page. Each
+// name, Read, Remove), then "Recently added", three covers to a page. Each
 // row has its own page chevrons. Search is in the title row and shows its results in
 // the card.
 // The card comes in the HTML (window.KOTIBOT_LIBRARY_BOOTSTRAP) when cached.
@@ -214,34 +214,30 @@
   }
 
   function current(books) {
-    const { el, control } = parts();
+    const { el, control, loop, paged } = parts();
     const book = books[index];
-    const wrap = el("div", "dashboard-home-library-current");
-    const row = el("div", "dashboard-home-nowplaying");
+    // The same row as Arcade's: cover, name and line, then the circle buttons under them.
+    const row = el("div", "dashboard-home-current-row");
     const main = el("div", "dashboard-home-nowplaying-main");
     const controls = el("div", "dashboard-home-nowplaying-controls");
     const read = link(control("a", "play", "Read", "is-primary"), bookUrl(book));
-    const finished = control("button", "check", "Finished");
     const remove = control("button", "xmark", "Remove");
 
-    finished.addEventListener("click", () => act(book, "finished", finished));
     remove.addEventListener("click", () => act(book, "remove", remove));
-    controls.append(read, finished, remove);
+    controls.append(read, remove);
     main.appendChild(el("div", "dashboard-home-library-name", book.title));
     main.appendChild(el("div", "dashboard-home-nowplaying-meta",
       [book.author, String(book.format || "").toUpperCase()].filter(Boolean).join(" · ")));
     main.appendChild(controls);
     row.append(art(book, "dashboard-home-nowplaying-poster"), main);
-    const { loop, paged } = parts();
+
     const turn = delta => {
       index = loop(index + delta, books.length);
       shownId = books[index].id;
       refresh();
     };
 
-    wrap.appendChild(paged(row, books.length, ["Previous book", "Next book"], turn));
-
-    return wrap;
+    return paged(row, books.length, ["Previous book", "Next book"], turn);
   }
 
   function added(books) {
@@ -377,7 +373,9 @@
       ...(data.added.length ? [added(data.added)] : [])
     );
 
-    parts().marks(ui, MARKS, data.seed);
+    // Only the "now reading" part carries the watermark: it ends at the rule, or at the card's bottom with no rule.
+    if (books.length) parts().marks(ui, MARKS, data.seed, ".dashboard-home-library-rule");
+    else parts().clearMarks(ui);
   }
 
   function refresh() {
