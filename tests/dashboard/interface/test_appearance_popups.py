@@ -104,7 +104,13 @@ class AppearancePopupsTests(unittest.TestCase):
                 )
         self.assertEqual(families, 1)
         self.assertIn("--dashboard-text-size: calc(.8rem * var(--dashboard-font-scale));", self.style)
-        self.assertIn("--dashboard-title-size: calc(1.375rem * var(--dashboard-font-scale));", self.style)
+        self.assertIn("--dashboard-title-size: calc(1.25rem * var(--dashboard-font-scale));", self.style)
+
+    def test_bold_text_stays_bold_at_every_text_size(self):
+        # The larger modes once forced font-weight 400 on everything; no weight may depend on the size setting.
+        for css in (self.style, self.modals):
+            for block in re.findall(r"[^{}]*data-dashboard-text-size[^{}]*\{[^}]*\}", css):
+                self.assertNotIn("font-weight", block)
 
     def test_apps_tile_uses_the_android_icon(self):
         self.assertIn('icon: "koti-fab-android", label: "Apps"', self.render)

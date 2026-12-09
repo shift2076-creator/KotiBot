@@ -154,21 +154,13 @@ body {
   cursor: default;
   font-family: "Verdana", sans-serif;
   --dashboard-text-size: calc(.8rem * var(--dashboard-font-scale));
-  --dashboard-title-size: calc(1.375rem * var(--dashboard-font-scale));
+  --dashboard-title-size: calc(1.25rem * var(--dashboard-font-scale));
   font-size: var(--dashboard-text-size);
 }
 
 body[data-dashboard-text-size="small"] { --dashboard-font-scale: .875; }
 body[data-dashboard-text-size="large"] { --dashboard-font-scale: 1.25; }
 body[data-dashboard-text-size="accessible"] { --dashboard-font-scale: 1.5; }
-
-body:is([data-dashboard-text-size="large"], [data-dashboard-text-size="accessible"]) {
-  font-weight: 400;
-}
-
-body:is([data-dashboard-text-size="large"], [data-dashboard-text-size="accessible"]) :where(h1, h2, h3, h4, h5, h6, p, span, div, label, button, input, select, textarea, a):not(.koti-icon):not(.fa-solid):not(.fa-regular):not(.fa-brands) {
-  font-weight: 400;
-}
 
 body::before {
   content: "";
