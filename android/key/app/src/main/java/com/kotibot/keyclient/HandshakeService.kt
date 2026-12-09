@@ -203,13 +203,7 @@ class HandshakeService : Service() {
     }
 
     private fun startProvisionedServices(func: String) {
-        val keyIntent = Intent(this, KeyPresenceService::class.java)
-
-        when (func) {
-            "key" -> {
-                ContextCompat.startForegroundService(this, keyIntent)
-            }
-        }
+        if (func == "key") KeyTokenRegistrar.register(this)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

@@ -12,7 +12,6 @@ import androidx.core.net.toUri
 import android.os.Build
 import android.os.Bundle
 import android.os.CombinedVibration
-import android.os.PowerManager
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -233,6 +232,8 @@ class MainActivity : ComponentActivity() {
                 putString("clientRole", "waiting")
             }
         }
+
+        KeyNotificationHelper(this).createChannels()
 
         AppLogger.init(this)
         AppLogger.i(TAG, "Application started, version: ${appVersionLabel(this)}")
@@ -610,12 +611,6 @@ fun MainController() {
     var clientRole by remember { mutableStateOf(prefs.getString("clientRole", "waiting") ?: "waiting") }
     var isConfigured by remember { mutableStateOf(prefs.getBoolean("isConfigured", false)) }
 
-    LaunchedEffect(isConfigured) {
-        if (isConfigured) {
-            requestBatteryOptimizationBypass(context)
-        }
-    }
-
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
@@ -676,13 +671,11 @@ fun MainController() {
                 }
 
                 val handshakeIntent = Intent(context, HandshakeService::class.java)
-                val keyIntent = Intent(context, KeyPresenceService::class.java)
 
                 if (clientRole == "key") {
                     context.stopService(handshakeIntent)
-                    ContextCompat.startForegroundService(context, keyIntent)
+                    KeyTokenRegistrar.register(context)
                 } else {
-                    context.stopService(keyIntent)
                     ContextCompat.startForegroundService(context, handshakeIntent)
                 }
             }
@@ -996,28 +989,5 @@ private fun keyClientPermissions(): Array<String> {
 private fun hasAllPermissions(context: Context, permissions: Array<String>): Boolean {
     return permissions.all {
         ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
-    }
-}
-
-@SuppressLint("BatteryLife")
-private fun requestBatteryOptimizationBypass(context: Context) {
-    val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
-
-    if (powerManager.isIgnoringBatteryOptimizations(context.packageName)) return
-
-    val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    if (prefs.getBoolean("batteryOptimizationBypassRequested", false)) return
-
-    prefs.edit {
-        putBoolean("batteryOptimizationBypassRequested", true)
-    }
-
-    runCatching {
-        context.startActivity(
-            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                data = "package:${context.packageName}".toUri()
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-        )
     }
 }

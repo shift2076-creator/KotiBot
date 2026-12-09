@@ -15,6 +15,7 @@ class KeyTelemetrySender(
         Context.MODE_PRIVATE
     )
 
+    /** One report of this key to the server: its Firebase token for alerts, its battery and its app version. */
     suspend fun sendRegular(deviceID: String) {
         val fcmToken = prefs.getString("fcmToken", "")?.trim().orEmpty()
 
@@ -26,10 +27,6 @@ class KeyTelemetrySender(
             put("version", appVersionName())
             put("brand", Build.BRAND)
             put("androidVersion", Build.VERSION.RELEASE)
-            put(
-                "heartbeatIntervalMs",
-                KeyClientConstants.KEY_HEARTBEAT_INTERVAL.inWholeMilliseconds
-            )
 
             if (fcmToken.isNotBlank()) {
                 put("fcmToken", fcmToken)

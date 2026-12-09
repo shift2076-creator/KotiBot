@@ -26,12 +26,6 @@ class BootReceiver : BroadcastReceiver() {
                     Intent(context, HandshakeService::class.java)
                 )
             }
-            "key" -> {
-                ContextCompat.startForegroundService(
-                    context,
-                    Intent(context, KeyPresenceService::class.java)
-                )
-            }
         }
     }
 }

@@ -22,6 +22,8 @@ class KotiBotFirebaseMessagingService : FirebaseMessagingService() {
         getSharedPreferences("system_prefs", MODE_PRIVATE).edit {
             putString("fcmToken", token)
         }
+
+        KeyTokenRegistrar.send(applicationContext)
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
