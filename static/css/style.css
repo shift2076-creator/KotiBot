@@ -3133,7 +3133,7 @@ a.dashboard-home-media-link:focus-visible {
 
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn) .dashboard-home-mode-circle {
   --ui-icon-circle-bg: var(--mode-circle-idle, transparent);
-  --ui-icon-circle-color: var(--text);
+  --ui-icon-circle-color: #7d8686; /* one idle icon colour in both themes (owner, 2026-12-09) */
   --ui-icon-circle-border-color: var(--border);
   transition: background-color .16s ease, border-color .16s ease, color .16s ease;
 }

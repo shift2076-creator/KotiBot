@@ -47,6 +47,9 @@ class HomeTetradTests(unittest.TestCase):
         for role in ("--sun-2: var(--orange-2);", "--sun-3: var(--orange-3);", "--away-icon: var(--green-2);"):
             self.assertIn(role, block)
 
+    def test_idle_scenes_and_security_icons_are_one_colour_in_both_themes(self):
+        self.assertIn("--ui-icon-circle-color: #7d8686;", CSS)
+
     def test_every_theme_defines_the_hue_tokens(self):
         for name in ("theme-dark.css", "theme-light.css"):
             text = (ROOT / "static/css" / name).read_text(encoding="utf-8")
