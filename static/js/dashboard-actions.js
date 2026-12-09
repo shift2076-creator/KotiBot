@@ -6463,6 +6463,64 @@ window.syncDashboardThemeControls = function () {
   if (grid) grid.innerHTML = dashboardThemeGridHtml();
 };
 
+// Settings, Appearance, Colour: the primary colour, kept per browser like the theme.
+window.setDashboardColor = function (primary) {
+  if (!Object.hasOwn(DASHBOARD_PRIMARIES, primary)) return;
+
+  localStorage.setItem("dashboardPrimary", primary);
+  document.documentElement.dataset.primary = primary;
+  syncDashboardColorControls?.();
+  document.querySelector('#dashboardColorGrid [aria-pressed="true"]')?.focus();
+};
+
+function dashboardColorGridHtml() {
+  const current = dashboardPrimary();
+
+  return Object.entries(DASHBOARD_PRIMARIES).map(([id, name]) => `
+    <button type="button" class="appearance-theme-card" data-dashboard-action="set-dashboard-color"
+      data-pick-color="${escAttr(id)}" data-swatch="primary-${escAttr(id)}"
+      aria-pressed="${id === current}" aria-label="${escAttr(name)}">
+      <span class="appearance-theme-square"><span class="appearance-theme-name">${esc(name)}</span></span>
+      ${id === current ? `<span class="appearance-theme-check">${window.dashboardIconHtml("check_circle")}</span>` : ""}
+    </button>
+  `).join("");
+}
+
+window.showDashboardColor = function () {
+  window.ensureDashboardAppearanceModalShells?.();
+
+  const modal = document.getElementById("dashboardColorModal");
+  if (!modal) return;
+
+  syncDashboardColorControls();
+
+  modal.hidden = false;
+  document.body.classList.add("modal-open");
+  modal.querySelector('[aria-pressed="true"]')?.focus();
+};
+
+window.hideDashboardColor = function () {
+  const modal = document.getElementById("dashboardColorModal");
+
+  if (modal) modal.hidden = true;
+  dashboardCloseModalOpenClassIfNeeded();
+};
+
+window.syncDashboardColorControls = function () {
+  const name = DASHBOARD_PRIMARIES[dashboardPrimary()];
+  const btn = document.getElementById("dashboardColorToggle");
+  const label = document.getElementById("dashboardColorToggleLabel");
+  const grid = document.getElementById("dashboardColorGrid");
+
+  if (btn) {
+    btn.title = `Colour: ${name}`;
+    btn.setAttribute("aria-label", `Colour: ${name}`);
+  }
+
+  if (label) label.textContent = name;
+  if (grid) grid.innerHTML = dashboardColorGridHtml();
+};
+
 // Settings, Appearance, Smart Home: this account's choice between Controls, Monitor and Sensors as
 // separate pages and one combined page. Saved on the account; the server writes only when it changes.
 window.syncDashboardSmartHomeViewControl = function () {
@@ -6557,6 +6615,7 @@ window.syncServerViewControls = function () {
 
   syncDashboardTextSizeControls?.();
   syncDashboardThemeControls?.();
+  syncDashboardColorControls?.();
   syncDashboardSmartHomeViewControl?.();
   setDashboardSecurityStatus?.("");
 };

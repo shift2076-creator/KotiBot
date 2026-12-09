@@ -182,6 +182,7 @@ const DASHBOARD_ICON_CLASSES = Object.freeze({
   overcast: "koti-fa-cloud",
   construction: "koti-fa-gear",
   dark_mode: "koti-fa-moon",
+  palette: "koti-fa-palette",
   deck: "koti-fa-leaf",
   delete: "koti-fa-trash",
   desk: "koti-fa-gear",

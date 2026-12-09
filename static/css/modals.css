@@ -2598,6 +2598,12 @@ body.modal-open .modal .camera-preview {
 .appearance-theme-card[data-swatch="grey"] { --swatch-page: #222525; --swatch-card: #313535; --swatch-text: #fff; }
 .appearance-theme-card[data-swatch="white"] { --swatch-page: #f5f6f6; --swatch-card: #fff; --swatch-text: #06100c; }
 .appearance-theme-card[data-swatch="silver"] { --swatch-page: #dde0e0; --swatch-card: #f2f3f3; --swatch-text: #06100c; }
+/* Colour pop-up: the hue's darkest shade behind its lightest (see the palettes in style.css). */
+.appearance-theme-card[data-swatch="primary-teal"] { --swatch-page: #007D7D; --swatch-card: #78DCDC; --swatch-text: #06100c; }
+.appearance-theme-card[data-swatch="primary-purple"] { --swatch-page: #6F58C0; --swatch-card: #BEB3FF; --swatch-text: #06100c; }
+.appearance-theme-card[data-swatch="primary-red"] { --swatch-page: #D00000; --swatch-card: #FF8B8B; --swatch-text: #06100c; }
+.appearance-theme-card[data-swatch="primary-green"] { --swatch-page: #00A700; --swatch-card: #81ED81; --swatch-text: #06100c; }
+.appearance-theme-card[data-swatch="primary-orange"] { --swatch-page: #D05E00; --swatch-card: #FFBF8B; --swatch-text: #06100c; }
 .appearance-theme-card[data-swatch="system"] {
   --swatch-page: linear-gradient(90deg, #171919 50%, #f5f6f6 50%);
   --swatch-card: linear-gradient(90deg, #242727 50%, #fff 50%);

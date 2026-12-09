@@ -184,6 +184,15 @@ window.dashboardShade = function (theme) {
   return theme === "light" ? "white" : "graphite";
 };
 
+// The primary colour (Settings, Appearance, Colour): the logo, page links and the Scenes and Security circles.
+window.DASHBOARD_PRIMARIES = { teal: "Teal", purple: "Purple", red: "Red", green: "Green", orange: "Orange" };
+
+window.dashboardPrimary = function () {
+  let stored = "";
+  try { stored = localStorage.getItem("dashboardPrimary") || ""; } catch (_) {}
+  return Object.hasOwn(DASHBOARD_PRIMARIES, stored) ? stored : "teal";
+};
+
 window.loadDashboardThemeCss = function (theme) {
   const clean = ["dark", "light"].includes(theme) ? theme : "dark";
   let link = document.getElementById("dashboardThemeCss");
@@ -207,6 +216,7 @@ window.loadDashboardThemeCss = function (theme) {
 
   root.dataset.theme = clean;
   root.dataset.shade = dashboardShade(clean);
+  root.dataset.primary = dashboardPrimary();
   root.style.colorScheme = clean;
 
   if (body) {
