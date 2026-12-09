@@ -2725,12 +2725,12 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 }
 
 /* File kinds by colour; text, code and unknown files keep the text colour. */
-.dashboard-home-docs-icon.koti-fa-file-pdf { --koti-icon-color: #E92031; }
-.dashboard-home-docs-icon.koti-fa-file-word { --koti-icon-color: #2063E9; }
-.dashboard-home-docs-icon:is(.koti-fa-file-excel, .koti-fa-file-csv) { --koti-icon-color: #20E952; }
-.dashboard-home-docs-icon.koti-fa-file-powerpoint { --koti-icon-color: #E97E20; }
-.dashboard-home-docs-icon.koti-fa-file-image { --koti-icon-color: #20C1E9; }
-.dashboard-home-docs-icon.koti-fa-file-zipper { --koti-icon-color: #9520E9; }
+.dashboard-home-docs-icon.koti-fa-file-pdf { --koti-icon-color: var(--tetrad-red); }
+.dashboard-home-docs-icon.koti-fa-file-word { --koti-icon-color: var(--tetrad-orange); }
+.dashboard-home-docs-icon:is(.koti-fa-file-excel, .koti-fa-file-csv) { --koti-icon-color: var(--tetrad-green); }
+.dashboard-home-docs-icon.koti-fa-file-powerpoint { --koti-icon-color: var(--tetrad-orange); }
+.dashboard-home-docs-icon.koti-fa-file-image { --koti-icon-color: var(--tetrad-teal); }
+.dashboard-home-docs-icon.koti-fa-file-zipper { --koti-icon-color: var(--text); }
 
 /* PDF and CSV are two-tone: a coloured page with the lettering in the text colour. */
 .dashboard-home-docs-icon.koti-fa-file-csv { --koti-icon-url: url("../img/dashboard-icons/fas__file-pdf.svg"); }
@@ -3108,27 +3108,27 @@ a.dashboard-home-media-link:focus-visible {
 }
 
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn)[data-mode="day"] {
-  --dashboard-home-mode-circle-bg: #1295b5;
-  --dashboard-home-mode-icon-active: #FFE16A;
+  --dashboard-home-mode-circle-bg: #78DCDC;
+  --dashboard-home-mode-icon-active: #FF953D;
   --dashboard-home-mode-icon-filter: drop-shadow(0 1px 0 color-mix(in srgb, #000 72%, transparent)) drop-shadow(0 0 calc(var(--inner-space) * .35) color-mix(in srgb, #000 42%, transparent));
 }
 
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) .dashboard-home-light-btn[data-mode="evening"] {
-  --dashboard-home-mode-circle-bg: color-mix(in srgb, var(--role-cam) 62%, #16091f 38%);
-  --dashboard-home-mode-icon-active: #FFB45C;
-  --dashboard-home-mode-icon-filter: drop-shadow(0 1px 0 color-mix(in srgb, #000 72%, transparent)) drop-shadow(0 0 calc(var(--inner-space) * .28) color-mix(in srgb, #FFB45C 48%, transparent));
+  --dashboard-home-mode-circle-bg: #2AB3B3;
+  --dashboard-home-mode-icon-active: #FFA860;
+  --dashboard-home-mode-icon-filter: drop-shadow(0 1px 0 color-mix(in srgb, #000 72%, transparent)) drop-shadow(0 0 calc(var(--inner-space) * .28) color-mix(in srgb, #FFA860 48%, transparent));
 }
 
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn)[data-mode="night"] {
-  --dashboard-home-mode-circle-bg: color-mix(in srgb, var(--role-cam) 32%, #06112d 68%);
-  --dashboard-home-mode-icon-active: #EAF1FF;
-  --dashboard-home-mode-icon-filter: drop-shadow(0 1px 0 color-mix(in srgb, #000 72%, transparent)) drop-shadow(0 0 calc(var(--inner-space) * .3) color-mix(in srgb, #EAF1FF 35%, transparent));
+  --dashboard-home-mode-circle-bg: #007D7D;
+  --dashboard-home-mode-icon-active: #fff;
+  --dashboard-home-mode-icon-filter: drop-shadow(0 1px 0 color-mix(in srgb, #000 72%, transparent)) drop-shadow(0 0 calc(var(--inner-space) * .3) color-mix(in srgb, #fff 35%, transparent));
 }
 
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn)[data-mode="away"] {
-  --dashboard-home-mode-circle-bg: color-mix(in srgb, var(--normal) 24%, #06160f 76%);
-  --dashboard-home-mode-icon-active: var(--normal);
-  --dashboard-home-mode-icon-filter: drop-shadow(0 1px 0 color-mix(in srgb, #000 72%, transparent)) drop-shadow(0 0 calc(var(--inner-space) * .28) color-mix(in srgb, var(--normal) 42%, transparent));
+  --dashboard-home-mode-circle-bg: #04490A;
+  --dashboard-home-mode-icon-active: #56E356;
+  --dashboard-home-mode-icon-filter: drop-shadow(0 1px 0 color-mix(in srgb, #000 72%, transparent)) drop-shadow(0 0 calc(var(--inner-space) * .28) color-mix(in srgb, #56E356 42%, transparent));
 }
 
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn) .dashboard-home-mode-circle {
@@ -3318,13 +3318,13 @@ a.dashboard-home-media-link:focus-visible {
 }
 
 .dashboard-home-nowplaying-controls .dashboard-home-light-btn {
-  --dashboard-home-mode-circle-bg: #1295b5;
+  --dashboard-home-mode-circle-bg: #007D7D;
   --dashboard-home-mode-icon-active: #fff;
   text-decoration: none;
 }
 
 .dashboard-home-nowplaying-controls .dashboard-home-light-btn.is-primary .dashboard-home-mode-circle {
-  --ui-icon-circle-bg: #1295b5;
+  --ui-icon-circle-bg: #007D7D;
   --ui-icon-circle-color: #fff;
   --ui-icon-circle-border-color: #fff;
 }
@@ -6751,7 +6751,7 @@ body[data-dashboard-page="smarthome"] :is(.dashboard-device-card, .cameracard) :
 }
 
 .smart-home-filter-btn[aria-pressed="true"] .smart-home-filter-circle {
-  background: #1295b5;
+  background: #007D7D;
   --koti-icon-color: #fff;
 }
 

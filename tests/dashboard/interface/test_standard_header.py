@@ -40,8 +40,8 @@ class StandardHeaderTests(unittest.TestCase):
 
     def test_crumb_colours_alternate(self):
         self.assertIn(".dashboard-home-title > :nth-child(even)", self.block)
-        self.assertIn("--dashboard-crumb-accent: var(--system);", read("static/css/theme-dark.css"))
-        self.assertIn("--dashboard-crumb-accent: #0e7490;", read("static/css/theme-light.css"))
+        self.assertIn("--dashboard-crumb-accent: #4BC6C6;", read("static/css/theme-dark.css"))
+        self.assertIn("--dashboard-crumb-accent: #007D7D;", read("static/css/theme-light.css"))
 
     def test_every_crumb_but_the_last_goes_back_home(self):
         self.assertIn('class="dashboard-header-crumb" type="button" data-dashboard-action="aside-home"', self.render)
