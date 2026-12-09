@@ -375,7 +375,7 @@
   display: inline-flex;
   align-items: center;
   gap: calc(var(--inner-space) * .5);
-  font-size: 1.55em;
+  font-size: var(--dashboard-title-size);
   font-weight: 600;
 }
 .modal-title > .koti-icon {
@@ -386,7 +386,7 @@
   display: inline-flex;
   align-items: center;
   gap: calc(var(--inner-space) * .5);
-  font-size: 1.15em;
+  font-size: var(--dashboard-title-size);
   font-weight: 600;
 }
 .modal-section-title.danger {
@@ -624,11 +624,10 @@
 }
 .matter-environment-readout-label {
   color: var(--muted);
-  font-size: calc(var(--font-size) * .85);
 }
 .matter-environment-readout-value {
   color: var(--text);
-  font-size: calc(var(--font-size) * 1.35);
+  font-size: var(--dashboard-title-size);
   font-weight: 700;
   line-height: 1;
 }
@@ -695,7 +694,7 @@ body.modal-open .modal .camera-preview {
 .client-transient-heading,
 .client-transient-name {
   color: var(--text);
-  font-size: 1.15em;
+  font-size: var(--dashboard-title-size);
   font-weight: 600;
 }
 .client-transient-message,
@@ -1544,7 +1543,6 @@ body.modal-open .modal .camera-preview {
 }
 #settingsModal .settings-row-value {
   color: color-mix(in srgb, var(--text) 60%, transparent);
-  font-size: .85em;
 }
 #settingsModal .settings-row-value {
   min-block-size: 1.3em;
@@ -1565,7 +1563,6 @@ body.modal-open .modal .camera-preview {
   border-radius: 999px;
   background: var(--text-error-strong);
   color: var(--background-2);
-  font-size: .75em;
   line-height: 1.4em;
 }
 #settingsModal .settings-tile-badge:empty {
@@ -1582,10 +1579,6 @@ body.modal-open .modal .camera-preview {
 
   #settingsModal .settings-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  #settingsModal .settings-tile {
-    font-size: .85em;
   }
 }
 #settingsModal .settings-select-row:hover {
@@ -2533,7 +2526,6 @@ body.modal-open .modal .camera-preview {
 .appearance-text-sample-line {
   margin-block-start: calc(var(--inner-space) * .35);
   color: color-mix(in srgb, var(--text) 60%, transparent);
-  font-size: .85em;
 }
 .appearance-text-slider {
   inline-size: 100%;
@@ -2544,7 +2536,6 @@ body.modal-open .modal .camera-preview {
   justify-content: space-between;
   gap: calc(var(--inner-space) * .5);
   color: color-mix(in srgb, var(--text) 60%, transparent);
-  font-size: .85em;
 }
 .appearance-text-stops .is-current {
   color: var(--text);
@@ -2589,7 +2580,6 @@ body.modal-open .modal .camera-preview {
 .appearance-theme-name {
   color: var(--swatch-text);
   font-weight: 700;
-  font-size: .9em;
   text-align: center;
   overflow-wrap: anywhere;
 }

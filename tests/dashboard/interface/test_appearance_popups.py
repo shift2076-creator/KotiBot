@@ -75,22 +75,36 @@ class AppearancePopupsTests(unittest.TestCase):
         self.assertEqual(names[-1], "System")
         self.assertNotIn("Server", names)
 
-    def test_every_fixed_text_size_follows_the_text_size_setting(self):
-        # A fixed rem or px font size ignores the slider; only the page root, the cover-letter placeholder
-        # and icon glyph sizes may stay fixed.
-        allowed = {":root", ".dashboard-home-media-initial", ".appearance-theme-check"}
-        for name, css in (("style.css", self.style), ("modals.css", self.modals)):
+    def test_the_dashboard_has_two_text_sizes_and_one_face(self):
+        # Owner rule: Standard and Title/Hero only, both following the Text Size setting; no other
+        # font size, no font-family except the body's, no letter-spacing. Icon glyph and root sizes are not text.
+        icon_rules = {".settings-room-order-btn .koti-icon", ".tapo-light-scheme-favorite, .tapo-light-scheme-settings",
+                      ".appearance-theme-check", ".ui-icon-circle", ":root"}
+        families = 0
+        for name, css in (("style.css", self.style), ("modals.css", self.modals), ("theme-dark.css", read("static/css/theme-dark.css")),
+                          ("theme-light.css", read("static/css/theme-light.css"))):
             lines = css.splitlines()
             for i, line in enumerate(lines):
-                if "font-size" not in line or "dashboard-font-scale" in line or "var(" in line:
+                where = f"{name}:{i + 1} {line.strip()}"
+                self.assertNotIn("letter-spacing", line, where)
+                if "font-family" in line:
+                    families += 1
+                    self.assertIn("Verdana", line, where)
+                if "font-size:" not in line:
                     continue
-                if not re.search(r"[\d.]+(rem|px|pt)\b", line):
+                if "var(--dashboard-title-size)" in line or "var(--dashboard-text-size)" in line:
                     continue
                 j = i
                 while j > 0 and "{" not in lines[j]:
                     j -= 1
-                self.assertIn(lines[j].split("{")[0].strip(), allowed, f"{name}:{i + 1} {line.strip()}")
-        self.assertIn("--dashboard-home-text-size: calc(.85rem * var(--dashboard-font-scale));", self.style)
+                head = " ".join(lines[k].strip() for k in range(max(0, j - 3), j + 1))
+                self.assertTrue(
+                    "var(--icon-size)" in line or any(head.rstrip("{ ").endswith(rule) for rule in icon_rules),
+                    where,
+                )
+        self.assertEqual(families, 1)
+        self.assertIn("--dashboard-text-size: calc(.8rem * var(--dashboard-font-scale));", self.style)
+        self.assertIn("--dashboard-title-size: calc(1.375rem * var(--dashboard-font-scale));", self.style)
 
     def test_apps_tile_uses_the_android_icon(self):
         self.assertIn('icon: "koti-fab-android", label: "Apps"', self.render)
