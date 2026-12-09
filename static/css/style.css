@@ -3311,7 +3311,7 @@ a.dashboard-home-media-link:focus-visible {
   align-items: center;
   gap: var(--inner-space);
   color: var(--muted);
-  font-size: .8125rem;
+  font-size: calc(.8125rem * var(--dashboard-font-scale));
 }
 
 .dashboard-home-nowplaying-meta > .dashboard-home-nowplaying-track {
@@ -3867,7 +3867,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
   }
 
   .aside-label {
-    font-size: .75rem;
+    font-size: calc(.75rem * var(--dashboard-font-scale));
     line-height: 1.2;
   }
 
@@ -5920,7 +5920,7 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
 
 .videos-head h2 {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: calc(1.15rem * var(--dashboard-font-scale));
 }
 
 .videos-head > .koti-icon {
@@ -6118,12 +6118,12 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   padding: .15rem .7rem;
   background: var(--item-bg);
   border-radius: 99px;
-  font-size: .85rem;
+  font-size: calc(.85rem * var(--dashboard-font-scale));
 }
 
 .videos-day {
   margin: var(--outer-space) 0 .25rem;
-  font-size: 1rem;
+  font-size: calc(1rem * var(--dashboard-font-scale));
 }
 
 .videos-player {
@@ -6436,7 +6436,7 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font-size: .8125rem;
+  font-size: calc(.8125rem * var(--dashboard-font-scale));
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
@@ -6589,7 +6589,7 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
 
 /* Everything on Home that is not a title or a hero value reads in one style: size, weight, colour, face, no shadow. */
 .dashboard-home {
-  --dashboard-home-text-size: .85rem;
+  --dashboard-home-text-size: calc(.85rem * var(--dashboard-font-scale));
   --dashboard-home-text-weight: 400;
   --dashboard-home-text-line: 1.3;
 }
@@ -6756,7 +6756,7 @@ body[data-dashboard-page="smarthome"] :is(.dashboard-device-card, .cameracard) :
   border: 0;
   color: var(--text);
   font: inherit;
-  font-size: var(--dashboard-home-text-size, .85rem);
+  font-size: var(--dashboard-home-text-size, calc(.85rem * var(--dashboard-font-scale)));
   cursor: pointer;
 }
 
@@ -6828,7 +6828,7 @@ body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientC
   gap: .3em;
   margin: 0;
   color: var(--text);
-  font-size: 1.375rem;
+  font-size: calc(1.375rem * var(--dashboard-font-scale));
   font-weight: 700;
   line-height: 1.2;
 }
@@ -6972,7 +6972,7 @@ body[data-settings-page][data-settings-page] .app-main {
   border: 0;
   box-shadow: none;
   font: inherit;
-  font-size: .85rem;
+  font-size: calc(.85rem * var(--dashboard-font-scale));
   line-height: 1.3;
   text-align: start;
   cursor: pointer;

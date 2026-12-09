@@ -60,7 +60,7 @@ class StandardHeaderTests(unittest.TestCase):
         self.assertIn("aspect-ratio: 1 / 1;", self.block)
         self.assertIn("flex: none;", self.block)
         self.assertIn("color: var(--text);", self.block)
-        self.assertIn("font-size: 1.375rem;", self.block)
+        self.assertIn("font-size: calc(1.375rem * var(--dashboard-font-scale));", self.block)
         self.assertNotIn("var(--muted)", self.block)
         self.assertNotRegex(self.block, r"(?m)^\s*border[-a-z]*:[ ]+(?!0;|none;)\S")
 

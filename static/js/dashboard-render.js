@@ -3974,7 +3974,7 @@ function dashboardSettingsBodyHtml() {
       tile({ id: "dashboardThemeToggle", action: "show-dashboard-theme", icon: "dark_mode", label: "Theme", valueId: "dashboardThemeToggleLabel", value: "System" })
     ])}
     ${dashboardSettingsGroupHtml("My Content", [
-      tile({ action: "show-pivault-devices", icon: "mobile_screen", label: "Apps", admin: true }),
+      tile({ action: "show-pivault-devices", icon: "koti-fab-android", label: "Apps", admin: true }),
       tile({ action: "show-contacts", icon: "koti-fa-id-badge", label: "Contacts" }),
       tile({ action: "show-rss-feeds", icon: "koti-fa-rss", label: "News Feeds" }),
       dashboardPivaultToolTileHtml("Passwords"),

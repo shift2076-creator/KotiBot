@@ -132,6 +132,7 @@
 .koti-fa-table-columns { --koti-icon-url: url("../img/dashboard-icons/fas__table-columns.svg"); }
 .koti-fa-font { --koti-icon-url: url("../img/dashboard-icons/fas__font.svg"); }
 .koti-fa-screwdriver-wrench { --koti-icon-url: url("../img/dashboard-icons/fas__screwdriver-wrench.svg"); }
+.koti-fab-android { --koti-icon-url: url("../img/dashboard-icons/fab__android.svg"); }
 .koti-fab-bluetooth-b { --koti-icon-url: url("../img/dashboard-icons/fab__bluetooth-b.svg"); }
 
 .koti-icon-kotibot { --koti-icon-url: url("../img/KotiBot.svg"); }

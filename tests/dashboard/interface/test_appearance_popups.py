@@ -75,6 +75,31 @@ class AppearancePopupsTests(unittest.TestCase):
         self.assertEqual(names[-1], "System")
         self.assertNotIn("Server", names)
 
+    def test_every_fixed_text_size_follows_the_text_size_setting(self):
+        # A fixed rem or px font size ignores the slider; only the page root, the cover-letter placeholder
+        # and icon glyph sizes may stay fixed.
+        allowed = {":root", ".dashboard-home-media-initial", ".appearance-theme-check"}
+        for name, css in (("style.css", self.style), ("modals.css", self.modals)):
+            lines = css.splitlines()
+            for i, line in enumerate(lines):
+                if "font-size" not in line or "dashboard-font-scale" in line or "var(" in line:
+                    continue
+                if not re.search(r"[\d.]+(rem|px|pt)\b", line):
+                    continue
+                j = i
+                while j > 0 and "{" not in lines[j]:
+                    j -= 1
+                self.assertIn(lines[j].split("{")[0].strip(), allowed, f"{name}:{i + 1} {line.strip()}")
+        self.assertIn("--dashboard-home-text-size: calc(.85rem * var(--dashboard-font-scale));", self.style)
+
+    def test_apps_tile_uses_the_android_icon(self):
+        self.assertIn('icon: "koti-fab-android", label: "Apps"', self.render)
+        self.assertTrue((ROOT / "static/img/dashboard-icons/fab__android.svg").is_file())
+        self.assertIn(
+            '.koti-fab-android { --koti-icon-url: url("../img/dashboard-icons/fab__android.svg"); }',
+            read("static/css/kotibot-icons.css"),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
