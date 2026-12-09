@@ -17,6 +17,8 @@ import kotlinx.coroutines.launch
 object KeyTokenRegistrar {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    // FirebaseMessaging.getToken is deprecated for register() (installation IDs); moving needs a server change.
+    @Suppress("DEPRECATION")
     fun register(context: Context) {
         val app = context.applicationContext
 

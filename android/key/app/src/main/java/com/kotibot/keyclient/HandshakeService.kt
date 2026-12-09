@@ -16,7 +16,6 @@ import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
-import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import kotlinx.coroutines.*
 import kotlin.time.Duration.Companion.seconds

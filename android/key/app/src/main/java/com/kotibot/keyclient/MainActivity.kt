@@ -7,8 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.net.ConnectivityManager
-import androidx.core.net.toUri
 import android.os.Build
 import android.os.Bundle
 import android.os.CombinedVibration
@@ -17,6 +15,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -36,23 +35,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -69,8 +60,6 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.kotibot.keyclient.ui.theme.kotiBotColors
 import com.kotibot.keyclient.ui.theme.kotiBotTheme
-import java.net.Inet4Address
-import java.net.NetworkInterface
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
@@ -780,6 +769,9 @@ fun SetupScreen(
     }
 }
 
+// JavaScript is required: the dashboard is a web app. Navigation is limited to KOTIBOT_URL in shouldOverrideUrlLoading.
+// The touch listener only requests focus and never consumes the touch, so clicks and accessibility work as before.
+@SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
 @Composable
 fun KeyClientWebView(
     clientRole: String,
@@ -841,10 +833,7 @@ fun KeyClientWebView(
                 "KotiBotAndroidStorage"
             )
 
-            val hasDocumentStartScript =
-                WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
-
-            if (hasDocumentStartScript) {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
                 WebViewCompat.addDocumentStartJavaScript(
                     webView,
                     kotibotDocumentStartScript(),
@@ -864,8 +853,9 @@ fun KeyClientWebView(
             webView.isFocusable = true
             webView.isFocusableInTouchMode = true
 
-            webView.setOnTouchListener { view, _ ->
+            webView.setOnTouchListener { view, event ->
                 view.requestFocus()
+                if (event.action == MotionEvent.ACTION_UP) view.performClick()
                 false
             }
 

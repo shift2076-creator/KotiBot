@@ -262,7 +262,7 @@ object NetworkClient {
         private fun securePrefs(context: Context) =
             context.applicationContext.getSharedPreferences(
                 PREFS_NAME,
-                Context.MODE_PRIVATE
+                MODE_PRIVATE
             )
 
         private fun aad(context: Context): ByteArray =

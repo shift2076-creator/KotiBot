@@ -11,10 +11,8 @@ class KeyAuthHandler(
     private val onAuthFailed: () -> Unit
 ) {
     fun handleAuthFailure(response: String?): Boolean {
-        if (response.isNullOrBlank()) return false
-
         return try {
-            val error = JSONObject(response).optString("error", "")
+            val error = JSONObject(response.orEmpty()).optString("error", "")
             val authErrors = setOf(
                 "device_key_required",
                 "missing_signature_headers",
