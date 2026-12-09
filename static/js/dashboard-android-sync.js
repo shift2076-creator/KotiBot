@@ -16,7 +16,6 @@
   let data = null;
   let selected = "";
   let renaming = "";
-  let ready = false;
 
   const byId = id => document.getElementById(id);
   const ownApk = app => dashboardLatestApk(app.key);
@@ -89,7 +88,7 @@
       `Android ${device.android_release || "unknown"}`,
       `Last seen ${device.last_seen ? new Date(device.last_seen).toLocaleDateString() : "never"}`
     ].filter(Boolean).join(" · ");
-    const sync = `<button class="settings-item settings-dashboard-user-action" type="button" data-dashboard-action="pivault-device-sync" data-client="${app.key}"${ready ? "" : " disabled"}><span>${entry.state === "error" ? "Retry" : "Sync"}</span></button>`;
+    const sync = dashboardPivaultAction(entry.state === "error" ? "Retry" : "Sync", "pivault-device-sync", { "device-id": device.id, client: app.key });
 
     return dashboardPivaultRow(device.name, meta,
       dashboardPivaultAction("Rename", "android-sync-rename", { "device-id": device.id })
@@ -105,7 +104,7 @@
 
     const phones = data.devices.length
       ? data.devices.map(device => phoneRow(device, app)).join("")
-      : dashboardPivaultRow("No phones yet", "Plug a phone into the sync computer and run the helper.");
+      : dashboardPivaultRow("No phones yet", "Pair a phone above.");
 
     return versionRow(app) + phones;
   }
@@ -144,11 +143,6 @@
     open() {
       selected = "";
       renaming = "";
-      ready = false;
-      paint();
-    },
-    helperReady(value) {
-      ready = Boolean(value);
       paint();
     },
     select(key) {

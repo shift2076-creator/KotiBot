@@ -1,26 +1,20 @@
-"""Android device registry and the sync helper's token API, ported from the PiVault portal.
+"""Android device registry for the Apps page, ported from the PiVault portal.
 
-The helper runs on the computer a phone is plugged into and signs in with a
-short-lived token issued to a signed-in dashboard user. The token is an HMAC
-over its expiry using a key kept in the admin folder, so nothing secret per
-token is stored. ADB keys never reach KotiBot.
+phone_sync.py installs the approved apps on registered phones from the server.
 """
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import hmac
 import os
 import re
 import secrets
-import time
 import uuid
 from datetime import datetime, timezone
-from pathlib import Path
 
 from . import store
-from .client_packages import CLIENTS, _releases, download_filename, release_path
+from .client_packages import _releases, release_path
 
 # Android package ids for the apps a phone can receive.
 DEVICE_PACKAGES = {'android': 'com.x8bit.bitwarden', 'fdroid': 'org.fdroid.fdroid', 'adaway': 'org.adaway',
@@ -34,10 +28,8 @@ DEVICE_DESCRIPTIONS = {
     'organicmaps': ('Organic Maps', 'Offline maps and navigation'),
     'vibrdrome': ('Vibrdrome', 'Client for your Navidrome music server'),
 }
-TOKEN_SECONDS = 2 * 60 * 60
 ANDROID_ID = re.compile(r'[0-9a-f]{8,64}')
 APP_STATES = {'enabled', 'disabled', 'missing', 'error', 'unknown'}
-HELPER = Path(__file__).resolve().parent / 'pivault_android_sync.py'
 
 
 class DeviceError(ValueError):
@@ -49,6 +41,7 @@ def _now():
 
 
 def _key(path=None):
+    # The file keeps its old name: phone identities are derived from it.
     folder = store.root(path)
     target = folder / 'helper.key'
     if not target.is_file():
@@ -57,28 +50,6 @@ def _key(path=None):
         with os.fdopen(descriptor, 'wb') as stream:
             stream.write(secrets.token_bytes(32))
     return target.read_bytes()
-
-
-def issue_token(path=None, now=None):
-    expiry = str(int((now or time.time()) + TOKEN_SECONDS))
-    nonce = secrets.token_hex(8)
-    body = expiry + '.' + nonce
-    signature = hmac.new(_key(path), body.encode(), hashlib.sha256).hexdigest()
-    return base64.urlsafe_b64encode((body + '.' + signature).encode()).decode()
-
-
-def token_valid(token, path=None, now=None):
-    try:
-        expiry, nonce, signature = base64.urlsafe_b64decode(token.encode()).decode().split('.')
-        expected = hmac.new(_key(path), (expiry + '.' + nonce).encode(), hashlib.sha256).hexdigest()
-        return hmac.compare_digest(signature, expected) and int(expiry) >= (now or time.time())
-    except (ValueError, UnicodeError):
-        return False
-
-
-def helper_script(origin, path=None):
-    # Placeholders are replaced here; the source keeps them, so it cannot be run with a stale token.
-    return HELPER.read_text(encoding='utf-8').replace('__PIVAULT_BASE__', origin).replace('__PIVAULT_TOKEN__', issue_token(path))
 
 
 def _identity(android_id, path=None):
@@ -145,26 +116,18 @@ def manifest(path=None):
         if row['client'] not in DEVICE_PACKAGES:
             continue
         release = releases[row['current_id']]
-        if release_path(release).is_file():
-            apps[row['client']] = {'version': release['version'], 'sha256': release['sha256'], 'size': release['size'],
-                                   'url': '/api/pivault/devices/helper/apk/' + row['client']}
+        if release_path(release).is_file() and not release_path(release).is_symlink():
+            apps[row['client']] = {'version': release['version'], 'sha256': release['sha256'],
+                                   'path': release_path(release)}
     return {'apps': apps}
 
 
-def apk(client, path=None):
-    """(file path, download name, mimetype) for the current copy, or None."""
-    if client not in DEVICE_PACKAGES:
-        return None
-    releases = _releases(path, 'current_id')
+def app_settings(device_id, client, path=None):
     with store.connect(path) as db:
-        row = db.execute('SELECT current_id FROM client_packages WHERE client = ?', (client,)).fetchone()
-    if not row or not row['current_id']:
-        return None
-    release = releases[row['current_id']]
-    target = release_path(release)
-    if not target.is_file() or target.is_symlink():
-        return None
-    return target, download_filename(client, release['version']), CLIENTS[client][2]
+        row = db.execute('SELECT enabled FROM device_apps WHERE device_id = ? AND client = ?', (device_id, client)).fetchone()
+    if row is None:
+        raise LookupError('No such device app.')
+    return {'package': DEVICE_PACKAGES[client], 'enabled': bool(row['enabled'])}
 
 
 def overview(path=None):

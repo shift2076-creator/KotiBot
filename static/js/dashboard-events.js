@@ -652,7 +652,11 @@
       return true;
     },
     "pivault-device-sync": async (el) => {
-      await window.syncDashboardDeviceApp?.(el.dataset.client);
+      await window.syncDashboardDeviceApp?.(el.dataset.deviceId, el.dataset.client);
+      return true;
+    },
+    "pivault-device-pair": async () => {
+      await window.pairDashboardDevice?.();
       return true;
     },
     "show-pivault-network": async () => {

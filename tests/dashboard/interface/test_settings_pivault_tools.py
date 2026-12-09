@@ -93,10 +93,12 @@ class SettingsPivaultToolsTests(unittest.TestCase):
         self.assertIn('dashboardClientsModal: ["Clients",', pages)
         self.assertNotIn("Android Devices", self.render)
 
-    def test_the_sync_helper_is_only_inside_android_sync(self):
-        self.assertNotIn("show-pivault-sync", self.render)
-        self.assertNotIn("dashboardAndroidSyncModal", self.render)
-        self.assertEqual(self.render.count('href="/api/pivault/devices/sync.py" download'), 1)
+    def test_phone_sync_runs_on_the_server(self):
+        self.assertEqual(self.render.count('data-dashboard-action="pivault-device-pair"'), 1)
+        actions = (ROOT / "static/js/dashboard-actions.js").read_text(encoding="utf-8")
+        for source in (self.render, actions):
+            self.assertNotIn("127.0.0.1:8765", source)
+            self.assertNotIn("devices/sync.py", source)
 
     def test_settings_icons_have_no_borders(self):
         css = (ROOT / "static/css/modals.css").read_text(encoding="utf-8")
@@ -183,7 +185,7 @@ class SettingsPivaultToolsTests(unittest.TestCase):
     def test_android_sync_is_one_grid_of_apps(self):
         devices = self.render[self.render.index('<div id="dashboardDevicesModal"'):]
         devices = devices[:devices.index('<div id="dashboardUsersSettingsModal"')]
-        self.assertEqual(re.findall(r'class="modal-section-title">([^<]+)<', devices), ["Sync helper", "Apps"])
+        self.assertEqual(re.findall(r'class="modal-section-title">([^<]+)<', devices), ["Pair a phone", "Apps"])
         self.assertIn('id="dashboardDevicesApps" class="android-sync-grid"', devices)
         script = (ROOT / "static/js/dashboard-android-sync.js").read_text(encoding="utf-8")
         style = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
@@ -237,9 +239,8 @@ class SettingsPivaultToolsTests(unittest.TestCase):
         actions = (ROOT / "static/js/dashboard-actions.js").read_text(encoding="utf-8")
         self.assertNotIn("syncSettingsSystemSummaries", actions + self.render)
 
-    def test_helper_and_certificate_links_are_same_origin_api_routes(self):
-        self.assertIn('href="/api/pivault/devices/sync.py" download', self.render)
-        self.assertIn('href="/api/pivault/certificate/ca.crt" download', self.render)
+    def test_the_certificate_link_is_a_same_origin_api_route(self):
+        self.assertIn('href="/api/pivault/certificate/ca.crt"', self.render)
 
     def test_certificate_steps_are_collapsed_one_platform_at_a_time(self):
         modal = self.render[self.render.index('<div id="dashboardCertificateModal"'):]

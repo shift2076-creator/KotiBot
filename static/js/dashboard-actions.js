@@ -8914,8 +8914,6 @@ window.importDashboardContacts = async function () {
   }
 };
 
-const DASHBOARD_SYNC_SERVICE = "http://127.0.0.1:8765";
-
 async function dashboardDevicesLoad() {
   try {
     const { ok, status, data } = await dashboardPivaultJson("/api/pivault/devices");
@@ -8937,18 +8935,6 @@ window.showDashboardDevicesModal = async function () {
   dashboardPivaultSay("dashboardDevicesStatus", "");
   window.dashboardAndroidSync.open();
   window.refreshFileServerApks?.();
-
-  // Sync buttons work only while the helper's local service answers on this computer.
-  let ready = false;
-  try {
-    const probe = await fetch(`${DASHBOARD_SYNC_SERVICE}/status`, { cache: "no-store" });
-    ready = probe.ok;
-  } catch (err) {
-    ready = false;
-  }
-
-  window.dashboardAndroidSync.helperReady(ready);
-  if (!ready) dashboardPivaultSay("dashboardDevicesStatus", "Start the PiVault sync service on this computer to enable Sync to phone.");
 
   await dashboardDevicesLoad();
 };
@@ -8983,24 +8969,55 @@ window.chooseDashboardDeviceVersion = async function (client) {
   await dashboardDevicesLoad();
 };
 
-window.syncDashboardDeviceApp = async function (client) {
+window.syncDashboardDeviceApp = async function (id, client) {
   dashboardPivaultSay("dashboardDevicesStatus", "Syncing…");
 
   try {
-    const res = await fetch(`${DASHBOARD_SYNC_SERVICE}/sync`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ apps: [client] })
-    });
-    const body = await res.json();
-
-    if (!res.ok) throw new Error(body.error || "Sync failed.");
-    dashboardPivaultSay("dashboardDevicesStatus", "");
+    const { ok, data } = await dashboardPivaultJson(`/api/pivault/devices/${encodeURIComponent(id)}/sync/${encodeURIComponent(client)}`, {});
+    dashboardPivaultSay("dashboardDevicesStatus", ok ? "Synced." : (data.error || "Sync failed."), ok ? "success" : "error");
   } catch (err) {
-    dashboardPivaultSay("dashboardDevicesStatus", err instanceof TypeError ? "Cannot reach the PiVault sync service on this computer." : err.message, "error");
+    dashboardPivaultSay("dashboardDevicesStatus", "Sync failed.", "error");
   }
 
   await dashboardDevicesLoad();
+};
+
+window.pairDashboardDevice = async function () {
+  const field = id => document.getElementById(id);
+  const code = field("dashboardDevicesCode");
+  const address = field("dashboardDevicesAddress");
+  const connect = field("dashboardDevicesConnect");
+
+  dashboardPivaultSay("dashboardDevicesStatus", "Looking for the phone…");
+
+  try {
+    const { ok, data } = await dashboardPivaultJson("/api/pivault/devices/pair", {
+      // A paired phone that still needs its connection address has no code left to send.
+      code: connect.value ? "" : code.value.trim(),
+      address: address.value.trim(),
+      connect_address: connect.value.trim()
+    });
+
+    if (!ok) {
+      dashboardPivaultSay("dashboardDevicesStatus", data.error || "Pairing failed.", "error");
+      return;
+    }
+
+    if (data.need) {
+      (data.need === "address" ? address : connect).hidden = false;
+      dashboardPivaultSay("dashboardDevicesStatus", data.need === "address"
+        ? "Phone not found. Enter the address on its pairing screen, then press Pair."
+        : "Paired. Enter the address on the Wireless debugging screen, then press Pair.", "warning");
+      return;
+    }
+
+    for (const input of [code, address, connect]) input.value = "";
+    address.hidden = connect.hidden = true;
+    dashboardPivaultSay("dashboardDevicesStatus", "Phone paired.", "success");
+    await dashboardDevicesLoad();
+  } catch (err) {
+    dashboardPivaultSay("dashboardDevicesStatus", "Pairing failed.", "error");
+  }
 };
 
 window.hideBluetoothSettingsModal = function () {

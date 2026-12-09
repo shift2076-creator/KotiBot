@@ -4597,21 +4597,14 @@ window.ensureSettingsModal = function () {
 
         <div class="modal-body">
           <div class="modal-section">
-            <h2 class="modal-section-title">Sync helper</h2>
+            <h2 class="modal-section-title">Pair a phone</h2>
 
-            <p>Run the helper on the computer the phone is plugged into. That computer needs adb (Android platform-tools) on its PATH. The download carries a sign-in token that expires after two hours. Run it with --cafile kotibot-root.crt.</p>
+            <p>Once per phone, on the same Wi-Fi as KotiBot: open Developer options, Wireless debugging, Pair device with pairing code. Keep that screen open and enter its six digits here.</p>
 
-            <div class="settings-list settings-control-grid">
-              <a class="settings-item settings-row" href="/api/pivault/devices/sync.py" download>
-                ${window.dashboardIconHtml("save")}
-                <span>Download sync helper</span>
-              </a>
-
-              <a class="settings-item settings-row" href="/api/pivault/certificate/ca.crt" download>
-                ${window.dashboardIconHtml("security")}
-                <span>Download root certificate</span>
-              </a>
-            </div>
+            <input id="dashboardDevicesCode" class="form-input settings-input" type="text" inputmode="numeric" maxlength="6" placeholder="Pairing code" aria-label="Pairing code" autocomplete="off" />
+            <input id="dashboardDevicesAddress" class="form-input settings-input" type="text" maxlength="60" placeholder="IP address and port on the pairing screen" aria-label="Pairing address" autocomplete="off" hidden />
+            <input id="dashboardDevicesConnect" class="form-input settings-input" type="text" maxlength="60" placeholder="IP address and port on the Wireless debugging screen" aria-label="Connection address" autocomplete="off" hidden />
+            <button class="settings-item settings-dashboard-user-action" type="button" data-dashboard-action="pivault-device-pair"><span>Pair</span></button>
 
             <div id="dashboardDevicesStatus" class="settings-note" hidden></div>
           </div>

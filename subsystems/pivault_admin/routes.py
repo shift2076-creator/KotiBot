@@ -1,13 +1,12 @@
-"""HTTP routes for the Admin inbox and Android devices (dashboard session or helper token)."""
+"""HTTP routes for the Admin inbox and Android devices (dashboard session)."""
 
 from __future__ import annotations
 
-import os
 from functools import wraps
 
-from flask import jsonify, request, send_file
+from flask import jsonify, request
 
-from . import client_packages, devices, notifications, store
+from . import client_packages, devices, notifications, phone_sync, store
 
 PREFIX = "/api/pivault"
 
@@ -43,19 +42,6 @@ def register_pivault_admin_routes(app, context=None):
                 return jsonify({"ok": False, "error": str(error)}), 409
             except (notifications.NotificationError, devices.DeviceError) as error:
                 return jsonify({"ok": False, "error": str(error)}), 400
-
-        return wrapped
-
-    def helper_only(view):
-        @wraps(view)
-        @guarded
-        def wrapped(*args, **kwargs):
-            header = request.headers.get("Authorization", "")
-
-            if not header.startswith("Bearer ") or not devices.token_valid(header[7:]):
-                return jsonify({"error": "Device sync token required."}), 401
-
-            return view(*args, **kwargs)
 
         return wrapped
 
@@ -104,38 +90,14 @@ def register_pivault_admin_routes(app, context=None):
         devices.set_version(client, json_body().get("release", ""))
         return jsonify({"ok": True})
 
-    @app.get(PREFIX + "/devices/sync.py")
+    @app.post(PREFIX + "/devices/pair")
     @guarded
-    def pivault_device_helper_script():
-        script = devices.helper_script(request.host_url.rstrip("/"))
-        return script, 200, {
-            "Content-Type": "text/x-python; charset=utf-8",
-            "Content-Disposition": 'attachment; filename="pivault-android-sync.py"',
-        }
+    def pivault_device_pair():
+        body = json_body()
+        found = phone_sync.pair(body.get("code"), body.get("address"), body.get("connect_address"))
+        return jsonify({"ok": True, **found})
 
-    @app.post(PREFIX + "/devices/helper/identify")
-    @helper_only
-    def pivault_helper_identify():
-        return jsonify(devices.identify(json_body()))
-
-    @app.post(PREFIX + "/devices/helper/<device_id>/report")
-    @helper_only
-    def pivault_helper_report(device_id):
-        devices.report(device_id, json_body())
-        return jsonify({"ok": True})
-
-    @app.get(PREFIX + "/devices/helper/manifest")
-    @helper_only
-    def pivault_helper_manifest():
-        return jsonify(devices.manifest())
-
-    @app.get(PREFIX + "/devices/helper/apk/<client>")
-    @helper_only
-    def pivault_helper_apk(client):
-        found = devices.apk(client)
-
-        if found is None:
-            return jsonify({"error": "No local download is available."}), 404
-
-        target, name, mimetype = found
-        return send_file(target, as_attachment=True, download_name=name, mimetype=mimetype)
+    @app.post(PREFIX + "/devices/<device_id>/sync/<client>")
+    @guarded
+    def pivault_device_sync(device_id, client):
+        return jsonify({"ok": True, **phone_sync.sync(device_id, client)})

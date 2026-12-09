@@ -67,12 +67,10 @@ test("each tile shows its version, and a tap shows the version picker and the ph
   assert.match(detail.innerHTML, /Offered 2\.7\.3 · Newest 2\.7\.3 · Up to date/);
   assert.match(detail.innerHTML, /pivault-device-version/);
   assert.match(detail.innerHTML, /Pixel\|Synced · On phone 2\.7\.3 · Android 14 · Last seen never/);
-  assert.match(detail.innerHTML, /data-client="jellyfin" disabled/);
+  assert.match(detail.innerHTML, /pivault-device-sync>Sync/);
   assert.match(detail.innerHTML, /android-sync-rename>Rename/);
   assert.match(detail.innerHTML, /pivault-device-toggle>Disable/);
 
-  sync.helperReady(true);
-  assert.doesNotMatch(detail.innerHTML, / disabled><span>Sync/);
   sync.rename("p1");
   assert.match(detail.innerHTML, /id="dashboardDeviceName-p1"/);
 

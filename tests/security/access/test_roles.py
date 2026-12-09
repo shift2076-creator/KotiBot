@@ -74,8 +74,10 @@ class RolePolicyTests(unittest.TestCase):
                      "/api/security/dashboard-logout", "/api/security/status"):
             self.assertEqual(request_policy("GET", path), "dashboard", path)
 
-    def test_the_phone_sync_helper_is_still_token_checked_not_admin(self):
-        self.assertEqual(request_policy("POST", "/api/pivault/devices/helper/identify"), "helper")
+    def test_phone_sync_has_no_sign_in_exemption(self):
+        for path in ("/api/pivault/devices/pair", "/api/pivault/devices/x/sync/adaway",
+                     "/api/pivault/devices/helper/identify"):
+            self.assertEqual(request_policy("POST", path), "admin", path)
 
 
 class RoleAccountTests(unittest.TestCase):

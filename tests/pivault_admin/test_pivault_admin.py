@@ -11,7 +11,7 @@ from unittest import mock
 from flask import Flask
 
 from subsystems.pivault_admin import client_packages as cp
-from subsystems.pivault_admin import devices, notifications, store
+from subsystems.pivault_admin import devices, notifications, phone_sync, store
 from subsystems.pivault_admin.routes import register_pivault_admin_routes
 from subsystems.security.security_routes import request_policy
 
@@ -173,7 +173,9 @@ class ClientPackageTests(Base):
                 self.assertEqual(cp.maintain(), [])
 
 
-class DeviceTests(Base):
+class ApprovedApp(Base):
+    """One approved app with a local copy."""
+
     def setUp(self):
         super().setUp()
         self.data = apk_bytes()
@@ -187,6 +189,8 @@ class DeviceTests(Base):
             self.release_id = db.execute("SELECT id FROM client_releases").fetchone()[0]
         devices.set_version("adaway", self.release_id)
 
+
+class DeviceTests(ApprovedApp):
     def test_identify_is_stable_and_report_validates(self):
         first = devices.identify({"android_id": "a" * 16, "model": "Pixel"})
         again = devices.identify({"android_id": "a" * 16, "model": "Pixel 9"})
@@ -202,11 +206,8 @@ class DeviceTests(Base):
         with self.assertRaises(devices.DeviceError):
             devices.report(first["id"], {"apps": {"adaway": {"state": "weird"}}})
 
-    def test_manifest_and_apk_only_for_current_local_copy(self):
-        self.assertEqual(devices.manifest()["apps"]["adaway"]["url"], "/api/pivault/devices/helper/apk/adaway")
-        path, name, _ = devices.apk("adaway")
-        self.assertEqual(name, "AdAway-1.0.0.apk")
-        self.assertIsNone(devices.apk("davx5"))
+    def test_manifest_only_lists_current_local_copies(self):
+        path = devices.manifest()["apps"]["adaway"]["path"]
         path.unlink()
         self.assertEqual(devices.manifest()["apps"], {})
 
@@ -241,18 +242,77 @@ class DeviceTests(Base):
                 mock.patch.object(cp, "fetch", lambda release, progress=None: None):
             self.assertEqual(set(cp.maintain()) - set(cp.CLIENTS), set())
 
-    def test_tokens_expire_and_cannot_be_forged(self):
-        token = devices.issue_token(now=1000)
-        self.assertTrue(devices.token_valid(token, now=1000 + 60))
-        self.assertFalse(devices.token_valid(token, now=1000 + devices.TOKEN_SECONDS + 5))
-        self.assertFalse(devices.token_valid(token[:-4] + "AAAA"))
-        self.assertFalse(devices.token_valid("garbage"))
 
-    def test_helper_script_gets_origin_and_token_but_source_keeps_placeholders(self):
-        text = devices.helper_script("https://192.168.4.90:8449")
-        self.assertIn("https://192.168.4.90:8449", text)
-        self.assertNotIn("__PIVAULT_TOKEN__", text)
-        self.assertIn("__PIVAULT_TOKEN__", devices.HELPER.read_text())
+class PhoneSyncTests(ApprovedApp):
+    ID = "d" * 16
+
+    def adb(self, paired_service="", online=True):
+        calls = []
+
+        def run(*args, timeout=60):
+            calls.append(args)
+            joined = " ".join(args)
+            if args == ("devices",):
+                return "List of devices attached\n" + ("192.168.4.20:40000\tdevice\n" if online else "")
+            if args == ("mdns", "services"):
+                return paired_service
+            if args[0] == "pair":
+                return "Successfully paired to " + args[1]
+            if "android_id" in joined:
+                return self.ID + "\n"
+            if "pm path" in joined:
+                return ""
+            if " install " in joined:
+                return "Success"
+            if "pm enable" in joined:
+                return "Package org.adaway new state: enabled"
+            return "Pixel\n"
+
+        patches = [mock.patch.object(phone_sync, "run", run), mock.patch.object(phone_sync, "FIND_SECONDS", 1)]
+        for patch in patches:
+            patch.start()
+            self.addCleanup(patch.stop)
+        return calls
+
+    def test_code_alone_pairs_a_phone_found_on_the_network(self):
+        calls = self.adb("adb-x\t_adb-tls-pairing._tcp.\t192.168.4.20:37123\n")
+        self.assertEqual(phone_sync.pair("123456"), {"paired": True, "need": ""})
+        self.assertIn(("pair", "192.168.4.20:37123", "123456"), calls)
+        self.assertEqual(len(devices.overview()["devices"]), 1)
+
+    def test_asks_for_an_address_only_when_the_search_fails(self):
+        self.adb()
+        self.assertEqual(phone_sync.pair("123456"), {"paired": False, "need": "address"})
+        for bad in ("8.8.8.8:5555", "127.0.0.1:5555", "phone:5555"):
+            with self.assertRaises(devices.DeviceError):
+                phone_sync.pair("123456", bad)
+        with self.assertRaises(devices.DeviceError):
+            phone_sync.pair("12; rm")
+
+    def test_sync_installs_the_checked_copy_and_records_it(self):
+        calls = self.adb()
+        phone = devices.identify({"android_id": self.ID})
+        self.assertEqual(phone_sync.sync(phone["id"], "adaway"), {"state": "enabled", "version": "1.0.0"})
+        self.assertTrue(any("install" in call for call in calls))
+
+    def test_a_changed_server_copy_is_not_installed(self):
+        calls = self.adb()
+        phone = devices.identify({"android_id": self.ID})
+        devices.manifest()["apps"]["adaway"]["path"].write_bytes(b"tampered")
+        with self.assertRaises(devices.DeviceError):
+            phone_sync.sync(phone["id"], "adaway")
+        self.assertFalse(any("install" in call for call in calls))
+
+    def test_an_unreachable_phone_says_what_to_do(self):
+        self.adb(online=False)
+        phone = devices.identify({"android_id": self.ID})
+        with self.assertRaisesRegex(devices.DeviceError, "Wireless debugging"):
+            phone_sync.sync(phone["id"], "adaway")
+
+    def test_adb_uses_a_private_socket_and_key_folder(self):
+        environment = phone_sync._environment()
+        self.assertTrue(environment["ADB_SERVER_SOCKET"].startswith("localfilesystem:"))
+        self.assertEqual(Path(environment["HOME"]), store.root() / "adb")
 
 
 class RouteTests(Base):
@@ -264,15 +324,11 @@ class RouteTests(Base):
         register_pivault_admin_routes(app, {"security": security})
         self.client = app.test_client()
 
-    def test_helper_routes_need_a_token_and_use_helper_policy(self):
-        self.assertEqual(request_policy("POST", "/api/pivault/devices/helper/identify"), "helper")
+    def test_phone_routes_are_admin_only_and_report_errors(self):
         self.assertEqual(request_policy("GET", "/api/pivault/devices"), "admin")
-        self.assertEqual(request_policy("GET", "/api/pivault/devices/sync.py"), "admin")
-        self.assertEqual(self.client.get("/api/pivault/devices/helper/manifest").status_code, 401)
-        header = {"Authorization": "Bearer " + devices.issue_token()}
-        self.assertEqual(self.client.get("/api/pivault/devices/helper/manifest", headers=header).status_code, 200)
-        reply = self.client.post("/api/pivault/devices/helper/identify", headers=header, json={"android_id": "c" * 16})
-        self.assertEqual(reply.status_code, 200)
+        reply = self.client.post("/api/pivault/devices/pair", json={"code": "nope"})
+        self.assertEqual(reply.status_code, 400)
+        self.assertIn("six digits", reply.get_json()["error"])
 
     def test_inbox_round_trip_over_http(self):
         event = cinema_event()
