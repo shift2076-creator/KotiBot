@@ -53,7 +53,7 @@ class VCardTest {
     @Test fun escapesTextSoTheServerAcceptsOneCard() {
         val out = VCard.serialize(Contact(uid = "u", name = "A;B", note = "a\nb"))
         assertEquals(1, Regex("BEGIN:VCARD").findAll(out).count())
-        assertTrue(out.contains("FN:A\;B"))
+        assertTrue(out.contains("FN:A\\;B"))
         assertTrue(out.contains("NOTE:a\\nb"))
     }
 }

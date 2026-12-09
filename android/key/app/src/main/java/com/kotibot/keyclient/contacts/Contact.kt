@@ -71,7 +71,7 @@ object VCard {
     }
 
     fun escape(value: String): String = value
-        .replace("\\", "\\\\").replace(";", "\;").replace(",", "\\,")
+        .replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
         .replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\\n")
 
     /** Splits on separators that are not escaped. */
