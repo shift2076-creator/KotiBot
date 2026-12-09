@@ -32,9 +32,13 @@ class AppearancePopupsTests(unittest.TestCase):
     def test_text_size_has_four_stops_with_accessible_largest(self):
         self.assertIn('[["small", "Small"], ["normal", "Normal"], ["large", "Large"], ["accessible", "Accessible"]]', self.actions)
         self.assertIn('["small", "normal", "large", "accessible"]', self.state)
-        for size, scale in (("small", ".875"), ("large", "1.25"), ("accessible", "1.5")):
-            self.assertRegex(self.style, rf'data-dashboard-text-size="{size}"\] {{ --dashboard-font-scale: {re.escape(scale)}; }}')
-        self.assertIn("--dashboard-font-scale: 1;", self.style)
+        sizes = {"small": ("10", "14"), "large": ("14", "16"), "accessible": ("16", "18")}
+        for size, (text, title) in sizes.items():
+            m = re.search(rf'data-dashboard-text-size="{size}"\] {{ --dashboard-text-size: ([\d.]+)rem; --dashboard-title-size: ([\d.]+)rem; }}', self.style)
+            self.assertEqual((float(m.group(1)) * 16, float(m.group(2)) * 16), (float(text), float(title)), size)
+        self.assertIn("--dashboard-text-size: .75rem;", self.style)
+        self.assertIn("--dashboard-title-size: 1rem;", self.style)
+        self.assertNotIn("dashboard-font-scale", self.style)
         self.assertIn('type="range" min="0" max="3" step="1"', self.render)
 
     def test_tiles_open_popups_and_every_popup_can_close(self):
@@ -103,8 +107,6 @@ class AppearancePopupsTests(unittest.TestCase):
                     where,
                 )
         self.assertEqual(families, 1)
-        self.assertIn("--dashboard-text-size: calc(.8rem * var(--dashboard-font-scale));", self.style)
-        self.assertIn("--dashboard-title-size: calc(1.25rem * var(--dashboard-font-scale));", self.style)
 
     def test_bold_text_stays_bold_at_every_text_size(self):
         # The larger modes once forced font-weight 400 on everything; no weight may depend on the size setting.

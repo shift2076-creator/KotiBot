@@ -77,7 +77,6 @@
   --ui-icon-circle-color: var(--system);
   --ui-icon-circle-border-color: color-mix(in srgb, var(--system) 35%, var(--border));
   --dashboard-client-card-width: 12rem;
-  --dashboard-font-scale: 1;
   --tapo-control-size: var(--control-size);
   --tapo-control-active-icon-color: #fff;
   --tapo-control-active-icon-weight: 650;
@@ -153,14 +152,15 @@ body {
   color: var(--text);
   cursor: default;
   font-family: "Verdana", sans-serif;
-  --dashboard-text-size: calc(.8rem * var(--dashboard-font-scale));
-  --dashboard-title-size: calc(1.25rem * var(--dashboard-font-scale));
+  --dashboard-text-size: .75rem;
+  --dashboard-title-size: 1rem;
   font-size: var(--dashboard-text-size);
 }
 
-body[data-dashboard-text-size="small"] { --dashboard-font-scale: .875; }
-body[data-dashboard-text-size="large"] { --dashboard-font-scale: 1.25; }
-body[data-dashboard-text-size="accessible"] { --dashboard-font-scale: 1.5; }
+/* Standard and Title/Hero in px at the 16 px root: Small 10 and 14, Normal 12 and 16, Large 14 and 16, Accessible 16 and 18. */
+body[data-dashboard-text-size="small"] { --dashboard-text-size: .625rem; --dashboard-title-size: .875rem; }
+body[data-dashboard-text-size="large"] { --dashboard-text-size: .875rem; --dashboard-title-size: 1rem; }
+body[data-dashboard-text-size="accessible"] { --dashboard-text-size: 1rem; --dashboard-title-size: 1.125rem; }
 
 body::before {
   content: "";
