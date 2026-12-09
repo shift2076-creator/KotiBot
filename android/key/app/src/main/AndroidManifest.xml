@@ -31,6 +31,13 @@
         android:networkSecurityConfig="@xml/network_security_config"
         tools:replace="android:allowBackup">
 
+        <!-- Contact manager, opened from the long-press shortcut on the app icon -->
+        <activity
+            android:name=".contacts.ContactsActivity"
+            android:exported="false"
+            android:label="Contacts"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- Provisioning Service -->
         <service
             android:name=".HandshakeService"
@@ -70,6 +77,10 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
 
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
