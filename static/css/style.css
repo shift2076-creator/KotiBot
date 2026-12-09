@@ -7040,3 +7040,16 @@ body[data-settings-page][data-settings-page] .app-main {
 a:where(:not([class])) {
   color: var(--primary);
 }
+
+/* Secondary controls share one subdued colour (owner, 2026-12-09): the card menu and card search buttons and the page chevrons. It follows the theme through the text and card colours; hover and focus keep the one Home hover look. The web search magnifier is not one of them. */
+.dashboard-home {
+  --subdued-control: color-mix(in srgb, var(--text) 62%, var(--dashboard-aside-bg));
+}
+
+.dashboard-home .dashboard-home-nowplaying-brand.dashboard-home-card-search-btn {
+  --ui-icon-circle-color: var(--subdued-control);
+}
+
+.dashboard-home .dashboard-home-pager {
+  color: var(--subdued-control);
+}
