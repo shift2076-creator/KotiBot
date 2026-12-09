@@ -11,10 +11,11 @@
     --text-attn: #007a59;
     --border: #8da197;
     --system: #00C8D6;
-    --dashboard-crumb-accent: #007D7D;
+    --dashboard-crumb-accent: var(--crumb);
     --tetrad-teal: #007D7D;
     --tetrad-red: #D00000;
     --tetrad-green: #00A700;
+    --tetrad-purple: #6F58C0;
     --tetrad-orange: #D05E00;
     --system-muted: #0098A2;
     --normal: #00B872;

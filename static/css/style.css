@@ -3108,27 +3108,27 @@ a.dashboard-home-media-link:focus-visible {
 }
 
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn)[data-mode="day"] {
-  --dashboard-home-mode-circle-bg: #78DCDC;
-  --dashboard-home-mode-icon-active: #FF953D;
+  --dashboard-home-mode-circle-bg: var(--primary-1);
+  --dashboard-home-mode-icon-active: var(--sun-3);
   --dashboard-home-mode-icon-filter: drop-shadow(0 1px 0 color-mix(in srgb, #000 72%, transparent)) drop-shadow(0 0 calc(var(--inner-space) * .35) color-mix(in srgb, #000 42%, transparent));
 }
 
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) .dashboard-home-light-btn[data-mode="evening"] {
-  --dashboard-home-mode-circle-bg: #2AB3B3;
-  --dashboard-home-mode-icon-active: #FFA860;
-  --dashboard-home-mode-icon-filter: drop-shadow(0 1px 0 color-mix(in srgb, #000 72%, transparent)) drop-shadow(0 0 calc(var(--inner-space) * .28) color-mix(in srgb, #FFA860 48%, transparent));
+  --dashboard-home-mode-circle-bg: var(--primary-3);
+  --dashboard-home-mode-icon-active: var(--sun-2);
+  --dashboard-home-mode-icon-filter: drop-shadow(0 1px 0 color-mix(in srgb, #000 72%, transparent)) drop-shadow(0 0 calc(var(--inner-space) * .28) color-mix(in srgb, var(--sun-2) 48%, transparent));
 }
 
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn)[data-mode="night"] {
-  --dashboard-home-mode-circle-bg: #007D7D;
+  --dashboard-home-mode-circle-bg: var(--primary-5);
   --dashboard-home-mode-icon-active: #fff;
   --dashboard-home-mode-icon-filter: drop-shadow(0 1px 0 color-mix(in srgb, #000 72%, transparent)) drop-shadow(0 0 calc(var(--inner-space) * .3) color-mix(in srgb, #fff 35%, transparent));
 }
 
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn)[data-mode="away"] {
-  --dashboard-home-mode-circle-bg: #04490A;
-  --dashboard-home-mode-icon-active: #56E356;
-  --dashboard-home-mode-icon-filter: drop-shadow(0 1px 0 color-mix(in srgb, #000 72%, transparent)) drop-shadow(0 0 calc(var(--inner-space) * .28) color-mix(in srgb, #56E356 42%, transparent));
+  --dashboard-home-mode-circle-bg: var(--away-circle);
+  --dashboard-home-mode-icon-active: var(--away-icon);
+  --dashboard-home-mode-icon-filter: drop-shadow(0 1px 0 color-mix(in srgb, #000 72%, transparent)) drop-shadow(0 0 calc(var(--inner-space) * .28) color-mix(in srgb, var(--away-icon) 42%, transparent));
 }
 
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn) .dashboard-home-mode-circle {
@@ -3318,13 +3318,13 @@ a.dashboard-home-media-link:focus-visible {
 }
 
 .dashboard-home-nowplaying-controls .dashboard-home-light-btn {
-  --dashboard-home-mode-circle-bg: #007D7D;
+  --dashboard-home-mode-circle-bg: var(--primary-5);
   --dashboard-home-mode-icon-active: #fff;
   text-decoration: none;
 }
 
 .dashboard-home-nowplaying-controls .dashboard-home-light-btn.is-primary .dashboard-home-mode-circle {
-  --ui-icon-circle-bg: #007D7D;
+  --ui-icon-circle-bg: var(--primary-5);
   --ui-icon-circle-color: #fff;
   --ui-icon-circle-border-color: #fff;
 }
@@ -6751,7 +6751,7 @@ body[data-dashboard-page="smarthome"] :is(.dashboard-device-card, .cameracard) :
 }
 
 .smart-home-filter-btn[aria-pressed="true"] .smart-home-filter-circle {
-  background: #007D7D;
+  background: var(--primary-5);
   --koti-icon-color: #fff;
 }
 
@@ -6793,6 +6793,10 @@ body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientC
 }
 
 .dashboard-standard-header .dashboard-home-logo {
+  display: block;
+  background-color: var(--primary);
+  -webkit-mask: url("/static/img/KotiBot.svg") center / contain no-repeat;
+  mask: url("/static/img/KotiBot.svg") center / contain no-repeat;
   flex: none;
   inline-size: calc(var(--control-size) * 1.25);
   max-inline-size: none;
@@ -6986,4 +6990,53 @@ body[data-settings-page][data-settings-page] .app-main {
   /* The buttons drop under the text, which wraps instead of being cut off. */
   #dashboardDevicesApp .settings-bluetooth-device-row { grid-template-columns: minmax(0, 1fr); }
   #dashboardDevicesApp .settings-bluetooth-device-meta { white-space: normal; }
+}
+
+/*
+ * Colour palettes (owner, 2026-12-09): five shades per hue, 1 light to 5 dark. Purple is the hue midway
+ * through the widest gap of the others (OKLCH 290.5, between teal and red) on their average lightness and
+ * chroma ladder. The user picks the primary (Settings, Appearance, Colour; data-primary on the root). The
+ * primary colours the KotiBot logo, page links and the Day/Evening/Night circles; the other roles pair with it.
+ */
+:root {
+  --teal-1: #78DCDC; --teal-2: #4BC6C6; --teal-3: #2AB3B3; --teal-4: #0CA2A2; --teal-5: #007D7D;
+  --red-1: #FF8B8B; --red-2: #FF6060; --red-3: #FF3D3D; --red-4: #FF1313; --red-5: #D00000;
+  --green-1: #81ED81; --green-2: #56E356; --green-3: #34D934; --green-4: #0FD00F; --green-5: #00A700;
+  --orange-1: #FFBF8B; --orange-2: #FFA860; --orange-3: #FF953D; --orange-4: #FF7E13; --orange-5: #D05E00;
+  --purple-1: #BEB3FF; --purple-2: #AA97FF; --purple-3: #9B82FE; --purple-4: #8E72F2; --purple-5: #6F58C0;
+}
+
+:root, :root[data-primary="teal"] {
+  --primary: var(--tetrad-teal); --primary-1: var(--teal-1); --primary-3: var(--teal-3); --primary-5: var(--teal-5);
+  --crumb: var(--tetrad-orange); --sun-2: var(--orange-2); --sun-3: var(--orange-3);
+  --away-circle: color-mix(in srgb, var(--green-5) 35%, #06160f); --away-icon: var(--green-2);
+}
+
+:root[data-primary="purple"] {
+  --primary: var(--tetrad-purple); --primary-1: var(--purple-1); --primary-3: var(--purple-3); --primary-5: var(--purple-5);
+  --crumb: var(--tetrad-green); --sun-2: var(--orange-2); --sun-3: var(--orange-3);
+  --away-circle: color-mix(in srgb, var(--green-5) 35%, #06160f); --away-icon: var(--green-2);
+}
+
+:root[data-primary="red"] {
+  --primary: var(--tetrad-red); --primary-1: var(--red-1); --primary-3: var(--red-3); --primary-5: var(--red-5);
+  --crumb: var(--tetrad-teal); --sun-2: var(--orange-2); --sun-3: var(--orange-3);
+  --away-circle: color-mix(in srgb, var(--green-5) 35%, #06160f); --away-icon: var(--green-2);
+}
+
+:root[data-primary="green"] {
+  --primary: var(--tetrad-green); --primary-1: var(--green-1); --primary-3: var(--green-3); --primary-5: var(--green-5);
+  --crumb: var(--tetrad-purple); --sun-2: var(--orange-2); --sun-3: var(--orange-3);
+  --away-circle: color-mix(in srgb, var(--teal-5) 35%, #06160f); --away-icon: var(--teal-2);
+}
+
+:root[data-primary="orange"] {
+  --primary: var(--tetrad-orange); --primary-1: var(--orange-1); --primary-3: var(--orange-3); --primary-5: var(--orange-5);
+  --crumb: var(--tetrad-teal); --sun-2: var(--red-2); --sun-3: var(--red-3);
+  --away-circle: color-mix(in srgb, var(--green-5) 35%, #06160f); --away-icon: var(--green-2);
+}
+
+/* Plain page links take the primary colour; classed links and buttons keep their own. */
+a:where(:not([class])) {
+  color: var(--primary);
 }

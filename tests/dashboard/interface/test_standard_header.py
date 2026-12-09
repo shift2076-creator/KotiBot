@@ -29,7 +29,8 @@ class StandardHeaderTests(unittest.TestCase):
     def test_the_header_is_one_static_element_shared_by_every_page(self):
         template = read("templates/index.html")
         self.assertEqual(template.count('id="dashboardHeader"'), 1)
-        self.assertEqual(template.count("img/KotiBot.svg"), 1)
+        self.assertEqual(template.count('class="dashboard-home-logo"'), 1)
+        self.assertNotIn("img/KotiBot.svg", template)
         # It sits in the app shell above every page section, so no per-page section rule can move it.
         shell = template[template.index('<div class="app-main">'):]
         self.assertLess(shell.index('id="dashboardHeader"'), shell.index('id="sectionClients"'))
@@ -40,8 +41,8 @@ class StandardHeaderTests(unittest.TestCase):
 
     def test_crumb_colours_alternate(self):
         self.assertIn(".dashboard-home-title > :nth-child(even)", self.block)
-        self.assertIn("--dashboard-crumb-accent: #4BC6C6;", read("static/css/theme-dark.css"))
-        self.assertIn("--dashboard-crumb-accent: #007D7D;", read("static/css/theme-light.css"))
+        self.assertIn("--dashboard-crumb-accent: var(--crumb);", read("static/css/theme-dark.css"))
+        self.assertIn("--dashboard-crumb-accent: var(--crumb);", read("static/css/theme-light.css"))
 
     def test_every_crumb_but_the_last_goes_back_home(self):
         self.assertIn('class="dashboard-header-crumb" type="button" data-dashboard-action="aside-home"', self.render)
