@@ -25,12 +25,11 @@ const EXPECTED = {
   theater: ['jellyfin', '/'],
   wiki: ['wiki', '/'],
   passwords: ['vault', '/'],
-  calendar: ['calendar', '/'],
 };
 
 for (const domain of ['kotibot.lan', 'kotibot.app']) {
   test(`every service follows ${domain}`, () => {
-    for (const host of [domain, `calendar.${domain}`]) {
+    for (const host of [domain, `arcade.${domain}`]) {
       const w = on(host);
 
       for (const [key, [name, tail]] of Object.entries(EXPECTED)) {

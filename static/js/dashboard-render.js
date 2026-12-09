@@ -5098,8 +5098,7 @@ const DASHBOARD_SERVICE_CHOICES = [
   ["documents", "Documents", ["isolated", "none"]],
   ["wiki", "Offline Wiki", ["shared", "none"]],
   ["passwords", "Password Manager", ["isolated"]],
-  ["photos", "Photos", ["shared", "isolated", "none"]],
-  ["radicale", "Calendar and Contacts", ["shared", "isolated", "none"]]
+  ["photos", "Photos", ["shared", "isolated", "none"]]
 ];
 const DASHBOARD_SERVICE_DEFAULTS = { kotibot_controls: "off", kotibot_monitor: "off", passwords: "isolated", books: "shared", games: "shared", videos: "shared", wiki: "shared" };
 const DASHBOARD_SERVICE_MODE_LABELS = { off: "Off", on: "On", shared: "Shared", isolated: "Individual", none: "No access" };

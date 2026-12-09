@@ -16,7 +16,6 @@ def configure():
     from .integrations.jellyfin import JellyfinAdapter
     from .integrations.navidrome import NavidromeAdapter
     from .integrations.paperless import PaperlessAdapter
-    from .integrations.radicale import RadicaleAdapter
     from .integrations.lychee import LycheeAdapter
     for key, value in config.get('public_urls', {}).items():
         parsed = urlsplit(value)
@@ -37,9 +36,6 @@ def configure():
     photos = config.get('lychee')
     if photos:
         ADAPTERS['photos'] = LycheeAdapter(photos['origin'], photos['admin_token'])
-    calendar = config.get('radicale')
-    if calendar:
-        ADAPTERS['radicale'] = RadicaleAdapter(calendar['users_file'])
     video = config.get('jellyfin')
     if video:
         ADAPTERS['videos'] = JellyfinAdapter(video['origin'], video['api_key'])

@@ -20,7 +20,6 @@
     theater: { subdomain: "jellyfin", port: 8096 },
     wiki: { subdomain: "wiki", port: 8084 },
     passwords: { subdomain: "vault", port: 8448 },
-    calendar: { subdomain: "calendar", port: 5232 },
     addUser: { path: "/users/add", lanHost: PIVAULT_LAN_HOST }
   };
 

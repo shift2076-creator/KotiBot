@@ -54,6 +54,11 @@ class ServiceAccessTests(unittest.TestCase):
             with self.assertRaises(ValueError, msg=f"{key} {mode}"):
                 pa.normalize_access({key: mode})
 
+    def test_the_retired_radicale_choice_is_ignored_and_never_saved(self):
+        access = pa.normalize_access({"music": "isolated", "radicale": "shared"})
+        self.assertNotIn("radicale", access)
+        self.assertEqual(access["music"], "isolated")
+
     def test_unknown_services_and_non_objects_are_refused(self):
         for bad in ({"nope": "shared"}, ["music"], "music"):
             with self.assertRaises(ValueError):

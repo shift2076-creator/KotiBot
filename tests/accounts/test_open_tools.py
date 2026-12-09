@@ -106,11 +106,10 @@ class OpenToolsTests(TestCase):
         self.assertRegex(row(markup, 'passwords'), r'value="isolated"[^>]* checked disabled>')
         self.assertNotIn('value="none"', row(markup, 'passwords'))
 
-    def test_radicale_offers_no_shared_access_and_rejects_shared(self):
+    def test_radicale_is_gone_from_add_user_and_rejected(self):
         self.client.force_login(self.admin)
         markup = self.client.get('/users/add', secure=True).content.decode()
-        self.assertNotIn('value="shared"', row(markup, 'radicale'))
-        self.assertIn('value="none"', row(markup, 'radicale'))
+        self.assertNotIn('radicale', markup.lower())
         with self.assertRaises(ValidationError):
             normalize_access({'radicale': 'shared'})
 

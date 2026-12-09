@@ -264,7 +264,7 @@ class CertificatePageTests(DeviceTestCase):
         self.assertContains(response, 'href="https://testserver/"')
         self.assertContains(response, 'href="https://testserver:8448/"')
         self.assertContains(response, 'href="https://testserver/music/"')
-        self.assertContains(response, 'href="https://testserver:5232/"')
+        self.assertNotContains(response, ':5232')
 
     def test_tool_addresses_follow_the_host_the_admin_used(self):
         self.client.force_login(self.admin)

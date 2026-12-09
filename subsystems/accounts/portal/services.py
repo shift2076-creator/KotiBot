@@ -6,7 +6,7 @@ from .setup_logging import event
 SERVICES = (
     ('books', 'Books'), ('games', 'Games'), ('music', 'Music'), ('videos', 'Videos'),
     ('documents', 'Documents'), ('wiki', 'Offline Wiki'),
-    ('passwords', 'Password Manager'), ('photos', 'Photos'), ('radicale', 'Radicale'),
+    ('passwords', 'Password Manager'), ('photos', 'Photos'),
 )
 ADAPTERS = {}
 # Tools with no per-user account. Access is either shared or none; there is no account to create.
@@ -16,8 +16,8 @@ FIXED_MODES = {'passwords': 'isolated'}
 # Tools that start on Shared in a new invitation. Admins can still choose No access for them on Add user.
 SHARED_BY_DEFAULT = ('books', 'games', 'videos', 'wiki')
 # Shared services use one login for everyone. The admin's vault holds it, and joining copies it into each new vault.
-# Nothing is created per person for these. Videos is shared or none; Music, Photos and Radicale are shared or per user.
-SHARED_LOGIN = ('books', 'games', 'music', 'videos', 'photos', 'radicale')
+# Nothing is created per person for these. Videos is shared or none; Music and Photos are shared or per user.
+SHARED_LOGIN = ('books', 'games', 'music', 'videos', 'photos')
 
 
 def fixed_mode(key):
@@ -38,7 +38,6 @@ SERVICE_DETAILS = {
     'music': ('Entertainment', 'Navidrome'), 'videos': ('Entertainment', 'Jellyfin'),
     'documents': ('Knowledge', 'Paperless-ngx'), 'wiki': ('Knowledge', 'Kiwix'),
     'photos': ('Home Tools', 'Lychee'),
-    'radicale': ('Home Tools', 'CalDAV and CardDAV'),
     'passwords': ('Tools', 'Vaultwarden'),
 }
 

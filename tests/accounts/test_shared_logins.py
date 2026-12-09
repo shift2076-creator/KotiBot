@@ -28,7 +28,7 @@ class SharedPlanTests(TestCase):
     def setUp(self):
         self.user = User(email='alex@example.com', display_name='Alex', role='user', service_access={
             'passwords': 'isolated', 'books': 'shared', 'games': 'shared', 'music': 'shared', 'videos': 'shared',
-            'photos': 'shared', 'radicale': 'shared', 'documents': 'isolated'})
+            'photos': 'shared', 'documents': 'isolated'})
         self.adapters = patch.dict(ADAPTERS, {
             'passwords': stub(credential_username=lambda user: user.email),
             'documents': stub(credential_username=lambda user: user.email),

@@ -1,5 +1,3 @@
-import os
-import tempfile
 from unittest import mock
 
 from django.core.exceptions import ValidationError
@@ -10,7 +8,6 @@ from portal.integrations.jellyfin import JellyfinAdapter
 from portal.integrations.lychee import LycheeAdapter
 from portal.integrations.navidrome import NavidromeAdapter
 from portal.integrations.paperless import PaperlessAdapter
-from portal.integrations.radicale import RadicaleAdapter
 from portal.models import User
 from portal.services import ADAPTERS
 from .test_navidrome import ADMIN, ADMIN_PASSWORD, FakeNavidrome
@@ -130,16 +127,6 @@ class PaperlessListTests(SimpleTestCase):
         client = FakeRows({'/api/users/?page_size=100': {'results': [{'id': 2, 'username': 'alice'}]}})
         adapter = PaperlessAdapter('http://paperless:8000', 'token', client_factory=client.factory)
         self.assertEqual(adapter.list_accounts(), ['alice'])
-
-
-class RadicaleListTests(SimpleTestCase):
-    def test_returns_login_names_and_never_the_password_hash(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = os.path.join(folder, 'users')
-            with open(path, 'w', encoding='utf-8') as handle:
-                handle.write('Alice@Example.com:$2b$12$not-a-real-hash-for-tests\n')
-            adapter = RadicaleAdapter(path)
-            self.assertEqual(adapter.list_accounts(), ['alice@example.com'])
 
 
 class NavidromeListTests(SimpleTestCase):

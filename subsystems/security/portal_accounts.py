@@ -17,11 +17,14 @@ HOME_KEYS = ("kotibot_controls", "kotibot_monitor")
 # KotiBot's own pages first, then the apps in the order the portal shows them.
 SERVICES = HOME_KEYS + (
     "books", "games", "music", "videos", "documents", "wiki",
-    "passwords", "photos", "radicale",
+    "passwords", "photos",
 )
 
+# Services that no longer exist. An old account or export may still carry them; they are ignored, never saved.
+RETIRED_SERVICES = ("radicale",)
+
 # What each service can offer one person. The portal's adapters decide this
-# for the apps (Navidrome, Lychee and Radicale shared or individual; Paperless
+# for the apps (Navidrome and Lychee shared or individual; Paperless
 # and Vaultwarden individual only; the rest shared only).
 MODES = {
     "kotibot_controls": ("off", "on"),
@@ -34,7 +37,6 @@ MODES = {
     "wiki": ("shared", "none"),
     "passwords": ("isolated",),
     "photos": ("shared", "isolated", "none"),
-    "radicale": ("shared", "isolated", "none"),
 }
 
 # Start on Shared in a new account. KotiBot's pages start Off, Password Manager
@@ -76,7 +78,7 @@ def normalize_access(values) -> dict:
     if not isinstance(values, dict):
         raise ValueError("invalid service access")
 
-    unknown = set(values) - set(SERVICES)
+    unknown = set(values) - set(SERVICES) - set(RETIRED_SERVICES)
 
     if unknown:
         raise ValueError("unknown service: " + ", ".join(sorted(map(str, unknown))))

@@ -10,7 +10,7 @@ from portal.models import Invitation, User
 from portal.runtime import PUBLIC_URLS
 from portal.services import ADAPTERS
 
-ACCOUNT_KEYS = ('music', 'videos', 'documents', 'photos', 'radicale', 'passwords')
+ACCOUNT_KEYS = ('music', 'videos', 'documents', 'photos', 'passwords')
 
 
 class FakeAdapter:
@@ -44,7 +44,6 @@ class EnrollmentFlowTests(TestCase):
             'videos': FakeAdapter('videos', ('shared',), self.calls),
             'documents': FakeAdapter('documents', ('isolated',), self.calls),
             'photos': FakeAdapter('photos', ('isolated',), self.calls),
-            'radicale': FakeAdapter('radicale', ('isolated',), self.calls),
             'passwords': FakeAdapter('passwords', ('isolated',), self.calls),
         }
         for key in ACCOUNT_KEYS:
@@ -66,34 +65,33 @@ class EnrollmentFlowTests(TestCase):
 
     def test_every_requested_account_is_provisioned_once_in_order(self):
         _, code = issue('Alex', 'user', {'music': 'shared', 'documents': 'isolated', 'photos': 'isolated',
-                                          'radicale': 'isolated', 'passwords': 'isolated'}, self.admin)
+                                          'passwords': 'isolated'}, self.admin)
         response = self.enroll(code)
         self.assertEqual(response.status_code, 302)
         # Password Manager goes last because its encrypted entries need the other accounts first.
-        self.assertEqual(self.calls, ['music', 'videos', 'documents', 'photos', 'radicale', 'passwords'])
+        self.assertEqual(self.calls, ['music', 'videos', 'documents', 'photos', 'passwords'])
         user = User.objects.get(email='alex@example.com')
         self.assertEqual(user.service_access, {'books': 'shared', 'games': 'shared', 'music': 'shared',
             'videos': 'shared', 'documents': 'isolated', 'wiki': 'shared', 'passwords': 'isolated',
-            'photos': 'isolated', 'radicale': 'isolated'})
+            'photos': 'isolated'})
         self.assertTrue(Invitation.objects.get().used_at)
         for key in ACCOUNT_KEYS:
             self.adapters[key].rollback.assert_not_called()
 
     def test_a_declined_service_is_never_provisioned(self):
         _, code = issue('Alex', 'user', {'music': 'none', 'videos': 'none', 'documents': 'none',
-                                          'photos': 'none', 'radicale': 'none'}, self.admin)
+                                          'photos': 'none'}, self.admin)
         self.assertEqual(self.enroll(code).status_code, 302)
         # Password Manager is always per user, so it is provisioned whatever is posted.
         self.assertEqual(self.calls, ['passwords'])
         user = User.objects.get(email='alex@example.com')
         self.assertEqual(user.service_access['music'], 'none')
         self.assertEqual(user.service_access['videos'], 'none')
-        self.assertEqual(user.service_access['radicale'], 'none')
 
     def test_failure_partway_rolls_back_earlier_accounts_and_releases_the_code(self):
         self.adapters['photos'].fail = True
         _, code = issue('Alex', 'user', {'music': 'shared', 'documents': 'isolated', 'photos': 'isolated',
-                                          'radicale': 'isolated', 'passwords': 'isolated'}, self.admin)
+                                          'passwords': 'isolated'}, self.admin)
         with self.assertLogs('portal.setup', level='WARNING'):
             response = self.enroll(code)
         self.assertEqual(response.status_code, 400)
