@@ -6351,8 +6351,12 @@ window.toggleDashboardGroupByRoom = function () {
   setDashboardGroupByRoom(true);
 };
 
+const DASHBOARD_TEXT_SIZES = [["small", "Small"], ["normal", "Normal"], ["large", "Large"], ["accessible", "Accessible"]];
+
 function dashboardCleanTextSizeMode(mode) {
-  return String(mode || "").toLowerCase() === "accessible" ? "accessible" : "normal";
+  const clean = String(mode || "").toLowerCase();
+
+  return DASHBOARD_TEXT_SIZES.some(([id]) => id === clean) ? clean : "normal";
 }
 
 window.setDashboardTextSize = function (mode) {
@@ -6363,29 +6367,84 @@ window.setDashboardTextSize = function (mode) {
   syncDashboardTextSizeControls?.();
 };
 
-window.toggleDashboardTextSize = function () {
-  const current = dashboardCleanTextSizeMode(document.body.dataset.dashboardTextSize || localStorage.getItem("dashboardTextSize"));
-  setDashboardTextSize(current === "accessible" ? "normal" : "accessible");
+window.showDashboardTextSize = function () {
+  window.ensureDashboardAppearanceModalShells?.();
+
+  const modal = document.getElementById("dashboardTextSizeModal");
+  const slider = document.getElementById("dashboardTextSizeSlider");
+  if (!modal || !slider) return;
+
+  slider.oninput = () => setDashboardTextSize(DASHBOARD_TEXT_SIZES[Number(slider.value)]?.[0]);
+  syncDashboardTextSizeControls();
+
+  modal.hidden = false;
+  document.body.classList.add("modal-open");
+  slider.focus();
 };
 
-// One button steps through System, then every shade.
-window.cycleDashboardTheme = function () {
-  const order = [["system", ""], ...Object.entries(DASHBOARD_SHADES)
-    .flatMap(([theme, shades]) => Object.keys(shades).map(shade => [theme, shade]))];
-  const mode = dashboardThemeMode();
-  const shade = mode === "system" ? "" : dashboardShade(mode);
-  const [theme, next] = order[(order.findIndex(item => item[1] === shade) + 1) % order.length];
+window.hideDashboardTextSize = function () {
+  const modal = document.getElementById("dashboardTextSizeModal");
 
+  if (modal) modal.hidden = true;
+  dashboardCloseModalOpenClassIfNeeded();
+};
+
+// Settings, Appearance, Theme: System follows the device; the other choices are the shades in DASHBOARD_SHADES.
+window.setDashboardTheme = function (theme, shade) {
   if (theme === "system") {
     localStorage.removeItem("dashboardTheme");
     localStorage.removeItem("dashboardShade");
-  } else {
+  } else if (Object.hasOwn(DASHBOARD_SHADES[theme] || {}, shade)) {
     localStorage.setItem("dashboardTheme", theme);
-    localStorage.setItem("dashboardShade", next);
+    localStorage.setItem("dashboardShade", shade);
+  } else {
+    return;
   }
 
   applyDashboardSystemTheme?.();
   syncDashboardThemeControls?.();
+  document.querySelector('#dashboardThemeGrid [aria-pressed="true"]')?.focus();
+};
+
+function dashboardThemeGridHtml() {
+  const mode = dashboardThemeMode();
+  const current = mode === "system" ? "system" : dashboardShade(mode);
+  const choices = [["system", "", "System"], ...Object.entries(DASHBOARD_SHADES)
+    .flatMap(([theme, shades]) => Object.entries(shades).map(([shade, name]) => [theme, shade, name]))];
+
+  return choices.map(([theme, shade, name]) => {
+    const id = shade || "system";
+    const selected = id === current;
+
+    return `
+      <button type="button" class="appearance-theme-card" data-dashboard-action="set-dashboard-theme"
+        data-pick-theme="${escAttr(theme)}" data-pick-shade="${escAttr(shade)}" data-swatch="${escAttr(id)}"
+        aria-pressed="${selected}" aria-label="${escAttr(name)}">
+        <span class="appearance-theme-square"><span class="appearance-theme-name">${esc(name)}</span></span>
+        ${selected ? `<span class="appearance-theme-check">${window.dashboardIconHtml("check_circle")}</span>` : ""}
+      </button>
+    `;
+  }).join("");
+}
+
+window.showDashboardTheme = function () {
+  window.ensureDashboardAppearanceModalShells?.();
+
+  const modal = document.getElementById("dashboardThemeModal");
+  if (!modal) return;
+
+  syncDashboardThemeControls();
+
+  modal.hidden = false;
+  document.body.classList.add("modal-open");
+  modal.querySelector('[aria-pressed="true"]')?.focus();
+};
+
+window.hideDashboardTheme = function () {
+  const modal = document.getElementById("dashboardThemeModal");
+
+  if (modal) modal.hidden = true;
+  dashboardCloseModalOpenClassIfNeeded();
 };
 
 window.syncDashboardThemeControls = function () {
@@ -6393,6 +6452,7 @@ window.syncDashboardThemeControls = function () {
   const name = mode === "system" ? "System" : DASHBOARD_SHADES[mode][dashboardShade(mode)];
   const btn = document.getElementById("dashboardThemeToggle");
   const label = document.getElementById("dashboardThemeToggleLabel");
+  const grid = document.getElementById("dashboardThemeGrid");
 
   if (btn) {
     btn.title = `Theme: ${name}`;
@@ -6400,19 +6460,21 @@ window.syncDashboardThemeControls = function () {
   }
 
   if (label) label.textContent = name;
+  if (grid) grid.innerHTML = dashboardThemeGridHtml();
 };
 
-// Settings, Appearance, Smart Home View: this account's choice between Controls, Monitor and Sensors as
+// Settings, Appearance, Smart Home: this account's choice between Controls, Monitor and Sensors as
 // separate pages and one combined page. Saved on the account; the server writes only when it changes.
 window.syncDashboardSmartHomeViewControl = function () {
   const combined = document.body.dataset.smartHomeView === "combined";
   const btn = document.getElementById("dashboardSmartHomeViewToggle");
   const label = document.getElementById("dashboardSmartHomeViewToggleLabel");
-  const title = `Smart Home View: ${combined ? "Combined" : "Separate"}`;
+  const title = `Smart Home: ${combined ? "Combined" : "Separate"}`;
 
   if (btn) {
     btn.title = title;
     btn.setAttribute("aria-label", title);
+    window.setDashboardIcon?.(btn.querySelector(".koti-icon"), combined ? "koti-fa-table-cells-large" : "koti-icon-grid-split");
   }
 
   if (label) label.textContent = combined ? "Combined" : "Separate";
@@ -6452,20 +6514,32 @@ window.toggleDashboardSmartHomeView = async function () {
 
 window.syncDashboardTextSizeControls = function () {
   const clean = dashboardCleanTextSizeMode(document.body.dataset.dashboardTextSize || localStorage.getItem("dashboardTextSize"));
+  const index = DASHBOARD_TEXT_SIZES.findIndex(([id]) => id === clean);
+  const name = DASHBOARD_TEXT_SIZES[index][1];
   const btn = document.getElementById("dashboardTextSizeToggle");
   const label = document.getElementById("dashboardTextSizeToggleLabel");
-  const title = clean === "accessible" ? "Text Size: Accessible" : "Text Size: Normal";
+  const slider = document.getElementById("dashboardTextSizeSlider");
+  const stops = document.getElementById("dashboardTextSizeStops");
 
   document.body.dataset.dashboardTextSize = clean;
 
   if (btn) {
     btn.classList.remove("active");
-    btn.title = title;
-    btn.setAttribute("aria-label", title);
+    btn.title = `Text Size: ${name}`;
+    btn.setAttribute("aria-label", `Text Size: ${name}`);
   }
 
-  if (label) {
-    label.textContent = clean === "accessible" ? "Accessible" : "Normal";
+  if (label) label.textContent = name;
+
+  if (slider) {
+    slider.value = String(index);
+    slider.setAttribute("aria-valuetext", name);
+  }
+
+  if (stops) {
+    stops.innerHTML = DASHBOARD_TEXT_SIZES
+      .map(([id, text]) => `<span${id === clean ? ' class="is-current"' : ""}>${esc(text)}</span>`)
+      .join("");
   }
 };
 

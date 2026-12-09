@@ -53,11 +53,11 @@ class SettingsPivaultToolsTests(unittest.TestCase):
 
     def test_content_is_one_group_and_the_account_group_is_people(self):
         names = re.findall(r'dashboardSettingsGroupHtml\("([^"]+)"', self.settings_body())
-        self.assertEqual(names, ["Appearance", "My Content", "People", "Server", "Smart Home"])
+        self.assertEqual(names, ["Appearance", "My Content", "People", "Smart Home", "System"])
 
     def test_every_setting_is_still_there(self):
         body = self.settings_body()
-        for action in ("toggle-dashboard-text-size", "toggle-dashboard-theme",
+        for action in ("show-dashboard-text-size", "show-dashboard-theme",
                        "show-dashboard-clients-modal", "show-bluetooth-settings", "show-dashboard-matter-settings",
                        "aside-show-activity", "show-home-lighting-settings", "show-home-arming-settings",
                        "show-dashboard-users-settings", "show-pivault-devices",
@@ -215,7 +215,7 @@ class SettingsPivaultToolsTests(unittest.TestCase):
 
     def test_group_membership_and_no_account_row_or_server_footer(self):
         body = self.settings_body()
-        server = body[body.index('dashboardSettingsGroupHtml("Server"'):]
+        server = body[body.index('dashboardSettingsGroupHtml("System"'):]
         for label in ("Bluetooth", "Certificate"):
             self.assertIn(f'label: "{label}"', server)
         accounts = next(l for l in body.splitlines() if 'label: "Accounts"' in l)

@@ -255,7 +255,7 @@ window.bindDashboardSystemTheme = function () {
 };
 
 const initialGroupByRoom = true;
-const initialDashboardTextSize = cleanDashboardPref(dashboardPref("dashboardTextSize"), ["normal", "accessible"], "normal");
+const initialDashboardTextSize = cleanDashboardPref(dashboardPref("dashboardTextSize"), ["small", "normal", "large", "accessible"], "normal");
 const initialDashboardPage = dashboardAllowedPage(savedDashboardPage());
 const initialRenderHomepage = initialDashboardPage === "home";
 const initialRenderControls = initialDashboardPage === "controls";

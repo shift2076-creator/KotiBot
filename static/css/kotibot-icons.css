@@ -284,6 +284,7 @@
 .koti-icon-sensor { --koti-icon-url: url("../img/dashboard-icons/koti__sensor.svg"); }
 .koti-icon-matter { --koti-icon-url: url("../img/dashboard-icons/koti__matter.svg"); }
 .koti-icon-calibrate { --koti-icon-url: url("../img/dashboard-icons/koti__calibrate.svg"); }
+.koti-icon-grid-split { --koti-icon-url: url("../img/dashboard-icons/koti__grid-split.svg"); }
 .koti-fa-satellite-dish { --koti-icon-url: url("../img/dashboard-icons/fas__satellite-dish.svg"); }
 .koti-fa-laptop { --koti-icon-url: url("../img/dashboard-icons/fas__laptop.svg"); }
 .koti-fa-mobile-screen { --koti-icon-url: url("../img/dashboard-icons/fas__mobile-screen.svg"); }

@@ -1,6 +1,60 @@
 "use strict";
 var S = window.appState;
 
+// Settings, Appearance pop-ups. Text Size is a four-stop slider; Theme is a grid of the page and card colours.
+window.ensureDashboardAppearanceModalShells = function () {
+  if (!document.getElementById("dashboardTextSizeModal")) {
+    document.body.insertAdjacentHTML("beforeend", `
+      <div id="dashboardTextSizeModal" class="modal" hidden data-dashboard-modal="text-size">
+        <div class="modal-shell appearance-popup" role="dialog" aria-modal="true" aria-labelledby="dashboardTextSizeModalTitle">
+          <div class="modal-head">
+            <div class="modal-title-wrap">
+              <h1 id="dashboardTextSizeModalTitle" class="modal-title">Text Size</h1>
+            </div>
+            <button class="modal-close" type="button" aria-label="Close text size" data-dashboard-action="hide-dashboard-text-size">
+              ${window.dashboardIconHtml("close")}
+            </button>
+          </div>
+
+          <div class="modal-body">
+            <section class="modal-section appearance-text-size">
+              <div class="appearance-text-sample">
+                <div class="appearance-text-sample-title">Living Room</div>
+                <div class="appearance-text-sample-line">Lamp is on, 21.5 degrees</div>
+              </div>
+              <input id="dashboardTextSizeSlider" class="appearance-text-slider" type="range" min="0" max="3" step="1" value="1" aria-label="Text size" aria-valuetext="Normal">
+              <div id="dashboardTextSizeStops" class="appearance-text-stops" aria-hidden="true"></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    `);
+  }
+
+  if (!document.getElementById("dashboardThemeModal")) {
+    document.body.insertAdjacentHTML("beforeend", `
+      <div id="dashboardThemeModal" class="modal" hidden data-dashboard-modal="theme">
+        <div class="modal-shell appearance-popup appearance-popup-wide" role="dialog" aria-modal="true" aria-labelledby="dashboardThemeModalTitle">
+          <div class="modal-head">
+            <div class="modal-title-wrap">
+              <h1 id="dashboardThemeModalTitle" class="modal-title">Theme</h1>
+            </div>
+            <button class="modal-close" type="button" aria-label="Close theme" data-dashboard-action="hide-dashboard-theme">
+              ${window.dashboardIconHtml("close")}
+            </button>
+          </div>
+
+          <div class="modal-body">
+            <section class="modal-section">
+              <div id="dashboardThemeGrid" class="appearance-theme-grid"></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    `);
+  }
+};
+
 window.ensureDashboardHomeLightingModalShells = function () {
   if (!document.getElementById("dashboardHomeLightingModal")) {
     document.body.insertAdjacentHTML("beforeend", `
@@ -3884,7 +3938,7 @@ function dashboardSettingsTileInnerHtml({ icon, label, valueId = "", value = "",
 
 function dashboardSettingsTileHtml(tile) {
   return `
-    <button${tile.id ? ` id="${escAttr(tile.id)}"` : ""} class="settings-tile${tile.danger ? " settings-tile-danger" : ""}" type="button" data-dashboard-action="${escAttr(tile.action)}"${tile.admin ? " data-dashboard-admin-only hidden" : ""}>
+    <button${tile.id ? ` id="${escAttr(tile.id)}"` : ""} class="settings-tile" type="button" data-dashboard-action="${escAttr(tile.action)}"${tile.admin ? " data-dashboard-admin-only hidden" : ""}>
       ${dashboardSettingsTileInnerHtml(tile)}
     </button>
   `;
@@ -3915,9 +3969,9 @@ function dashboardSettingsBodyHtml() {
 
   return `
     ${dashboardSettingsGroupHtml("Appearance", [
-      tile({ id: "dashboardSmartHomeViewToggle", action: "toggle-dashboard-smart-home-view", icon: "koti-fa-table-cells-large", label: "Smart Home View", valueId: "dashboardSmartHomeViewToggleLabel", value: "Separate" }),
-      tile({ id: "dashboardTextSizeToggle", action: "toggle-dashboard-text-size", icon: "format_size", label: "Text Size", valueId: "dashboardTextSizeToggleLabel", value: "Normal" }),
-      tile({ id: "dashboardThemeToggle", action: "toggle-dashboard-theme", icon: "dark_mode", label: "Theme", valueId: "dashboardThemeToggleLabel", value: "System" })
+      tile({ id: "dashboardSmartHomeViewToggle", action: "toggle-dashboard-smart-home-view", icon: "koti-icon-grid-split", label: "Smart Home", valueId: "dashboardSmartHomeViewToggleLabel", value: "Separate" }),
+      tile({ id: "dashboardTextSizeToggle", action: "show-dashboard-text-size", icon: "format_size", label: "Text Size", valueId: "dashboardTextSizeToggleLabel", value: "Normal" }),
+      tile({ id: "dashboardThemeToggle", action: "show-dashboard-theme", icon: "dark_mode", label: "Theme", valueId: "dashboardThemeToggleLabel", value: "System" })
     ])}
     ${dashboardSettingsGroupHtml("My Content", [
       tile({ action: "show-pivault-devices", icon: "mobile_screen", label: "Apps", admin: true }),
@@ -3931,14 +3985,6 @@ function dashboardSettingsBodyHtml() {
       dashboardPivaultToolTileHtml("Add User"),
       tile({ action: "show-dashboard-sessions", icon: "koti-fa-laptop", label: "Sessions" })
     ])}
-    ${dashboardSettingsGroupHtml("Server", [
-      tile({ action: "show-bluetooth-settings", icon: "bluetooth", label: "Bluetooth" }),
-      tile({ action: "show-pivault-certificate", icon: "key", label: "Certificate" }),
-      tile({ action: "show-dashboard-jobs", icon: "schedule", label: "Jobs", valueId: "settingsJobsSummary" }),
-      tile({ action: "show-pivault-network", icon: "koti-fa-network-wired", label: "Network" }),
-      tile({ action: "show-pivault-notifications", icon: "notifications", label: "Notifications", valueId: "settingsNotificationsSummary", valueClass: "settings-tile-badge" }),
-      tile({ action: "restart-server", icon: "restart_alt", label: "Restart Server", danger: true })
-    ], { admin: true })}
     ${dashboardSettingsGroupHtml("Smart Home", [
       tile({ action: "aside-show-activity", icon: "history", label: "Activity" }),
       tile({ action: "show-dashboard-clients-modal", icon: "koti-fa-table-cells-large", label: "Clients", admin: true }),
@@ -3946,6 +3992,14 @@ function dashboardSettingsBodyHtml() {
       tile({ action: "show-home-lighting-settings", icon: "auto_awesome", label: "Scenes" }),
       tile({ action: "show-home-arming-settings", icon: "security", label: "Security" })
     ])}
+    ${dashboardSettingsGroupHtml("System", [
+      tile({ action: "show-bluetooth-settings", icon: "bluetooth", label: "Bluetooth" }),
+      tile({ action: "show-pivault-certificate", icon: "key", label: "Certificate" }),
+      tile({ action: "show-dashboard-jobs", icon: "schedule", label: "Jobs", valueId: "settingsJobsSummary" }),
+      tile({ action: "show-pivault-network", icon: "koti-fa-network-wired", label: "Network" }),
+      tile({ action: "show-pivault-notifications", icon: "notifications", label: "Notifications", valueId: "settingsNotificationsSummary", valueClass: "settings-tile-badge" }),
+      tile({ action: "restart-server", icon: "restart_alt", label: "Restart Server" })
+    ], { admin: true })}
   `;
 }
 

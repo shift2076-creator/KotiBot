@@ -136,6 +136,8 @@
 
   function closeTopModal() {
     const orderedClosers = [
+      ["dashboardTextSizeModal", "hideDashboardTextSize"],
+      ["dashboardThemeModal", "hideDashboardTheme"],
       ["dashboardActivityModal", "hideActivityModal"],
       ["dashboardHomeArmingActionModal", "hideDashboardHomeArmingActionPicker"],
       ["dashboardHomeArmingModal", "hideDashboardHomeArmingSettings"],
@@ -479,16 +481,28 @@
       await window.saveMatterEnvironmentSettingsFromModal?.();
       return true;
     },
-    "toggle-dashboard-text-size": () => {
-      window.toggleDashboardTextSize?.();
+    "show-dashboard-text-size": () => {
+      window.showDashboardTextSize?.();
+      return true;
+    },
+    "hide-dashboard-text-size": () => {
+      window.hideDashboardTextSize?.();
       return true;
     },
     "toggle-dashboard-smart-home-view": async () => {
       await window.toggleDashboardSmartHomeView?.();
       return true;
     },
-    "toggle-dashboard-theme": () => {
-      window.cycleDashboardTheme?.();
+    "show-dashboard-theme": () => {
+      window.showDashboardTheme?.();
+      return true;
+    },
+    "hide-dashboard-theme": () => {
+      window.hideDashboardTheme?.();
+      return true;
+    },
+    "set-dashboard-theme": (el) => {
+      window.setDashboardTheme?.(el.dataset.pickTheme, el.dataset.pickShade);
       return true;
     },
     "show-dashboard-users-settings": async () => {

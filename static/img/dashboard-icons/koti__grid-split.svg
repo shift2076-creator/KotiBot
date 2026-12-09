@@ -1,0 +1,10 @@
+<!-- Grid Split / KotiBot custom solid icon: four separate boxes (Smart Home, Separate view) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="koti-grid-split-title">
+  <title id="koti-grid-split-title">Grid Split</title>
+  <g fill="currentColor">
+    <rect x="32" y="32" width="200" height="200" rx="48"/>
+    <rect x="280" y="32" width="200" height="200" rx="48"/>
+    <rect x="32" y="280" width="200" height="200" rx="48"/>
+    <rect x="280" y="280" width="200" height="200" rx="48"/>
+  </g>
+</svg>
