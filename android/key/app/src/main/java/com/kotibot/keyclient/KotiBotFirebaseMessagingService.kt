@@ -14,8 +14,6 @@ import com.google.firebase.messaging.RemoteMessage
 class KotiBotFirebaseMessagingService : FirebaseMessagingService() {
     private val alertChannelId = "key_client_alerts_v3"
 
-    // Firebase replaced onNewToken with onRegistered (installation IDs) in firebase-messaging 25.1.0; moving needs a server change.
-    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
     override fun onNewToken(token: String) {
         super.onNewToken(token)
 

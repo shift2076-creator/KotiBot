@@ -769,9 +769,16 @@ fun SetupScreen(
     }
 }
 
-// JavaScript is required: the dashboard is a web app. Navigation is limited to KOTIBOT_URL in shouldOverrideUrlLoading.
-// The touch listener only requests focus and never consumes the touch, so clicks and accessibility work as before.
-@SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
+/** The dashboard's WebView. It takes focus on touch so the keyboard and autofill work; the touch itself is left to WebView. */
+private class FocusingWebView(context: Context) : WebView(context) {
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) requestFocus()
+        return super.onTouchEvent(event)
+    }
+
+    override fun performClick(): Boolean = super.performClick()
+}
+
 @Composable
 fun KeyClientWebView(
     clientRole: String,
@@ -805,7 +812,7 @@ fun KeyClientWebView(
         factory = { context ->
             val swipeRefresh = SwipeRefreshLayout(context)
             val webFrame = FrameLayout(context)
-            val webView = WebView(context)
+            val webView = FocusingWebView(context)
             val cookieManager = CookieManager.getInstance()
 
             webViewRef = webView
@@ -852,12 +859,6 @@ fun KeyClientWebView(
             webView.isSaveEnabled = true
             webView.isFocusable = true
             webView.isFocusableInTouchMode = true
-
-            webView.setOnTouchListener { view, event ->
-                view.requestFocus()
-                if (event.action == MotionEvent.ACTION_UP) view.performClick()
-                false
-            }
 
             webView.webChromeClient = object : WebChromeClient() {
                 override fun onPermissionRequest(request: PermissionRequest?) {
