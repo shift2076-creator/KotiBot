@@ -119,11 +119,11 @@
   --tapo-card-menu-hover-bg:
     linear-gradient(
       180deg,
-      color-mix(in srgb, var(--background-top) 82%, var(--system) 10%),
-      color-mix(in srgb, var(--background-bottom) 84%, var(--system) 8%)
+      color-mix(in srgb, var(--background-top) 82%, var(--primary) 10%),
+      color-mix(in srgb, var(--background-bottom) 84%, var(--primary) 8%)
     );
   --tapo-card-menu-border: color-mix(in srgb, var(--border) 78%, var(--text) 12%);
-  --tapo-card-menu-hover-border: color-mix(in srgb, var(--system) 36%, var(--border) 64%);
+  --tapo-card-menu-hover-border: color-mix(in srgb, var(--primary) 36%, var(--border) 64%);
   --tapo-card-menu-color: var(--text);
   --tapo-card-menu-hover-color: var(--text);
   --tapo-card-menu-shadow: none;
@@ -385,7 +385,7 @@ body:has(.dashboard-home) {
 
 .aside-link.active:not(:hover):not(:focus-visible) {
   background: transparent;
-  color: var(--system);
+  color: var(--primary);
   border-color: transparent;
   box-shadow: none;
 }
@@ -3934,7 +3934,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
   .dashboard-aside .aside-link.active:not(:hover):not(:focus-visible) {
     background: transparent;
     border-color: transparent;
-    color: var(--system);
+    color: var(--primary);
     box-shadow: none;
   }
 
