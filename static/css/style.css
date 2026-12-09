@@ -580,6 +580,13 @@ body:has(.dashboard-home) {
   margin: 0;
 }
 
+/* Sign-in on a phone: each label sits above its field, so large text cannot squeeze the field away. */
+@media (max-width: 42rem) {
+  .login-form .client-menu-inline-field { grid-template-columns: minmax(0, 1fr); }
+  .login-form .client-menu-label { text-align: start; }
+  .login-form .client-menu-label[aria-hidden] { display: none; }
+}
+
 .prov-role-buttons { margin-block-end: var(--inner-space); }
 
 .prov-action { justify-content: center; }
