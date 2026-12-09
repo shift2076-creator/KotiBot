@@ -47,7 +47,20 @@
           <span class="dashboard-home-logo" aria-hidden="true"></span>
           <h1 class="dashboard-home-title"><span aria-current="page">KotiBot</span></h1>
         </div>
-        <div class="dashboard-header-nav" data-dashboard-header-nav></div>
+        <div class="dashboard-header-nav" data-dashboard-header-nav>
+          <div class="dashboard-header-tools smart-home-filter">
+            {% if is_admin is defined and is_admin %}
+            <button class="smart-home-filter-btn dashboard-header-notifications" type="button" aria-label="Notifications" data-dashboard-action="show-pivault-notifications">
+              <span class="smart-home-filter-circle"><span class="koti-icon koti-fa-bell" aria-hidden="true"></span><span id="headerNotificationsCount" class="dashboard-header-count" hidden></span></span>
+              <span class="smart-home-filter-label">Notifications</span>
+            </button>
+            {% endif %}
+            <button class="smart-home-filter-btn" type="button" aria-label="Settings" data-dashboard-action="aside-show-settings">
+              <span class="smart-home-filter-circle"><span class="koti-icon koti-fa-gear" aria-hidden="true"></span></span>
+              <span class="smart-home-filter-label">Settings</span>
+            </button>
+          </div>
+        </div>
       </header>
       <section class="section" id="sectionClients" style="display:none;">
         <div>

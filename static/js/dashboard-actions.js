@@ -8376,7 +8376,30 @@ function dashboardPivaultAction(label, action, data) {
   return `<button class="settings-item settings-dashboard-user-action" type="button" data-dashboard-action="${action}"${attrs}><span>${esc(label)}</span></button>`;
 }
 
+// The unread count on the header bell. The bell is in the page only for Admins.
+function dashboardHeaderNotificationsCount(feed) {
+  const count = document.getElementById("headerNotificationsCount");
+  if (!count) return;
+
+  const unread = Number(feed?.unread_count) || 0;
+  count.textContent = unread > 99 ? "99+" : String(unread);
+  count.hidden = !unread;
+  count.closest("button")?.setAttribute("aria-label", unread ? `Notifications, ${unread} unread` : "Notifications");
+}
+
+window.syncDashboardHeaderNotifications = async function () {
+  if (document.hidden || !document.getElementById("headerNotificationsCount")) return;
+
+  try {
+    const { ok, data } = await dashboardPivaultJson("/api/pivault/notifications");
+    if (ok) dashboardHeaderNotificationsCount(data);
+  } catch (err) {
+    // The last count stays through a network interruption.
+  }
+};
+
 function dashboardNotificationsRender(feed) {
+  dashboardHeaderNotificationsCount(feed);
   const list = document.getElementById("dashboardNotificationsList");
   const summary = document.getElementById("settingsNotificationsSummary");
   if (summary) summary.textContent = feed.open_count ? String(feed.open_count) : "";
@@ -8420,7 +8443,8 @@ async function dashboardNotificationsLoad() {
 
     dashboardNotificationsRender(data);
     const unseen = data.items.map(item => item.id);
-    if (unseen.length) dashboardPivaultJson("/api/pivault/notifications/seen", { ids: unseen.slice(0, 100) });
+    if (unseen.length) dashboardPivaultJson("/api/pivault/notifications/seen", { ids: unseen.slice(0, 100) })
+      .then(() => window.syncDashboardHeaderNotifications());
   } catch (err) {
     dashboardPivaultSay("dashboardNotificationsStatus", "Notifications could not be loaded.", "error");
   }

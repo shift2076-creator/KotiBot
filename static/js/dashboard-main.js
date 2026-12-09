@@ -377,6 +377,7 @@ async function loadDashboardInteractionScriptsAfterInitialPaint() {
   ]));
 
   window.ensureDashboardModalShells?.();
+  window.syncDashboardHeaderNotifications?.();
 
   results.push(await Promise.allSettled([
     loadDashboardStaticScript("js/dashboard-events.js")
@@ -681,6 +682,9 @@ localStorage.removeItem("dashboardSpacing");
 document.body.removeAttribute("data-spacing");
 document.body.dataset.groupByRoom = S.groupByRoom ? "1" : "0";
 window.bindDashboardSystemTheme?.();
+
+window.setInterval(() => window.syncDashboardHeaderNotifications?.(), 60000);
+document.addEventListener("visibilitychange", () => window.syncDashboardHeaderNotifications?.());
 
 function syncDashboardLayoutMode() {
   const aspectQuery = window.matchMedia?.("(max-aspect-ratio: 2/3)");

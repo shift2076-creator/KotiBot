@@ -388,8 +388,11 @@ def register_server_routes(app, ctx):
         home_access = getattr(security, 'dashboard_session_home_access', None)
         smart_home_view = getattr(security, 'dashboard_session_smart_home_view', None)
 
+        session_role = getattr(security, 'dashboard_session_role', None)
+
         return render_template(
             'index.html',
+            is_admin=bool(session_role) and session_role() == 'admin',
             home_access=home_access() if home_access else {'controls': True, 'monitor': True},
             smart_home_view=smart_home_view() if smart_home_view else 'separate',
             tapo_enabled=ctx['tapo_enabled'],

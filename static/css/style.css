@@ -6759,6 +6759,25 @@ body[data-dashboard-page="smarthome"] :is(.dashboard-device-card, .cameracard) :
   background: var(--tapo-card-menu-hover-bg);
 }
 
+/* The unread count on the header bell. */
+.dashboard-header-notifications .smart-home-filter-circle {
+  position: relative;
+}
+
+.dashboard-header-count:not([hidden]) {
+  position: absolute;
+  inset-block-start: -.2rem;
+  inset-inline-end: -.2rem;
+  min-inline-size: 1.4em;
+  padding-inline: .2em;
+  border-radius: 1em;
+  background: var(--red-3);
+  color: #000;
+  font-weight: 700;
+  line-height: 1.4em;
+  text-align: center;
+}
+
 /* The filter hides the other rows, and any zone left with nothing to show. */
 body[data-dashboard-page="smarthome"][data-smart-home-filter="monitor"] #clientCards .room-card-row:not(.room-camera-row),
 body[data-dashboard-page="smarthome"][data-smart-home-filter="controls"] #clientCards .room-card-row:not(.room-control-row),
@@ -6833,12 +6852,28 @@ body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientC
   color: var(--dashboard-crumb-accent);
 }
 
+/* The page's own buttons, then Notifications (Dashboard only) and Settings at the right end. */
 .dashboard-header-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--outer-space);
   margin-inline-start: auto;
 }
 
-.dashboard-header-nav:empty {
+.dashboard-header-notifications {
   display: none;
+}
+
+body:not([data-settings-page], [data-videos-open]) #dashboardHeader[data-dashboard-page="home"] .dashboard-header-notifications {
+  display: flex;
+}
+
+/* On a phone the buttons close up to their labels so a page's row and Settings share a line; circles keep their size. */
+@media (max-width: 30rem) {
+  .dashboard-header-nav .smart-home-filter-btn {
+    min-inline-size: var(--control-size);
+  }
 }
 
 /* The main area insets its content two outer spaces from the top in landscape and none in portrait; the header sits one from the top in both, as in the approved mockup. */
@@ -6850,7 +6885,7 @@ body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientC
 
 /* Settings pages: the Settings windows as ordinary pages. A centred column of cards with left-aligned content. The id prefix outranks the window rules in modals.css, which loads later. */
 body[data-settings-page] .app-main > :not(#dashboardHeader, #sectionSettings),
-body[data-settings-page] .dashboard-header-nav {
+body[data-settings-page] .dashboard-header-nav > :not(.dashboard-header-tools) {
   display: none !important;
 }
 

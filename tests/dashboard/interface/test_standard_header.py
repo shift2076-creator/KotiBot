@@ -54,7 +54,22 @@ class StandardHeaderTests(unittest.TestCase):
 
     def test_the_smart_home_filter_lives_in_the_header_nav(self):
         self.assertIn('"#dashboardHeader [data-dashboard-header-nav]"', self.render)
-        self.assertIn("slot.appendChild(row)", self.render)
+        self.assertIn("slot.prepend(row)", self.render)
+
+    def test_settings_is_on_every_page_and_notifications_only_on_the_dashboard(self):
+        template = read("templates/index.html")
+        tools = template[template.index('class="dashboard-header-tools'):template.index('id="sectionClients"')]
+        # Settings is last, so it is the rightmost; the bell is rendered only for Admins.
+        self.assertLess(tools.index("show-pivault-notifications"), tools.index("aside-show-settings"))
+        self.assertLess(tools.index("{% if is_admin"), tools.index("show-pivault-notifications"))
+        self.assertLess(tools.index("{% endif %}"), tools.index("aside-show-settings"))
+        self.assertIn('#dashboardHeader[data-dashboard-page="home"] .dashboard-header-notifications', self.block)
+        self.assertIn("body[data-settings-page] .dashboard-header-nav > :not(.dashboard-header-tools)", self.css)
+        self.assertIn("slot.prepend(row);", read("static/js/dashboard-videos.js"))
+        # The first count waits for the deferred action script that defines it.
+        main = read("static/js/dashboard-main.js")
+        self.assertIn("window.ensureDashboardModalShells?.();\n  window.syncDashboardHeaderNotifications?.();", main)
+        self.assertIn("is_admin=bool(session_role) and session_role() == 'admin'", read("server_core/routes.py"))
 
     def test_the_header_has_no_background_and_a_square_logo(self):
         self.assertIn("background: none;", self.block)

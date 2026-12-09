@@ -1034,7 +1034,7 @@ function syncDashboardSmartHomeFilter(show) {
     `).join("");
   }
 
-  if (row.parentElement !== slot) slot.appendChild(row);
+  if (row.parentElement !== slot) slot.prepend(row);
 
   row.querySelectorAll("[data-filter]").forEach(button => {
     button.setAttribute("aria-pressed", button.dataset.filter === current ? "true" : "false");

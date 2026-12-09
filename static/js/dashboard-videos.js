@@ -677,7 +677,7 @@
       row.append(item);
     }
 
-    slot.append(row);
+    slot.prepend(row);
   }
 
   function show(view) {
