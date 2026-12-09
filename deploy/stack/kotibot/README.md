@@ -8,7 +8,7 @@ KotiBot (smart-home dashboard, `github.com/shift2076-creator/KotiBot`) runs as t
 
 ## How it is wired
 
-- **Host network.** The container uses the Pi's network so Matter and Tapo discovery (mDNS and other LAN multicast) can see the devices. It listens only on the Docker bridge gateway (`172.18.0.1:5000`, set by `KOTIBOT_LISTEN`), and Caddy proxies to that address, as it does for Radicale. If the Compose network is recreated, read the gateway again (`claude/PiVault Cheat Sheet.md` §3) and update `KOTIBOT_LISTEN` and the Caddy site together.
+- **Host network.** The container uses the Pi's network so Matter and Tapo discovery (mDNS and other LAN multicast) can see the devices. It listens only on the Docker bridge gateway (`172.18.0.1:5000`, set by `KOTIBOT_LISTEN`), and Caddy proxies to that address. If the Compose network is recreated, read the gateway again (`claude/PiVault Cheat Sheet.md` §3) and update `KOTIBOT_LISTEN` and the Caddy site together.
 - **Origin.** KotiBot accepts only the exact HTTPS origin in `KOTIBOT_ALLOWED_ORIGINS` (`https://192.168.4.90:8449`) and trusts forwarded headers only from `KOTIBOT_TRUSTED_PROXY_CIDRS` (`172.18.0.0/16`, the Compose bridge).
 - **Hardening.** Non-root user (1000:1000), read-only root filesystem, all capabilities dropped, `no-new-privileges`. Source is root-owned under `/opt/kotibot`. State is under `/data`, credentials under `/credentials`, and `/cache` and `/run/kotibot` are tmpfs.
 - **Bluetooth.** The image has `bluetoothctl` (the `bluez` package) and the Compose file mounts the host D-Bus socket `/run/dbus/system_bus_socket`, so KotiBot talks to the Pi's own `bluetoothd`. The host's D-Bus policy (`/etc/dbus-1/system.d/bluetooth.conf`) allows any user to reach `org.bluez`, so uid 1000 needs no group. The image's `bluez` (Debian 13) is newer than the host's (5.66, Debian 12); not verified together on pivault yet. The socket is a door to the whole system bus, so it widens what a compromised container can reach.
@@ -30,7 +30,7 @@ The build clones KotiBot from GitHub and fails if the checked-out commit differs
 
 **Continue watching (Jellyfin).** KotiBot signs in to Jellyfin as one non-administrator account, reads that account's resume list and shows it on the Home page. Jellyfin API keys are admin-level, so none is used. The account is the shared Jellyfin login, so the shelf shows its watch history.
 
-- The container reaches Jellyfin at `KOTIBOT_JELLYFIN_URL` (`http://172.18.0.1:8096`). Jellyfin publishes `172.18.0.1:8096` on the Compose bridge gateway only, the way Radicale does, so the port is not open on the LAN. Caddy keeps serving `https://192.168.4.90:8096`.
+- The container reaches Jellyfin at `KOTIBOT_JELLYFIN_URL` (`http://172.18.0.1:8096`). Jellyfin publishes `172.18.0.1:8096` on the Compose bridge gateway only, so the port is not open on the LAN. Caddy keeps serving `https://192.168.4.90:8096`.
 - Credentials are two single-line files in `/srv/disk1/kotibot/credentials/` (mode 600, owner 1000): `jellyfin-username` and `jellyfin-password`. Create them with hidden prompts, never on a command line:
 
   ```
@@ -61,7 +61,7 @@ The build clones KotiBot from GitHub and fails if the checked-out commit differs
 
 Every link is built in the browser as `https://<current host>[:port]/<path>`, opens in a new tab and makes no request from the dashboard. They work on the LAN only: from `https://kotibot.app` they point at `kotibot.app:<port>`, which the tunnel does not serve. KotiBot has no admin role, so every signed-in user sees every link. The PiVault portal still asks for an admin sign-in on its admin pages.
 
-- Settings (the navbar's System button), section Tools: Add User `/users/add`, Password Manager `:8448`, Radicale `:5232`.
+- Settings (the navbar's System button), section Tools: Add User `/users/add`, Password Manager `:8448`.
 - Navbar, under Sensors: Documents `:8085`, Photos `:8446`. After a spacer: Arcade `:8000`, Library `:8083`, Jukebox `/music/`, Theater `:8096`. After a spacer: Wiki `:8084`. After a spacer: System.
 - Source: `DASHBOARD_PIVAULT_TOOLS`, `DASHBOARD_ASIDE_SERVICES_TOP`, `DASHBOARD_ASIDE_SERVICES_ENTERTAINMENT` and `DASHBOARD_ASIDE_SERVICES_WIKI` in `static/js/dashboard-render.js` (KotiBot repo). Tests: `tests/dashboard/interface/test_settings_pivault_tools.py` and `test_aside_service_links.py`.
 - Icons: `file-lines`, `image`, `book`, `calendar-days` and `globe` are Font Awesome Free 6.7.2 solid icons (CC BY 4.0), registered in `static/css/kotibot-icons.css`.

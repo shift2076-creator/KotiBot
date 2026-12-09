@@ -19,8 +19,6 @@ SERVICE = 'kotibot-users'
 LEGACY_SERVICE = 'pivault-users'
 # The root address sends visitors to KotiBot's own address, which needs no name lookup.
 KOTIBOT_HOME = f'https://{PORTAL_HOST}:8449/'
-# Radicale's config folder on the Pi. The portal mounts it read-only; it no longer writes here.
-RADICALE_CONFIG_FOLDER = '/home/snx/radicale/config'
 MUSIC_PRIVATE_FOLDER = '/srv/disk3/music-private'
 # The Admin switches (network roles, Internet jobs) are one small JSON file that KotiBot and the portal share.
 SITE_FOLDER = '/srv/pi-server/config/site'
@@ -44,7 +42,6 @@ PORTAL = '''
 APPS_BEGIN = '# BEGIN PIVAULT APP HTTPS SITES'
 APPS_END = '# END PIVAULT APP HTTPS SITES'
 APP_SITES = [
-    (5232, '    reverse_proxy radicale:5232\n'),
     (8000, '    reverse_proxy arcade:8000\n'),
     (8083, '    reverse_proxy calibre-web:8083\n'),
     # Kiwix serves under /wiki (its --urlRootLocation), so its own port opens there.
@@ -66,13 +63,16 @@ APP_SITES = [
     (8449, '    reverse_proxy 172.18.0.1:5000\n'),
 ]
 APP_PORTS = {port for port, _ in APP_SITES}
+# Radicale was replaced by KotiBot's own contacts server (CardDAV at /dav/). An install removes its Caddy site and
+# the port Caddy published for it. The container is removed by hand, and its data folder stays on the Pi.
+RETIRED_APP_PORTS = {5232}
+RETIRED_NAMES = {'calendar.kotibot.lan'}
+RETIRED_SERVICE = 'radicale'
 # Further names that reach the same app (kotibot.lan names, 2026-11-20). They share the port's site block, so
 # rebuilding that block here must keep them, or the names stop working and the TLS check below refuses the change.
-CALENDAR_URL = 'https://calendar.kotibot.lan'
 PHOTOS_URL = 'https://photos.kotibot.lan'
 
 APP_EXTRA_NAMES = {
-    5232: ('calendar.kotibot.lan',),
     8000: ('arcade.kotibot.lan',),
     8083: ('library.kotibot.lan',),
     8084: ('wiki.kotibot.lan',),
@@ -258,7 +258,7 @@ def remove_site_blocks(text, ports, names=()):
 
 def apps_caddyfile(text):
     clean = replace_managed(text, APPS_BEGIN, APPS_END)
-    clean = remove_site_blocks(clean, APP_PORTS, NAMED_HOSTS)
+    clean = remove_site_blocks(clean, APP_PORTS | RETIRED_APP_PORTS, NAMED_HOSTS | RETIRED_NAMES)
     sites = []
     for port, body in APP_SITES:
         addresses = ', '.join([f'https://{PORTAL_HOST}:{port}'] + [f'https://{name}' for name in APP_EXTRA_NAMES.get(port, ())])
@@ -294,7 +294,7 @@ def private_vault_admin(text, site=VAULT_SITE):
     return clean[:position] + block + clean[position:]
 
 
-def compose_configuration(original, *, image, uid, gid, network_names, radicale_config=False, music_private=False):
+def compose_configuration(original, *, image, uid, gid, network_names, music_private=False):
     result = copy.deepcopy(original)
     services = result.setdefault('services', {})
     legacy = services.get(LEGACY_SERVICE)
@@ -311,9 +311,6 @@ def compose_configuration(original, *, image, uid, gid, network_names, radicale_
         '/srv/pi-server/config/users/native.json:/native.json:ro',
         SITE_FOLDER + ':/site',
     ]
-    if radicale_config:
-        # Individual Calendar and contacts logins are added to Radicale's login file by the portal.
-        volumes.append(RADICALE_CONFIG_FOLDER + ':/radicale-config')
     if music_private:
         # Per-user Music folders are created by the portal, so the private root is mounted read-write.
         volumes.append(MUSIC_PRIVATE_FOLDER + ':/music-private')
@@ -331,6 +328,18 @@ def compose_configuration(original, *, image, uid, gid, network_names, radicale_
     if network_names:
         service['networks'] = list(network_names)
     services[SERVICE] = service
+    return result
+
+
+def retire_radicale(original, caddy_service):
+    # Drop the Radicale service and the port Caddy published for it. Its data folder is not touched.
+    result = copy.deepcopy(original)
+    services = result.get('services', {})
+    services.pop(RETIRED_SERVICE, None)
+    caddy = services.get(caddy_service)
+    if caddy and caddy.get('ports'):
+        caddy['ports'] = [item for item in caddy['ports']
+                          if str(item).split('/')[0].split(':')[-1] not in {str(port) for port in RETIRED_APP_PORTS}]
     return result
 
 
@@ -425,8 +434,8 @@ def verify_routes(before, after, protect_vault_admin=False):
     vault = terminal_handler(before, PORTAL_HOST, '/', VAULT_PORT)
     if any(terminal_handler(after, host, '/', port) != vault for host, port in vault_addresses):
         raise ValueError('The candidate configuration changes the existing Vaultwarden route.')
-    if (_tls_without_names(before.get('apps', {}).get('tls'), NAMED_HOSTS | {VAULT_LAN_HOST})
-            != _tls_without_names(after.get('apps', {}).get('tls'), NAMED_HOSTS | {VAULT_LAN_HOST})):
+    if (_tls_without_names(before.get('apps', {}).get('tls'), NAMED_HOSTS | RETIRED_NAMES | {VAULT_LAN_HOST})
+            != _tls_without_names(after.get('apps', {}).get('tls'), NAMED_HOSTS | RETIRED_NAMES | {VAULT_LAN_HOST})):
         raise ValueError('The candidate configuration changes TLS settings.')
     if protect_vault_admin:
         for host, port in vault_addresses:

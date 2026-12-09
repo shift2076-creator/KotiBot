@@ -141,26 +141,12 @@ services:
     - 192.168.4.90:8085:8085
     - 192.168.4.90:8096:8096
     - 192.168.4.90:8000:8000
-    - 192.168.4.90:5232:5232
     - 192.168.4.90:8449:8449
     volumes:
     - /srv/pi-server/config/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
     - /srv/pi-server/config/caddy/data:/data
     - /srv/pi-server/config/caddy/config:/config
     restart: unless-stopped
-  radicale:
-    image: tomsquest/docker-radicale
-    container_name: radicale
-    restart: unless-stopped
-    command:
-    - /venv/bin/radicale
-    - --config
-    - /config/config
-    ports:
-    - 172.18.0.1:5232:5232
-    volumes:
-    - /home/snx/radicale/data:/data
-    - /home/snx/radicale/config:/config:ro
   kotibot-users:
     image: kotibot-users:ae763c23661f1e56
     container_name: kotibot-users
@@ -184,7 +170,6 @@ services:
     - /srv/pi-server/config/notifications:/notifications
     - /srv/pi-server/config/users/native.json:/native.json:ro
     - /srv/pi-server/config/site:/site
-    - /home/snx/radicale/config:/radicale-config
     - /srv/disk3/music-private:/music-private
     labels:
       org.pivault.managed: users-installer

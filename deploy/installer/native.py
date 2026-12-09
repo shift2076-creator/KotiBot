@@ -5,7 +5,7 @@ from pathlib import Path
 import secrets
 from urllib.parse import urlsplit
 
-from configuration import CALENDAR_URL, PHOTOS_URL, VAULT_DOMAIN
+from configuration import PHOTOS_URL, VAULT_DOMAIN
 
 
 def environment(container):
@@ -49,7 +49,7 @@ def vault_configuration(document, container, config_root, mounted_data):
     origin = 'http://' + service + ':' + port
     native.setdefault('public_urls', {})['passwords'] = public_url
     # A personal login saved to a vault needs the address it signs in to.
-    for entry, key, url in (('radicale', 'radicale', CALENDAR_URL), ('lychee', 'photos', PHOTOS_URL)):
+    for entry, key, url in (('lychee', 'photos', PHOTOS_URL),):
         if entry in native:
             native['public_urls'].setdefault(key, url)
     protect = not bool(existing) or native.get('vaultwarden', {}).get('private_admin', False)

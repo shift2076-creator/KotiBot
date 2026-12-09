@@ -27,7 +27,7 @@ try:
 except ImportError:
     raise SystemExit('The Pi needs its existing python3-yaml package. Nothing was installed.')
 
-from configuration import (PORTAL_HOST, PORTAL_PORT, PORTAL_SITE, SERVICE, VAULT_PORT, compose_configuration, publish_vault_port,
+from configuration import (PORTAL_HOST, PORTAL_PORT, PORTAL_SITE, SERVICE, VAULT_PORT, compose_configuration, publish_vault_port, retire_radicale,
                            apps_caddyfile, portal_caddyfile, private_vault_admin, verify_routes)
 from native import vault_configuration, maintenance_units
 
@@ -526,7 +526,7 @@ def install_portal():
             raise InstallError('The configured vault image differs from its running image. Review that image change separately before enrollment is installed.')
     if vault_plan['protect_admin']:
         caddy_candidate = private_vault_admin(caddy_candidate, vault_plan['public_url'])
-    front_door = publish_vault_port(vault_plan['document'], caddy_name)
+    front_door = retire_radicale(publish_vault_port(vault_plan['document'], caddy_name), caddy_name)
     # A new published port needs the Caddy container recreated, not only reloaded.
     caddy_ports_changed = (front_door['services'][caddy_name].get('ports')
                            != original_compose['services'][caddy_name].get('ports'))
@@ -548,11 +548,11 @@ def install_portal():
     for name, path in portal_files(SOURCE):
         fingerprint.update(name.encode() + b'\0' + path.read_bytes())
     image = 'kotibot-users:' + fingerprint.hexdigest()[:16]
-    # Radicale's folder is mounted only once its portal entry exists in native.json.
+    # Private Music folders are mounted only once Navidrome's portal entry says so in native.json.
     native_path = CONFIG / 'users/native.json'
     native_now = json.loads(native_path.read_text()) if native_path.is_file() else {}
     candidate_document = compose_configuration(front_door, image=image,
-        uid=uid, gid=gid, network_names=networks, radicale_config='radicale' in native_now,
+        uid=uid, gid=gid, network_names=networks,
         music_private=bool((native_now.get('navidrome') or {}).get('private_root')))
 
     with tempfile.TemporaryDirectory(prefix='.pivault-users-', dir=COMPOSE.parent) as work:

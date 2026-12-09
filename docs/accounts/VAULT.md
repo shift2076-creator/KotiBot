@@ -6,7 +6,7 @@ The signed five-minute enrollment plan binds the invitation, normalized email, s
 
 The server already receives the KotiBot join password transiently for its normal login hash and configured native account creation. It does not persist that plaintext password or an export file. The Users database retains the native vault user/item IDs and the normal Django login password hash. The native vault receives encrypted keys, folder name and login fields. Infrastructure Admin credentials never enter the new user's personal vault.
 
-Provisioning other native accounts completes before vault population. Per-person credential usernames come from each adapter; Vaultwarden uses email. Shared logins (Books, Games, Videos; Music, Photos and Radicale when shared) create no per-person account: the vault receives the one shared login copied from the Admin's vault (see Shared logins). HTTPS addresses come from protected server configuration, not browser-supplied form fields. This revision retains the established same-password account handoff for per-person accounts; it does not introduce unique service passwords.
+Provisioning other native accounts completes before vault population. Per-person credential usernames come from each adapter; Vaultwarden uses email. Shared logins (Books, Games, Videos; Music and Photos when shared) create no per-person account: the vault receives the one shared login copied from the Admin's vault (see Shared logins). HTTPS addresses come from protected server configuration, not browser-supplied form fields. This revision retains the established same-password account handoff for per-person accounts; it does not introduce unique service passwords.
 
 ## Native API contract
 
@@ -28,7 +28,7 @@ Failed registration or cipher creation compensates by deleting only this attempt
 
 ## Shared logins
 
-Books, Games and Videos each use one shared login, held as an entry in the Admin's own Vaultwarden. Nothing is created per person for them. Music, Photos and Radicale are shared or per user, and its shared login is held the same way. Joining copies the chosen entry into each new person's vault. Documents and the Password Manager are always per person, and the Paperless superuser is never shared.
+Books, Games and Videos each use one shared login, held as an entry in the Admin's own Vaultwarden. Nothing is created per person for them. Music and Photos are shared or per user, and its shared login is held the same way. Joining copies the chosen entry into each new person's vault. Documents and the Password Manager are always per person, and the Paperless superuser is never shared.
 
 1. Issuing an invitation generates a random 32-byte secret. The server places it only in the QR code's URL fragment (`#k=`) and does not store it.
 2. The Admin's browser unlocks the Admin's vault through a relay at `/users/vault-proxy/{prelogin,token,sync}`. The relay serves only Admin sessions, forwards only those three Vaultwarden calls, and sends only the named fields. The master password stays in the browser. The password hash goes to Vaultwarden as its login requires.
