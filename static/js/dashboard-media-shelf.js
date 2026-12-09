@@ -362,7 +362,129 @@
     ui.section.insertBefore(box, ui.body);
   }
 
-  window.dashboardShelfParts = { el, icon, control, scatter, scatterLayout, loop, paged };
+  // Arcade and Library watermark: the icons sit only in the card's empty space. `blocks` are the
+  // content rectangles ({x0, y0, x1, y1}, card pixels). An icon may hang over the card edge by up to a third of its size.
+  const MARK = { min: 24, max: 40, pad: 9, gap: 7, edge: 0.33, turn: 20 };
+
+  function freeLayout(icons, seed, width, height, blocks) {
+    const next = random(seed);
+    const sizes = icons.map(name => ({ name, size: Math.round(MARK.min + next() * (MARK.max - MARK.min)) }))
+      .sort((a, b) => b.size - a.size);
+    const placed = [];
+
+    for (const mark of sizes) {
+      const reach = mark.size * 0.64;
+      const low = mark.size * (0.5 - MARK.edge);
+
+      for (let tries = 0; tries < 300; tries += 1) {
+        const x = low + next() * Math.max(width - 2 * low, 0);
+        const y = low + next() * Math.max(height - 2 * low, 0);
+        const turn = Math.round((next() - 0.5) * 2 * MARK.turn);
+        const clear = blocks.every(block => {
+          const dx = Math.max(block.x0 - x, 0, x - block.x1);
+          const dy = Math.max(block.y0 - y, 0, y - block.y1);
+
+          return Math.hypot(dx, dy) > reach + MARK.pad;
+        }) && placed.every(other => Math.hypot(other.x - x, other.y - y) > other.reach + reach + MARK.gap);
+
+        if (clear) {
+          placed.push({ name: mark.name, size: mark.size, reach, x, y, turn });
+          break;
+        }
+      }
+    }
+
+    return placed;
+  }
+
+  const MARK_AVOID = 'button, a, img, input, .koti-icon, [class*="poster"], [class*="cover"], [class*="track"], [class*="rule"]';
+
+  // What the card shows, as rectangles relative to its padding box: text lines, covers, buttons, rules.
+  function contentBlocks(ui) {
+    const section = ui.section;
+    const area = section.getBoundingClientRect();
+    const left = area.left + (section.clientLeft || 0);
+    const top = area.top + (section.clientTop || 0);
+    const blocks = [];
+    const add = rect => {
+      if (rect.width > 0 && rect.height > 0) {
+        blocks.push({ x0: rect.left - left, y0: rect.top - top, x1: rect.right - left, y1: rect.bottom - top });
+      }
+    };
+
+    if (typeof ui.body.querySelectorAll === "function") {
+      ui.body.querySelectorAll(MARK_AVOID).forEach(node => add(node.getBoundingClientRect()));
+    }
+
+    if (typeof document.createRange === "function" && typeof document.createTreeWalker === "function") {
+      const walker = document.createTreeWalker(ui.body, 4);
+      const range = document.createRange();
+
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.nodeValue.trim()) continue;
+
+        range.selectNodeContents(node);
+        Array.from(range.getClientRects()).forEach(add);
+      }
+    }
+
+    return blocks;
+  }
+
+  function layoutMarks(ui) {
+    ui.markFrame = 0;
+
+    const section = ui.section;
+
+    if (!section || typeof section.getBoundingClientRect !== "function") return;
+
+    const width = section.clientWidth;
+    const height = section.clientHeight;
+
+    if (!width || !height) return;
+
+    const spots = freeLayout(ui.markIcons, ui.markSeed, width, height, contentBlocks(ui));
+    const signature = JSON.stringify([ui.markSeed, spots]);
+
+    if (ui.markSignature === signature) return;
+
+    const box = el("div", "dashboard-home-marks");
+
+    box.setAttribute("aria-hidden", "true");
+
+    for (const mark of spots) {
+      const node = el("span", `koti-icon koti-fa-${mark.name}`);
+
+      node.style.setProperty("--icon-size", `${mark.size}px`);
+      node.style.left = `${Math.round(mark.x - mark.size / 2)}px`;
+      node.style.top = `${Math.round(mark.y - mark.size / 2)}px`;
+      node.style.transform = `rotate(${mark.turn}deg)`;
+      box.appendChild(node);
+    }
+
+    if (ui.mark) ui.mark.remove();
+
+    ui.mark = box;
+    ui.markSignature = signature;
+    section.insertBefore(box, ui.body);
+  }
+
+  // Lays the watermark out now and again whenever the card changes size (no polling).
+  function marks(ui, icons, seed) {
+    ui.markIcons = icons;
+    ui.markSeed = seed;
+
+    if (!ui.markWatch && typeof ResizeObserver === "function") {
+      ui.markWatch = new ResizeObserver(() => {
+        if (!ui.markFrame) ui.markFrame = requestAnimationFrame(() => layoutMarks(ui));
+      });
+      ui.markWatch.observe(ui.section);
+    }
+
+    layoutMarks(ui);
+  }
+
+  window.dashboardShelfParts = { el, icon, control, scatter, scatterLayout, marks, freeLayout, loop, paged };
 
   window.syncDashboardHomeMediaShelf = function (home) {
     const section = home && home.querySelector("[data-home-media-shelf]");

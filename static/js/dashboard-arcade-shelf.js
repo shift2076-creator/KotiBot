@@ -66,24 +66,6 @@
     return node;
   }
 
-  // "Played 2 h ago". Empty when the time is missing or in the future.
-  function ago(iso) {
-    const then = Date.parse(iso);
-
-    if (!Number.isFinite(then)) return "";
-
-    const minutes = Math.floor((Date.now() - then) / 60000);
-
-    if (minutes < 0) return "";
-    if (minutes < 1) return "Played just now";
-    if (minutes < 60) return `Played ${minutes} min ago`;
-    if (minutes < 1440) return `Played ${Math.floor(minutes / 60)} h ago`;
-
-    const days = Math.floor(minutes / 1440);
-
-    return days < 14 ? `Played ${days} d ago` : `Played ${Math.floor(days / 7)} wk ago`;
-  }
-
   function art(game) {
     const { el } = parts();
     const box = el("div", "dashboard-home-nowplaying-poster");
@@ -123,7 +105,7 @@
     return row;
   }
 
-  // The title row says "Arcade" like every other card; the game sits under it: cover, name, console and time, Play.
+  // The title row says "Arcade" like every other card; the game sits under it: cover, name, console, Play.
   function current(game) {
     const { el, control } = parts();
     const wrap = el("div", "dashboard-home-arcade-game");
@@ -134,8 +116,7 @@
 
     controls.appendChild(play);
     main.appendChild(el("div", "dashboard-home-arcade-name", game.title));
-    main.appendChild(el("div", "dashboard-home-nowplaying-meta",
-      [game.platform, ago(game.playedAt)].filter(Boolean).join(" · ")));
+    main.appendChild(el("div", "dashboard-home-nowplaying-meta", String(game.platform || "")));
     main.appendChild(controls);
     wrap.append(art(game), main);
 
@@ -170,8 +151,7 @@
     index = loop(index, count);
 
     const game = data.games[index];
-    // The time is part of the signature, so "2 h ago" moves on without rebuilding the card each refresh.
-    const signature = JSON.stringify([data.games, data.seed, index, ago(game.playedAt)]);
+    const signature = JSON.stringify([data.games, data.seed, index]);
 
     if (ui.signature === signature) return;
 
@@ -183,7 +163,7 @@
     ui.signature = signature;
     ui.body.replaceChildren(head("Arcade"), paged(current(game), count, ["Previous game", "Next game"], turn));
 
-    parts().scatter(ui, MARKS, data.seed);
+    parts().marks(ui, MARKS, data.seed);
   }
 
   function refresh() {

@@ -92,6 +92,11 @@ def _text(value, limit):
     return _SPACE.sub(" ", str(value or "")).strip()[:limit]
 
 
+def watermark_seed(username):
+    """Fixed per person (from the user name, never the password): the layout of a card's watermark."""
+    return hashlib.sha256(str(username).encode()).hexdigest()[:8]
+
+
 def parse_accounts(raw):
     """{"email": {"username": ..., "password": ...}}; bad entries are dropped."""
     try:
@@ -364,7 +369,8 @@ class CalibreShelf:
         reading = self._shelf_books(account, shelf)[:READING_LIMIT] if shelf else []
         added = self._optional(lambda: self._books(account, "/opds/new", ADDED_LIMIT), [])
 
-        return {"ok": True, "available": True, "reading": reading, "added": added}
+        return {"ok": True, "available": True, "reading": reading, "added": added,
+                "seed": watermark_seed(account[0])}
 
     def _note(self, reason):
         # Log only transitions, never details.

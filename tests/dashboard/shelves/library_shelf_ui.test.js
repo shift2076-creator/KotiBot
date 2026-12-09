@@ -11,7 +11,7 @@ const scripts = ['dashboard-service-links.js', 'dashboard-card-search.js', 'dash
 
 class FakeNode {
   constructor(tag) {
-    Object.assign(this, { tagName: tag, children: [], attrs: {}, dataset: {}, style: {},
+    Object.assign(this, { tagName: tag, children: [], attrs: {}, dataset: {}, style: { setProperty(name, value) { this[name] = value; } },
       listeners: {}, hidden: false, className: '', textContent: '' });
     this.classList = { add: name => { this.className = `${this.className} ${name}`.trim(); } };
   }
@@ -20,6 +20,7 @@ class FakeNode {
   replaceChildren(...nodes) { this.children = []; nodes.forEach(n => this.appendChild(n)); }
   setAttribute(name, value) { this.attrs[name] = value; }
   addEventListener(type, fn) { this.listeners[type] = fn; }
+  insertBefore(child, before) { child.parent = this; this.children.splice(Math.max(this.children.indexOf(before), 0), 0, child); return child; }
   remove() {}
 }
 
@@ -84,19 +85,19 @@ test('the side chevrons loop through the Reading shelf', async () => {
   assert.equal(title(), 'Dracula');
 });
 
-test('new covers come four to a page with their own looping chevrons, centred when short', async () => {
-  const added = [11, 12, 13, 14, 15].map(n => book(n, `Book ${n}`));
+test('new covers come three to a page with their own looping chevrons, centred when short', async () => {
+  const added = [11, 12, 13, 14].map(n => book(n, `Book ${n}`));
   const page = fixture([card({ reading: [book(1, 'Dracula')], added })]);
   await page.sync();
   const row = () => all(page.section, 'dashboard-home-library-covers')[0];
   const chevrons = () => all(page.section, 'dashboard-home-pager');
   assert.equal(chevrons().length, 2);
-  assert.equal(row().children.length, 4);
+  assert.equal(row().children.length, 3);
   chevrons()[0].listeners.click();
   assert.equal(row().children.length, 1);
   assert.match(row().className, /is-short/);
   chevrons()[1].listeners.click();
-  assert.equal(row().children.length, 4);
+  assert.equal(row().children.length, 3);
 });
 
 test('nothing being read leaves the Library head, covers and search, no buttons', async () => {
@@ -215,4 +216,23 @@ test('with no new books there is no Recently added heading', async () => {
   const page = fixture([card({ added: [] })]);
   await page.sync();
   assert.deepEqual(all(page.section, 'dashboard-home-library-name').map(text), ['Dracula']);
+});
+
+test('a rule separates the current book from Recently added, and only when both show', async () => {
+  const both = fixture([card({ reading: [book(1, 'Dracula')], added: [book(11, 'A')] })]);
+  await both.sync();
+  assert.equal(all(both.section, 'dashboard-home-library-rule').length, 1);
+  const none = fixture([card({ reading: [], added: [book(11, 'A')] })]);
+  await none.sync();
+  assert.equal(all(none.section, 'dashboard-home-library-rule').length, 0);
+});
+
+test('the Library watermark uses the book icons', async () => {
+  const page = fixture([card({ seed: 'a1b2c3d4' })]);
+  Object.assign(page.section, { clientWidth: 400, clientHeight: 500, getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 500 }) });
+  await page.sync();
+  const [mark] = all(page.section, 'dashboard-home-marks');
+  const books = ['book-open', 'feather-pointed', 'scroll', 'lightbulb', 'bookmark', 'pen-nib', 'landmark', 'quote-left'];
+  assert.ok(mark.children.length > 0);
+  assert.ok(mark.children.every(n => books.some(b => n.className.includes(`koti-fa-${b}`))));
 });

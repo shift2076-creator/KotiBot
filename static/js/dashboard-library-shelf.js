@@ -5,15 +5,15 @@
 //
 // Opening a cover or a search result adds that book to "Reading".
 // Under the title row: the current book from the person's "Reading" shelf (cover,
-// name, Read, Finished, Remove), then "Recently added", four covers to a page. Each
+// name, Read, Finished, Remove), then "Recently added", three covers to a page. Each
 // row has its own page chevrons. Search is in the title row and shows its results in
 // the card.
 // The card comes in the HTML (window.KOTIBOT_LIBRARY_BOOTSTRAP) when cached.
 (function () {
   const REFRESH_MS = 30000;
   const SEARCH_MS = 400;
-  // Newly added covers to a page.
-  const ADDED_PAGE = 4;
+  // Newly added covers to a page: three, so each keeps its 2:3 shape.
+  const ADDED_PAGE = 3;
   // The results area is never shorter than this, in pixels.
   const RESULTS_MIN_PX = 240;
   const API = "/api/shelves/calibre";
@@ -36,6 +36,8 @@
   let searchTimer = 0;
 
   const parts = () => window.dashboardShelfParts;
+  // The watermark's icons: open book, quill, scroll, idea, bookmark, pen, library building, quote.
+  const MARKS = ["book-open", "feather-pointed", "scroll", "lightbulb", "bookmark", "pen-nib", "landmark", "quote-left"];
 
   function usable(reply) {
     return Boolean(reply && reply.available === true
@@ -371,8 +373,11 @@
     ui.body.replaceChildren(
       head(),
       ...(books.length ? [current(books)] : []),
+      ...(books.length && data.added.length ? [parts().el("div", "dashboard-home-library-rule")] : []),
       ...(data.added.length ? [added(data.added)] : [])
     );
+
+    parts().marks(ui, MARKS, data.seed);
   }
 
   function refresh() {

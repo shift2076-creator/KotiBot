@@ -6384,14 +6384,22 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
 .dashboard-home-library-cover {
   position: relative;
   display: block;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   min-inline-size: 0;
-  block-size: var(--dashboard-home-cover-height);
+  /* A third of the row at most, so the cover keeps its 2:3 shape instead of squeezing narrower. */
+  inline-size: min(calc(var(--dashboard-home-cover-height) * 2 / 3), calc((100% - var(--inner-space) * 2) / 3));
   aspect-ratio: 2 / 3;
   overflow: hidden;
   color: var(--text);
   background: var(--background-2);
   border-radius: var(--inner-radius);
+}
+
+/* A hairline between "now reading" and "Recently added", with room above and below. */
+.dashboard-home-library-rule {
+  block-size: 1px;
+  margin-block: var(--outer-space);
+  background: color-mix(in srgb, var(--text) 14%, transparent);
 }
 
 /* Search results: covers four across, scrolling inside the card. */
@@ -6444,6 +6452,22 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   color: var(--text);
   pointer-events: none;
   transform-origin: right center;
+}
+
+/* Arcade and Library: the icons sit in the card's empty space; the card's edge clips any that hang over it. */
+.dashboard-home-marks {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: .09;
+  color: var(--text);
+  pointer-events: none;
+}
+
+.dashboard-home-marks .koti-icon {
+  position: absolute;
+  --koti-icon-color: currentColor;
+  box-shadow: none;
 }
 
 .dashboard-home-scatter .koti-icon {

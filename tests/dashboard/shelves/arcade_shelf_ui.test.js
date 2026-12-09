@@ -65,13 +65,13 @@ function fixture(replies, boot) {
   return { section, calls, sync, settle, window: context.window };
 }
 
-test('the title row says Arcade; under it the last game with its console, how long ago and a Play link', async () => {
+test('the title row says Arcade; under it the last game with its console and a Play link', async () => {
   const page = fixture([card()]);
   await page.sync();
   assert.equal(page.section.hidden, false);
   assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title')[0]), 'Arcade');
   assert.equal(text(all(page.section, 'dashboard-home-arcade-name')[0]), 'Missile Command');
-  assert.equal(text(all(page.section, 'dashboard-home-nowplaying-meta')[0]), 'Atari 5200 · Played 2 h ago');
+  assert.equal(text(all(page.section, 'dashboard-home-nowplaying-meta')[0]), 'Atari 5200');
   assert.equal(button(page.section, 'Play').href,
     'https://arcade.kotibot.lan/library/platform/atari5200/rom/Missile%20Command.bin');
   assert.equal(all(page.section, 'dashboard-home-media-image')[0].src, '/api/shelves/arcade/cover/rom1');
@@ -127,28 +127,45 @@ test('the card in the page HTML shows at once and makes no request until it is d
   assert.equal(page.window.KOTIBOT_ARCADE_BOOTSTRAP, null);
 });
 
-test('the watermark has one of each Font Awesome icon, none overlapping, and is fixed for a person', async () => {
-  const { section, sync, window } = fixture([card()]);
-  await sync();
-  const [mark] = all(section, 'dashboard-home-scatter');
-  const icons = mark.children.map(node => node.className.split(' ').find(c => c.startsWith('koti-fa-')));
-  assert.deepEqual(icons.slice().sort(), ['gamepad', 'coins', 'dice', 'puzzle-piece', 'trophy', 'ghost', 'robot', 'hat-wizard']
-    .map(n => `koti-fa-${n}`).sort());
-  assert.equal(mark.attrs['aria-hidden'], 'true');
-  const names = icons.map(c => c.slice('koti-fa-'.length));
-  const spotsFor = seed => window.dashboardShelfParts.scatterLayout(['gamepad', 'coins', 'dice', 'puzzle-piece', 'trophy',
-    'ghost', 'robot', 'hat-wizard'], seed);
-  const spots = spotsFor('a1b2c3d4');
-  assert.deepEqual(Array.from(spots, s => s.name), names);
-  assert.equal(spots.length, 8);
+const ICONS = ['gamepad', 'coins', 'dice', 'puzzle-piece', 'trophy', 'ghost', 'robot', 'hat-wizard'];
+
+test('the watermark icons sit in free space: never on content, never overlapping, at most a third off the card', async () => {
+  const { window } = fixture([card()]);
+  const blocks = [{ x0: 20, y0: 20, x1: 120, y1: 160 }, { x0: 140, y0: 20, x1: 300, y1: 60 }, { x0: 140, y0: 120, x1: 260, y1: 160 }];
+  const spots = window.dashboardShelfParts.freeLayout(ICONS, 'a1b2c3d4', 420, 180, blocks);
+  assert.ok(spots.length >= 4);
   for (const a of spots) {
     for (const b of spots) {
-      if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > a.radius + b.radius, `${a.name} overlaps ${b.name}`);
+      if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > a.reach + b.reach, `${a.name} overlaps ${b.name}`);
     }
-    assert.ok(Math.abs(a.turn) <= 25);
+    for (const r of blocks) {
+      const dx = Math.max(r.x0 - a.x, 0, a.x - r.x1);
+      const dy = Math.max(r.y0 - a.y, 0, a.y - r.y1);
+      assert.ok(Math.hypot(dx, dy) > a.reach, `${a.name} touches content`);
+    }
+    assert.ok(a.x - a.size / 2 >= -a.size * 0.33 - 0.001 && a.x + a.size / 2 <= 420 + a.size * 0.33 + 0.001);
+    assert.ok(a.y - a.size / 2 >= -a.size * 0.33 - 0.001 && a.y + a.size / 2 <= 180 + a.size * 0.33 + 0.001);
+    assert.ok(a.size >= 24 && a.size <= 40 && Math.abs(a.turn) <= 20);
   }
-  assert.deepEqual(spotsFor('a1b2c3d4'), spots);
-  assert.notDeepEqual(spotsFor('00ff00ff'), spots);
+  assert.deepEqual(window.dashboardShelfParts.freeLayout(ICONS, 'a1b2c3d4', 420, 180, blocks), spots);
+  assert.notDeepEqual(window.dashboardShelfParts.freeLayout(ICONS, '00ff00ff', 420, 180, blocks), spots);
+});
+
+test('a card with no free space gets no watermark icons', async () => {
+  const { window } = fixture([card()]);
+  const full = [{ x0: -100, y0: -100, x1: 600, y1: 400 }];
+  assert.equal(window.dashboardShelfParts.freeLayout(ICONS, 'a1b2c3d4', 420, 180, full).length, 0);
+});
+
+test('the card gets its watermark layer, behind the content, once it has a size', async () => {
+  const { section, sync } = fixture([card()]);
+  Object.assign(section, { clientWidth: 400, clientHeight: 260, getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 260 }) });
+  await sync();
+  const [mark] = all(section, 'dashboard-home-marks');
+  assert.equal(mark.attrs['aria-hidden'], 'true');
+  assert.ok(mark.children.length > 0);
+  assert.ok(mark.children.every(n => ICONS.map(i => `koti-fa-${i}`).some(c => n.className.includes(c))));
+  assert.equal(section.children[0], mark);
 });
 
 test('Play sits under the game name and console inside the text column', async () => {

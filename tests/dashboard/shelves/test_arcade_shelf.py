@@ -440,3 +440,16 @@ class ArcadeWatermarkIconTests(unittest.TestCase):
             self.assertIn("Font Awesome Free Solid", svg.read_text(encoding="utf-8"), name)
             self.assertIn(f'.koti-fa-{name} {{ --koti-icon-url: url("../img/dashboard-icons/fas__{name}.svg"); }}', css)
             self.assertIn(f'"{name}"', script)
+
+
+class LibraryWatermarkIconTests(unittest.TestCase):
+    def test_every_library_watermark_icon_is_a_registered_font_awesome_free_file(self):
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[3]
+        css = (root / "static/css/kotibot-icons.css").read_text(encoding="utf-8")
+        script = (root / "static/js/dashboard-library-shelf.js").read_text(encoding="utf-8")
+        for name in ("book-open", "feather-pointed", "scroll", "lightbulb", "bookmark", "pen-nib", "landmark", "quote-left"):
+            svg = root / f"static/img/dashboard-icons/fas__{name}.svg"
+            self.assertIn("Font Awesome Free Solid", svg.read_text(encoding="utf-8"), name)
+            self.assertIn(f'.koti-fa-{name} {{ --koti-icon-url: url("../img/dashboard-icons/fas__{name}.svg"); }}', css)
+            self.assertIn(f'"{name}"', script)

@@ -38,7 +38,7 @@ from urllib import request as urlrequest
 from flask import Response, jsonify
 
 from server_core.credentials import CredentialMissingError, read_text_credential
-from subsystems.media.calibre_shelf import Unavailable, parse_accounts
+from subsystems.media.calibre_shelf import Unavailable, parse_accounts, watermark_seed
 from subsystems.media.jellyfin_shelf import normalize_base_url
 
 
@@ -126,11 +126,6 @@ class _ImageRedirect(urlrequest.HTTPRedirectHandler):
             return None
 
         return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-
-def watermark_seed(username):
-    """Fixed per person (from the user name, never the password): the layout of a card's watermark."""
-    return hashlib.sha256(str(username).encode()).hexdigest()[:8]
 
 
 def _text(value, limit):

@@ -223,6 +223,13 @@
 .koti-fa-ghost { --koti-icon-url: url("../img/dashboard-icons/fas__ghost.svg"); }
 .koti-fa-robot { --koti-icon-url: url("../img/dashboard-icons/fas__robot.svg"); }
 .koti-fa-hat-wizard { --koti-icon-url: url("../img/dashboard-icons/fas__hat-wizard.svg"); }
+.koti-fa-book-open { --koti-icon-url: url("../img/dashboard-icons/fas__book-open.svg"); }
+.koti-fa-feather-pointed { --koti-icon-url: url("../img/dashboard-icons/fas__feather-pointed.svg"); }
+.koti-fa-scroll { --koti-icon-url: url("../img/dashboard-icons/fas__scroll.svg"); }
+.koti-fa-bookmark { --koti-icon-url: url("../img/dashboard-icons/fas__bookmark.svg"); }
+.koti-fa-pen-nib { --koti-icon-url: url("../img/dashboard-icons/fas__pen-nib.svg"); }
+.koti-fa-landmark { --koti-icon-url: url("../img/dashboard-icons/fas__landmark.svg"); }
+.koti-fa-quote-left { --koti-icon-url: url("../img/dashboard-icons/fas__quote-left.svg"); }
 .koti-fa-file-lines { --koti-icon-url: url("../img/dashboard-icons/fas__file-lines.svg"); }
 .koti-fa-file { --koti-icon-url: url("../img/dashboard-icons/fas__file.svg"); }
 .koti-fa-file-code { --koti-icon-url: url("../img/dashboard-icons/fas__file-code.svg"); }

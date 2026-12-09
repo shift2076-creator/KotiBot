@@ -99,6 +99,7 @@ class ShelfTests(unittest.TestCase):
             "id": 1, "title": "Dracula", "author": "A, B", "format": "epub",
             "cover": "/api/shelves/calibre/cover/1"})
         self.assertEqual(ann["added"][0]["format"], "")
+        self.assertRegex(ann["seed"], r"^[0-9a-f]{8}$")
         self.assertNotIn("count", ann)
         self.assertNotIn("pw-a", json.dumps(ann))
 
