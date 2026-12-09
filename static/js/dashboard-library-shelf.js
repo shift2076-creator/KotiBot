@@ -12,8 +12,11 @@
 (function () {
   const REFRESH_MS = 30000;
   const SEARCH_MS = 400;
-  // Newly added covers to a page: three, so each keeps its 2:3 shape.
-  const ADDED_PAGE = 3;
+  // Newly added covers to a page: as many as fit the row, never fewer than three, each keeping its 2:3 shape.
+  const ADDED_MIN = 3;
+  // The narrowest a cover gets, and the gap between covers, in pixels, when counting how many fit.
+  const COVER_MIN_PX = 85;
+  const COVER_GAP_PX = 10;
   // The results area is never shorter than this, in pixels.
   const RESULTS_MIN_PX = 240;
   const API = "/api/shelves/calibre";
@@ -24,6 +27,7 @@
   let index = 0;
   let shownId = 0;
   let addedPage = 0;
+  let addedPer = ADDED_MIN;
   let loadedAt = 0;
   let inFlight = null;
   let ui = null;
@@ -240,12 +244,18 @@
     return paged(row, books.length, ["Previous book", "Next book"], turn);
   }
 
+  // How many covers the row holds, from the card's inner width.
+  function coversFit(width) {
+    return Math.max(ADDED_MIN, Math.floor((width + COVER_GAP_PX) / (COVER_MIN_PX + COVER_GAP_PX)) || 0);
+  }
+
   function added(books) {
     const { el, loop, paged } = parts();
-    const pages = Math.ceil(books.length / ADDED_PAGE);
-    const shown = books.slice(addedPage * ADDED_PAGE, (addedPage + 1) * ADDED_PAGE);
+    const pages = Math.ceil(books.length / addedPer);
+    const shown = books.slice(addedPage * addedPer, (addedPage + 1) * addedPer);
     // A page with room to spare sits in the middle instead of spreading to the sides.
-    const row = el("div", `dashboard-home-library-covers${shown.length < ADDED_PAGE ? " is-short" : ""}`);
+    const row = el("div", `dashboard-home-library-covers${shown.length < addedPer ? " is-short" : ""}`);
+    row.style.setProperty("--cover-count", String(addedPer));
     const turn = delta => {
       addedPage = loop(addedPage + delta, pages);
       refresh();
@@ -320,6 +330,17 @@
       : found.map(result)));
   }
 
+  // Sets how many covers a page holds from the row's width, keeping the first one shown in view.
+  function fitCovers() {
+    const width = ui && ui.body ? Number(ui.body.clientWidth) || 0 : 0;
+    const next = width ? coversFit(width) : addedPer;
+
+    if (next === addedPer) return;
+
+    addedPage = Math.floor((addedPage * addedPer) / next);
+    addedPer = next;
+  }
+
   function render(section) {
     if (loaded && !data) {
       section.hidden = true;
@@ -340,6 +361,16 @@
 
       ui = { section, body: el("div", "dashboard-home-library-body"), signature: "", results: null };
       section.replaceChildren(ui.body);
+
+      // A card that changes width changes how many covers fit; no polling.
+      if (typeof ResizeObserver === "function") {
+        new ResizeObserver(() => {
+          const before = addedPer;
+
+          fitCovers();
+          if (addedPer !== before) refresh();
+        }).observe(ui.body);
+      }
     }
 
     if (search && search.isOpen()) {
@@ -359,9 +390,10 @@
     if (index >= books.length || index < 0) index = 0;
 
     shownId = books.length ? books[index].id : 0;
-    addedPage = parts().loop(addedPage, Math.ceil(data.added.length / ADDED_PAGE));
+    fitCovers();
+    addedPage = parts().loop(addedPage, Math.ceil(data.added.length / addedPer));
 
-    const signature = JSON.stringify([books, data.added, index, addedPage]);
+    const signature = JSON.stringify([books, data.added, index, addedPage, addedPer]);
 
     if (ui.signature === signature) return;
 

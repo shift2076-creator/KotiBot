@@ -9,6 +9,8 @@ const { test } = require('node:test');
 const read = name => fs.readFileSync(path.resolve(__dirname, '../../..', 'static/js', name), 'utf8');
 const scripts = ['dashboard-service-links.js', 'dashboard-card-search.js', 'dashboard-media-shelf.js', 'dashboard-library-shelf.js'].map(read);
 
+let bodyWidth = 0;
+
 class FakeNode {
   constructor(tag) {
     Object.assign(this, { tagName: tag, children: [], attrs: {}, dataset: {}, style: { setProperty(name, value) { this[name] = value; } },
@@ -21,6 +23,8 @@ class FakeNode {
   setAttribute(name, value) { this.attrs[name] = value; }
   addEventListener(type, fn) { this.listeners[type] = fn; }
   insertBefore(child, before) { child.parent = this; this.children.splice(Math.max(this.children.indexOf(before), 0), 0, child); return child; }
+  get clientWidth() { return this.own ?? (String(this.className).includes('dashboard-home-library-body') ? bodyWidth : 0); }
+  set clientWidth(value) { this.own = value; }
   remove() {}
 }
 
@@ -250,4 +254,20 @@ test('with nothing being read the Library has no watermark', async () => {
   Object.assign(page.section, { clientWidth: 400, clientHeight: 500, getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 500 }) });
   await page.sync();
   assert.equal(all(page.section, 'dashboard-home-marks').length, 0);
+});
+
+test('as many new covers fit as the row holds, never fewer than three, and the count follows the width', async () => {
+  const added = Array.from({ length: 12 }, (_, n) => book(20 + n, `Book ${n}`));
+  const count = async width => {
+    bodyWidth = width;
+    const page = fixture([card({ reading: [book(1, 'Dracula')], added })]);
+    await page.sync();
+    return all(page.section, 'dashboard-home-library-covers')[0];
+  };
+  assert.equal((await count(308)).children.length, 3);
+  assert.equal((await count(200)).children.length, 3);
+  assert.equal((await count(483)).children.length, 5);
+  assert.equal((await count(483)).style['--cover-count'], '5');
+  assert.equal((await count(0)).children.length, 3);
+  bodyWidth = 0;
 });

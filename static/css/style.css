@@ -6381,8 +6381,8 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   display: block;
   flex: 0 0 auto;
   min-inline-size: 0;
-  /* A third of the row at most, so the cover keeps its 2:3 shape instead of squeezing narrower. */
-  inline-size: min(calc(var(--dashboard-home-cover-height) * 2 / 3), calc((100% - var(--inner-space) * 2) / 3));
+  /* The shared cover shape, or a share of the row when that is narrower: --cover-count covers per row, 2:3 always. */
+  inline-size: min(calc(var(--dashboard-home-cover-height) * 2 / 3), calc((100% - var(--inner-space) * (var(--cover-count, 3) - 1)) / var(--cover-count, 3)));
   aspect-ratio: 2 / 3;
   overflow: hidden;
   color: var(--text);
