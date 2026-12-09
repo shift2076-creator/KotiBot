@@ -37,9 +37,15 @@ class HomeTetradTests(unittest.TestCase):
     def test_every_primary_defines_every_role(self):
         for primary in PALETTES:
             block = re.search(r'(?::root, )?:root\[data-primary="%s"\] \{([^{}]*)\}' % primary, CSS).group(1)
-            for role in ("--primary:", "--primary-1:", "--primary-3:", "--primary-5:", "--crumb:",
-                         "--sun-2:", "--sun-3:", "--away-circle:", "--away-icon:"):
+            for role in ("--primary:", "--primary-1:", "--primary-3:", "--primary-5:", "--crumb:"):
                 self.assertIn(role, block, primary)
+                for fixed in ("--sun-2:", "--sun-3:", "--away-circle:", "--away-icon:"):
+                    self.assertNotIn(fixed, block, primary)
+
+    def test_scenes_and_security_icons_are_one_set_for_every_primary(self):
+        block = re.search(r"\n:root \{([^{}]*--sun-2:[^{}]*)\}", CSS).group(1)
+        for role in ("--sun-2: var(--orange-2);", "--sun-3: var(--orange-3);", "--away-icon: var(--green-2);"):
+            self.assertIn(role, block)
 
     def test_every_theme_defines_the_hue_tokens(self):
         for name in ("theme-dark.css", "theme-light.css"):

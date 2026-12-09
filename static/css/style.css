@@ -7008,32 +7008,27 @@ body[data-settings-page][data-settings-page] .app-main {
 
 :root, :root[data-primary="teal"] {
   --primary: var(--tetrad-teal); --primary-1: var(--teal-1); --primary-3: var(--teal-3); --primary-5: var(--teal-5);
-  --crumb: var(--tetrad-orange); --sun-2: var(--orange-2); --sun-3: var(--orange-3);
-  --away-circle: color-mix(in srgb, var(--green-5) 35%, #06160f); --away-icon: var(--green-2);
+  --crumb: var(--tetrad-orange);
 }
 
 :root[data-primary="purple"] {
   --primary: var(--tetrad-purple); --primary-1: var(--purple-1); --primary-3: var(--purple-3); --primary-5: var(--purple-5);
-  --crumb: var(--tetrad-green); --sun-2: var(--orange-2); --sun-3: var(--orange-3);
-  --away-circle: color-mix(in srgb, var(--green-5) 35%, #06160f); --away-icon: var(--green-2);
+  --crumb: var(--tetrad-green);
 }
 
 :root[data-primary="red"] {
   --primary: var(--tetrad-red); --primary-1: var(--red-1); --primary-3: var(--red-3); --primary-5: var(--red-5);
-  --crumb: var(--tetrad-teal); --sun-2: var(--orange-2); --sun-3: var(--orange-3);
-  --away-circle: color-mix(in srgb, var(--green-5) 35%, #06160f); --away-icon: var(--green-2);
+  --crumb: var(--tetrad-teal);
 }
 
 :root[data-primary="green"] {
   --primary: var(--tetrad-green); --primary-1: var(--green-1); --primary-3: var(--green-3); --primary-5: var(--green-5);
-  --crumb: var(--tetrad-purple); --sun-2: var(--orange-2); --sun-3: var(--orange-3);
-  --away-circle: color-mix(in srgb, var(--teal-5) 35%, #06160f); --away-icon: var(--teal-2);
+  --crumb: var(--tetrad-purple);
 }
 
 :root[data-primary="orange"] {
   --primary: var(--tetrad-orange); --primary-1: var(--orange-1); --primary-3: var(--orange-3); --primary-5: var(--orange-5);
-  --crumb: var(--tetrad-teal); --sun-2: var(--red-2); --sun-3: var(--red-3);
-  --away-circle: color-mix(in srgb, var(--green-5) 35%, #06160f); --away-icon: var(--green-2);
+  --crumb: var(--tetrad-teal);
 }
 
 /* Plain page links take the primary colour; classed links and buttons keep their own. */
@@ -7052,4 +7047,10 @@ a:where(:not([class])) {
 
 .dashboard-home .dashboard-home-pager {
   color: var(--subdued-control);
+}
+
+/* One set of Scenes and Security icon colours for every primary (owner, 2026-12-09): suns orange, Away dark green with a green icon. */
+:root {
+  --sun-2: var(--orange-2); --sun-3: var(--orange-3);
+  --away-circle: color-mix(in srgb, var(--green-5) 35%, #06160f); --away-icon: var(--green-2);
 }
