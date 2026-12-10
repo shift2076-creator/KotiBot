@@ -11,7 +11,8 @@ from flask import Flask
 from server_core.credentials import read_text_credential
 from subsystems.media.arcade_shelf import (
     ACCOUNTS_CREDENTIAL, ArcadeShelf, RetroAssembly, Unavailable, fetch_image, map_game,
-    register_arcade_shelf_routes, thumbnail_urls, _ImageRedirect, closest_name, fetch_listing)
+    register_arcade_shelf_routes, thumbnail_urls, _ImageRedirect, closest_name, fetch_listing,
+    page_data_roms, ADDED_PATH)
 from subsystems.media.calibre_shelf import parse_accounts
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -36,6 +37,8 @@ class FakeWeb:
         self.fail = None
         self.history = {"ann": [rom(1, "Missile Command")], "bob": [rom(2, "Super Metroid", "snes", None)]}
         self.valid = {}
+        self.newest = []
+        self.found = []
 
     def sign_in(self, account):
         self.calls.append(("sign_in", account[0]))
@@ -60,6 +63,15 @@ class FakeWeb:
 
         if path.startswith("/api/v1/launch_records"):
             return "application/json", json.dumps({"pagination": {}, "roms": self.history[user]}).encode()
+
+        if path == ADDED_PATH:
+            if self.newest is None:
+                raise Unavailable("http_404")
+
+            return "text/x-script", page_data(self.newest)
+
+        if path.startswith("/api/v1/roms/search"):
+            return "application/json", json.dumps({"roms": self.found}).encode()
 
         if path.startswith("/api/v1/files/"):
             return "image/png", f"PNG-{user}".encode()
@@ -116,7 +128,7 @@ class ArcadeShelfTests(unittest.TestCase):
 
     def test_a_person_with_no_history_gets_a_card_with_no_game(self):
         self.web.history["ann"] = []
-        self.assertEqual(self.shelf.card("ann@example.com"), {"ok": True, "available": True, "games": [], "seed": mock.ANY})
+        self.assertEqual(self.shelf.card("ann@example.com"), {"ok": True, "available": True, "games": [], "added": [], "seed": mock.ANY})
 
     def test_one_sign_in_serves_later_reads_and_an_ended_session_signs_in_again(self):
         self.shelf.card("ann@example.com")
@@ -423,6 +435,68 @@ class SetArcadeAccountTests(unittest.TestCase):
     def test_the_script_and_kotibot_agree_on_the_credential_name_and_address(self):
         self.assertEqual(Path(setter.PATH).name, ACCOUNTS_CREDENTIAL)
         self.assertEqual(setter.ARCADE, "http://172.18.0.1:8001")
+
+
+def page_data(roms, route="routes/library-roms"):
+    """The reply of RetroAssembly's game list page, flattened the way React Router writes it."""
+    values = []
+
+    def put(value):
+        if value is None:
+            return -5
+        at = len(values)
+        values.append(None)
+        if isinstance(value, dict):
+            values[at] = {f"_{put(k)}": put(v) for k, v in value.items()}
+        elif isinstance(value, list):
+            values[at] = [put(v) for v in value]
+        else:
+            values[at] = value
+        return at
+
+    put({"root": {"data": {}}, route: {"data": {"roms": roms, "pagination": {"total": len(roms)}}}})
+
+    return (json.dumps(values) + "\n").encode()
+
+
+class AddedAndSearchTests(unittest.TestCase):
+    def setUp(self):
+        self.web = FakeWeb()
+        self.shelf = ArcadeShelf("http://arcade:8000", accounts=lambda: ACCOUNTS, web=self.web,
+                                 clock=lambda: 1000.0, image=lambda url: None, listing=lambda url: None)
+        self.web.newest = [rom(7, "Joust"), rom(8, "Tempest", art=None)]
+
+    def test_the_game_list_data_is_decoded(self):
+        roms = page_data_roms(page_data([{"id": "a", "gameName": None}]))
+        self.assertEqual(roms, [{"id": "a", "gameName": None}])
+        values = [["D", 5]]
+        self.assertIsNone(page_data_roms(json.dumps(values).encode()))
+
+        for body in (b"", b"<html>", b"{}", page_data([], route="routes/login")):
+            self.assertIsNone(page_data_roms(body))
+
+    def test_the_card_carries_the_newest_games_and_serves_their_art(self):
+        card = self.shelf.card("ann@example.com")
+        self.assertEqual([g["title"] for g in card["added"]], ["Joust", "Tempest"])
+        self.assertIn(("get", ADDED_PATH, "ann"), self.web.calls)
+        self.assertEqual(self.shelf.cover("ann@example.com", "rom7")[0], b"PNG-ann")
+        self.assertIsNone(self.shelf.cover("ann@example.com", "rom99"))
+
+    def test_an_unreadable_game_list_leaves_the_rest_of_the_card(self):
+        self.web.newest = None
+        card = self.shelf.card("ann@example.com")
+        self.assertEqual((card["available"], card["added"], len(card["games"])), (True, [], 1))
+
+    def test_search_returns_games_and_allows_only_their_covers(self):
+        self.web.found = [rom(9, "Qix")]
+        self.assertIsNone(self.shelf.cover("ann@example.com", "rom9"))
+        reply = self.shelf.search("ann@example.com", "  qix  game ")
+        self.assertEqual([g["title"] for g in reply["items"]], ["Qix"])
+        self.assertIn(("get", "/api/v1/roms/search?query=qix+game&page_size=24", "ann"), self.web.calls)
+        self.assertEqual(self.shelf.cover("ann@example.com", "rom9")[0], b"PNG-ann")
+        self.assertIsNone(self.shelf.cover("bob@example.com", "rom9"))
+        self.assertEqual(self.shelf.search("nobody@example.com", "qix"), {"ok": True, "available": False})
+        self.assertEqual(self.shelf.search("ann@example.com", "   ")["items"], [])
 
 
 if __name__ == "__main__":

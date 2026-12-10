@@ -30,12 +30,12 @@ import logging
 import os
 import re
 import time
-from threading import Lock, Thread
+from threading import BoundedSemaphore, Lock, Thread
 from urllib import error as urlerror
 from urllib import parse as urlparse
 from urllib import request as urlrequest
 
-from flask import Response, jsonify
+from flask import Response, jsonify, request
 
 from server_core.credentials import CredentialMissingError, read_text_credential
 from subsystems.media.calibre_shelf import Unavailable, parse_accounts, watermark_seed
@@ -49,13 +49,24 @@ ACCOUNTS_CREDENTIAL = "arcade-accounts"
 
 # Games the card can page through, one to a page.
 SHOWN = 12
+# Enough for five rows of covers on a wide card.
+ADDED_SHOWN = 40
+SEARCH_LIMIT = 24
+QUERY_MAX = 80
+FOUND_ENTRIES = 240
 CACHE_SECONDS = 30
 STALE_SECONDS = 6 * 60 * 60
 TIMEOUT_SECONDS = 6
 MAX_BYTES = 1024 * 1024
 MAX_COVER_BYTES = 2 * 1024 * 1024
 MAX_CACHE_ENTRIES = 64
-COVER_CACHE_ENTRIES = 24
+COVER_CACHE_ENTRIES = 64
+# Covers waiting on an outside site at once; the rest get none this time, so the server keeps threads free.
+OUTSIDE_WAITERS = 4
+MAX_PAGE_DATA_BYTES = 4 * 1024 * 1024
+# RetroAssembly's REST API has no list of games by date added. Its own "Games, newest first" page does, and this
+# is that page's data (React Router "single fetch").
+ADDED_PATH = "/library/roms.data?sort=added&direction=desc"
 TITLE_MAX = 120
 
 COVER_ROUTE = "/api/shelves/arcade/cover/"
@@ -192,6 +203,68 @@ def thumbnail_urls(rom):
     ]
 
     return [url.replace(" ", "%20") for url in urls][:MAX_THUMBNAIL_URLS]
+
+
+def page_data_roms(body):
+    """The games in the data of RetroAssembly's game list page, or None if it is not that.
+
+    The format (React Router's turbo-stream) is one flat JSON array: an object is {"_<key index>": value index},
+    a list is a list of indexes, a list starting with a string is a typed value, and negative indexes are blanks.
+    """
+    try:
+        values = json.loads(body.split(b"\n", 1)[0])
+    except (ValueError, AttributeError):
+        return None
+
+    if not isinstance(values, list) or not values:
+        return None
+
+    done = {}
+
+    def value(index, depth=0):
+        if type(index) is not int or not 0 <= index < len(values) or depth > 24:
+            return None
+
+        if index in done:
+            return done[index]
+
+        raw = values[index]
+
+        if isinstance(raw, dict):
+            out = done[index] = {}
+
+            for key, at in raw.items():
+                name = value(int(key[1:]), depth + 1) if key[1:].isdigit() else None
+
+                if isinstance(name, str):
+                    out[name] = value(at, depth + 1)
+        elif isinstance(raw, list) and raw and isinstance(raw[0], str):
+            # A date keeps its number; no other typed value is used here.
+            out = done[index] = raw[1] if raw[0] == "D" and len(raw) > 1 else None
+        elif isinstance(raw, list):
+            out = done[index] = []
+            out.extend(value(at, depth + 1) for at in raw)
+        else:
+            out = done[index] = raw
+
+        return out
+
+    # Only the page's own entry is decoded; the rest of the reply is left alone.
+    top = values[0] if isinstance(values[0], dict) else {}
+
+    for key, at in top.items():
+        name = value(int(key[1:])) if key[1:].isdigit() else None
+
+        if name != "routes/library-roms":
+            continue
+
+        route = value(at)
+        data = route.get("data") if isinstance(route, dict) else None
+        roms = data.get("roms") if isinstance(data, dict) else None
+
+        return roms if isinstance(roms, list) else None
+
+    return None
 
 
 def map_game(rom):
@@ -391,6 +464,10 @@ class ArcadeShelf:
         self._fetching = {}
         self._warming = set()
         self._last_reason = ""
+        self._found = {}
+        self._searching = {}
+        self._added_failed = False
+        self._outside = BoundedSemaphore(OUTSIDE_WAITERS)
 
     def account_for(self, email):
         key = str(email or "").strip().lower()
@@ -443,11 +520,20 @@ class ArcadeShelf:
         if not isinstance(roms, list):
             raise Unavailable("bad_reply")
 
-        # One entry per game, newest first (RetroAssembly groups the launches itself).
-        games = []
         art = {}
+        # One entry per game, newest first (RetroAssembly groups the launches itself).
+        games = self._games(roms[:SHOWN], art)
+        added = self._games(self._added(account)[:ADDED_SHOWN], art)
 
-        for game, file_id, urls in map(map_game, roms[:SHOWN]):
+        return {"ok": True, "available": True, "games": games, "added": added,
+                "seed": watermark_seed(account[0])}, art
+
+    @staticmethod
+    def _games(roms, art):
+        """What the card shows for these games; their art is noted in ``art``."""
+        games = []
+
+        for game, file_id, urls in map(map_game, roms):
             if not game:
                 continue
 
@@ -456,7 +542,66 @@ class ArcadeShelf:
             if file_id or urls:
                 art[game["id"]] = (file_id, urls)
 
-        return {"ok": True, "available": True, "games": games, "seed": watermark_seed(account[0])}, art
+        return games
+
+    def _added(self, account):
+        """The newest games in the library. If this cannot be read, the rest of the card still shows."""
+        try:
+            roms = page_data_roms(self._call(account, ADDED_PATH, MAX_PAGE_DATA_BYTES)[1])
+        except Unavailable:
+            roms = None
+
+        if (roms is None) != self._added_failed:
+            self._added_failed = roms is None
+
+            if self._added_failed:
+                LOGGER.warning("Arcade card: recently added games could not be read")
+
+        return roms or []
+
+    def search(self, email, query):
+        """Games RetroAssembly finds for this person. Nothing typed is kept or logged."""
+        account = self.account_for(email)
+
+        if not account:
+            return {"ok": True, "available": False}
+
+        text = _text(query, QUERY_MAX)
+
+        if not text:
+            return {"ok": True, "available": True, "items": []}
+
+        key = self._key(account)
+
+        with self._lock:
+            searching = self._searching.setdefault(key, Lock())
+
+        # One search at a time per person, so they cannot fill the request threads.
+        with searching:
+            try:
+                body = self._call(account, "/api/v1/roms/search?" + urlparse.urlencode(
+                    {"query": text, "page_size": SEARCH_LIMIT}), MAX_PAGE_DATA_BYTES)[1]
+                roms = json.loads(body).get("roms")
+
+                if not isinstance(roms, list):
+                    raise Unavailable("bad_reply")
+            except (Unavailable, ValueError, AttributeError):
+                return {"ok": True, "available": False, "reason": "unavailable"}
+
+        art = {}
+        items = self._games(roms[:SEARCH_LIMIT], art)
+
+        with self._lock:
+            seen = self._found.setdefault(key, OrderedDict())
+
+            for rom_id, held in art.items():
+                seen.pop(rom_id, None)
+                seen[rom_id] = held
+
+            while len(seen) > FOUND_ENTRIES:
+                seen.popitem(last=False)
+
+        return {"ok": True, "available": True, "items": items}
 
     def _note(self, reason):
         # Log only transitions, never details.
@@ -572,7 +717,7 @@ class ArcadeShelf:
         return folders or {}
 
     def cover(self, email, rom_id):
-        """(bytes, content type) for the box art of a game on this person's card, or None."""
+        """(bytes, content type) for the box art of a game on this person's card or search results, or None."""
         account = self.account_for(email)
 
         if not account or not _ID.fullmatch(str(rom_id)):
@@ -589,7 +734,7 @@ class ArcadeShelf:
             self.card(email)
 
         with self._lock:
-            held = self._art.get(key, {}).get(rom_id)
+            held = self._art.get(key, {}).get(rom_id) or self._found.get(key, {}).get(rom_id)
 
         if not held:
             return None
@@ -622,13 +767,19 @@ class ArcadeShelf:
                 answered = False
 
         if not found and urls:
-            # One outside fetch at a time, so a cold page cannot fill the request threads.
-            with self._image_lock:
-                for url in urls:
-                    found = self._image(url) or self._near(url)
+            if not self._outside.acquire(blocking=False):
+                return None
 
-                    if found:
-                        break
+            try:
+                # One outside fetch at a time, so a cold page cannot fill the request threads.
+                with self._image_lock:
+                    for url in urls:
+                        found = self._image(url) or self._near(url)
+
+                        if found:
+                            break
+            finally:
+                self._outside.release()
 
         with self._lock:
             if found:
@@ -662,6 +813,13 @@ def register_arcade_shelf_routes(app, context=None):
     @app.route("/api/shelves/arcade/card", methods=["GET"])
     def api_arcade_card():
         response = jsonify(shelf.card(current_email()))
+        response.headers["Cache-Control"] = "no-store"
+
+        return response
+
+    @app.route("/api/shelves/arcade/search", methods=["GET"])
+    def api_arcade_search():
+        response = jsonify(shelf.search(current_email(), request.args.get("q", "")))
         response.headers["Cache-Control"] = "no-store"
 
         return response
