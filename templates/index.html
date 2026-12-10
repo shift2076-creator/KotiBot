@@ -18,6 +18,7 @@
     window.KOTIBOT_LIBRARY_BOOTSTRAP = {{ (library_bootstrap or {"ready": true, "available": false}) | tojson }};
     window.KOTIBOT_ARCADE_BOOTSTRAP = {{ (arcade_bootstrap or {"ready": true, "available": false}) | tojson }};
     window.KOTIBOT_JUKEBOX_BOOTSTRAP = {{ (jukebox_bootstrap or {"ready": true, "available": false}) | tojson }};
+    window.KOTIBOT_PHOTOS_BOOTSTRAP = {{ (photos_bootstrap or {"ready": true, "available": false}) | tojson }};
     window.KOTIBOT_HOME_PREFS = {{ (home_prefs or {}) | tojson }};
     window.KOTIBOT_LAYOUTS = {{ (dashboard_layouts or {}) | tojson }};
     window.KOTIBOT_THEMES = {{ (dashboard_themes or []) | tojson }};
@@ -148,6 +149,7 @@
   <script src="{{ url_for('static', filename='js/dashboard-library-shelf.js') }}?v={{ static_version }}"></script>
   <script src="{{ url_for('static', filename='js/dashboard-arcade-shelf.js') }}?v={{ static_version }}"></script>
   <script src="{{ url_for('static', filename='js/dashboard-jukebox-shelf.js') }}?v={{ static_version }}"></script>
+  <script src="{{ url_for('static', filename='js/dashboard-photos-shelf.js') }}?v={{ static_version }}"></script>
   <script src="{{ url_for('static', filename='js/dashboard-news-shelf.js') }}?v={{ static_version }}"></script>
   <script src="{{ url_for('static', filename='js/dashboard-documents-shelf.js') }}?v={{ static_version }}"></script>
   <script src="{{ url_for('static', filename='js/dashboard-videos.js') }}?v={{ static_version }}"></script>

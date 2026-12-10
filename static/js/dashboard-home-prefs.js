@@ -1,6 +1,6 @@
 "use strict";
 
-// What this person shows on Home: the two parts of the four media cards, and how many cover rows each of five
+// What this person shows on Home: the two parts of the five media cards, and how many rows each of six
 // sections has. The choices come with the page (window.KOTIBOT_HOME_PREFS) and are stored on the person's
 // account by /api/security/my-dashboard. Where the cards sit and which are hidden is dashboard-layout.js; this
 // file describes Home to it, and draws the media cards' title buttons.
@@ -17,10 +17,11 @@
     ["arcade", "Arcade", "syncDashboardHomeArcadeShelf", 3, [["tile", 3]]],
     ["jukebox", "Jukebox", "syncDashboardHomeJukeboxShelf", 3, [["tile", 4]]],
     ["library", "Library", "syncDashboardHomeLibraryShelf", 3, [["cover", 5]]],
+    ["photos", "Photo Album", "syncDashboardHomePhotosShelf", 4, [["tile", 3], ["tile", 4]]],
     ["theater", "Theater", "syncDashboardHomeMediaShelf", 3, [["line", 1], ["cover", 1]]]
   ];
-  const MEDIA = ["arcade", "jukebox", "library", "theater"];
-  const ROWS = ["arcade_added", "jukebox_now", "jukebox_added", "library_added", "theater_added"];
+  const MEDIA = ["arcade", "jukebox", "library", "photos", "theater"];
+  const ROWS = ["arcade_added", "jukebox_now", "jukebox_added", "library_added", "photos_added", "theater_added"];
   const MAX_ROWS = 5;
   const OFF = { card: "hidden", now: "now_off", added: "added_off" };
 
@@ -67,7 +68,7 @@
   const HOME = {
     page: "home",
     cards: CARDS.map(([id, name, , size, shape]) => ({ id, name, size, shape })),
-    defaults: [["scenes", "security", "documents"], ["search", "weather", "feed"], ["arcade", "jukebox", "library", "theater"]],
+    defaults: [["scenes", "security", "documents"], ["search", "weather", "feed"], ["arcade", "jukebox", "library", "photos", "theater"]],
     columnSelector: ":scope > .dashboard-home-column",
     get hidden() { return prefs.hidden; }
   };
@@ -164,9 +165,12 @@
     return node;
   }
 
+  // What each media card's "now" part is called and drawn with.
+  const nowPart = card => (card === "photos" ? ["calendar-days", "On this day"] : ["circle-play", "Now playing"]);
+
   // The title buttons of a media card, left to right: Recently added, Now playing, search, settings.
   function attachTools(card, head, search) {
-    const toggles = [["added", "clock", "Recently added"], ["now", "circle-play", "Now playing"]]
+    const toggles = [["added", "clock", "Recently added"], ["now", ...nowPart(card)]]
       .map(([part, name, label]) => {
         const node = button(name, label);
 
@@ -219,7 +223,7 @@
     const name = CARDS.find(card => card[0] === id)[1];
     const box = el("div", "dashboard-home-cards-options");
 
-    [["added", "Recently added"], ["now", "Now playing"]].forEach(([part, words]) => {
+    [["added", "Recently added"], ["now", nowPart(id)[1]]].forEach(([part, words]) => {
       const row = el("label", "dashboard-home-cards-option");
 
       row.append(el("span", "", words), choice(id, part, `${name} ${words.toLowerCase()}`, ROWS.includes(`${id}_${part}`)));

@@ -387,6 +387,20 @@ def register_server_routes(app, ctx):
                     'Jukebox bootstrap failed'
                 )
 
+        # The Photo Album card: this user's own, from cache only.
+        photos_bootstrap = {'ready': True, 'available': False}
+        build_photos_bootstrap = app.extensions.get(
+            'kotibot_photos_bootstrap'
+        )
+
+        if callable(build_photos_bootstrap):
+            try:
+                photos_bootstrap = build_photos_bootstrap()
+            except Exception:
+                app.logger.exception(
+                    'Photo Album bootstrap failed'
+                )
+
         home_access = getattr(security, 'dashboard_session_home_access', None)
         smart_home_view = getattr(security, 'dashboard_session_smart_home_view', None)
 
@@ -410,6 +424,7 @@ def register_server_routes(app, ctx):
             library_bootstrap=library_bootstrap,
             arcade_bootstrap=arcade_bootstrap,
             jukebox_bootstrap=jukebox_bootstrap,
+            photos_bootstrap=photos_bootstrap,
             csp_nonce=g.kotibot_csp_nonce,
         )
 

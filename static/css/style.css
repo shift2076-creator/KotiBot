@@ -6770,6 +6770,86 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   inline-size: auto;
 }
 
+/* Photo Album: photos fitted together like a page of an album. No borders, only a small gap. */
+.dashboard-home-album-page,
+.dashboard-home-album-column,
+.dashboard-home-album-row,
+.dashboard-home-album-rows {
+  display: flex;
+  gap: calc(var(--inner-space) * .5);
+  min-inline-size: 0;
+}
+
+.dashboard-home-album-page {
+  block-size: 20rem;
+}
+
+/* One or two photos from a day: each whole, at its own shape, no taller than a full page. */
+.dashboard-home-album-page.is-thin {
+  block-size: auto;
+  align-items: center;
+  justify-content: center;
+}
+
+.dashboard-home-album-page.is-thin > .dashboard-home-album-photo {
+  flex: 0 1 calc(20rem * var(--share, 1));
+  aspect-ratio: var(--share, 1);
+}
+
+.dashboard-home-album-column {
+  flex: 1 1 0;
+  flex-direction: column;
+}
+
+.dashboard-home-album-rows {
+  flex-direction: column;
+}
+
+.dashboard-home-album-photo {
+  position: relative;
+  display: block;
+  flex: var(--share, 1) 1 0;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+  background: var(--background-2);
+  border-radius: var(--inner-radius);
+}
+
+/* In a row, a photo's share is its shape, so its width follows from it and the row stays level. */
+.dashboard-home-album-row > .dashboard-home-album-photo {
+  aspect-ratio: var(--share, 1);
+}
+
+/* A short last row keeps the height of a full one instead of stretching. */
+.dashboard-home-album-row.is-short {
+  justify-content: center;
+}
+
+.dashboard-home-album-row.is-short > .dashboard-home-album-photo {
+  flex: 0 1 calc(var(--dashboard-home-cover-height) * var(--share, 1) * .75);
+}
+
+.dashboard-home-album-photo > .dashboard-home-media-image {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.dashboard-home .dashboard-home-album-name {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  overflow: hidden;
+  padding: calc(var(--inner-space) * 2) var(--inner-space) calc(var(--inner-space) * .6);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #fff;
+  background: linear-gradient(transparent, rgb(0 0 0 / .65));
+}
+
 /* Settings, Dashboard: the row choices inside a tapped media card. */
 .dashboard-home-cards-options {
   --subdued-control: color-mix(in srgb, var(--text) 62%, var(--dashboard-aside-bg));
