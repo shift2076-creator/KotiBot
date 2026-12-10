@@ -19,6 +19,7 @@
     window.KOTIBOT_ARCADE_BOOTSTRAP = {{ (arcade_bootstrap or {"ready": true, "available": false}) | tojson }};
     window.KOTIBOT_JUKEBOX_BOOTSTRAP = {{ (jukebox_bootstrap or {"ready": true, "available": false}) | tojson }};
     window.KOTIBOT_HOME_PREFS = {{ (home_prefs or {}) | tojson }};
+    window.KOTIBOT_LAYOUTS = {{ (dashboard_layouts or {}) | tojson }};
     window.KOTIBOT_THEMES = {{ (dashboard_themes or []) | tojson }};
 
     (() => {

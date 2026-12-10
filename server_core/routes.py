@@ -391,6 +391,7 @@ def register_server_routes(app, ctx):
         smart_home_view = getattr(security, 'dashboard_session_smart_home_view', None)
 
         home_prefs = getattr(security, 'dashboard_session_home_prefs', None)
+        layouts = getattr(security, 'dashboard_session_layouts', None)
         session_role = getattr(security, 'dashboard_session_role', None)
 
         return render_template(
@@ -399,6 +400,7 @@ def register_server_routes(app, ctx):
             home_access=home_access() if home_access else {'controls': True, 'monitor': True},
             smart_home_view=smart_home_view() if smart_home_view else 'separate',
             home_prefs=home_prefs() if home_prefs else None,
+            dashboard_layouts=layouts() if layouts else None,
             tapo_enabled=ctx['tapo_enabled'],
             static_version=ctx['static_version'],
             dashboard_themes=dashboard_themes,

@@ -45,6 +45,7 @@ from server_core.private_paths import (
 )
 
 from subsystems.security.dashboard_home import changed_prefs, public_prefs, stored_prefs
+from subsystems.security.dashboard_layout import changed_layouts, public_layouts
 from subsystems.security.portal_accounts import (
     clean_portal_account,
     django_hash_well_formed,
@@ -1435,6 +1436,33 @@ class KotiBotSecurity:
 
             return jsonify({"ok": True, "prefs": prefs})
 
+        @app.post("/api/security/my-layout")
+        def security_set_my_layout():
+            # Any signed-in account may arrange its own pages; nobody else's.
+            session = self.current_dashboard_session()
+
+            if not session or self._dashboard_session_principal_type(session[1]) != "dashboard_user":
+                return jsonify({"ok": False, "error": "account sign-in required"}), 403
+
+            data = request.get_json(silent=True)
+            data = data if isinstance(data, dict) else {}
+
+            try:
+                layouts = self.set_dashboard_user_layout(
+                    session[1].get("email"),
+                    data.get("page"),
+                    data.get("orientation"),
+                    data.get("columns"),
+                    data.get("cols"),
+                    data.get("hidden"),
+                )
+            except LookupError as e:
+                return jsonify({"ok": False, "error": str(e)}), 404
+            except ValueError as e:
+                return jsonify({"ok": False, "error": str(e)}), 400
+
+            return jsonify({"ok": True, "layouts": layouts})
+
         @app.post("/api/security/dashboard-users/access")
         def security_set_dashboard_user_access():
             blocked = self.require_admin()
@@ -1894,6 +1922,38 @@ class KotiBotSecurity:
                 self._save_state()
 
         return prefs
+
+    def dashboard_session_layouts(self) -> dict:
+        """Where the signed-in person put each page's cards."""
+        session = self.current_dashboard_session()
+
+        if not session or self._dashboard_session_principal_type(session[1]) != "dashboard_user":
+            return {}
+
+        email = self._normalize_dashboard_email(session[1].get("email"))
+        record = self.dashboard_users(include_disabled=True).get(email) or {}
+
+        return public_layouts(record.get("dashboard_layouts"))
+
+    def set_dashboard_user_layout(self, email: str, page, orientation, count, cols, hidden) -> dict:
+        email = self._normalize_dashboard_email(email)
+
+        with self._state_lock:
+            users = self.state.get("dashboard_users")
+            record = users.get(email) if isinstance(users, dict) else None
+
+            if not isinstance(record, dict):
+                raise LookupError("dashboard user not found")
+
+            layouts = changed_layouts(record.get("dashboard_layouts"), page, orientation, count, cols, hidden)
+
+            # Written only when an arrangement changes.
+            if layouts != record.get("dashboard_layouts"):
+                record["dashboard_layouts"] = layouts
+                record["updated_at"] = _now()
+                self._save_state()
+
+        return layouts
 
     def require_home_area(self, area: str):
         if self.dashboard_session_home_access().get(area):
