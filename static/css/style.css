@@ -70,6 +70,7 @@
   --icon-size: calc(var(--inner-space) * 2);
   --control-icon-size: calc(var(--inner-space) * 1.75);
   --control-size: 2.75rem;
+  --circle-glyph-size: 1.25rem;
   --dashboard-header-block-size: calc(var(--control-size) * 1.5);
   --ui-icon-circle-size: var(--control-size);
   --ui-icon-circle-border-width: 1px;
@@ -3226,7 +3227,7 @@ a.dashboard-home-media-link:focus-visible {
 }
 
 .dashboard-home .dashboard-home-nowplaying-brand.dashboard-home-card-search-btn .koti-icon {
-  --icon-size: 1.25rem;
+  --icon-size: var(--circle-glyph-size);
 }
 
 .dashboard-home-card-search {
@@ -6724,6 +6725,18 @@ body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row
 
 body[data-dashboard-page="smarthome"] :is(.dashboard-device-card, .cameracard) :is(.ui-icon-circle, .icon-btn, .icon-menu) {
   background: var(--smart-circle);
+}
+
+/* One glyph size in every button circle and device card button, matching the
+   card search and ellipsis buttons. Card title icons are not buttons. */
+:is(.dashboard-home-mode-circle:not(.dashboard-home-nowplaying-brand), .smart-home-filter-circle, .settings-tile-circle, .videos-circle) > .koti-icon,
+#clientCards.room-dashboard :is(.dashboard-device-card, .cameracard, .tapo-camera-card) :is(.icon-btn, .icon-menu) .koti-icon {
+  --icon-size: var(--circle-glyph-size);
+}
+
+/* The power and scheme toggles take their glyph size from this. */
+#clientCards.room-dashboard :is(.dashboard-device-card, .cameracard, .tapo-camera-card) {
+  --control-icon-size: var(--circle-glyph-size);
 }
 
 /* Filter row: All, Monitor, Controls, Sensors. It sits in the standard header's right side; only the body attribute changes when one is picked. */
