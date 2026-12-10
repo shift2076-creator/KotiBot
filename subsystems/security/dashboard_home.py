@@ -30,7 +30,11 @@ def public_prefs(saved):
 
 
 def changed_prefs(saved, card, part, value):
-    """The choices after one change. part is "card", "now" or "added" (true shows it) or "now_rows"/"added_rows"."""
+    """The choices after one change.
+
+    part is "card", "now" or "added" (true shows it), or "now_rows"/"added_rows" for a section with rows:
+    0 hides it and keeps its row count, 1 to 5 shows it with that many rows.
+    """
     prefs = public_prefs(saved)
     card = str(card or "")
     part = str(part or "")
@@ -47,10 +51,13 @@ def changed_prefs(saved, card, part, value):
     else:
         name = f"{card}_{part[:-len('_rows')]}" if part.endswith("_rows") else ""
 
-        if name not in ROWS or type(value) is not int or not 1 <= value <= MAX_ROWS:
+        if name not in ROWS or type(value) is not int or not 0 <= value <= MAX_ROWS:
             raise ValueError("unknown dashboard setting")
 
-        prefs["rows"][name] = value
+        if value:
+            prefs["rows"][name] = value
+
+        prefs = changed_prefs(stored_prefs(prefs), card, part[:-len("_rows")], value > 0)
 
     return prefs
 
