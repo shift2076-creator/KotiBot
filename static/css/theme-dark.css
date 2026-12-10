@@ -150,3 +150,8 @@
   --smart-line: #293133;
   --smart-circle: color-mix(in srgb, #fff 12%, var(--smart-tile));
 }
+
+/* The time picker glyph follows the theme. */
+.dashboard-scene-switch-time {
+  color-scheme: dark;
+}

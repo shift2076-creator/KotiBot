@@ -3379,6 +3379,8 @@ function renderDashboardHomeLightingSettings() {
       </div>
     </section>
 
+    ${window.dashboardSceneSwitchHtml?.() || ""}
+
     <section class="modal-section dashboard-home-lighting-selected-section">
       <h2 class="modal-section-title">${esc(selectedMeta.label)} Mode</h2>
 
@@ -4056,7 +4058,10 @@ window.applyDashboardHomeLightingModeToDevices = async function (deviceIDs = [],
 window.showDashboardHomeLightingSettings = async function (mode) {
   window.ensureDashboardHomeLightingModalShells?.();
   closeAllMenus?.();
-  await window.loadTapoLightingState?.({ force: true });
+  await Promise.all([
+    window.loadTapoLightingState?.({ force: true }),
+    window.loadDashboardSceneSwitch?.()
+  ]);
   dashboardHomeLightingSelectedMode = dashboardHomeCleanLightingMode(mode || dashboardHomeCurrentLightingMode());
   renderDashboardHomeLightingSettings();
 

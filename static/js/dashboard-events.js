@@ -243,6 +243,14 @@
       window.selectDashboardHomeLightingSettingsMode?.(el.dataset.mode || "day");
       return true;
     },
+    "set-scene-switch": async (el) => {
+      await window.setDashboardSceneSwitch?.(el.dataset.row, el.dataset.value);
+      return true;
+    },
+    "toggle-scene-override": async () => {
+      await window.toggleDashboardSceneOverride?.();
+      return true;
+    },
     "set-home-lighting-mode-choice": async (el) => {
       await window.setDashboardHomeLightingModeChoice?.(el);
       return true;
@@ -870,6 +878,10 @@
   };
 
   const dashboardChanges = {
+    "set-scene-switch-time": async (el) => {
+      await window.setDashboardSceneSwitchTime?.(el.dataset.row, el.value);
+      return true;
+    },
     "dashboard-user-service": async (el) => {
       await window.setDashboardUserServiceFromSettings?.(el);
       return true;

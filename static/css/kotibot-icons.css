@@ -251,6 +251,7 @@
 .koti-icon-knob-turn { --koti-icon-url: url("../img/dashboard-icons/koti__knob-turn.svg"); }
 .koti-icon-recent-activity { --koti-icon-url: url("../img/dashboard-icons/koti__recent-activity.svg"); }
 .koti-fa-clock { --koti-icon-url: url("../img/dashboard-icons/fas__clock.svg"); }
+.koti-fa-ban { --koti-icon-url: url("../img/dashboard-icons/fas__ban.svg"); }
 .koti-fa-square { --koti-icon-url: url("../img/dashboard-icons/fas__square.svg"); }
 .koti-fa-hard-drive { --koti-icon-url: url("../img/dashboard-icons/fas__hard-drive.svg"); }
 .koti-fa-cake-candles { --koti-icon-url: url("../img/dashboard-icons/fas__cake-candles.svg"); }

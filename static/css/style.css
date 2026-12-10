@@ -7254,3 +7254,67 @@ a:where(:not([class])) {
 .dashboard-home .dashboard-home-pager {
   color: var(--subdued-control);
 }
+
+/* Settings → Scenes: automatic Day and Evening switch. One line per scene: name, buttons, then the
+   time. The buttons are the Scenes mode buttons, in four equal cells. */
+.dashboard-scene-switch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--inner-space);
+}
+
+.dashboard-scene-switch-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--inner-space);
+}
+
+.dashboard-scene-switch-name {
+  flex: 0 0 5.5em;
+  font-size: var(--dashboard-text-size);
+}
+
+.dashboard-scene-switch-row {
+  display: grid;
+  flex: 0 1 calc(var(--dashboard-home-mode-button-width) * 4);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  justify-items: center;
+}
+
+.dashboard-scene-switch-detail {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--control-size);
+  font-size: var(--dashboard-text-size);
+}
+
+.dashboard-scene-switch-row button:disabled {
+  opacity: .35;
+  cursor: default;
+}
+
+.dashboard-scene-switch-time {
+  block-size: var(--control-size);
+  padding-inline: var(--inner-space);
+  border: 0;
+  border-radius: var(--outer-radius);
+  background: var(--dashboard-home-bg);
+  color: var(--text);
+  font-size: var(--dashboard-text-size);
+}
+
+.dashboard-scene-switch-error {
+  color: var(--text-error-strong);
+  font-size: var(--dashboard-text-size);
+}
+
+@media (max-width: 40rem) {
+  .dashboard-scene-switch-name {
+    flex-basis: 100%;
+  }
+
+  .dashboard-scene-switch-row {
+    flex-basis: 100%;
+  }
+}
