@@ -29,3 +29,7 @@ class HomeHoverTests(unittest.TestCase):
         body = next(b for s, b in RULES if s.endswith(".dashboard-home-light-btn.is-primary .dashboard-home-mode-circle"))
         self.assertIn("--ui-icon-circle-bg: var(--red-5);", body)
         self.assertIn("--ui-icon-circle-color: #fff;", body)
+
+    def test_media_buttons_keep_room_inside_their_hover_box(self):
+        body = next(b for s, b in RULES if s == ".dashboard-home .dashboard-home-nowplaying-controls .dashboard-home-light-btn.settings-item")
+        self.assertIn("padding-block: var(--inner-space);", body)

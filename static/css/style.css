@@ -3407,6 +3407,11 @@ a.dashboard-home-media-link:focus-visible {
   padding-inline: 0;
 }
 
+/* The hover box keeps the same room above the circle and under the label as Scenes and Security. */
+.dashboard-home .dashboard-home-nowplaying-controls .dashboard-home-light-btn.settings-item {
+  padding-block: var(--inner-space);
+}
+
 /* The shared circle buttons are white, which disappears on the light card. */
 [data-theme="light"] .dashboard-home .dashboard-home-nowplaying-controls .dashboard-home-light-btn.settings-item {
   color: var(--text);
