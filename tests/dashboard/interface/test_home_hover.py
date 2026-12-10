@@ -33,3 +33,7 @@ class HomeHoverTests(unittest.TestCase):
     def test_media_buttons_keep_room_inside_their_hover_box(self):
         body = next(b for s, b in RULES if s == ".dashboard-home .dashboard-home-nowplaying-controls .dashboard-home-light-btn.settings-item")
         self.assertIn("padding-block: var(--inner-space);", body)
+
+    def test_theater_has_more_room_below_the_overview(self):
+        meta = next(b for s, b in RULES if s.endswith("[data-home-media-shelf] .dashboard-home-nowplaying-meta"))
+        self.assertIn("margin-block: calc(var(--inner-space) * 2) var(--inner-space);", meta)
