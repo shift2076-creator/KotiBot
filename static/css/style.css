@@ -2917,7 +2917,7 @@ a.dashboard-home-media-link:focus-visible {
 }
 
 /* Three even columns on wide screens, two when three do not fit, otherwise one. In two columns the third
-   column's cards move under the first two (dashboard-home-balance.js). The found-device slot and spacer stay
+   column's cards move under the first two (dashboard-layout.js). The found-device slot and spacer stay
    full width above them. */
 @media (min-width: 48rem) {
   .dashboard-home-control-wrap.dashboard-home-columns {
@@ -2940,6 +2940,19 @@ a.dashboard-home-media-link:focus-visible {
 @media (min-width: 1200px) {
   .dashboard-home-control-wrap.dashboard-home-columns {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Portrait is one column at any width; an empty column takes no space when columns stack. */
+@media (max-aspect-ratio: 2/3) {
+  .dashboard-home-control-wrap.dashboard-home-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .dashboard-home-column:empty {
+    display: none;
   }
 }
 
@@ -6723,9 +6736,8 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   gap: 0;
 }
 
-/* Home cards a person turned off (Settings, Dashboard). */
-.dashboard-home-block[data-home-off],
-.dashboard-home .dashboard-home-pair[data-home-off] {
+/* Home cards a person put away (Settings, Dashboard). */
+.dashboard-home [data-layout-card][data-home-off] {
   display: none;
 }
 
@@ -6758,38 +6770,20 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   inline-size: auto;
 }
 
-/* Settings, Dashboard: one row per card. */
-.dashboard-home-cards-list {
+/* Settings, Dashboard: the row choices inside a tapped media card. */
+.dashboard-home-cards-options {
   --subdued-control: color-mix(in srgb, var(--text) 62%, var(--dashboard-aside-bg));
+  display: flex;
+  flex-direction: column;
+  gap: var(--inner-space);
 }
 
-.dashboard-home-cards-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 9rem 9rem 5rem;
+.dashboard-home-cards-option {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  min-block-size: 3.5rem;
-}
-
-.dashboard-home-cards-cell {
-  display: flex;
-  justify-content: center;
-  text-align: center;
-}
-
-.dashboard-home-cards-name {
-  display: flex;
-  align-items: center;
-  gap: var(--outer-space);
-  min-inline-size: 0;
-  font-size: var(--dashboard-title-size);
-  font-weight: 700;
-}
-
-.dashboard-home-cards-glyph {
-  display: flex;
-  flex: none;
-  justify-content: center;
-  inline-size: var(--control-size);
+  justify-content: space-between;
+  gap: var(--inner-space);
 }
 
 select.dashboard-home-cards-select {
@@ -6802,34 +6796,6 @@ select.dashboard-home-cards-select {
 
 select.dashboard-home-cards-select.is-off {
   color: var(--subdued-control);
-}
-
-button.dashboard-home-cards-eye,
-button.dashboard-home-cards-eye:hover {
-  --ui-icon-circle-bg: none;
-  border: 0;
-  --ui-icon-circle-color: var(--subdued-control);
-  box-shadow: none;
-  cursor: pointer;
-}
-
-button.dashboard-home-cards-eye[aria-pressed="true"] {
-  --ui-icon-circle-color: var(--text);
-}
-
-@media (max-width: 37.5rem) {
-  .dashboard-home-cards-row {
-    grid-template-columns: minmax(0, 1fr) 5.4rem 5.4rem 3rem;
-  }
-
-  .dashboard-home-cards-glyph {
-    display: none;
-  }
-
-  select.dashboard-home-cards-select {
-    inline-size: 5rem;
-    padding-inline: .4rem;
-  }
 }
 
 /* Smart Home, combined page (body[data-dashboard-page="smarthome"]). It borrows the Controls layout, so only
@@ -7326,14 +7292,14 @@ a:where(:not([class])) {
   gap: var(--outer-space);
 }
 
-.dashboard-layout-board,
+.dashboard-layout > .dashboard-layout-board,
 .dashboard-layout-grid {
   display: grid;
   grid-template-columns: repeat(var(--layout-columns), minmax(0, 1fr));
   gap: var(--outer-space);
 }
 
-.dashboard-layout-hidden {
+.dashboard-layout > .dashboard-layout-hidden {
   display: flex;
   flex-direction: column;
   gap: var(--outer-space);

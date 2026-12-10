@@ -1,22 +1,23 @@
 "use strict";
 
-// What this person shows on Home: which cards, the two parts of the four media cards, and how many cover rows
-// each of five sections has. The choices come with the page (window.KOTIBOT_HOME_PREFS) and are stored on the
-// person's account by /api/security/my-dashboard. This file also draws the media cards' title buttons and the
-// Settings, Dashboard page.
+// What this person shows on Home: the two parts of the four media cards, and how many cover rows each of five
+// sections has. The choices come with the page (window.KOTIBOT_HOME_PREFS) and are stored on the person's
+// account by /api/security/my-dashboard. Where the cards sit and which are hidden is dashboard-layout.js; this
+// file describes Home to it, and draws the media cards' title buttons.
 (function () {
   const API = "/api/security/my-dashboard";
-  // id, name, icon, the card on Home, the function that fills it
+  // id, name, the function that fills it, rough height, placeholder rows for Settings, Dashboard
   const CARDS = [
-    ["scenes", "Scenes", "lightbulb", ".dashboard-home-light-section", ""],
-    ["security", "Security", "", ".dashboard-home-arm-section", ""],
-    ["documents", "Documents", "file-lines", "[data-home-docs-shelf]", "syncDashboardHomeDocumentsShelf"],
-    ["search", "Search", "magnifying-glass", "[data-home-search]", "syncDashboardHomeSearch"],
-    ["feed", "Feed", "rss", "[data-home-news-shelf]", "syncDashboardHomeNewsShelf"],
-    ["arcade", "Arcade", "gamepad", "[data-home-arcade-shelf]", "syncDashboardHomeArcadeShelf"],
-    ["jukebox", "Jukebox", "music", "[data-home-jukebox-shelf]", "syncDashboardHomeJukeboxShelf"],
-    ["library", "Library", "book", "[data-home-library-shelf]", "syncDashboardHomeLibraryShelf"],
-    ["theater", "Theater", "clapperboard", "[data-home-media-shelf]", "syncDashboardHomeMediaShelf"]
+    ["scenes", "Scenes", "", 2, [["circle", 4]]],
+    ["security", "Security", "", 2, [["circle", 3]]],
+    ["documents", "Documents", "syncDashboardHomeDocumentsShelf", 3, [["tile", 5], ["tile", 5]]],
+    ["search", "Search", "syncDashboardHomeSearch", 1, [["pill", 1]]],
+    ["weather", "Weather", "", 3, [["tile", 2], ["circle", 5]]],
+    ["feed", "Feed", "syncDashboardHomeNewsShelf", 4, [["line", 1], ["line", 1], ["line", 1], ["line", 1]]],
+    ["arcade", "Arcade", "syncDashboardHomeArcadeShelf", 3, [["tile", 3]]],
+    ["jukebox", "Jukebox", "syncDashboardHomeJukeboxShelf", 3, [["tile", 4]]],
+    ["library", "Library", "syncDashboardHomeLibraryShelf", 3, [["cover", 5]]],
+    ["theater", "Theater", "syncDashboardHomeMediaShelf", 3, [["line", 1], ["cover", 1]]]
   ];
   const MEDIA = ["arcade", "jukebox", "library", "theater"];
   const ROWS = ["arcade_added", "jukebox_now", "jukebox_added", "library_added", "theater_added"];
@@ -62,33 +63,42 @@
     prefs[OFF[part]] = list;
   }
 
-  // Hides the cards this person turned off. The Scenes and Security pair goes when both are off.
+  // Home, as the shared layout and organizer see it. `hidden` is the choice made before Home had a layout.
+  const HOME = {
+    page: "home",
+    cards: CARDS.map(([id, name, , size, shape]) => ({ id, name, size, shape })),
+    defaults: [["scenes", "security", "documents"], ["search", "weather", "feed"], ["arcade", "jukebox", "library", "theater"]],
+    columnSelector: ":scope > .dashboard-home-column",
+    get hidden() { return prefs.hidden; }
+  };
+  const hiddenNow = () => (window.dashboardLayout ? window.dashboardLayout.hidden(HOME) : prefs.hidden);
+  const shows = card => !hiddenNow().includes(card);
+
+  // Hides the cards this person put away.
   function applyCards(home) {
     if (!home || typeof home.querySelector !== "function") return;
 
-    CARDS.forEach(([id, , , selector]) => {
-      const section = home.querySelector(selector);
-      const block = section && section.parentNode;
-
-      if (block) block.toggleAttribute("data-home-off", !on(id, "card"));
+    CARDS.forEach(([id]) => {
+      home.querySelector(`[data-layout-card="${id}"]`)?.toggleAttribute("data-home-off", !shows(id));
     });
-
-    const pair = home.querySelector(".dashboard-home-pair");
-
-    if (pair) pair.toggleAttribute("data-home-off", !on("scenes", "card") && !on("security", "card"));
   }
 
-  // Draws everything that depends on a choice again.
+  function columns(home) {
+    const wrap = home?.querySelector(":scope > .dashboard-home-control-wrap");
+
+    if (wrap) window.dashboardLayout?.watch(wrap, HOME, () => JSON.stringify(prefs));
+  }
+
+  // Draws everything that depends on a choice again. With no card named, any card may have come back.
   function changed(card) {
     const home = document.querySelector(".dashboard-home");
 
     if (home) {
       applyCards(home);
-      CARDS.forEach(([id, , , , sync]) => {
-        if (sync && MEDIA.includes(id) && on(id, "card")) window[sync]?.(home);
-        else if (sync && id === card && on(id, "card")) window[sync]?.(home);
+      CARDS.forEach(([id, , sync]) => {
+        if (sync && shows(id) && (!card || id === card || MEDIA.includes(id))) window[sync]?.(home);
       });
-      window.syncDashboardHomeColumns?.(home);
+      columns(home);
     }
 
     document.querySelectorAll?.("[data-home-tool]").forEach(button => {
@@ -190,7 +200,7 @@
     select.setAttribute("aria-label", label);
     select.dataset.homeChoice = `${card}:${part}`;
 
-    if (!shown || !on(card, "card")) select.classList.add("is-off");
+    if (!shown) select.classList.add("is-off");
 
     select.addEventListener("change", () => {
       const value = Number(select.value);
@@ -202,71 +212,51 @@
     return select;
   }
 
-  function pageRow([id, name, glyph]) {
-    const row = el("div", "dashboard-home-cards-row");
-    const title = el("span", "dashboard-home-cards-name");
-    const box = el("span", "dashboard-home-cards-glyph");
+  // What a tapped media card offers on Settings, Dashboard.
+  function options(id) {
+    if (!MEDIA.includes(id)) return null;
 
-    if (glyph) box.appendChild(el("span", `koti-icon koti-fa-${glyph}`));
-    else box.innerHTML = window.dashboardIconHtml?.("security") || "";
+    const name = CARDS.find(card => card[0] === id)[1];
+    const box = el("div", "dashboard-home-cards-options");
 
-    box.setAttribute("aria-hidden", "true");
-    title.append(box, el("span", "", name));
-    row.appendChild(title);
+    [["added", "Recently added"], ["now", "Now playing"]].forEach(([part, words]) => {
+      const row = el("label", "dashboard-home-cards-option");
 
-    [["added", "recently added"], ["now", "now playing"]].forEach(([part, words]) => {
-      const cell = el("span", "dashboard-home-cards-cell");
-
-      if (MEDIA.includes(id)) cell.appendChild(choice(id, part, `${name} ${words}`, ROWS.includes(`${id}_${part}`)));
-
-      row.appendChild(cell);
+      row.append(el("span", "", words), choice(id, part, `${name} ${words.toLowerCase()}`, ROWS.includes(`${id}_${part}`)));
+      box.appendChild(row);
     });
 
-    const shown = on(id, "card");
-    const eye = button(shown ? "eye" : "eye-slash", `Show ${name}`);
-    const cell = el("span", "dashboard-home-cards-cell");
-
-    eye.className = "ui-icon-circle dashboard-home-mode-circle dashboard-home-cards-eye";
-    eye.dataset.homeShow = id;
-    eye.setAttribute("aria-pressed", String(shown));
-    eye.addEventListener("click", () => set(id, "card", !on(id, "card")));
-    cell.appendChild(eye);
-    row.appendChild(cell);
-
-    return row;
+    return box;
   }
+
+  let organizer = null;
 
   function drawPage() {
-    const list = document.getElementById?.("dashboardHomeCardsList");
+    const host = document.getElementById?.("dashboardHomeCardsList");
 
-    if (!list) return;
+    if (!host || !window.dashboardOrganizer) return;
 
-    // A redraw keeps the keyboard where it was.
-    const active = document.activeElement;
-    const keep = active && list.contains?.(active) ? active.dataset : null;
-    const heads = el("div", "dashboard-home-cards-row dashboard-home-cards-heads");
-
-    ["", "Recently added", "Now playing", "Show"].forEach(text => {
-      heads.appendChild(el("span", "dashboard-home-cards-cell", text));
-    });
-    list.replaceChildren(heads, ...CARDS.map(pageRow));
-
-    if (keep) {
-      const key = keep.homeChoice ? "home-choice" : "home-show";
-
-      list.querySelector(`[data-${key}="${keep.homeChoice || keep.homeShow}"]`)?.focus();
-    }
+    organizer = organizer || window.dashboardOrganizer.create(host, HOME, { modalId: "dashboardHomeCardsModal", options });
+    organizer.draw();
   }
 
+  function openPage() {
+    drawPage();
+    organizer?.reset();
+  }
+
+  window.dashboardLayout?.onChange(() => changed());
+
   window.dashboardHomePrefs = {
-    shows: card => on(card, "card"),
+    shows,
     now: card => on(card, "now"),
     added: card => on(card, "added"),
     rows,
     set,
     key: () => JSON.stringify(prefs)
   };
-  window.drawDashboardHomeCardsPage = drawPage;
+  window.drawDashboardHomeCardsPage = openPage;
+  window.syncDashboardHomeColumns = columns;
   window.applyDashboardHomeCards = applyCards;
   window.attachDashboardCardTools = attachTools;
 })();

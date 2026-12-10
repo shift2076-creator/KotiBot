@@ -14,7 +14,7 @@ window.ensureDashboardAppearanceModalShells = function () {
             </button>
           </div>
           <div class="modal-body">
-            <div id="dashboardHomeCardsList" class="modal-section dashboard-home-cards-list"></div>
+            <div id="dashboardHomeCardsList" class="dashboard-layout"></div>
           </div>
         </div>
       </div>
@@ -2586,7 +2586,7 @@ window.renderDashboardHome = function () {
 
     <div class="dashboard-home-column">
 
-    <div class="dashboard-home-pair">
+    <div class="dashboard-home-pair" data-layout-card="scenes">
     <div class="dashboard-home-block">
     <section class="dashboard-home-card dashboard-home-light-section" aria-label="Scenes">
       <div class="dashboard-home-nowplaying-head dashboard-home-card-head">
@@ -2614,7 +2614,9 @@ window.renderDashboardHome = function () {
       </div>
     </section>
     </div>
+    </div>
 
+    <div class="dashboard-home-pair" data-layout-card="security">
     <div class="dashboard-home-block">
     <section class="dashboard-home-card dashboard-home-arm-section" aria-label="Security">
       <div class="dashboard-home-nowplaying-head dashboard-home-card-head">
@@ -2640,37 +2642,37 @@ window.renderDashboardHome = function () {
     </div>
     </div>
 
-    <div class="dashboard-home-block">
+    <div class="dashboard-home-block" data-layout-card="documents">
     <section class="dashboard-home-card dashboard-home-media-section dashboard-home-news-section dashboard-home-docs-section" aria-label="Documents" data-home-docs-shelf hidden></section>
     </div>
     </div>
 
     <div class="dashboard-home-column">
-    <div class="dashboard-home-block">
+    <div class="dashboard-home-block" data-layout-card="search">
     <section class="dashboard-home-card dashboard-home-media-section dashboard-home-search-section" aria-label="Web search" data-home-search></section>
     </div>
 
-    <div class="dashboard-home-block" data-home-weather></div>
+    <div class="dashboard-home-block" data-home-weather data-layout-card="weather"></div>
 
-    <div class="dashboard-home-block">
+    <div class="dashboard-home-block" data-layout-card="feed">
     <section class="dashboard-home-card dashboard-home-media-section dashboard-home-news-section" aria-label="News" data-home-news-shelf hidden></section>
     </div>
     </div>
 
     <div class="dashboard-home-column">
-    <div class="dashboard-home-block">
+    <div class="dashboard-home-block" data-layout-card="arcade">
     <section class="dashboard-home-card dashboard-home-media-section dashboard-home-library-section" aria-label="Arcade" data-home-arcade-shelf hidden></section>
     </div>
 
-    <div class="dashboard-home-block">
+    <div class="dashboard-home-block" data-layout-card="jukebox">
     <section class="dashboard-home-card dashboard-home-media-section dashboard-home-library-section" aria-label="Jukebox" data-home-jukebox-shelf hidden></section>
     </div>
 
-    <div class="dashboard-home-block">
+    <div class="dashboard-home-block" data-layout-card="library">
     <section class="dashboard-home-card dashboard-home-media-section dashboard-home-library-section" aria-label="Library" data-home-library-shelf hidden></section>
     </div>
 
-    <div class="dashboard-home-block">
+    <div class="dashboard-home-block" data-layout-card="theater">
     <section class="dashboard-home-card dashboard-home-media-section" aria-label="Continue watching" data-home-media-shelf hidden></section>
     </div>
     </div>

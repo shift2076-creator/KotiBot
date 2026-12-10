@@ -34,7 +34,7 @@ class HomeColumnsAndNewsFeedsTests(unittest.TestCase):
         three = self.css[self.css.index("@media (min-width: 1200px) {\n  .dashboard-home-control-wrap"):]
         self.assertIn("grid-template-columns: repeat(3, minmax(0, 1fr));", three[:three.index("\n}\n")])
         self.assertIn("window.syncDashboardHomeColumns?.(home);", self.render)
-        self.assertIn("js/dashboard-home-balance.js", read("templates/index.html"))
+        self.assertIn("js/dashboard-layout.js", read("templates/index.html"))
 
     def test_found_device_animation_selectors_follow_the_columns(self):
         self.assertNotIn(".dashboard-home-arm-section\n)", self.css)

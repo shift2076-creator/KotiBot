@@ -60,22 +60,27 @@ test('a change the server did not save is taken back', async () => {
   assert.equal(prefs.shows('feed'), false);
 });
 
-test('hidden cards are marked on Home, and the Scenes and Security pair only when both are', () => {
+test('cards hidden before there was a layout stay marked on Home', () => {
   const { window } = load({ hidden: ['scenes', 'theater'] });
-  const block = () => ({ marks: {}, toggleAttribute(name, on) { this.marks[name] = on; } });
   const blocks = new Map();
-  const pair = block();
+  const block = () => ({ marks: {}, toggleAttribute(name, on) { this.marks[name] = on; } });
   const home = {
     querySelector(selector) {
-      if (selector === '.dashboard-home-pair') return pair;
       if (!blocks.has(selector)) blocks.set(selector, block());
-      return { parentNode: blocks.get(selector) };
+      return blocks.get(selector);
     },
   };
 
   window.applyDashboardHomeCards(home);
-  assert.equal(blocks.get('.dashboard-home-light-section').marks['data-home-off'], true);
-  assert.equal(blocks.get('[data-home-media-shelf]').marks['data-home-off'], true);
-  assert.equal(blocks.get('.dashboard-home-arm-section').marks['data-home-off'], false);
-  assert.equal(pair.marks['data-home-off'], false);
+  assert.equal(blocks.get('[data-layout-card="scenes"]').marks['data-home-off'], true);
+  assert.equal(blocks.get('[data-layout-card="theater"]').marks['data-home-off'], true);
+  assert.equal(blocks.get('[data-layout-card="weather"]').marks['data-home-off'], false);
+});
+
+test('the layout decides what is hidden once the shared script is there', () => {
+  const window = { KOTIBOT_HOME_PREFS: { hidden: ['feed'] }, dashboardLayout: { hidden: () => ['weather'], onChange: () => {} } };
+
+  vm.runInContext(source, vm.createContext({ window, document: {} }));
+  assert.equal(window.dashboardHomePrefs.shows('weather'), false);
+  assert.equal(window.dashboardHomePrefs.shows('feed'), true);
 });

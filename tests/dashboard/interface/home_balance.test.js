@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { split } = require("../../../static/js/dashboard-home-balance.js");
+const { split } = require("../../../static/js/dashboard-layout.js");
 
 const totals = (left, right, heights, gap) => split(left, right, heights, gap).reduce((sum, side, index) => {
   if (heights[index]) sum[side] += heights[index] + gap;

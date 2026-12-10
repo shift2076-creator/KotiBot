@@ -101,8 +101,9 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
         self.assertNotIn("@container home-column (min-width:", self.css)
 
     def test_scenes_and_security_each_one_row_icon_on_top_label_under(self):
-        self.assertIn('<div class="dashboard-home-pair">', self.render)
-        pair = self.render[self.render.index('<div class="dashboard-home-pair">'):]
+        # Each of the two has its own wrapper, so the layout can place them apart.
+        self.assertIn('<div class="dashboard-home-pair" data-layout-card="security">', self.render)
+        pair = self.render[self.render.index('<div class="dashboard-home-pair" data-layout-card="scenes">'):]
         pair = pair[:pair.index('data-home-media-shelf')]
         self.assertLess(pair.index('aria-label="Scenes"'), pair.index('aria-label="Security"'))
         stack = self.css[self.css.index(".dashboard-home-pair {"):]

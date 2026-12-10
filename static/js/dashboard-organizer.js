@@ -2,7 +2,7 @@
 
 // The settings page for arranging any page's cards: a placeholder snapshot of the page's columns, then
 // Hidden Cards. Cards are dragged (on touch: hold, then drag) or moved with the arrow keys and Delete.
-// create(host, spec, {modalId, options}) returns {draw}. options(id) gives the controls a tapped card opens, or null.
+// create(host, spec, {modalId, options}) returns {draw, reset}. options(id) gives the controls a tapped card opens, or null.
 (() => {
   const HOLD_MS = 300;
   const SLOP = 8;
@@ -320,7 +320,14 @@
       }
     });
 
-    return { draw };
+    // Opening the page starts on the orientation in use, with nothing expanded.
+    function reset() {
+      view = layout.orientation();
+      open = "";
+      draw();
+    }
+
+    return { draw, reset };
   }
 
   window.dashboardOrganizer = { create };
