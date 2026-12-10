@@ -53,6 +53,10 @@ class RecentItemsTests(unittest.TestCase):
         self.assertEqual(recent_items([never, bad, None, "x", {"id": "s9", "title": "T"}]), [])
         self.assertEqual(recent_items("nope"), [])
 
+    def test_a_deleted_song_is_left_out_though_navidrome_still_lists_its_plays(self):
+        gone = {**song(1, "A", 1), "missing": True}
+        self.assertEqual([i["id"] for i in recent_items([gone, {**song(2, "B", 2), "missing": False}])], ["s2"])
+
     def test_a_song_with_no_album_has_no_cover_and_never_groups(self):
         items = recent_items([song(1, None, 1), song(2, None, 2)])
         self.assertEqual([(i["kind"], i["cover"]) for i in items], [("song", ""), ("song", "")])
@@ -240,6 +244,7 @@ class NavidromeTests(unittest.TestCase):
         self.assertIn("/music/api/song?", request.full_url)
         self.assertIn("_sort=playDate", request.full_url)
         self.assertIn("_order=DESC", request.full_url)
+        self.assertIn("_filters=%7B%22missing%22%3A+%22false%22%7D", request.full_url)
         self.assertEqual(request.get_header("X-nd-authorization"), "Bearer T")
         for status, reason in ((401, "session"), (500, "http_500")):
             with self.assertRaises(Unavailable) as caught:

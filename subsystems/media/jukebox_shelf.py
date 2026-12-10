@@ -69,6 +69,8 @@ COVER_ROUTE = "/api/shelves/jukebox/cover/"
 
 # Navidrome ids are letters, digits, dashes and underscores (22 characters in practice).
 _ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
+# List filter that leaves out deleted files. The value must be a string; a JSON boolean makes Navidrome answer 500.
+PRESENT = json.dumps({"missing": "false"})
 SUBSONIC_VERSION = "1.16.1"
 CLIENT_NAME = "KotiBot"
 
@@ -94,8 +96,9 @@ def _played_at(value):
 
 
 def _entry(song):
-    """One song as (id, title, artist, album id, album, played at), or None when it is unusable or never played."""
-    if not isinstance(song, dict):
+    """One song as (id, title, artist, album id, album, played at), or None when it is unusable, gone or never played."""
+    # Navidrome keeps a deleted file's row, with its plays, and marks it missing.
+    if not isinstance(song, dict) or song.get("missing"):
         return None
 
     song_id = str(song.get("id") or "")
@@ -225,7 +228,7 @@ class Navidrome:
     def songs(self, session):
         """The songs played most recently by this person, newest first (raw)."""
         query = urlparse.urlencode({
-            "_start": 0, "_end": READ_SONGS, "_sort": "playDate", "_order": "DESC", "_filters": "{}"})
+            "_start": 0, "_end": READ_SONGS, "_sort": "playDate", "_order": "DESC", "_filters": PRESENT})
         status, _, body = self._send(
             f"/api/song?{query}", headers={"x-nd-authorization": f"Bearer {session['token']}"})
 
