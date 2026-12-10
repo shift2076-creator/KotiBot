@@ -2916,12 +2916,13 @@ a.dashboard-home-media-link:focus-visible {
   min-inline-size: 0;
 }
 
-/* Wide screens: the Home cards sit in three columns. The found-device slot and spacer stay full width above them. */
-@media (min-width: 1200px) and (orientation: landscape) {
+/* Three even columns on wide screens, two when three do not fit, otherwise one. In two columns the third
+   column's cards move under the first two (dashboard-home-balance.js). The found-device slot and spacer stay
+   full width above them. */
+@media (min-width: 48rem) {
   .dashboard-home-control-wrap.dashboard-home-columns {
     display: grid;
-    /* The middle column is the widest; the weather tile in it needs about 372px. */
-    grid-template-columns: minmax(20rem, 1fr) minmax(23.25rem, 1.35fr) minmax(17rem, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
     column-gap: var(--outer-space);
     max-inline-size: none;
@@ -2929,6 +2930,16 @@ a.dashboard-home-media-link:focus-visible {
 
   .dashboard-home-columns > :is(.dashboard-home-spacer, .dashboard-home-matter-found-slot) {
     grid-column: 1 / -1;
+  }
+
+  .dashboard-home-columns > .dashboard-home-column:last-child:empty {
+    display: none;
+  }
+}
+
+@media (min-width: 1200px) {
+  .dashboard-home-control-wrap.dashboard-home-columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

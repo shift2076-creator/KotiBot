@@ -2710,6 +2710,7 @@ window.renderDashboardHome = function () {
   window.syncDashboardHomeJukeboxShelf?.(home);
   window.syncDashboardHomeNewsShelf?.(home);
   window.syncDashboardHomeDocumentsShelf?.(home);
+  window.syncDashboardHomeColumns?.(home);
 
   syncDashboardPageHeader();
 

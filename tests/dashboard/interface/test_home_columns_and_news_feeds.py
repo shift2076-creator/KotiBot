@@ -28,12 +28,13 @@ class HomeColumnsAndNewsFeedsTests(unittest.TestCase):
         self.assertIn("data-home-media-shelf", columns[2])
         self.assertLess(markup.index("data-home-matter-found-slot"), markup.index('dashboard-home-column'))
 
-    def test_columns_only_apply_on_wide_landscape_screens(self):
-        block = self.css[self.css.index("@media (min-width: 1200px)"):]
-        block = block[:block.index("\n}\n\n") + 3]
-        self.assertIn("minmax(20rem, 1fr) minmax(23.25rem, 1.35fr) minmax(17rem, 1fr)", block)
-        self.assertIn("orientation: landscape", block)
-        self.assertIn("grid-column: 1 / -1", block)
+    def test_three_even_columns_then_two_then_one(self):
+        two = self.css[self.css.index("@media (min-width: 48rem) {\n  .dashboard-home-control-wrap.dashboard-home-columns"):]
+        self.assertIn("grid-template-columns: repeat(2, minmax(0, 1fr));", two[:two.index("\n}\n")])
+        three = self.css[self.css.index("@media (min-width: 1200px) {\n  .dashboard-home-control-wrap"):]
+        self.assertIn("grid-template-columns: repeat(3, minmax(0, 1fr));", three[:three.index("\n}\n")])
+        self.assertIn("window.syncDashboardHomeColumns?.(home);", self.render)
+        self.assertIn("js/dashboard-home-balance.js", read("templates/index.html"))
 
     def test_found_device_animation_selectors_follow_the_columns(self):
         self.assertNotIn(".dashboard-home-arm-section\n)", self.css)
