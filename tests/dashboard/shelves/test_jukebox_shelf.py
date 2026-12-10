@@ -40,12 +40,12 @@ class RecentItemsTests(unittest.TestCase):
         self.assertEqual(items[0]["subtitle"], "Tchaikovsky · Album A")
         self.assertEqual(items[0]["cover"], "/api/shelves/jukebox/cover/alA")
 
-    def test_at_most_twelve_entries_and_an_album_is_not_repeated(self):
+    def test_the_entries_are_capped_and_an_album_is_not_repeated(self):
         songs = [song(1, "A", 1), song(2, "A", 2), song(3, "B", 3), song(4, "A", 4), song(5, "A", 5), song(6, "C", 6),
                  song(7, "D", 7)]
         items = recent_items(songs)
         self.assertEqual([i["id"] for i in items], ["alA", "s3", "s6", "s7"])
-        self.assertEqual(len(recent_items([song(n, f"Z{n}", n) for n in range(1, 20)])), 12)
+        self.assertEqual(len(recent_items([song(n, f"Z{n}", n) for n in range(1, 60)])), 40)
 
     def test_songs_never_played_or_unusable_are_left_out(self):
         never = {**song(1, "A", 1), "playDate": "0001-01-01T00:00:00Z"}
@@ -72,6 +72,15 @@ class FakeWeb:
 
     def albums(self, session):
         return self.new_albums
+
+    def search(self, session, text):
+        self.calls.append(("search", session["user"], text))
+
+        if self.fail in ("network", "http_500"):
+            raise Unavailable(self.fail)
+
+        return {"album": [{"id": "alZ", "name": "Zed", "artist": "Q"}],
+                "song": [{"id": "s9", "albumId": "alY", "title": "Why", "artist": "Q"}, {"title": "no ids"}]}
 
     def sign_in(self, account):
         self.calls.append(("sign_in", account[0]))
@@ -206,6 +215,27 @@ class ShelfTests(unittest.TestCase):
         self.assertEqual(client.get("/api/shelves/jukebox/cover/alC").status_code, 404)
         self.assertEqual(client.post("/api/shelves/jukebox/card").status_code, 405)
         self.assertIn("kotibot_jukebox_bootstrap", app.extensions)
+
+
+class SearchTests(unittest.TestCase):
+    def setUp(self):
+        self.web = FakeWeb()
+        accounts = {"ann@example.com": ("ann", "pw-a"), "bob@example.com": ("bob", "pw-b")}
+        self.shelf = JukeboxShelf("http://nd:4533", accounts=lambda: accounts, web=self.web, clock=lambda: 1000.0)
+
+    def test_albums_then_songs_and_only_their_covers_are_allowed(self):
+        self.assertIsNone(self.shelf.cover("ann@example.com", "alZ"))
+        reply = self.shelf.search("ann@example.com", "  q ")
+        self.assertEqual([item["title"] for item in reply["items"]], ["Zed", "Why"])
+        self.assertIn(("search", "ann", "q"), self.web.calls)
+        self.assertEqual(self.shelf.cover("ann@example.com", "alY")[0], b"JPG-ann")
+        self.assertIsNone(self.shelf.cover("bob@example.com", "alY"))
+
+    def test_nothing_typed_asks_nothing_and_a_failure_says_so(self):
+        self.assertEqual(self.shelf.search("ann@example.com", " ")["items"], [])
+        self.assertEqual(self.web.calls, [])
+        self.web.fail = "network"
+        self.assertEqual(self.shelf.search("ann@example.com", "q")["reason"], "unavailable")
 
 
 class NavidromeTests(unittest.TestCase):
