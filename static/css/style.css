@@ -7318,3 +7318,120 @@ a:where(:not([class])) {
     flex-basis: 100%;
   }
 }
+
+/* Card organizer (dashboard-organizer.js): a placeholder snapshot of a page's columns, then Hidden Cards. */
+.dashboard-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--outer-space);
+}
+
+.dashboard-layout-board,
+.dashboard-layout-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--layout-columns), minmax(0, 1fr));
+  gap: var(--outer-space);
+}
+
+.dashboard-layout-hidden {
+  display: flex;
+  flex-direction: column;
+  gap: var(--outer-space);
+}
+
+.dashboard-layout-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--outer-space);
+  min-inline-size: 0;
+  min-block-size: var(--control-size);
+}
+
+.dashboard-layout-grid {
+  align-items: start;
+  min-block-size: var(--control-size);
+}
+
+.dashboard-layout-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--inner-space);
+  min-inline-size: 0;
+  padding: var(--outer-space);
+  background: var(--dashboard-home-bg, var(--background));
+  border-radius: var(--outer-radius);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.dashboard-layout-card.is-held {
+  background: var(--primary-5);
+  color: #fff;
+}
+
+.dashboard-layout-name {
+  font-weight: 700;
+}
+
+/* Placeholders only: no thumbnails, icons or text. */
+.dashboard-layout-shape {
+  display: flex;
+  flex-direction: column;
+  gap: var(--inner-space);
+}
+
+.dashboard-layout-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--inner-space);
+}
+
+.dashboard-layout-row > i {
+  display: block;
+  flex: 1 1 0;
+  max-inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: .25rem;
+  background: color-mix(in srgb, var(--text) 16%, var(--dashboard-home-bg, var(--background)));
+}
+
+.dashboard-layout-row.is-circle > i {
+  flex: 0 1 1.75rem;
+  block-size: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+}
+
+.dashboard-layout-row.is-line > i {
+  max-inline-size: none;
+  block-size: .55rem;
+}
+
+.dashboard-layout-row.is-pill > i {
+  max-inline-size: none;
+  block-size: 1.5rem;
+  border-radius: 1rem;
+}
+
+.dashboard-layout-row.is-cover > i {
+  block-size: 3.25rem;
+}
+
+.dashboard-layout-hidden .dashboard-layout-shape {
+  display: none;
+}
+
+.dashboard-layout-options {
+  cursor: default;
+}
+
+/* Header switch for the organizer; Landscape is the phone glyph turned on its side. */
+.dashboard-layout-switch[hidden] {
+  display: none;
+}
+
+.dashboard-layout-switch[data-layout-view="landscape"] .koti-icon {
+  transform: rotate(90deg);
+}
