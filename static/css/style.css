@@ -6581,10 +6581,8 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   padding-block-end: calc(var(--outer-space) * 2.75);
 }
 
-/* Theater: the Feed and Documents page chevrons down both sides of the film and its cover, and the same
-   bottom padding as the Library and Arcade cards. */
+/* Theater: the same bottom padding as the Library and Arcade cards. */
 .dashboard-home .dashboard-home-media-section[data-home-media-shelf] {
-  --pager-width: calc(var(--inner-space) * 2.5);
   /* Extra room under the buttons (owner, 2026-12-09). */
   padding-block-end: calc(var(--outer-space) * 2.25);
 }
@@ -6595,14 +6593,7 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   margin-block: calc(var(--inner-space) * 2) var(--inner-space);
 }
 
-.dashboard-home .dashboard-home-media-section[data-home-media-shelf] > .dashboard-home-pager {
-  inset-block: calc(var(--outer-space) * 2 + var(--control-size)) calc(var(--outer-space) * 2.25);
-}
-
-.dashboard-home .dashboard-home-media-section[data-home-media-shelf] > .dashboard-home-pager.is-previous { inset-inline-start: calc(var(--outer-space) * .5); }
-.dashboard-home .dashboard-home-media-section[data-home-media-shelf] > .dashboard-home-pager.is-next { inset-inline-end: calc(var(--outer-space) * .5); }
-
-/* Arcade, Jukebox and Library: the same chevrons beside one row, at the same place in the card as Theater's. */
+/* The media cards: chevrons beside a row, or beside a block of cover rows. */
 .dashboard-home-paged {
   --pager-width: calc(var(--inner-space) * 2.5);
   position: relative;
@@ -6730,6 +6721,115 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
 
 .dashboard-header-nav .smart-home-filter {
   gap: 0;
+}
+
+/* Home cards a person turned off (Settings, Dashboard). */
+.dashboard-home-block[data-home-off],
+.dashboard-home .dashboard-home-pair[data-home-off] {
+  display: none;
+}
+
+/* A media card's title buttons sit together at the right end: on is teal, off is the subdued grey. */
+.dashboard-home .dashboard-home-nowplaying-brand.dashboard-home-card-search-btn.dashboard-home-card-tool {
+  margin-inline-start: 0;
+}
+
+.dashboard-home .dashboard-home-nowplaying-brand.dashboard-home-card-search-btn.dashboard-home-card-tool[aria-pressed="true"] {
+  --ui-icon-circle-color: var(--tetrad-teal);
+}
+
+/* Cover rows past the first; blanks keep a short last row in line. */
+.dashboard-home-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--outer-space);
+}
+
+.dashboard-home-rows > * > .is-blank {
+  visibility: hidden;
+}
+
+/* Box art keeps its own shape inside the cover. */
+[data-home-arcade-shelf] .dashboard-home-library-cover .dashboard-home-media-image {
+  object-fit: contain;
+}
+
+.dashboard-home-library-results > .dashboard-home-jukebox-item {
+  inline-size: auto;
+}
+
+/* Settings, Dashboard: one row per card. */
+.dashboard-home-cards-list {
+  --subdued-control: color-mix(in srgb, var(--text) 62%, var(--dashboard-aside-bg));
+}
+
+.dashboard-home-cards-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9rem 9rem 5rem;
+  align-items: center;
+  min-block-size: 3.5rem;
+}
+
+.dashboard-home-cards-cell {
+  display: flex;
+  justify-content: center;
+  text-align: center;
+}
+
+.dashboard-home-cards-name {
+  display: flex;
+  align-items: center;
+  gap: var(--outer-space);
+  min-inline-size: 0;
+  font-size: var(--dashboard-title-size);
+  font-weight: 700;
+}
+
+.dashboard-home-cards-glyph {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  inline-size: var(--control-size);
+}
+
+select.dashboard-home-cards-select {
+  inline-size: 7.5rem;
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+select.dashboard-home-cards-select.is-off {
+  color: var(--subdued-control);
+}
+
+button.dashboard-home-cards-eye,
+button.dashboard-home-cards-eye:hover {
+  --ui-icon-circle-bg: none;
+  border: 0;
+  --ui-icon-circle-color: var(--subdued-control);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+button.dashboard-home-cards-eye[aria-pressed="true"] {
+  --ui-icon-circle-color: var(--text);
+}
+
+@media (max-width: 37.5rem) {
+  .dashboard-home-cards-row {
+    grid-template-columns: minmax(0, 1fr) 5.4rem 5.4rem 3rem;
+  }
+
+  .dashboard-home-cards-glyph {
+    display: none;
+  }
+
+  select.dashboard-home-cards-select {
+    inline-size: 5rem;
+    padding-inline: .4rem;
+  }
 }
 
 /* Smart Home, combined page (body[data-dashboard-page="smarthome"]). It borrows the Controls layout, so only

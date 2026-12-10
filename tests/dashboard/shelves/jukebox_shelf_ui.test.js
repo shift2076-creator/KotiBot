@@ -7,7 +7,8 @@ const vm = require('node:vm');
 const { test } = require('node:test');
 
 const read = name => fs.readFileSync(path.resolve(__dirname, '../../..', 'static/js', name), 'utf8');
-const scripts = ['dashboard-service-links.js', 'dashboard-media-shelf.js', 'dashboard-jukebox-shelf.js'].map(read);
+const scripts = ['dashboard-service-links.js', 'dashboard-card-search.js', 'dashboard-home-prefs.js', 'dashboard-media-shelf.js',
+  'dashboard-jukebox-shelf.js'].map(read);
 
 class FakeNode {
   constructor(tag) {
@@ -34,11 +35,11 @@ const item = (extra = {}) => ({ kind: 'album', id: 'al1', title: 'The Nutcracker
   playedAt: '2026-12-06T11:00:00Z', cover: '/api/shelves/jukebox/cover/al1', path: '/music/app/#/album/al1/show', ...extra });
 const card = items => ({ ok: true, available: true, items, seed: 'a1b2c3d4' });
 
-function fixture(replies, boot) {
+function fixture(replies, boot, prefs) {
   const section = new FakeNode('section');
   section.hidden = true;
   const context = {
-    window: { KOTIBOT_JUKEBOX_BOOTSTRAP: boot },
+    window: { KOTIBOT_JUKEBOX_BOOTSTRAP: boot, KOTIBOT_HOME_PREFS: prefs },
     location: { protocol: 'https:', hostname: 'kotibot.lan' },
     document: { createElement: tag => new FakeNode(tag), querySelector: () => section },
     fetch: async () => ({ ok: true, json: async () => (replies.length > 1 ? replies.shift() : replies[0]) }),
@@ -148,4 +149,23 @@ test('with nothing played yet the card still shows what is new, without a rule',
   assert.equal(page.section.hidden, false);
   assert.equal(all(page.section, 'dashboard-home-jukebox-item').length, 1);
   assert.equal(all(page.section, 'dashboard-home-library-rule').length, 0);
+});
+
+test('two rows hold twice as many, with the short row padded to line up', async () => {
+  const added = [1, 2, 3, 4, 5].map(n => item({ id: `new${n}`, title: `New ${n}`, albumId: `new${n}` }));
+  const page = fixture([{ ...card([]), added }], undefined, { rows: { jukebox_added: 2 } });
+  await page.sync();
+  const rows = all(page.section, 'dashboard-home-jukebox-row');
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows.map(row => row.children.length), [3, 3]);
+  assert.equal(all(rows[1], 'is-blank').length, 1);
+  assert.equal(all(page.section, 'dashboard-home-pager').length, 0);
+});
+
+test('a part turned off is left out, with no rule', async () => {
+  const page = fixture([{ ...card([item()]), added: [item({ id: 'n1' })] }], undefined, { added_off: ['jukebox'] });
+  await page.sync();
+  assert.equal(all(page.section, 'dashboard-home-library-added').length, 0);
+  assert.equal(all(page.section, 'dashboard-home-library-rule').length, 0);
+  assert.equal(all(page.section, 'dashboard-home-jukebox-item').length, 1);
 });

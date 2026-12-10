@@ -4,6 +4,11 @@
   const REFRESH_MS = 30000;
 
   let items = null;
+  let added = [];
+  let addedPage = 0;
+  let per = 3;
+  let ui = null;
+  let search = null;
   let index = 0;
   let shownId = "";
   let loadedAt = 0;
@@ -25,6 +30,7 @@
         items = data && data.available && Array.isArray(data.items)
           ? data.items
           : null;
+        added = items && Array.isArray(data.added) ? data.added : [];
       })
       .catch(() => {
         items = null;
@@ -141,13 +147,10 @@
     });
   }
 
-  function tile(section, item) {
-    const href = detailsUrl(item.id);
-    const main = el("div", "dashboard-home-nowplaying-main");
-    const head = el("div", "dashboard-home-nowplaying-head");
+  // The title row: icon, "Theater", then the card's buttons.
+  function head() {
+    const row = el("div", "dashboard-home-nowplaying-head");
     const brand = el("a", "ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand");
-    const line = el("div", "dashboard-home-nowplaying-line");
-    const afterTitle = item.year ? String(item.year) : item.subtitle;
 
     brand.appendChild(icon("clapperboard", "dashboard-home-mode-icon"));
     brand.href = window.dashboardServiceUrl("theater", "/web/");
@@ -155,8 +158,51 @@
     brand.rel = "noopener noreferrer";
     brand.title = "Open Theater";
     brand.setAttribute("aria-label", "Open Theater");
-    head.appendChild(brand);
-    head.appendChild(el("h2", "dashboard-home-nowplaying-title", "Theater"));
+    row.appendChild(brand);
+    row.appendChild(el("h2", "dashboard-home-nowplaying-title", "Theater"));
+    search = search || window.createDashboardShelfSearch({
+      label: "Search films and shows", hint: "Type a title", url: "/api/shelves/jellyfin/search",
+      result: found, redraw: refresh
+    });
+    window.attachDashboardCardTools("theater", row, search.control);
+
+    return row;
+  }
+
+  // One title as a cover that opens it in Theater.
+  function cover(item) {
+    const href = detailsUrl(item.id);
+    const box = poster(item);
+    const anchor = el(href ? "a" : "span", "dashboard-home-library-cover");
+
+    anchor.append(...Array.from(box.children));
+
+    if (href) {
+      anchor.href = href;
+      anchor.target = "_blank";
+      anchor.rel = "noopener noreferrer";
+    }
+
+    anchor.title = [item.title, item.year].filter(Boolean).join(" · ");
+    anchor.setAttribute("aria-label", anchor.title);
+
+    return anchor;
+  }
+
+  function found(item) {
+    const box = el("div", "dashboard-home-library-result");
+
+    box.append(cover(item), el("span", "dashboard-home-library-result-title", item.title));
+
+    return box;
+  }
+
+  // The title being watched: name, overview, progress and buttons, with its cover on the right.
+  function tile(section, item) {
+    const href = detailsUrl(item.id);
+    const main = el("div", "dashboard-home-nowplaying-main");
+    const line = el("div", "dashboard-home-nowplaying-line");
+    const afterTitle = item.year ? String(item.year) : item.subtitle;
 
     // The film's own name sits one line below the card title, at the same size.
     line.appendChild(el("div", "dashboard-home-nowplaying-title", item.title));
@@ -221,12 +267,7 @@
     const art = poster(item);
     wrap.append(main, art);
 
-    // The title row runs across the top like every card's; the film and its cover sit below it.
-    const body = el("div", "dashboard-home-library-body");
-
-    body.append(head, wrap);
-
-    return body;
+    return wrap;
   }
 
   // A position carried round either end of a list of this many.
@@ -259,41 +300,145 @@
     return box;
   }
 
+  // Covers in as many rows as asked for. A single short row sits in the middle; in a taller block the last row
+  // is padded with blanks so its covers stay in line with the ones above.
+  function coverRows({ list, page, per: count, rows, rowClass, itemClass, tile: draw }) {
+    const shown = list.slice(page * count * rows, (page + 1) * count * rows);
+    const lines = [];
+
+    for (let at = 0; at < shown.length; at += count) {
+      const line = shown.slice(at, at + count);
+      const box = el("div", `${rowClass}${shown.length < count ? " is-short" : ""}`);
+
+      box.style.setProperty("--cover-count", String(count));
+      line.forEach(item => box.appendChild(draw(item)));
+
+      for (let n = line.length; shown.length > count && n < count; n += 1) {
+        box.appendChild(el("span", `${itemClass} is-blank`));
+      }
+
+      lines.push(box);
+    }
+
+    if (lines.length === 1) return lines[0];
+
+    const stack = el("div", "dashboard-home-rows");
+
+    stack.append(...lines);
+
+    return stack;
+  }
+
+  function addedBlock(content) {
+    const block = el("div", "dashboard-home-library-added");
+
+    block.append(el("h3", "dashboard-home-library-name", "Recently added"), content);
+
+    return block;
+  }
+
+  // Sets how many covers a row holds from the card's width, keeping the first one shown in view.
+  function fit() {
+    const width = ui && ui.body ? Number(ui.body.clientWidth) || 0 : 0;
+    const next = width ? coversFit(width) : per;
+
+    if (next === per) return false;
+
+    addedPage = Math.floor((addedPage * per) / next);
+    per = next;
+
+    return true;
+  }
+
   function render(section) {
-    if (!items || !items.length) {
+    if (!items || (!items.length && !added.length)) {
       section.hidden = true;
       section.replaceChildren();
-      delete section.dataset.shelfSignature;
+      ui = null;
       index = 0;
       shownId = "";
       return;
     }
-
-    const kept = items.findIndex(entry => entry.id === shownId);
-
-    if (kept >= 0) index = kept;
-    if (index >= items.length || index < 0) index = 0;
-
-    shownId = items[index].id;
-
-    const signature = JSON.stringify([items, index]);
 
     // A shelf that shows up after the page is up fades in.
     if (section.hidden && window.dashboardFadeIn) window.dashboardFadeIn(section);
 
     section.hidden = false;
 
-    if (section.dataset.shelfSignature === signature) return;
+    if (!ui || ui.section !== section) {
+      ui = { section, body: el("div", "dashboard-home-library-body"), signature: "", results: null };
+      section.replaceChildren(ui.body);
 
-    const turn = delta => {
-      index = loop(index + delta, items.length);
-      shownId = items[index].id;
-      render(section);
-    };
+      // A card that changes width changes how many covers fit; no polling.
+      if (typeof ResizeObserver === "function") {
+        new ResizeObserver(() => {
+          if (fit()) refresh();
+        }).observe(ui.body);
+      }
+    }
 
-    section.replaceChildren(tile(section, items[index]),
-      ...chevrons(items.length, ["Previous title", "Next title"], turn));
-    section.dataset.shelfSignature = signature;
+    if (search && search.isOpen()) {
+      search.render(ui, head);
+      return;
+    }
+
+    if (ui.results) {
+      ui.results = null;
+      ui.signature = "";
+    }
+
+    const prefs = window.dashboardHomePrefs;
+    const kept = items.findIndex(entry => entry.id === shownId);
+
+    if (kept >= 0) index = kept;
+    if (index >= items.length || index < 0) index = 0;
+
+    shownId = items.length ? items[index].id : "";
+    fit();
+
+    const watching = prefs.now("theater") ? items : [];
+    const newest = prefs.added("theater") ? added : [];
+    const rows = prefs.rows("theater_added");
+    const pages = Math.ceil(newest.length / (per * rows));
+
+    addedPage = loop(addedPage, pages);
+
+    const signature = JSON.stringify([watching, newest, index, addedPage, per, rows]);
+
+    if (ui.signature === signature) return;
+
+    const content = [head()];
+
+    if (watching.length) {
+      content.push(paged(tile(section, watching[index]), watching.length, ["Previous title", "Next title"], delta => {
+        index = loop(index + delta, items.length);
+        shownId = items[index].id;
+        render(section);
+      }));
+    }
+
+    if (newest.length) {
+      const grid = coverRows({
+        list: newest, page: addedPage, per, rows, rowClass: "dashboard-home-library-covers",
+        itemClass: "dashboard-home-library-cover", tile: cover
+      });
+
+      if (watching.length) content.push(el("div", "dashboard-home-library-rule"));
+
+      content.push(addedBlock(paged(grid, pages, ["Previous new titles", "Next new titles"], delta => {
+        addedPage = loop(addedPage + delta, pages);
+        render(section);
+      })));
+    }
+
+    ui.signature = signature;
+    ui.body.replaceChildren(...content);
+  }
+
+  function refresh() {
+    const live = document.querySelector("[data-home-media-shelf]");
+
+    if (live) render(live);
   }
 
   // The Library card is built from the same parts as this one.
@@ -539,7 +684,7 @@
   // narrowest a cover gets is 85px, with 10px between covers.
   const coversFit = width => Math.max(3, Math.floor((width + 10) / 95) || 0);
 
-  window.dashboardShelfParts = { el, icon, control, scatter, scatterLayout, marks, clearMarks, freeLayout, loop, paged, coversFit };
+  window.dashboardShelfParts = { el, icon, control, scatter, scatterLayout, marks, clearMarks, freeLayout, loop, paged, coversFit, coverRows, addedBlock };
 
   window.syncDashboardHomeMediaShelf = function (home) {
     const section = home && home.querySelector("[data-home-media-shelf]");

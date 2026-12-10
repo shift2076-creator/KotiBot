@@ -14,12 +14,18 @@
   let inFlight = null;
   let ui = null;
   let index = 0;
+  let addedPage = 0;
+  let per = 3;
+  let search = null;
 
   const parts = () => window.dashboardShelfParts;
 
+  const titled = list => Array.isArray(list)
+    && list.every(game => game && typeof game === "object" && typeof game.title === "string" && game.title);
+
   function usable(reply) {
-    return Boolean(reply && reply.available === true && Array.isArray(reply.games) && reply.games.length
-      && reply.games.every(game => game && typeof game === "object" && typeof game.title === "string" && game.title));
+    return Boolean(reply && reply.available === true && titled(reply.games) && titled(reply.added || [])
+      && (reply.games.length || (reply.added || []).length));
   }
 
   function takeBootstrap() {
@@ -101,8 +107,48 @@
     brand.appendChild(icon("gamepad", "dashboard-home-mode-icon"));
     row.appendChild(brand);
     row.appendChild(el("h2", "dashboard-home-nowplaying-title", title));
+    search = search || window.createDashboardShelfSearch({
+      label: "Search games", hint: "Type a game name", url: `${API}/search`, result: found, redraw: refresh
+    });
+    window.attachDashboardCardTools("arcade", row, search.control);
 
     return row;
+  }
+
+  const gameUrl = game => arcadeUrl(GAME_PATH.test(String(game.path)) ? game.path : "/");
+
+  // A game's box art that opens it in Arcade.
+  function cover(game) {
+    const { el } = parts();
+    const anchor = link(el("a", "dashboard-home-library-cover"), gameUrl(game));
+
+    anchor.append(...Array.from(art(game).children));
+    anchor.title = [game.title, game.platform].filter(Boolean).join(" · ");
+    anchor.setAttribute("aria-label", anchor.title);
+
+    return anchor;
+  }
+
+  function found(game) {
+    const { el } = parts();
+    const box = el("div", "dashboard-home-library-result");
+
+    box.append(cover(game), el("span", "dashboard-home-library-result-title", game.title));
+
+    return box;
+  }
+
+  // Sets how many covers a row holds from the card's width, keeping the first one shown in view.
+  function fit() {
+    const width = ui && ui.body ? Number(ui.body.clientWidth) || 0 : 0;
+    const next = width ? parts().coversFit(width) : per;
+
+    if (next === per) return false;
+
+    addedPage = Math.floor((addedPage * per) / next);
+    per = next;
+
+    return true;
   }
 
   // The title row says "Arcade" like every other card; the game sits under it: cover, name, console, Play.
@@ -111,8 +157,7 @@
     const wrap = el("div", "dashboard-home-current-row");
     const main = el("div", "dashboard-home-nowplaying-main");
     const controls = el("div", "dashboard-home-nowplaying-controls");
-    const play = link(control("a", "play", "Play", "is-primary"),
-      arcadeUrl(GAME_PATH.test(String(game.path)) ? game.path : "/"));
+    const play = link(control("a", "play", "Play", "is-primary"), gameUrl(game));
 
     controls.appendChild(play);
     main.appendChild(el("div", "dashboard-home-arcade-name", game.title));
@@ -141,29 +186,74 @@
     if (!ui || ui.section !== section) {
       const { el } = parts();
 
-      ui = { section, body: el("div", "dashboard-home-library-body"), signature: "" };
+      ui = { section, body: el("div", "dashboard-home-library-body"), signature: "", results: null };
       section.replaceChildren(ui.body);
+
+      // A card that changes width changes how many covers fit; no polling.
+      if (typeof ResizeObserver === "function") {
+        new ResizeObserver(() => {
+          if (fit()) refresh();
+        }).observe(ui.body);
+      }
     }
 
-    const { loop, paged } = parts();
-    const count = data.games.length;
+    if (search && search.isOpen()) {
+      parts().clearMarks(ui);
+      search.render(ui, () => head("Arcade"));
+      return;
+    }
 
-    index = loop(index, count);
+    if (ui.results) {
+      ui.results = null;
+      ui.signature = "";
+    }
 
-    const game = data.games[index];
-    const signature = JSON.stringify([data.games, data.seed, index]);
+    const { el, loop, paged, coverRows, addedBlock } = parts();
+    const prefs = window.dashboardHomePrefs;
+
+    fit();
+
+    const games = prefs.now("arcade") ? data.games : [];
+    const newest = prefs.added("arcade") ? data.added || [] : [];
+    const rows = prefs.rows("arcade_added");
+    const pages = Math.ceil(newest.length / (per * rows));
+
+    index = loop(index, data.games.length);
+    addedPage = loop(addedPage, pages);
+
+    const signature = JSON.stringify([games, newest, data.seed, index, addedPage, per, rows]);
 
     if (ui.signature === signature) return;
 
-    const turn = delta => {
-      index = loop(index + delta, count);
-      render(section);
-    };
+    const content = [head("Arcade")];
+
+    if (games.length) {
+      content.push(paged(current(games[index]), games.length, ["Previous game", "Next game"], delta => {
+        index = loop(index + delta, data.games.length);
+        render(section);
+      }));
+    }
+
+    if (newest.length) {
+      const grid = coverRows({
+        list: newest, page: addedPage, per, rows, rowClass: "dashboard-home-library-covers",
+        itemClass: "dashboard-home-library-cover", tile: cover
+      });
+
+      if (games.length) content.push(el("div", "dashboard-home-library-rule"));
+
+      content.push(addedBlock(paged(grid, pages, ["Previous new games", "Next new games"], delta => {
+        addedPage = loop(addedPage + delta, pages);
+        render(section);
+      })));
+    }
 
     ui.signature = signature;
-    ui.body.replaceChildren(head("Arcade"), paged(current(game), count, ["Previous game", "Next game"], turn));
+    ui.body.replaceChildren(...content);
 
-    parts().marks(ui, MARKS, data.seed);
+    // The watermark belongs to the "now playing" part: it ends at the rule, or at the card's bottom with no rule.
+    if (games.length) parts().marks(ui, MARKS, data.seed, ".dashboard-home-library-rule");
+    else parts().clearMarks(ui);
   }
 
   function refresh() {

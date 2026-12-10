@@ -131,7 +131,7 @@
     search = search || window.createDashboardCardSearch({
       label: "Search books", onInput: changeQuery, onSubmit: runSearch, onToggle: refresh
     });
-    search.attach(row);
+    window.attachDashboardCardTools("library", row, search);
 
     return row;
   }
@@ -241,26 +241,19 @@
     return paged(row, books.length, ["Previous book", "Next book"], turn);
   }
 
-  function added(books) {
-    const { el, loop, paged } = parts();
-    const pages = Math.ceil(books.length / addedPer);
-    const shown = books.slice(addedPage * addedPer, (addedPage + 1) * addedPer);
-    // A page with room to spare sits in the middle instead of spreading to the sides.
-    const row = el("div", `dashboard-home-library-covers${shown.length < addedPer ? " is-short" : ""}`);
-    row.style.setProperty("--cover-count", String(addedPer));
+  function added(books, rows) {
+    const { loop, paged, coverRows, addedBlock } = parts();
+    const pages = Math.ceil(books.length / (addedPer * rows));
+    const grid = coverRows({
+      list: books, page: addedPage, per: addedPer, rows, rowClass: "dashboard-home-library-covers",
+      itemClass: "dashboard-home-library-cover", tile: cover
+    });
     const turn = delta => {
       addedPage = loop(addedPage + delta, pages);
       refresh();
     };
 
-    shown.forEach(book => row.appendChild(cover(book)));
-
-    const section = el("div", "dashboard-home-library-added");
-
-    section.append(el("h3", "dashboard-home-library-name", "Recently added"),
-      paged(row, pages, ["Previous new books", "Next new books"], turn));
-
-    return section;
+    return addedBlock(paged(grid, pages, ["Previous new books", "Next new books"], turn));
   }
 
   // A cover that opens the book in Calibre-Web's reader and adds it to Reading.
@@ -383,22 +376,28 @@
 
     shownId = books.length ? books[index].id : 0;
     fitCovers();
-    addedPage = parts().loop(addedPage, Math.ceil(data.added.length / addedPer));
 
-    const signature = JSON.stringify([books, data.added, index, addedPage, addedPer]);
+    const prefs = window.dashboardHomePrefs;
+    const reading = prefs.now("library") ? books : [];
+    const newest = prefs.added("library") ? data.added : [];
+    const rows = prefs.rows("library_added");
+
+    addedPage = parts().loop(addedPage, Math.ceil(newest.length / (addedPer * rows)));
+
+    const signature = JSON.stringify([reading, newest, index, addedPage, addedPer, rows]);
 
     if (ui.signature === signature) return;
 
     ui.signature = signature;
     ui.body.replaceChildren(
       head(),
-      ...(books.length ? [current(books)] : []),
-      ...(books.length && data.added.length ? [parts().el("div", "dashboard-home-library-rule")] : []),
-      ...(data.added.length ? [added(data.added)] : [])
+      ...(reading.length ? [current(reading)] : []),
+      ...(reading.length && newest.length ? [parts().el("div", "dashboard-home-library-rule")] : []),
+      ...(newest.length ? [added(newest, rows)] : [])
     );
 
     // Only the "now reading" part carries the watermark: it ends at the rule, or at the card's bottom with no rule.
-    if (books.length) parts().marks(ui, MARKS, data.seed, ".dashboard-home-library-rule");
+    if (reading.length) parts().marks(ui, MARKS, data.seed, ".dashboard-home-library-rule");
     else parts().clearMarks(ui);
   }
 

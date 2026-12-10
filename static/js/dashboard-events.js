@@ -146,6 +146,7 @@
       ["audioModal", "hideAudioModal"],
       ["dashboardUsersSettingsModal", "hideDashboardUsersSettingsModal"],
       ["dashboardSessionsModal", "hideDashboardSessionsModal"],
+      ["dashboardHomeCardsModal", "hideDashboardHomeCardsModal"],
       ["dashboardRssModal", "hideDashboardRssModal"],
       ["dashboardContactsModal", "hideDashboardContactsModal"],
       ["dashboardNotificationsModal", "hideDashboardNotificationsModal"],
@@ -513,6 +514,14 @@
       window.hideDashboardUsersSettingsModal?.();
       return true;
     },
+    "show-dashboard-home-cards": () => {
+      window.showDashboardHomeCardsModal?.();
+    },
+
+    "hide-dashboard-home-cards": () => {
+      window.hideDashboardHomeCardsModal?.();
+    },
+
     "show-dashboard-sessions": async () => {
       await window.showDashboardSessionsModal?.();
       return true;

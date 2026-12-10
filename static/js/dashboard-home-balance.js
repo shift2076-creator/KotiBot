@@ -42,7 +42,8 @@
     const heights = extras.map(heightOf);
     // Cards are placed again only when the layout, the width or the set of cards shown changes, so a
     // card never jumps columns while someone is paging through it.
-    const next = two ? `${wrap.offsetWidth}:${heights.map(Boolean).join()}` : "";
+    // The person's Dashboard choices count too: hiding a card or adding rows changes both columns.
+    const next = two ? `${wrap.offsetWidth}:${heights.map(Boolean).join()}:${window.dashboardHomePrefs?.key() || ""}` : "";
 
     if (next === signature && extras.every(card => two === (card.parentNode !== columns[2]))) return;
 

@@ -7,7 +7,8 @@ const vm = require('node:vm');
 const { test } = require('node:test');
 
 const read = name => fs.readFileSync(path.resolve(__dirname, '../../..', 'static/js', name), 'utf8');
-const scripts = ['dashboard-service-links.js', 'dashboard-card-search.js', 'dashboard-media-shelf.js', 'dashboard-library-shelf.js'].map(read);
+const scripts = ['dashboard-service-links.js', 'dashboard-card-search.js', 'dashboard-home-prefs.js', 'dashboard-media-shelf.js',
+  'dashboard-library-shelf.js'].map(read);
 
 let bodyWidth = 0;
 
@@ -133,7 +134,8 @@ test('the current book is laid out like Arcade: row, poster, main with name, lin
   assert.deepEqual(all(row, 'dashboard-home-light-btn').map(text), ['Read', 'Remove']);
 });
 
-const openSearch = section => all(section, 'dashboard-home-card-search-btn')[0].listeners.click();
+const openSearch = section => all(section, 'dashboard-home-card-search-btn')
+  .find(n => !n.className.includes('dashboard-home-card-tool')).listeners.click();
 const type = (section, value) => {
   const input = all(section, 'dashboard-home-card-search-input')[0];
   input.value = value;

@@ -8092,6 +8092,18 @@ window.hideDashboardUsersSettingsModal = function () {
   dashboardCloseModalOpenClassIfNeeded();
 };
 
+window.showDashboardHomeCardsModal = function () {
+  window.ensureDashboardAppearanceModalShells?.();
+
+  if (!dashboardPivaultOpenModal("dashboardHomeCardsModal")) return;
+
+  window.drawDashboardHomeCardsPage?.();
+};
+
+window.hideDashboardHomeCardsModal = function () {
+  dashboardPivaultCloseModal("dashboardHomeCardsModal");
+};
+
 window.showDashboardSessionsModal = async function () {
   if (!dashboardPivaultOpenModal("dashboardSessionsModal")) return;
 

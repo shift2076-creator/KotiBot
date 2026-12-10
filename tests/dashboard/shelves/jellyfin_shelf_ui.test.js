@@ -13,13 +13,16 @@ const source = fs.readFileSync(
 const links = fs.readFileSync(
   path.resolve(__dirname, '../../..', 'static/js/dashboard-service-links.js'), 'utf8');
 
+const tools = ['dashboard-card-search.js', 'dashboard-home-prefs.js']
+  .map(name => fs.readFileSync(path.resolve(__dirname, '../../..', 'static/js', name), 'utf8')).join('\n');
+
 class FakeNode {
   constructor(tag) {
     this.tagName = tag;
     this.children = [];
     this.attrs = {};
     this.dataset = {};
-    this.style = {};
+    this.style = { setProperty(name, value) { this[name] = value; } };
     this.listeners = {};
     this.hidden = false;
     this.className = '';
@@ -66,6 +69,7 @@ function fixture(replies, hostname = '192.168.4.90') {
   };
   vm.createContext(context);
   vm.runInContext(links, context);
+  vm.runInContext(tools, context);
   vm.runInContext(source, context);
   const settle = () => new Promise(resolve => setImmediate(resolve));
   const sync = async () => {
@@ -99,7 +103,8 @@ test('shows one title: year after it, overview, length with a progress bar, post
   assert.equal(findAll(section, 'dashboard-home-media-progress').length, 0);
   const [bar] = findAll(meta, 'dashboard-home-nowplaying-track');
   assert.equal(bar.attrs['aria-valuenow'], '25');
-  assert.equal(findAll(section, 'dashboard-home-nowplaying-brand').length, 1);
+  assert.equal(findAll(section, 'dashboard-home-nowplaying-brand')
+    .filter(n => !n.className.includes('dashboard-home-card-search-btn')).length, 1);
   assert.match(findAll(section, 'dashboard-home-nowplaying-brand')[0].href, /\/web\/$/);
   // The title row says Theater with the film icon, and the film's name sits one line below it.
   assert.equal(findAll(section, 'dashboard-home-nowplaying-mark').length, 0);
@@ -190,12 +195,13 @@ test('an unchanged list is not rebuilt, a changed one is, and the shown title is
   const { section, clock, sync } = fixture([two(), changed]);
   await sync();
   findAll(section, 'dashboard-home-pager')[1].listeners.click();
-  const shown = section.children[0];
+  const [body] = findAll(section, 'dashboard-home-library-body');
+  const shown = body.children[0];
   await sync();
-  assert.equal(section.children[0], shown);
+  assert.equal(body.children[0], shown);
   clock.now += 31_000;
   await sync();
-  assert.notEqual(section.children[0], shown);
+  assert.notEqual(body.children[0], shown);
   // The list gained a title in front; the viewer stays on Metropolis.
   assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[1].textContent, 'Metropolis');
   assert.equal(findAll(section, 'dashboard-home-nowplaying-track')[0].attrs['aria-valuenow'], '70');
@@ -271,7 +277,7 @@ test('the title row runs across the top; the film and its cover sit below it, co
   await sync();
   const [body] = findAll(section, 'dashboard-home-library-body');
   assert.deepEqual(body.children.map(n => n.className.split(' ')[0]),
-    ['dashboard-home-nowplaying-head', 'dashboard-home-nowplaying']);
+    ['dashboard-home-nowplaying-head', 'dashboard-home-paged']);
   const [row] = findAll(body, 'dashboard-home-nowplaying');
   assert.deepEqual(row.children.map(n => n.className.split(' ')[0]),
     ['dashboard-home-nowplaying-main', 'dashboard-home-nowplaying-poster']);

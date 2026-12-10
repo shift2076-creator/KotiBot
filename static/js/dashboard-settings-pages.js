@@ -13,6 +13,7 @@
     dashboardClientsModal: ["Clients", ROOT, "hideDashboardClientsModal"],
     dashboardContactsModal: ["Contacts", ROOT, "hideDashboardContactsModal"],
     dashboardDevicesModal: ["Apps", ROOT, "hideDashboardDevicesModal"],
+    dashboardHomeCardsModal: ["Dashboard", ROOT, "hideDashboardHomeCardsModal"],
     dashboardHomeArmingModal: ["Security", ROOT, "hideDashboardHomeArmingSettings"],
     dashboardHomeArmingActionModal: ["", "dashboardHomeArmingModal", "hideDashboardHomeArmingActionPicker"],
     dashboardHomeLightingModal: ["Scenes", ROOT, "hideDashboardHomeLightingSettings"],

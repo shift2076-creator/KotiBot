@@ -3,6 +3,24 @@ var S = window.appState;
 
 // Settings, Appearance pop-ups. Text Size is a four-stop slider; Theme is a grid of the page and card colours.
 window.ensureDashboardAppearanceModalShells = function () {
+  if (!document.getElementById("dashboardHomeCardsModal")) {
+    document.body.insertAdjacentHTML("beforeend", `
+      <div id="dashboardHomeCardsModal" class="modal" hidden data-dashboard-modal="settings-dashboard">
+        <div class="modal-shell" role="dialog" aria-modal="true" aria-labelledby="dashboardHomeCardsModalTitle">
+          <div class="modal-head">
+            <h1 id="dashboardHomeCardsModalTitle" class="modal-title">Dashboard</h1>
+            <button class="modal-close" type="button" aria-label="Close dashboard settings" data-dashboard-action="hide-dashboard-home-cards">
+              ${window.dashboardIconHtml("close")}
+            </button>
+          </div>
+          <div class="modal-body">
+            <div id="dashboardHomeCardsList" class="modal-section dashboard-home-cards-list"></div>
+          </div>
+        </div>
+      </div>
+    `);
+  }
+
   if (!document.getElementById("dashboardTextSizeModal")) {
     document.body.insertAdjacentHTML("beforeend", `
       <div id="dashboardTextSizeModal" class="modal" hidden data-dashboard-modal="text-size">
@@ -2681,13 +2699,17 @@ window.renderDashboardHome = function () {
     }, 0);
   }
 
-  window.syncDashboardHomeSearch?.(home);
-  window.syncDashboardHomeMediaShelf?.(home);
-  window.syncDashboardHomeLibraryShelf?.(home);
-  window.syncDashboardHomeArcadeShelf?.(home);
-  window.syncDashboardHomeJukeboxShelf?.(home);
-  window.syncDashboardHomeNewsShelf?.(home);
-  window.syncDashboardHomeDocumentsShelf?.(home);
+  // A card this person turned off is hidden and asks the server for nothing.
+  const shows = card => window.dashboardHomePrefs?.shows(card) !== false;
+
+  window.applyDashboardHomeCards?.(home);
+  if (shows("search")) window.syncDashboardHomeSearch?.(home);
+  if (shows("theater")) window.syncDashboardHomeMediaShelf?.(home);
+  if (shows("library")) window.syncDashboardHomeLibraryShelf?.(home);
+  if (shows("arcade")) window.syncDashboardHomeArcadeShelf?.(home);
+  if (shows("jukebox")) window.syncDashboardHomeJukeboxShelf?.(home);
+  if (shows("feed")) window.syncDashboardHomeNewsShelf?.(home);
+  if (shows("documents")) window.syncDashboardHomeDocumentsShelf?.(home);
   window.syncDashboardHomeColumns?.(home);
 
   syncDashboardPageHeader();
@@ -3971,6 +3993,7 @@ function dashboardSettingsBodyHtml() {
 
   return `
     ${dashboardSettingsGroupHtml("Appearance", [
+      tile({ action: "show-dashboard-home-cards", icon: "koti-fa-table-columns", label: "Dashboard" }),
       tile({ id: "dashboardSmartHomeViewToggle", action: "toggle-dashboard-smart-home-view", icon: "koti-icon-grid-split", label: "Smart Home", valueId: "dashboardSmartHomeViewToggleLabel", value: "Separate" }),
       tile({ id: "dashboardTextSizeToggle", action: "show-dashboard-text-size", icon: "format_size", label: "Text Size", valueId: "dashboardTextSizeToggleLabel", value: "Normal" }),
       tile({ id: "dashboardThemeToggle", action: "show-dashboard-theme", icon: "dark_mode", label: "Theme", valueId: "dashboardThemeToggleLabel", value: "System" })

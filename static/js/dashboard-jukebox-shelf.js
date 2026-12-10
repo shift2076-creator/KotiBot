@@ -21,6 +21,7 @@
   let page = 0;
   let addedPage = 0;
   let per = MIN_PER;
+  let search = null;
 
   const parts = () => window.dashboardShelfParts;
 
@@ -86,6 +87,11 @@
     brand.appendChild(icon("music", "dashboard-home-mode-icon"));
     row.appendChild(brand);
     row.appendChild(el("h2", "dashboard-home-nowplaying-title", "Jukebox"));
+    search = search || window.createDashboardShelfSearch({
+      label: "Search music", hint: "Type an album, song or artist", url: `${API}/search`,
+      result: item => tile(item, true), redraw: refresh
+    });
+    window.attachDashboardCardTools("jukebox", row, search.control);
 
     return row;
   }
@@ -128,17 +134,15 @@
     return anchor;
   }
 
-  // One row of covers with its own looping chevrons.
-  function row(list, at, named, labels, turn) {
-    const { el, paged } = parts();
-    const shown = list.slice(at * per, (at + 1) * per);
-    // A page with room to spare sits in the middle instead of spreading to the sides.
-    const box = el("div", `dashboard-home-jukebox-row${shown.length < per ? " is-short" : ""}`);
+  // One block of covers, in as many rows as asked for, with its own looping chevrons.
+  function block(list, at, rows, named, labels, turn) {
+    const { coverRows, paged } = parts();
+    const grid = coverRows({
+      list, page: at, per, rows, rowClass: "dashboard-home-jukebox-row", itemClass: "dashboard-home-jukebox-item",
+      tile: item => tile(item, named)
+    });
 
-    box.style.setProperty("--cover-count", String(per));
-    shown.forEach(item => box.appendChild(tile(item, named)));
-
-    return paged(box, Math.ceil(list.length / per), labels, turn);
+    return paged(grid, Math.ceil(list.length / (per * rows)), labels, turn);
   }
 
   // Sets how many covers a row holds from the card's width, keeping the first one shown in view.
@@ -173,7 +177,7 @@
     if (!ui || ui.section !== section) {
       const { el } = parts();
 
-      ui = { section, body: el("div", "dashboard-home-library-body"), signature: "" };
+      ui = { section, body: el("div", "dashboard-home-library-body"), signature: "", results: null };
       section.replaceChildren(ui.body);
 
       // A card that changes width changes how many covers fit; no polling.
@@ -184,38 +188,50 @@
       }
     }
 
+    if (search && search.isOpen()) {
+      search.render(ui, head);
+      return;
+    }
+
+    if (ui.results) {
+      ui.results = null;
+      ui.signature = "";
+    }
+
     fit();
 
-    const { el, loop } = parts();
-    const added = data.added || [];
+    const { el, loop, addedBlock } = parts();
+    const prefs = window.dashboardHomePrefs;
+    const played = prefs.now("jukebox") ? data.items : [];
+    const added = prefs.added("jukebox") ? data.added || [] : [];
+    const playedRows = prefs.rows("jukebox_now");
+    const addedRows = prefs.rows("jukebox_added");
+    const pages = Math.ceil(played.length / (per * playedRows));
+    const addedPages = Math.ceil(added.length / (per * addedRows));
 
-    page = loop(page, Math.ceil(data.items.length / per));
-    addedPage = loop(addedPage, Math.ceil(added.length / per));
+    page = loop(page, pages);
+    addedPage = loop(addedPage, addedPages);
 
-    const signature = JSON.stringify([data.items, added, data.seed, page, addedPage, per]);
+    const signature = JSON.stringify([played, added, data.seed, page, addedPage, per, playedRows, addedRows]);
 
     if (ui.signature === signature) return;
 
     const content = [head()];
 
-    if (data.items.length) {
-      content.push(row(data.items, page, true, ["Previous page", "Next page"], delta => {
-        page = loop(page + delta, Math.ceil(data.items.length / per));
+    if (played.length) {
+      content.push(block(played, page, playedRows, true, ["Previous page", "Next page"], delta => {
+        page = loop(page + delta, pages);
         render(section);
       }));
     }
 
     if (added.length) {
-      const block = el("div", "dashboard-home-library-added");
+      if (played.length) content.push(el("div", "dashboard-home-library-rule"));
 
-      if (data.items.length) content.push(el("div", "dashboard-home-library-rule"));
-
-      block.append(el("h3", "dashboard-home-library-name", "Recently added"),
-        row(added, addedPage, false, ["Previous new albums", "Next new albums"], delta => {
-          addedPage = loop(addedPage + delta, Math.ceil(added.length / per));
-          render(section);
-        }));
-      content.push(block);
+      content.push(addedBlock(block(added, addedPage, addedRows, false, ["Previous new albums", "Next new albums"], delta => {
+        addedPage = loop(addedPage + delta, addedPages);
+        render(section);
+      })));
     }
 
     ui.signature = signature;

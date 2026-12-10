@@ -7,7 +7,8 @@ const vm = require('node:vm');
 const { test } = require('node:test');
 
 const read = name => fs.readFileSync(path.resolve(__dirname, '../../..', 'static/js', name), 'utf8');
-const scripts = ['dashboard-service-links.js', 'dashboard-media-shelf.js', 'dashboard-arcade-shelf.js'].map(read);
+const scripts = ['dashboard-service-links.js', 'dashboard-card-search.js', 'dashboard-home-prefs.js', 'dashboard-media-shelf.js',
+  'dashboard-arcade-shelf.js'].map(read);
 
 class FakeNode {
   constructor(tag) {
@@ -211,4 +212,30 @@ test('a single game has no chevrons', async () => {
   const { section, sync } = fixture([card()]);
   await sync();
   assert.equal(all(section, 'dashboard-home-pager').length, 0);
+});
+
+test('new games show as covers that open the game, with nothing played yet', async () => {
+  const page = fixture([card({ games: [], added: [game({ id: 'n1', title: 'Pong' })] })]);
+  await page.sync();
+  assert.equal(page.section.hidden, false);
+  const [cover] = all(page.section, 'dashboard-home-library-cover');
+  assert.equal(cover.href, 'https://arcade.kotibot.lan/library/platform/atari5200/rom/Missile%20Command.bin');
+  assert.equal(cover.title, 'Pong · Atari 5200');
+  assert.equal(all(page.section, 'dashboard-home-library-rule').length, 0);
+  assert.equal(button(page.section, 'Play'), undefined);
+});
+
+test('the search button looks up games and shows them in the card', async () => {
+  const page = fixture([card(), { ok: true, available: true, items: [game({ id: 'f1', title: 'Pitfall' })] }]);
+  await page.sync();
+  all(page.section, 'dashboard-home-card-search-btn')
+    .find(n => !n.className.includes('dashboard-home-card-tool')).listeners.click();
+  const [input] = all(page.section, 'dashboard-home-card-search-input');
+  input.value = 'pit';
+  input.listeners.input();
+  all(page.section, 'dashboard-home-card-search')[0].listeners.submit({ preventDefault() {} });
+  await page.settle();
+  await page.settle();
+  assert.equal(page.calls.at(-1), '/api/shelves/arcade/search?q=pit');
+  assert.equal(text(all(page.section, 'dashboard-home-library-result-title')[0]), 'Pitfall');
 });
