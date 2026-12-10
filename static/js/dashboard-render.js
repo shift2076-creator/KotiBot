@@ -2606,7 +2606,7 @@ window.renderDashboardHome = function () {
       </div>
       <div class="dashboard-home-arm-row">
         <button class="settings-item dashboard-home-arm-btn power-toggle" type="button" data-dashboard-action="set-home-arm-mode" data-mode="day">
-          <span class="ui-icon-circle dashboard-home-mode-circle">${window.dashboardIconHtml("wb_sunny", "dashboard-home-mode-icon")}</span>
+          <span class="ui-icon-circle dashboard-home-mode-circle">${window.dashboardIconHtml("house", "dashboard-home-mode-icon")}</span>
           <span>At Home</span>
         </button>
         <button class="settings-item dashboard-home-arm-btn power-toggle" type="button" data-dashboard-action="set-home-arm-mode" data-mode="night">

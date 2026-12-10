@@ -122,7 +122,7 @@ window.syncDashboardHomeModeButtons = function () {
 };
 
 const DASHBOARD_HOME_ARMING_MODES = [
-  { mode: "day", label: "At Home", icon: "wb_sunny" },
+  { mode: "day", label: "At Home", icon: "house" },
   { mode: "night", label: "Asleep", icon: "bedtime" },
   { mode: "away", label: "Away", icon: "directions_walk" }
 ];

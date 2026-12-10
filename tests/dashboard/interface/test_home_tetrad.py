@@ -12,19 +12,27 @@ PALETTES = {
     "purple": "BEB3FF AA97FF 9B82FE 8E72F2 6F58C0",
 }
 MODES = {
-    "day": ("var(--teal-1)", "var(--sun-3)"),
-    "evening": ("var(--teal-3)", "var(--sun-2)"),
-    "night": ("var(--teal-5)", "#fff"),
-    "away": ("var(--away-circle)", "var(--away-icon)"),
+    '.dashboard-home-light-btn[data-mode="day"]': "teal-4",
+    '.dashboard-home-light-btn[data-mode="evening"]': "teal-5",
+    '.dashboard-home-arm-btn[data-mode="day"]': "green-5",
+    ':is(.dashboard-home-light-btn, .dashboard-home-arm-btn)[data-mode="night"]': "purple-5",
+    ':is(.dashboard-home-light-btn, .dashboard-home-arm-btn)[data-mode="away"]': "red-5",
 }
 
 
 class HomeTetradTests(unittest.TestCase):
-    def test_scenes_and_security_modes_take_the_primary_and_its_partners(self):
-        for mode, (circle, icon) in MODES.items():
-            body = re.search(r'\[data-mode="%s"\] \{([^{}]*)\}' % mode, CSS).group(1)
-            self.assertIn("--dashboard-home-mode-circle-bg: %s;" % circle, body, mode)
-            self.assertIn("--dashboard-home-mode-icon-active: %s;" % icon, body, mode)
+    def test_each_mode_has_its_circle_colour(self):
+        for selector, shade in MODES.items():
+            self.assertIn("%s {\n  --dashboard-home-mode-circle-bg: var(--%s);\n}" % (selector, shade), CSS)
+
+    def test_scenes_and_security_icons_are_flat_white(self):
+        self.assertIn("--dashboard-home-mode-icon-active: #fff;", CSS)
+        self.assertNotIn("mode-icon-filter", CSS)
+
+    def test_at_home_is_a_house(self):
+        self.assertIn('dashboardIconHtml("house", "dashboard-home-mode-icon")}</span>\n          <span>At Home</span>',
+                      (ROOT / "static/js/dashboard-render.js").read_text(encoding="utf-8"))
+        self.assertIn('label: "At Home", icon: "house"', (ROOT / "static/js/dashboard-actions.js").read_text(encoding="utf-8"))
 
     def test_the_old_cyan_circle_is_gone(self):
         self.assertNotIn("#1295b5", CSS)
@@ -37,11 +45,6 @@ class HomeTetradTests(unittest.TestCase):
     def test_teal_is_the_primary_and_green_the_secondary(self):
         block = re.search(r"\n:root \{([^{}]*--primary:[^{}]*)\}", CSS).group(1)
         for role in ("--primary: var(--tetrad-teal);", "--primary-5: var(--teal-5);", "--crumb: var(--tetrad-green);"):
-            self.assertIn(role, block)
-
-    def test_scenes_and_security_icons_are_one_set_for_every_primary(self):
-        block = re.search(r"\n:root \{([^{}]*--sun-2:[^{}]*)\}", CSS).group(1)
-        for role in ("--sun-2: var(--orange-2);", "--sun-3: var(--orange-3);", "--away-icon: var(--green-2);"):
             self.assertIn(role, block)
 
     def test_idle_scenes_and_security_icons_are_one_colour_in_both_themes(self):

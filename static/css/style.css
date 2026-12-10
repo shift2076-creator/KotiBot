@@ -3126,28 +3126,29 @@ a.dashboard-home-media-link:focus-visible {
   inset-block-start: .14em;
 }
 
-:is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn)[data-mode="day"] {
-  --dashboard-home-mode-circle-bg: var(--teal-1);
-  --dashboard-home-mode-icon-active: var(--sun-3);
-  --dashboard-home-mode-icon-filter: drop-shadow(0 1px 0 color-mix(in srgb, #000 72%, transparent)) drop-shadow(0 0 calc(var(--inner-space) * .35) color-mix(in srgb, #000 42%, transparent));
+/* Flat circles with white icons (owner, 2026-12-09): Day teal, Evening a darker teal, At Home green, Night and Asleep purple, Away red. */
+:is(.dashboard-home, .dashboard-home-arming-state-tabs) .dashboard-home-light-btn[data-mode="day"] {
+  --dashboard-home-mode-circle-bg: var(--teal-4);
 }
 
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) .dashboard-home-light-btn[data-mode="evening"] {
-  --dashboard-home-mode-circle-bg: var(--teal-3);
-  --dashboard-home-mode-icon-active: var(--sun-2);
-  --dashboard-home-mode-icon-filter: drop-shadow(0 1px 0 color-mix(in srgb, #000 72%, transparent)) drop-shadow(0 0 calc(var(--inner-space) * .28) color-mix(in srgb, var(--sun-2) 48%, transparent));
+  --dashboard-home-mode-circle-bg: var(--teal-5);
+}
+
+:is(.dashboard-home, .dashboard-home-arming-state-tabs) .dashboard-home-arm-btn[data-mode="day"] {
+  --dashboard-home-mode-circle-bg: var(--green-5);
 }
 
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn)[data-mode="night"] {
-  --dashboard-home-mode-circle-bg: var(--teal-5);
-  --dashboard-home-mode-icon-active: #fff;
-  --dashboard-home-mode-icon-filter: drop-shadow(0 1px 0 color-mix(in srgb, #000 72%, transparent)) drop-shadow(0 0 calc(var(--inner-space) * .3) color-mix(in srgb, #fff 35%, transparent));
+  --dashboard-home-mode-circle-bg: var(--purple-5);
 }
 
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn)[data-mode="away"] {
-  --dashboard-home-mode-circle-bg: var(--away-circle);
-  --dashboard-home-mode-icon-active: var(--away-icon);
-  --dashboard-home-mode-icon-filter: drop-shadow(0 1px 0 color-mix(in srgb, #000 72%, transparent)) drop-shadow(0 0 calc(var(--inner-space) * .28) color-mix(in srgb, var(--away-icon) 42%, transparent));
+  --dashboard-home-mode-circle-bg: var(--red-5);
+}
+
+:is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn) {
+  --dashboard-home-mode-icon-active: #fff;
 }
 
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn) .dashboard-home-mode-circle {
@@ -3166,7 +3167,6 @@ a.dashboard-home-media-link:focus-visible {
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn).settings-item.active .dashboard-home-mode-icon {
   --koti-icon-color: var(--dashboard-home-mode-icon-active);
   color: var(--dashboard-home-mode-icon-active);
-  filter: var(--dashboard-home-mode-icon-filter, none);
 }
 
 /*
@@ -3482,7 +3482,6 @@ a.dashboard-home-media-link:focus-visible {
 :is(.dashboard-home-pair, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn):is(:hover, :focus-visible) .dashboard-home-mode-icon {
   --koti-icon-color: var(--dashboard-home-mode-icon-active);
   color: var(--dashboard-home-mode-icon-active);
-  filter: var(--dashboard-home-mode-icon-filter, none);
 }
 
 /* The weather tile reserves the hover border, without moving anything inside it. */
@@ -7103,10 +7102,4 @@ a:where(:not([class])) {
 
 .dashboard-home .dashboard-home-pager {
   color: var(--subdued-control);
-}
-
-/* One set of Scenes and Security icon colours for every primary (owner, 2026-12-09): suns orange, Away dark green with a green icon. */
-:root {
-  --sun-2: var(--orange-2); --sun-3: var(--orange-3);
-  --away-circle: color-mix(in srgb, var(--green-5) 35%, #06160f); --away-icon: var(--green-2);
 }
