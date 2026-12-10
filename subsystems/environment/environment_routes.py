@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import math
 import os
+from datetime import datetime
 import urllib.request
 from pathlib import Path
 from threading import Event, Lock
@@ -126,6 +127,9 @@ def register_environment_routes(app, context):
         }
 
     weather_memory = {"cache": {}}
+    # Kept apart from the weather cache so one failed refresh keeps the last
+    # known times. Sunrise and sunset move only a minute or two a day.
+    sun_memory = {}
 
     def read_state_unlocked():
         state = default_state()
@@ -341,6 +345,35 @@ def register_environment_routes(app, context):
         value = noaa_value(periods[0], "probabilityOfPrecipitation")
         return None if value is None else max(0, min(100, round(value)))
 
+    def local_clock(value):
+        """An NWS timestamp as this server's HH:MM, or "" when unreadable."""
+        try:
+            moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        except ValueError:
+            return ""
+
+        if moment.tzinfo:
+            moment = moment.astimezone()
+
+        return moment.strftime("%H:%M")
+
+    def remember_sun_times(zip_code, properties):
+        data = properties.get("astronomicalData") if isinstance(properties, dict) else None
+        data = data if isinstance(data, dict) else {}
+        times = {key: local_clock(data.get(key)) for key in ("sunrise", "sunset")}
+
+        if all(times.values()):
+            sun_memory.update(times, zip_code=zip_code)
+
+    def sun_times():
+        with lock:
+            zip_code = read_state_unlocked()["settings"].get("zip_code")
+
+        if not zip_code or sun_memory.get("zip_code") != zip_code:
+            return {}
+
+        return {"sunrise": sun_memory["sunrise"], "sunset": sun_memory["sunset"]}
+
     def refresh_weather_unlocked(settings):
         zip_code = settings.get("zip_code")
 
@@ -350,6 +383,7 @@ def register_environment_routes(app, context):
         point = zip_to_point(zip_code)
         points = fetch_json(f"https://api.weather.gov/points/{point['latitude']:.4f},{point['longitude']:.4f}")
         properties = points.get("properties") if isinstance(points, dict) else {}
+        remember_sun_times(zip_code, properties)
         stations_url = properties.get("observationStations") if isinstance(properties, dict) else ""
 
         if not stations_url:
@@ -1046,4 +1080,5 @@ def register_environment_routes(app, context):
         "snapshot": environment_snapshot,
         "loop": environment_loop,
         "refresh_weather": refresh_weather,
+        "sun_times": sun_times,
     }

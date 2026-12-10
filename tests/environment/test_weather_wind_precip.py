@@ -111,6 +111,26 @@ class WindPrecipTests(unittest.TestCase):
         self.assertIsNone(out["precip_chance_percent"])
 
 
+    def test_sunrise_and_sunset_come_from_the_points_response_and_survive_a_failed_refresh(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(flush_json_writes)
+        root = Path(tmp.name)
+        handlers = er.register_environment_routes(Flask(__name__), {
+            "state_file": root / "env.json", "matter_state_file": root / "matter.json",
+            "now_epoch": lambda: 1})
+        er.write_json_atomic(root / "env.json", {"settings": {"zip_code": "12345"}})
+        responses = base_responses({}, {"properties": {"periods": []}})
+        points = "https://api.weather.gov/points/40.0000,-75.0000"
+        responses[points]["properties"]["astronomicalData"] = {
+            "sunrise": "2026-12-10T07:08:12", "sunset": "2026-12-10T16:28:40"}
+        self.assertEqual(handlers["sun_times"](), {})
+        with patch.object(er.REMOTE_OPENER, "open", routes(responses)):
+            handlers["refresh_weather"]()
+        with patch.object(er.REMOTE_OPENER, "open", routes({})), self.assertLogs(level="ERROR"):
+            handlers["refresh_weather"]()
+        self.assertEqual(handlers["sun_times"](), {"sunrise": "07:08", "sunset": "16:28"})
+
     def test_weather_cache_is_kept_in_memory_and_never_written(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

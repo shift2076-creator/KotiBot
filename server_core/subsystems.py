@@ -163,6 +163,7 @@ def build_subsystem_runtime(ctx):
 
         app.config['KOTIBOT_ENVIRONMENT_SNAPSHOT'] = environment_runtime['snapshot']
         app.config['KOTIBOT_ENVIRONMENT_LOOP'] = environment_runtime['loop']
+        app.config['KOTIBOT_SUN_TIMES'] = environment_runtime['sun_times']
 
         register_security_routes(app, {
             'security': ctx['security'],
