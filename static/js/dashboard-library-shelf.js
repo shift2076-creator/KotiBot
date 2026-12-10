@@ -14,9 +14,6 @@
   const SEARCH_MS = 400;
   // Newly added covers to a page: as many as fit the row, never fewer than three, each keeping its 2:3 shape.
   const ADDED_MIN = 3;
-  // The narrowest a cover gets, and the gap between covers, in pixels, when counting how many fit.
-  const COVER_MIN_PX = 85;
-  const COVER_GAP_PX = 10;
   // The results area is never shorter than this, in pixels.
   const RESULTS_MIN_PX = 240;
   const API = "/api/shelves/calibre";
@@ -244,11 +241,6 @@
     return paged(row, books.length, ["Previous book", "Next book"], turn);
   }
 
-  // How many covers the row holds, from the card's inner width.
-  function coversFit(width) {
-    return Math.max(ADDED_MIN, Math.floor((width + COVER_GAP_PX) / (COVER_MIN_PX + COVER_GAP_PX)) || 0);
-  }
-
   function added(books) {
     const { el, loop, paged } = parts();
     const pages = Math.ceil(books.length / addedPer);
@@ -333,7 +325,7 @@
   // Sets how many covers a page holds from the row's width, keeping the first one shown in view.
   function fitCovers() {
     const width = ui && ui.body ? Number(ui.body.clientWidth) || 0 : 0;
-    const next = width ? coversFit(width) : addedPer;
+    const next = width ? parts().coversFit(width) : addedPer;
 
     if (next === addedPer) return;
 

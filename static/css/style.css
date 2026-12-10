@@ -6627,7 +6627,7 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   text-shadow: none;
 }
 
-/* Jukebox: what was played lately, as covers (square, the shared cover height) with the name and artist under each. */
+/* Jukebox: what was played lately, with the name and artist under each cover, then the newest albums. */
 .dashboard-home-jukebox-row {
   display: flex;
   justify-content: space-between;
@@ -6664,6 +6664,17 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
+}
+
+/* Square covers as wide as a book cover, so Jukebox's rows line up with Library's. */
+.dashboard-home-jukebox-row .dashboard-home-jukebox-item {
+  flex: 0 0 auto;
+  inline-size: min(calc(var(--dashboard-home-cover-height) * 2 / 3), calc((100% - var(--inner-space) * (var(--cover-count, 3) - 1)) / var(--cover-count, 3)));
+}
+
+.dashboard-home-jukebox-row .dashboard-home-jukebox-cover {
+  inline-size: 100%;
+  block-size: auto;
 }
 
 .dashboard-home-jukebox-name,

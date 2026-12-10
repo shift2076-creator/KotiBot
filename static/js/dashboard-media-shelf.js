@@ -535,7 +535,11 @@
     layoutMarks(ui);
   }
 
-  window.dashboardShelfParts = { el, icon, control, scatter, scatterLayout, marks, clearMarks, freeLayout, loop, paged };
+  // How many covers a row holds, from the card's inner width: Library's and Jukebox's rows line up. The
+  // narrowest a cover gets is 85px, with 10px between covers.
+  const coversFit = width => Math.max(3, Math.floor((width + 10) / 95) || 0);
+
+  window.dashboardShelfParts = { el, icon, control, scatter, scatterLayout, marks, clearMarks, freeLayout, loop, paged, coversFit };
 
   window.syncDashboardHomeMediaShelf = function (home) {
     const section = home && home.querySelector("[data-home-media-shelf]");

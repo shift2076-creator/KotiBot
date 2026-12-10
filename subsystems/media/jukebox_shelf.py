@@ -5,7 +5,8 @@ KotiBot user (a protected credential, never in the browser, the repo or the log)
 in as that person and reads their own play dates, so Navidrome decides what each may see.
 A user with no sign-in gets no card; there is no shared fallback.
 
-The card shows the last few things played, newest first. When the songs played most
+The card shows the last few things played, newest first, then the newest albums in the
+library. When the songs played most
 recently came from one album, in a row, the card shows that album once instead of its
 songs; a song that stands alone is shown as the song (with its album's cover).
 
@@ -54,7 +55,7 @@ TIMEOUT_SECONDS = 6
 MAX_BYTES = 2 * 1024 * 1024
 MAX_COVER_BYTES = 2 * 1024 * 1024
 MAX_CACHE_ENTRIES = 64
-COVER_CACHE_ENTRIES = 24
+COVER_CACHE_ENTRIES = 48
 MISS_SECONDS = 5 * 60
 TITLE_MAX = 120
 
@@ -171,6 +172,27 @@ def recent_items(songs, shown=SHOWN, run=ALBUM_RUN):
     return items
 
 
+def added_items(albums, shown=SHOWN):
+    """The newest albums, in the order Navidrome lists them."""
+    items = []
+
+    for album in albums if isinstance(albums, list) else []:
+        if not isinstance(album, dict) or album.get("missing"):
+            continue
+
+        album_id = str(album.get("id") or "")
+        title = _text(album.get("name"), TITLE_MAX)
+
+        if _ID.fullmatch(album_id) and title:
+            items.append({
+                "kind": "album", "id": album_id, "title": title,
+                "subtitle": _text(album.get("albumArtist") or album.get("artist"), TITLE_MAX),
+                "albumId": album_id, "path": _link(album_id), "cover": f"{COVER_ROUTE}{album_id}",
+            })
+
+    return items[:shown]
+
+
 class Navidrome:
     """The HTTP calls. Nothing is kept between calls."""
 
@@ -225,12 +247,12 @@ class Navidrome:
 
         return session
 
-    def songs(self, session):
-        """The songs played most recently by this person, newest first (raw)."""
+    def _list(self, session, kind, count, sort):
+        """One of Navidrome's own lists, newest first (raw), without deleted files."""
         query = urlparse.urlencode({
-            "_start": 0, "_end": READ_SONGS, "_sort": "playDate", "_order": "DESC", "_filters": PRESENT})
+            "_start": 0, "_end": count, "_sort": sort, "_order": "DESC", "_filters": PRESENT})
         status, _, body = self._send(
-            f"/api/song?{query}", headers={"x-nd-authorization": f"Bearer {session['token']}"})
+            f"/api/{kind}?{query}", headers={"x-nd-authorization": f"Bearer {session['token']}"})
 
         if status in (401, 403):
             raise Unavailable("session")
@@ -247,6 +269,14 @@ class Navidrome:
             raise Unavailable("bad_reply")
 
         return reply
+
+    def songs(self, session):
+        """The songs played most recently by this person."""
+        return self._list(session, "song", READ_SONGS, "playDate")
+
+    def albums(self, session):
+        """The albums added to the library most recently."""
+        return self._list(session, "album", SHOWN, "recently_added")
 
     def cover(self, session, album_id):
         """(content type, bytes) of an album's cover."""
@@ -306,13 +336,13 @@ class JukeboxShelf:
 
         return session
 
-    def _songs(self, account, key):
-        """The recent songs, signing in first or again when the session is missing or has ended."""
+    def _lists(self, account, key):
+        """The recent songs and newest albums, signing in first or again when the session is missing or has ended."""
         for attempt in (0, 1):
             session = self._session(account, key, fresh=bool(attempt))
 
             try:
-                return self._web.songs(session)
+                return self._web.songs(session), self._web.albums(session)
             except Unavailable as problem:
                 with self._lock:
                     self._sessions.pop(key, None)
@@ -350,12 +380,14 @@ class JukeboxShelf:
                 return hit[1]
 
             try:
-                items = recent_items(self._songs(account, key))
-                payload = {"ok": True, "available": True, "items": items, "seed": watermark_seed(account[0])}
+                songs, albums = self._lists(account, key)
+                items, added = recent_items(songs), added_items(albums)
+                payload = {"ok": True, "available": True, "items": items, "added": added,
+                           "seed": watermark_seed(account[0])}
                 self._note("")
 
                 with self._lock:
-                    self._albums[key] = {item["albumId"] for item in items if item["albumId"]}
+                    self._albums[key] = {item["albumId"] for item in items + added if item["albumId"]}
             except Unavailable as problem:
                 self._note(problem.reason)
                 payload = (hit[1] if hit and hit[1].get("available")

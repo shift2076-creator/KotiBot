@@ -68,6 +68,10 @@ class FakeWeb:
         self.fail = None
         self.history = {"ann": [song(1, "A", 1), song(2, "A", 2), song(3, "B", 5)], "bob": [song(4, "C", 3)]}
         self.sessions = {}
+        self.new_albums = []
+
+    def albums(self, session):
+        return self.new_albums
 
     def sign_in(self, account):
         self.calls.append(("sign_in", account[0]))
@@ -120,6 +124,14 @@ class ShelfTests(unittest.TestCase):
         self.assertEqual([i["id"] for i in ann["items"]], ["alA", "s3"])
         self.assertEqual([i["id"] for i in bob["items"]], ["s4"])
         self.assertEqual(self.shelf.card("eve@example.com"), {"ok": True, "available": False})
+
+    def test_new_albums_are_listed_without_deleted_ones_and_their_covers_served(self):
+        self.web.new_albums = [{"id": "alN", "name": "New One", "albumArtist": "Joplin"},
+                               {"id": "alGone", "name": "Gone", "missing": True}, {"id": "../x", "name": "Bad"}]
+        card = self.shelf.card("ann@example.com")
+        self.assertEqual([(i["title"], i["subtitle"], i["path"]) for i in card["added"]],
+                         [("New One", "Joplin", "/music/app/#/album/alN/show")])
+        self.assertIn(b"JPG-ann", self.shelf.cover("ann@example.com", "alN"))
 
     def test_the_card_carries_a_fixed_per_person_watermark_seed(self):
         ann = self.shelf.card("ann@example.com")["seed"]
@@ -250,6 +262,14 @@ class NavidromeTests(unittest.TestCase):
             with self.assertRaises(Unavailable) as caught:
                 Navidrome("http://nd", "/music", self.Opener(status=status)).songs({"token": "T"})
             self.assertEqual(caught.exception.reason, reason)
+
+    def test_albums_ask_for_the_newest_additions_without_deleted_ones(self):
+        opener = self.Opener(body=b"[]")
+        Navidrome("http://nd", "/music", opener).albums({"token": "T"})
+        url = opener.seen[0].full_url
+        self.assertIn("/music/api/album?", url)
+        self.assertIn("_sort=recently_added", url)
+        self.assertIn("_filters=%7B%22missing%22%3A+%22false%22%7D", url)
 
     def test_the_cover_is_signed_with_the_salt_and_token_not_the_password(self):
         opener = self.Opener(body=b"IMG", headers={"Content-Type": "image/png"})
