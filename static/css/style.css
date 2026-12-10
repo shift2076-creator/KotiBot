@@ -2733,11 +2733,11 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 }
 
 /* File kinds by colour; text, code and unknown files keep the text colour. */
-.dashboard-home-docs-icon.koti-fa-file-pdf { --koti-icon-color: var(--tetrad-red); }
-.dashboard-home-docs-icon.koti-fa-file-word { --koti-icon-color: var(--tetrad-orange); }
-.dashboard-home-docs-icon:is(.koti-fa-file-excel, .koti-fa-file-csv) { --koti-icon-color: var(--tetrad-green); }
-.dashboard-home-docs-icon.koti-fa-file-powerpoint { --koti-icon-color: var(--tetrad-orange); }
-.dashboard-home-docs-icon.koti-fa-file-image { --koti-icon-color: var(--tetrad-teal); }
+.dashboard-home-docs-icon.koti-fa-file-pdf { --koti-icon-color: var(--red-5); }
+.dashboard-home-docs-icon.koti-fa-file-word { --koti-icon-color: var(--orange-5); }
+.dashboard-home-docs-icon:is(.koti-fa-file-excel, .koti-fa-file-csv) { --koti-icon-color: var(--green-5); }
+.dashboard-home-docs-icon.koti-fa-file-powerpoint { --koti-icon-color: var(--orange-5); }
+.dashboard-home-docs-icon.koti-fa-file-image { --koti-icon-color: var(--teal-4); }
 .dashboard-home-docs-icon.koti-fa-file-zipper { --koti-icon-color: var(--text); }
 
 /* PDF and CSV are two-tone: a coloured page with the lettering in the text colour. */

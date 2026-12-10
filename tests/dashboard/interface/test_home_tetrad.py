@@ -29,6 +29,11 @@ class HomeTetradTests(unittest.TestCase):
         self.assertIn("--dashboard-home-mode-icon-active: #fff;", CSS)
         self.assertNotIn("mode-icon-filter", CSS)
 
+    def test_document_icons_use_the_button_shades(self):
+        for kind, shade in (("file-pdf", "red-5"), ("file-word", "orange-5"), ("file-csv)", "green-5"),
+                            ("file-powerpoint", "orange-5"), ("file-image", "teal-4")):
+            self.assertIn("%s { --koti-icon-color: var(--%s); }" % (kind, shade), CSS)
+
     def test_at_home_is_a_house(self):
         self.assertIn('dashboardIconHtml("house", "dashboard-home-mode-icon")}</span>\n          <span>At Home</span>',
                       (ROOT / "static/js/dashboard-render.js").read_text(encoding="utf-8"))
