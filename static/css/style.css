@@ -6682,6 +6682,31 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   text-decoration: underline;
 }
 
+/* The header's buttons take the Home hover box, with the same room around the circle and label as Home's
+   buttons. The negative margin gives the padding back, so the header does not grow or move. */
+.dashboard-header-nav .smart-home-filter-btn {
+  min-inline-size: calc(var(--control-size) * 2);
+  margin-block: calc(var(--inner-space) * -1);
+  padding: var(--inner-space) 0;
+  border: 1px solid transparent;
+  border-radius: var(--inner-radius);
+}
+
+.dashboard-header-nav .smart-home-filter-btn:is(:hover, :focus-visible) {
+  background: var(--tapo-card-menu-hover-bg);
+  border-color: var(--tapo-card-menu-hover-border);
+  outline: none;
+}
+
+/* The box is the highlight, so the circle keeps its own colour inside it. */
+.dashboard-header-nav .smart-home-filter-btn:is(:hover, :focus-visible):not([aria-pressed="true"]) .smart-home-filter-circle {
+  background: color-mix(in srgb, var(--text) 16%, var(--dashboard-home-bg, var(--background)));
+}
+
+.dashboard-header-nav .smart-home-filter {
+  gap: 0;
+}
+
 /* Smart Home, combined page (body[data-dashboard-page="smarthome"]). It borrows the Controls layout, so only
    what differs is here: every device row shows, each device type sits on its own solid vertical-stripe band,
    device boxes are a grey between the page and the cards, and nothing has a border, shadow or transparency. */
@@ -6897,7 +6922,7 @@ body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientC
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--outer-space);
+  row-gap: var(--outer-space);
   margin-inline-start: auto;
 }
 
@@ -6913,6 +6938,7 @@ body:not([data-settings-page], [data-videos-open]) #dashboardHeader[data-dashboa
 @media (max-width: 30rem) {
   .dashboard-header-nav .smart-home-filter-btn {
     min-inline-size: var(--control-size);
+    padding-inline: calc(var(--inner-space) * .25);
   }
 }
 
