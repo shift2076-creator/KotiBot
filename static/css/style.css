@@ -7061,8 +7061,8 @@ body[data-settings-page][data-settings-page] .app-main {
 /*
  * Colour palettes (owner, 2026-12-09): five shades per hue, 1 light to 5 dark. Purple is the hue midway
  * through the widest gap of the others (OKLCH 290.5, between teal and red) on their average lightness and
- * chroma ladder. The user picks the primary (Settings, Appearance, Colour; data-primary on the root). The
- * primary colours the KotiBot logo, page links and the Day/Evening/Night circles; the other roles pair with it.
+ * chroma ladder. Teal is the primary: the KotiBot logo, page links and the Day/Evening/Night circles. Green is the
+ * secondary: the alternating breadcrumb.
  */
 :root {
   --teal-1: #78DCDC; --teal-2: #4BC6C6; --teal-3: #2AB3B3; --teal-4: #0CA2A2; --teal-5: #007D7D;
@@ -7072,29 +7072,9 @@ body[data-settings-page][data-settings-page] .app-main {
   --purple-1: #BEB3FF; --purple-2: #AA97FF; --purple-3: #9B82FE; --purple-4: #8E72F2; --purple-5: #6F58C0;
 }
 
-:root, :root[data-primary="teal"] {
-  --primary: var(--tetrad-teal); --primary-1: var(--teal-1); --primary-3: var(--teal-3); --primary-5: var(--teal-5);
-  --crumb: var(--tetrad-orange);
-}
-
-:root[data-primary="purple"] {
-  --primary: var(--tetrad-purple); --primary-1: var(--purple-1); --primary-3: var(--purple-3); --primary-5: var(--purple-5);
+:root {
+  --primary: var(--tetrad-teal); --primary-5: var(--teal-5);
   --crumb: var(--tetrad-green);
-}
-
-:root[data-primary="red"] {
-  --primary: var(--tetrad-red); --primary-1: var(--red-1); --primary-3: var(--red-3); --primary-5: var(--red-5);
-  --crumb: var(--tetrad-teal);
-}
-
-:root[data-primary="green"] {
-  --primary: var(--tetrad-green); --primary-1: var(--green-1); --primary-3: var(--green-3); --primary-5: var(--green-5);
-  --crumb: var(--tetrad-purple);
-}
-
-:root[data-primary="orange"] {
-  --primary: var(--tetrad-orange); --primary-1: var(--orange-1); --primary-3: var(--orange-3); --primary-5: var(--orange-5);
-  --crumb: var(--tetrad-teal);
 }
 
 /* Plain page links take the primary colour; classed links and buttons keep their own. */

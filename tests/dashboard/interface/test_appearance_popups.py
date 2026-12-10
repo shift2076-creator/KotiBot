@@ -51,18 +51,10 @@ class AppearancePopupsTests(unittest.TestCase):
             self.assertIn(f"window.{hide} = ", self.actions)
         self.assertNotIn("dashboardTextSizeModal", read("static/js/dashboard-settings-pages.js"))
 
-    def test_colour_chooser_sits_beside_theme_and_saves_the_primary(self):
-        for action in ("show-dashboard-color", "hide-dashboard-color", "set-dashboard-color"):
-            self.assertIn(f'"{action}"', self.events)
-        self.assertIn('["dashboardColorModal", "hideDashboardColor"]', self.events)
-        self.assertIn('id="dashboardColorModal"', self.render)
-        self.assertIn('label: "Colour", valueId: "dashboardColorToggleLabel"', self.render)
-        self.assertIn('localStorage.setItem("dashboardPrimary", primary);', self.actions)
-        self.assertIn('window.DASHBOARD_PRIMARIES = { teal: "Teal", purple: "Purple", red: "Red", green: "Green", orange: "Orange" };', self.state)
-        self.assertIn("root.dataset.primary = dashboardPrimary();", self.state)
-        self.assertIn('dataset.primary = localStorage.getItem("dashboardPrimary") || "teal";', read("templates/index.html"))
-        for primary in ("teal", "purple", "red", "green", "orange"):
-            self.assertIn(f'.appearance-theme-card[data-swatch="primary-{primary}"]', self.modals)
+    def test_there_is_one_colour_scheme_and_no_chooser(self):
+        code = self.render + self.actions + self.events + self.state + self.style + self.modals + read("templates/index.html")
+        for gone in ("dashboardColor", "dashboard-color", "dashboardPrimary", "data-primary", "primary-teal"):
+            self.assertNotIn(gone, code)
 
     def test_theme_tile_colours_match_the_theme_stylesheets(self):
         dark, light = read("static/css/theme-dark.css"), read("static/css/theme-light.css")

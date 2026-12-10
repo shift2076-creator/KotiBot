@@ -54,28 +54,6 @@ window.ensureDashboardAppearanceModalShells = function () {
     `);
   }
 
-  if (!document.getElementById("dashboardColorModal")) {
-    document.body.insertAdjacentHTML("beforeend", `
-      <div id="dashboardColorModal" class="modal" hidden data-dashboard-modal="color">
-        <div class="modal-shell appearance-popup appearance-popup-wide" role="dialog" aria-modal="true" aria-labelledby="dashboardColorModalTitle">
-          <div class="modal-head">
-            <div class="modal-title-wrap">
-              <h1 id="dashboardColorModalTitle" class="modal-title">Colour</h1>
-            </div>
-            <button class="modal-close" type="button" aria-label="Close colour" data-dashboard-action="hide-dashboard-color">
-              ${window.dashboardIconHtml("close")}
-            </button>
-          </div>
-
-          <div class="modal-body">
-            <section class="modal-section">
-              <div id="dashboardColorGrid" class="appearance-theme-grid"></div>
-            </section>
-          </div>
-        </div>
-      </div>
-    `);
-  }
 };
 
 window.ensureDashboardHomeLightingModalShells = function () {
@@ -3993,7 +3971,6 @@ function dashboardSettingsBodyHtml() {
 
   return `
     ${dashboardSettingsGroupHtml("Appearance", [
-      tile({ id: "dashboardColorToggle", action: "show-dashboard-color", icon: "palette", label: "Colour", valueId: "dashboardColorToggleLabel", value: "Teal" }),
       tile({ id: "dashboardSmartHomeViewToggle", action: "toggle-dashboard-smart-home-view", icon: "koti-icon-grid-split", label: "Smart Home", valueId: "dashboardSmartHomeViewToggleLabel", value: "Separate" }),
       tile({ id: "dashboardTextSizeToggle", action: "show-dashboard-text-size", icon: "format_size", label: "Text Size", valueId: "dashboardTextSizeToggleLabel", value: "Normal" }),
       tile({ id: "dashboardThemeToggle", action: "show-dashboard-theme", icon: "dark_mode", label: "Theme", valueId: "dashboardThemeToggleLabel", value: "System" })

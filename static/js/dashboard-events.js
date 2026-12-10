@@ -138,7 +138,6 @@
     const orderedClosers = [
       ["dashboardTextSizeModal", "hideDashboardTextSize"],
       ["dashboardThemeModal", "hideDashboardTheme"],
-      ["dashboardColorModal", "hideDashboardColor"],
       ["dashboardActivityModal", "hideActivityModal"],
       ["dashboardHomeArmingActionModal", "hideDashboardHomeArmingActionPicker"],
       ["dashboardHomeArmingModal", "hideDashboardHomeArmingSettings"],
@@ -504,18 +503,6 @@
     },
     "set-dashboard-theme": (el) => {
       window.setDashboardTheme?.(el.dataset.pickTheme, el.dataset.pickShade);
-      return true;
-    },
-    "show-dashboard-color": () => {
-      window.showDashboardColor?.();
-      return true;
-    },
-    "hide-dashboard-color": () => {
-      window.hideDashboardColor?.();
-      return true;
-    },
-    "set-dashboard-color": (el) => {
-      window.setDashboardColor?.(el.dataset.pickColor);
       return true;
     },
     "show-dashboard-users-settings": async () => {

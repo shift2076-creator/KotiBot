@@ -22,7 +22,6 @@
     (() => {
       const theme = localStorage.getItem("dashboardTheme") === "light" ? "light" : "dark";
       document.documentElement.dataset.theme = theme;
-      document.documentElement.dataset.primary = localStorage.getItem("dashboardPrimary") || "teal";
       document.documentElement.dataset.shade = localStorage.getItem("dashboardShade") || (theme === "light" ? "white" : "graphite");
     })();
   </script>
