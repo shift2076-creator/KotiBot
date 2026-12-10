@@ -13,11 +13,6 @@ document.addEventListener("click", event => {
       saveTapoRechargeAutomation(saveButton);
       return;
     }
-
-    if (saveButton.dataset.automationSave === "tapo-day-reset") {
-      saveTapoDayResetAutomation(saveButton);
-      return;
-    }
   }
 });
 
@@ -85,13 +80,6 @@ function setAutomationsPage(page) {
     return;
   }
 
-  if (page === "tapo-day-reset") {
-    title.textContent = "Configure Automation";
-    subtitle.textContent = "Tapo daytime reset";
-    body.innerHTML = renderTapoDayResetAutomationPage(data);
-    return;
-  }
-
   title.textContent = "Automations";
   subtitle.textContent = "Rules and device helpers";
   body.innerHTML = renderAutomationsCatalog(data);
@@ -113,41 +101,6 @@ async function saveTapoRechargeAutomation(button) {
       body: JSON.stringify({
         deviceID: client.value,
         targetID: target.value,
-        enabled: enabled?.checked !== false,
-      }),
-    });
-
-    const data = await res.json();
-
-    if (!res.ok || !data.ok) {
-      throw new Error(data.error || "Unable to save automation");
-    }
-
-    await loadAutomationsData();
-    setAutomationsPage("catalog");
-  } catch (error) {
-    document.getElementById("automationsModalBody").insertAdjacentHTML("beforeend", `
-      <section class="modal-section">
-        <div class="automation-error">${esc(String(error?.message || error))}</div>
-      </section>
-    `);
-  } finally {
-    button.disabled = false;
-  }
-}
-
-async function saveTapoDayResetAutomation(button) {
-  const hour = document.getElementById("automationDayResetHour");
-  const enabled = document.getElementById("automationDayResetEnabled");
-
-  button.disabled = true;
-
-  try {
-    const res = await dashboardFetch("/api/automations/tapo-day-reset", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        resetHour: Number(hour?.value || 6),
         enabled: enabled?.checked !== false,
       }),
     });

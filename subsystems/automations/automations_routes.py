@@ -7,25 +7,24 @@ General flow:
 4. The loop snapshots required state while holding STATE_LOCK.
 5. Tapo network operations run without STATE_LOCK.
 6. Results are reconciled under STATE_LOCK and persisted once.
-7. The daily reset runs once per date at or after its configured hour.
+7. Day and Evening scenes switch once per date at their set or sun time
+   (rules and light commands: scene_switch.py).
 
 Event-driven door, motion, and environmental automations are handled separately
 by trigger_routes.py.
 """
 
-import asyncio
-from subsystems.tapo_commands import tapo_commands_for_app
 from datetime import datetime
 from pathlib import Path
 from threading import Event
 import os
-import time
 from flask import jsonify, request
 import importlib.util
 import sys
 import types
 
 from server_core.io import read_json, write_json_atomic
+from subsystems.automations import scene_switch
 
 def _load_client_tapo_control():
     package_name = 'kotibot_client_tapo'
@@ -77,32 +76,13 @@ def run_async(*args, **kwargs):
 def set_tapo_device_from_info(*args, **kwargs):
     return _get_tapo_control().set_tapo_device_from_info(*args, **kwargs)
 
-def set_tapo_scene_from_info(*args, **kwargs):
-    control = _get_tapo_control()
-    scene = importlib.import_module(control.__package__ + '.tapo_scenes')
-    return scene.set_tapo_scene_from_info(*args, **kwargs)
-
-
 AUTOMATION_TYPE_TAPO_RECHARGE = 'tapo_recharge_android_battery'
-AUTOMATION_TYPE_TAPO_DAY_RESET = 'tapo_day_reset'
+AUTOMATION_TYPE_SCENE_SWITCH = 'scene_switch'
 AUTOMATION_TYPE_DEVICE = 'device_automation'
-
-TAPO_DAY_RESET_MODES = {
-    'evening',
-    'night',
-    'nighttime',
-    'nightlight',
-    'movie',
-    'movietime',
-    'movie_time',
-    'custom',
-}
 
 def register_automation_routes(app, ctx):
     automation_state_path = Path(ctx['automation_state_file'])
-    tapo_lighting_state_path = Path(ctx['tapo_lighting_state_file'])
     STATE_LOCK = ctx['state_lock']
-    tapo_commands = tapo_commands_for_app(app)
     CLIENTS = ctx['clients']
     CLIENT_ROLE_CAM = ctx['client_role_cam']
     CLIENT_ROLE_DSS = ctx['client_role_dss']
@@ -124,10 +104,6 @@ def register_automation_routes(app, ctx):
         )
     )
     automation_wake = Event()
-
-    # A failed daily reset may be retried after the configured hour, but not
-    # on every maintenance-loop pass.
-    day_reset_retry_not_before = 0.0
 
     def record_tapo_recharge_activity(item):
         if not activity_log_can_record_event:
@@ -180,42 +156,26 @@ def register_automation_routes(app, ctx):
             )
             return None
 
-    def record_tapo_day_reset_activity(
-        deviceID,
-    ):
+    def record_scene_switch_activity(mode, failed):
         if not activity_log_can_record_event:
             return None
 
-        client = CLIENTS.get(deviceID)
-
-        if not isinstance(client, dict):
-            client = {}
+        label = mode.title()
 
         try:
             return activity_log.record_event(
-                deviceID=deviceID,
-                name=(
-                    client.get('clientName')
-                    or client.get('tapo_alias')
-                    or deviceID
-                ),
-                kind='tapo_day_reset',
-                state='Day lighting restored',
-                status='',
-                icon='light_mode',
+                deviceID='home',
+                name='Scenes',
+                kind='scene_switch',
+                state=f'{label} scene started',
+                status=f'{failed} device(s) did not respond' if failed else '',
+                icon='light_mode' if mode == 'day' else 'wb_twilight',
                 accent='yellow',
-                source=(
-                    'automation:'
-                    'tapo-day-reset'
-                ),
+                source='automation:scene-switch',
                 category='automation',
             )
         except Exception:
-            app.logger.exception(
-                'Tapo day reset activity '
-                'recording failed for %s',
-                deviceID,
-            )
+            app.logger.exception('Scene switch activity recording failed')
             return None
 
     def read_tapo_recharge_rules():
@@ -425,87 +385,20 @@ def register_automation_routes(app, ctx):
             data if isinstance(data, dict) else {},
         )
 
-    def read_lighting_state():
-        try:
-            data = read_json(tapo_lighting_state_path)
-        except Exception:
-            data = {}
-
-        state = dict(data) if isinstance(data, dict) else {}
-
-        if not isinstance(state.get('schemes'), dict):
-            state['schemes'] = {}
-
-        if not isinstance(state.get('activeSchemes'), dict):
-            state['activeSchemes'] = {}
-
-        if not isinstance(state.get('modeConfig'), dict):
-            state['modeConfig'] = {}
-
-        return state
-
-    def write_lighting_state(data):
-        state = dict(data) if isinstance(data, dict) else {}
-
-        if not isinstance(state.get('schemes'), dict):
-            state['schemes'] = {}
-
-        if not isinstance(state.get('activeSchemes'), dict):
-            state['activeSchemes'] = {}
-
-        if not isinstance(state.get('modeConfig'), dict):
-            state['modeConfig'] = {}
-
-        write_json_atomic(tapo_lighting_state_path, state)
-
-        return state
-
-    def normalized_reset_hour(value, default=6):
-        reset_hour = safe_int(value)
-
-        if reset_hour is None:
-            reset_hour = default
-
-        return max(0, min(11, reset_hour))
-
-    def day_reset_config():
-        state = read_automation_state()
-        config = state.get(AUTOMATION_TYPE_TAPO_DAY_RESET)
-
-        if not isinstance(config, dict):
-            config = {}
-
-        return {
-            'type': AUTOMATION_TYPE_TAPO_DAY_RESET,
-            'enabled': config.get('enabled') is True,
-            'resetHour': normalized_reset_hour(
-                config.get('resetHour', 6)
-            ),
-            'lastRunDate': str(config.get('lastRunDate') or ''),
-        }
-
-    def write_day_reset_config(config):
-        state = read_automation_state()
-        reset_hour = normalized_reset_hour(
-            config.get('resetHour', 6)
+    def scene_switch_config():
+        return scene_switch.clean_config(
+            read_automation_state().get(AUTOMATION_TYPE_SCENE_SWITCH)
         )
 
-        existing = state.get(AUTOMATION_TYPE_TAPO_DAY_RESET)
-
-        if not isinstance(existing, dict):
-            existing = {}
-
-        existing.update({
-            'type': AUTOMATION_TYPE_TAPO_DAY_RESET,
-            'enabled': config.get('enabled') is not False,
-            'resetHour': reset_hour,
-            'lastRunDate': str(config.get('lastRunDate', existing.get('lastRunDate', '')) or ''),
-        })
-
-        state[AUTOMATION_TYPE_TAPO_DAY_RESET] = existing
+    def write_scene_switch_config(config):
+        state = read_automation_state()
+        state.pop('tapo_day_reset', None)
+        state[AUTOMATION_TYPE_SCENE_SWITCH] = config
         write_automation_state(state)
 
-        return existing
+    def sun_times():
+        getter = app.config.get('KOTIBOT_SUN_TIMES')
+        return getter() if callable(getter) else {}
 
     def is_android_client(c):
         if not isinstance(c, dict) or not c.get('provisioned'):
@@ -675,18 +568,8 @@ def register_automation_routes(app, ctx):
                     'autoOffSeconds': item.get('auto_off_seconds') or item.get('timer_seconds') or '',
                 })
 
-        day_reset = state.get(AUTOMATION_TYPE_TAPO_DAY_RESET)
-
-        if isinstance(day_reset, dict):
-            rows.append({
-                'type': AUTOMATION_TYPE_TAPO_DAY_RESET,
-                'enabled': day_reset.get('enabled') is not False,
-                'resetHour': int(day_reset.get('resetHour', 6) or 6),
-                'lastRunDate': str(day_reset.get('lastRunDate') or ''),
-            })
-
         return rows
-    
+
     def tapo_command_item_from_client(c, deviceID):
         return {
             'id': c.get('tapo_id') or str(deviceID).replace('tapo:', ''),
@@ -795,70 +678,6 @@ def register_automation_routes(app, ctx):
             return None
 
         return c.get('tapo_is_on')
-
-    def key_device_ids(key):
-        clean = str(key or '').strip()
-
-        if clean.startswith('device:'):
-            return [clean.replace('device:', '', 1)]
-
-        if clean.startswith('room:'):
-            return [
-                deviceID.strip()
-                for deviceID in clean.replace('room:', '', 1).split(',')
-                if deviceID.strip()
-            ]
-
-        return []
-
-    def day_scheme_for_key(schemes, key):
-        items = schemes.get(key)
-
-        if not isinstance(items, list):
-            return None
-
-        for scheme in items:
-            if not isinstance(scheme, dict):
-                continue
-
-            if str(scheme.get('mode') or '').strip().lower() == 'day':
-                return scheme
-
-        return None
-
-    def day_reset_commands_for_device(deviceID, preset):
-        commands = []
-
-        brightness = preset.get('brightness')
-        color_temperature = preset.get('colorTemperature', preset.get('color_temperature'))
-        hue = preset.get('hue')
-        saturation = preset.get('saturation')
-
-        if color_temperature is not None:
-            commands.append({
-                'deviceID': deviceID,
-                'action': 'color_temperature_no_power',
-                'value': color_temperature,
-            })
-
-        if hue is not None and saturation is not None:
-            commands.append({
-                'deviceID': deviceID,
-                'action': 'color_no_power',
-                'value': {
-                    'hue': hue,
-                    'saturation': saturation,
-                },
-            })
-
-        if brightness is not None:
-            commands.append({
-                'deviceID': deviceID,
-                'action': 'brightness_no_power',
-                'value': brightness,
-            })
-
-        return commands
 
     def run_tapo_recharge_once():
         prepared = []
@@ -990,192 +809,44 @@ def register_automation_routes(app, ctx):
         for item in successful_items:
             record_tapo_recharge_activity(item)
 
-    def run_tapo_day_reset_once():
-        nonlocal day_reset_retry_not_before
+    def run_scene_switch_once():
+        run_scene = app.config.get('KOTIBOT_TAPO_RUN_HOME_SCENE')
+        lighting = app.config.get('KOTIBOT_TAPO_LIGHTING_STATE_SNAPSHOT')
 
-        config = day_reset_config()
-
-        if not config.get('enabled'):
+        if not callable(run_scene) or not callable(lighting):
             return
 
+        sun = sun_times()
         now = datetime.now()
-        reset_hour = normalized_reset_hour(
-            config.get('resetHour', 6)
-        )
-        today = now.strftime('%Y-%m-%d')
-
-        # Run once at or after the selected hour. Requiring minute == 0 can
-        # miss the entire day when the loop is delayed by device I/O.
-        if now.hour < reset_hour:
-            return
-
-        if config.get('lastRunDate') == today:
-            return
-
-        if time.monotonic() < day_reset_retry_not_before:
-            return
-
-        lighting_state = read_lighting_state()
-        schemes = lighting_state.get('schemes') if isinstance(lighting_state.get('schemes'), dict) else {}
-        active = lighting_state.get('activeSchemes') if isinstance(lighting_state.get('activeSchemes'), dict) else {}
-
-        reset_keys = []
-
-        for key, mode in active.items():
-            mode = str(mode or '').strip().lower()
-
-            if mode not in TAPO_DAY_RESET_MODES:
-                continue
-
-            day_scheme = day_scheme_for_key(schemes, key)
-
-            if not day_scheme:
-                continue
-
-            preset = day_scheme.get('preset') if isinstance(day_scheme.get('preset'), dict) else {}
-
-            if not preset:
-                continue
-
-            reset_keys.append({
-                'key': key,
-                'deviceIDs': key_device_ids(key),
-                'preset': preset,
-            })
-
-        prepared = []
 
         with STATE_LOCK:
-            for reset_item in reset_keys:
-                for deviceID in reset_item.get('deviceIDs', []):
-                    c = CLIENTS.get(deviceID)
+            due = scene_switch.due_modes(scene_switch_config(), now, sun)
 
-                    if not c or not client_has_role(c, CLIENT_ROLE_TAPO):
-                        continue
+        for mode in due:
+            with STATE_LOCK:
+                # Marked before sending: a scene is never replayed, even when
+                # one bulb in it does not answer.
+                config = scene_switch_config()
+                config['lastRun'][mode] = now.date().isoformat()
+                write_scene_switch_config(config)
 
-                    if c.get('tapo_is_on') is not True:
-                        continue
+                lighting_state = lighting()
 
-                    if not c.get('tapo_supports_brightness') and not c.get('tapo_supports_color_temp') and not c.get('tapo_supports_color'):
-                        continue
-
-                    commands = day_reset_commands_for_device(deviceID, reset_item.get('preset') or {})
-
-                    if not commands:
-                        continue
-
-                    prepared.append({
-                        'deviceID': deviceID,
-                        'item': tapo_command_item_from_client(c, deviceID),
-                        'client': c,
-                        'commands': commands,
-                    })
-
-        # Last applicable preset wins, just as in user scene batches. Each
-        # physical device gets one operation; background work never queues
-        # behind or overwrites a newer user command.
-        targets = {}
-        for entry in prepared:
-            target = targets.setdefault(entry['deviceID'], {**entry, 'commands': []})
-            target['commands'].extend(entry['commands'])
-
-        async def run_device(target):
-            deviceID = target['deviceID']
-            with tapo_commands.try_hold(deviceID) as acquired:
-                if not acquired:
-                    return dict(ok=False, deviceID=deviceID, error='Device busy; Day reset deferred')
-                try:
-                    with STATE_LOCK:
-                        client = CLIENTS.get(deviceID)
-                        if client is not target['client'] or tapo_command_item_from_client(client, deviceID) != target['item']:
-                            raise RuntimeError('Device changed; Day reset deferred')
-                        item = tapo_command_item_from_client(client, deviceID)
-                    result = await set_tapo_scene_from_info(item, target['commands'])
-                    with STATE_LOCK:
-                        if CLIENTS.get(deviceID) is not client:
-                            raise RuntimeError('Tapo client changed during Day reset')
-                        update_tapo_client_from_command_result(deviceID, result)
-                    return dict(ok=True, deviceID=deviceID)
-                except Exception as error:
-                    return dict(ok=False, deviceID=deviceID, error=str(error))
-
-        async def send_all():
-            return await asyncio.gather(*(run_device(target) for target in targets.values()))
-
-        command_results = run_async(send_all()) if targets else []
-
-        successful_device_ids = set()
-        failed_device_ids = set()
-
-        with STATE_LOCK:
-            changed_clients = False
-
-            for item in command_results:
-                deviceID = str(
-                    item.get('deviceID') or ''
-                ).strip()
-
-                if not item.get('ok'):
-                    if deviceID:
-                        failed_device_ids.add(deviceID)
-
-                    app.logger.error(
-                        'Tapo day reset failed for %s: %s',
-                        deviceID,
-                        item.get('error'),
-                    )
+                if not scene_switch.switch_allowed(
+                    mode,
+                    (lighting_state.get('activeSchemes') or {}).get('home'),
+                    config['overrideNight'],
+                ):
                     continue
 
-                if deviceID:
-                    successful_device_ids.add(deviceID)
+                commands = scene_switch.scene_commands(
+                    [snapshot_client(c) for c in CLIENTS.values()],
+                    lighting_state,
+                    mode,
+                )
 
-                changed_clients = True
-
-            # Do not advertise Day mode or suppress later retries when any
-            # attempted device command failed. Successful commands are still
-            # reconciled into CLIENTS before the retry.
-            if not failed_device_ids:
-                current_lighting_state = read_lighting_state()
-                current_active = current_lighting_state.get('activeSchemes')
-
-                if not isinstance(current_active, dict):
-                    current_active = {}
-
-                for reset_item in reset_keys:
-                    current_active[reset_item.get('key')] = 'day'
-
-                current_lighting_state['activeSchemes'] = current_active
-                write_lighting_state(current_lighting_state)
-
-                state = read_automation_state()
-                stored = state.get(AUTOMATION_TYPE_TAPO_DAY_RESET)
-
-                if not isinstance(stored, dict):
-                    stored = {}
-
-                stored.update({
-                    'type': AUTOMATION_TYPE_TAPO_DAY_RESET,
-                    'enabled': config.get('enabled') is True,
-                    'resetHour': reset_hour,
-                    'lastRunDate': today,
-                })
-
-                state[AUTOMATION_TYPE_TAPO_DAY_RESET] = stored
-                write_automation_state(state)
-
-            if changed_clients or not failed_device_ids:
-                save_state()
-
-        if failed_device_ids:
-            # Retry after five minutes instead of retrying every maintenance
-            # pass or incorrectly waiting until the following day.
-            day_reset_retry_not_before = time.monotonic() + 300.0
-            return
-
-        day_reset_retry_not_before = 0.0
-
-        for deviceID in sorted(successful_device_ids):
-            record_tapo_day_reset_activity(deviceID)
+            result = run_scene(commands, mode) or {}
+            record_scene_switch_activity(mode, int(result.get('failedCount') or 0))
 
     def automation_loop():
         interval = max(15.0, float(os.environ.get('KOTIBOT_AUTOMATIONS_SECONDS', '60') or 60))
@@ -1189,9 +860,9 @@ def register_automation_routes(app, ctx):
                 app.logger.exception('Recharge automation loop failed')
 
             try:
-                run_tapo_day_reset_once()
+                run_scene_switch_once()
             except Exception:
-                app.logger.exception('Day reset automation loop failed')
+                app.logger.exception('Scene switch automation loop failed')
 
             automation_wake.wait(interval)
 
@@ -1209,7 +880,6 @@ def register_automation_routes(app, ctx):
 
             power_targets = tapo_power_targets()
             automations = installed_automation_rows()
-            day_reset = day_reset_config()
 
         return jsonify({
             'ok': True,
@@ -1218,7 +888,6 @@ def register_automation_routes(app, ctx):
             'targets': power_targets,
             'automations': automations,
             'installedTypes': sorted({item['type'] for item in automations}),
-            'dayReset': day_reset,
         })
 
     @app.post('/api/automations/tapo-recharge')
@@ -1268,26 +937,58 @@ def register_automation_routes(app, ctx):
                 'automations': installed_automation_rows(),
             })
 
-    @app.post('/api/automations/tapo-day-reset')
-    def api_save_tapo_day_reset_automation():
-        data = request.get_json(silent=True) or {}
-        reset_hour = safe_int(data.get('resetHour', 6))
+    def scene_switch_payload(config, sun):
+        return {
+            'ok': True,
+            'overrideNight': config['overrideNight'],
+            'day': config['day'],
+            'evening': config['evening'],
+            'sun': sun,
+        }
 
-        if reset_hour is None or reset_hour < 0 or reset_hour > 11:
-            return jsonify({
-                'ok': False,
-                'error': 'Reset hour must be 12 AM through 11 AM'
-            }), 400
+    @app.get('/api/automations/scene-switch')
+    def api_scene_switch():
+        sun = sun_times()
 
         with STATE_LOCK:
-            config = write_day_reset_config({
-                'enabled': data.get('enabled') is not False,
-                'resetHour': reset_hour,
-            })
-            automations = installed_automation_rows()
+            config = scene_switch_config()
 
-        return jsonify({
-            'ok': True,
-            'dayReset': config,
-            'automations': automations,
-        })
+        return jsonify(scene_switch_payload(config, sun))
+
+    @app.post('/api/automations/scene-switch')
+    def api_save_scene_switch():
+        data = request.get_json(silent=True) or {}
+
+        for mode in scene_switch.MODES:
+            item = data.get(mode)
+
+            if (
+                not isinstance(item, dict)
+                or item.get('source') not in scene_switch.SOURCES
+                or not scene_switch.clean_time(item.get('time'))
+            ):
+                return jsonify({'ok': False, 'error': f'Invalid {mode.title()} switch'}), 400
+
+        sun = sun_times()
+
+        with STATE_LOCK:
+            old = scene_switch_config()
+            config = scene_switch.clean_config({**data, 'lastRun': old['lastRun']})
+            now = datetime.now()
+
+            # A changed time that has already passed today starts tomorrow.
+            for mode in scene_switch.MODES:
+                if config[mode] == old[mode]:
+                    continue
+
+                moment = scene_switch.scheduled_at(config, mode, now, sun)
+
+                if moment and moment <= now:
+                    config['lastRun'][mode] = now.date().isoformat()
+                elif moment:
+                    config['lastRun'].pop(mode, None)
+
+            write_scene_switch_config(config)
+
+        automation_wake.set()
+        return jsonify(scene_switch_payload(config, sun))

@@ -327,10 +327,10 @@ PERSISTED_FIELD_REVIEW = {
         ("clients.<deviceID> door-sensor state", (), "server_core/state.py:ANDROID_DSS_STATE_KEYS", "Only the declared door-sensor allowlist is written."),
     ),
     "automations_state.json": (
-        ("root managed fields", ("tapo_recharge_android_battery", "device_automations", "tapo_day_reset"), "", "Read/modify/write preserves unknown top-level legacy fields."),
+        ("root managed fields", ("tapo_recharge_android_battery", "device_automations", "scene_switch"), "", "Read/modify/write preserves unknown top-level legacy fields."),
         ("tapo_recharge_android_battery.<deviceID>", ("type", "clientName", "enabled", "targetID", "targetDeviceID", "child_id", "child_index", "child_position", "lowBattery", "fullBattery"), "", "Managed fields are listed; migrated legacy fields pass through."),
         ("device_automations[]", ROUTE_PERSISTED_FIELDS, "", "scope is removed; last_notification_at is conditional; loaded legacy fields pass through on save."),
-        ("tapo_day_reset", ("type", "enabled", "resetHour", "lastRunDate"), "", "The managed object is normalized to these fields."),
+        ("scene_switch", ("day", "evening", "overrideNight", "lastRun"), "", "The managed object is normalized to these fields."),
     ),
     "matter_device_state.json": (
         ("root", ("devices",), "", "Writer replaces the root object."),

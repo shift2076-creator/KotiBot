@@ -2549,6 +2549,20 @@ def register_tapo_routes(app, ctx):
                             okCount=len(results) - failed, failedCount=failed,
                             results=results, timing=timing, sceneRevision=revision))
 
+    def run_home_scene(commands, mode):
+        """The dashboard's scene path for callers with no browser request."""
+        batch = [{
+            'deviceID': command['deviceID'],
+            'action': command['action'],
+            'value': command.get('value'),
+            'lightingMode': tapo_lighting_preset_mode(command.get('lightingMode')),
+        } for command in commands]
+
+        with app.app_context():
+            return execute_home_scene(batch, mode).get_json()
+
+    app.config['KOTIBOT_TAPO_RUN_HOME_SCENE'] = run_home_scene
+
     @app.post('/api/tapo/client-command-batch')
     def api_tapo_client_command_batch():
         d = request.get_json(silent=True) or {}

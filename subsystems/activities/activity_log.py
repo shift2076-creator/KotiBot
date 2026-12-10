@@ -347,6 +347,9 @@ class KotiBotActivityLog:
         elif kind == 'tapo_day_reset':
             icon = 'light_mode'
             accent = 'yellow'
+        elif kind == 'scene_switch':
+            icon = 'auto_awesome'
+            accent = 'yellow'
         elif kind == 'security_route':
             icon = 'security'
             accent = 'orange'
@@ -367,6 +370,8 @@ class KotiBotActivityLog:
             source = 'automation:tapo-recharge'
         elif kind == 'tapo_day_reset':
             source = 'automation:tapo-day-reset'
+        elif kind == 'scene_switch':
+            source = 'automation:scene-switch'
         elif kind.startswith('tapo_'):
             source = 'tapo'
         elif kind.startswith('matter_'):
@@ -386,6 +391,7 @@ class KotiBotActivityLog:
                     or kind in (
                         'tapo_recharge',
                         'tapo_day_reset',
+                        'scene_switch',
                     )
                 )
                 else 'device_state'
