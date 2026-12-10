@@ -42,6 +42,8 @@ ENVIRONMENT = [
     ('KOTIBOT_ARCADE_URL', 'http://172.18.0.1:8001'),
     # Home page Jukebox card (Navidrome answers under its base path, /music).
     ('KOTIBOT_JUKEBOX_URL', 'http://172.18.0.1:4533'),
+    # Home page Photo Album card.
+    ('KOTIBOT_PHOTOS_URL', 'http://172.18.0.1:8002'),
     # Videos page: each pair is "folder in KotiBot=the same folder in Jellyfin". New folders go under the second.
     ('KOTIBOT_VIDEO_ROOTS', '/library/videos=/media/videos,/library/folders=/media/folders'),
 ]
@@ -55,6 +57,7 @@ PUBLISHED = [
     ('calibre-web', '172.18.0.1:8083:8083'),
     ('arcade', '172.18.0.1:8001:8000'),
     ('navidrome', '172.18.0.1:4533:4533'),
+    ('lychee', '172.18.0.1:8002:8000'),
 ]
 VOLUMES = [
     NEW_HOME + '/pki:/opt/kotibot-pki:ro',

@@ -110,6 +110,7 @@ def build_subsystem_runtime(ctx):
         from subsystems.media.calibre_shelf import register_calibre_shelf_routes
         from subsystems.media.arcade_shelf import register_arcade_shelf_routes
         from subsystems.media.jukebox_shelf import register_jukebox_shelf_routes
+        from subsystems.media.photos_shelf import register_photos_shelf_routes
         from subsystems.media.video_library import register_video_library_routes
         from subsystems.rss.rss_feeds import register_rss_routes
         from subsystems.documents.paperless_shelf import register_paperless_routes
@@ -275,6 +276,8 @@ def build_subsystem_runtime(ctx):
         register_arcade_shelf_routes(app, {'security': ctx['security']})
 
         register_jukebox_shelf_routes(app, {'security': ctx['security']})
+
+        register_photos_shelf_routes(app, {'security': ctx['security']})
 
         def video_zones():
             with state_lock:

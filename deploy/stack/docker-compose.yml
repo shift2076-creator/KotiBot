@@ -177,6 +177,8 @@ services:
     image: ghcr.io/lycheeorg/lychee:v7.12.0
     container_name: lychee
     restart: unless-stopped
+    ports:
+    - 172.18.0.1:8002:8000
     env_file:
     - /srv/pi-server/config/lychee/lychee.env
     environment:
@@ -253,6 +255,7 @@ services:
       KOTIBOT_CALIBRE_URL: http://172.18.0.1:8083
       KOTIBOT_ARCADE_URL: http://172.18.0.1:8001
       KOTIBOT_JUKEBOX_URL: http://172.18.0.1:4533
+      KOTIBOT_PHOTOS_URL: http://172.18.0.1:8002
       KOTIBOT_VIDEO_ROOTS: /library/videos=/media/videos,/library/folders=/media/folders
     volumes:
     - /srv/disk1/kotibot/data:/data
