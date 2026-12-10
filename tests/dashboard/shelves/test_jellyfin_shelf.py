@@ -64,6 +64,8 @@ class FakeJellyfin:
         self.image_type = "image/png"
         self.auth_headers = []
         self.posted = []
+        self.titles = [{"Id": SERIES_ID, "Name": "Some Series", "Type": "Series",
+                        "ProductionYear": 2001, "ImageTags": {"Primary": "tagseries"}}]
         owner = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -116,6 +118,12 @@ class FakeJellyfin:
 
                 if self.path.startswith("/Users/%s/Items/Resume" % USER_ID):
                     return self._send(200, json.dumps(RESUME).encode())
+
+                if self.path.startswith("/Items?"):
+                    if owner.titles is None:
+                        return self._send(500)
+
+                    return self._send(200, json.dumps({"Items": owner.titles}).encode())
 
                 if "/Images/Primary" in self.path:
                     return self._send(200, PNG, owner.image_type)
@@ -264,6 +272,29 @@ class ContinueWatchingTests(ShelfTestCase):
         result = self.shelf().continue_watching()
         self.assertFalse(result["available"])
         self.assertEqual(self.fake.count("POST"), 1)
+
+
+class AddedAndSearchTests(ShelfTestCase):
+    def test_the_card_carries_the_newest_films_and_series(self):
+        result = self.shelf().continue_watching()
+        self.assertEqual([item["title"] for item in result["added"]], ["Some Series"])
+        self.assertIn("tag=tagseries", result["added"][0]["image"])
+        (path,) = [p for m, p in self.fake.requests if p.startswith("/Items?")]
+        self.assertIn("sortBy=DateCreated&sortOrder=Descending", path)
+        self.assertIn("includeItemTypes=Movie%2CSeries", path)
+
+    def test_a_failed_newest_list_leaves_continue_watching(self):
+        self.fake.titles = None
+        result = self.shelf().continue_watching()
+        self.assertEqual((result["available"], len(result["items"]), result["added"]), (True, 2, []))
+
+    def test_search_sends_the_typed_words_and_returns_titles(self):
+        shelf = self.shelf()
+        self.assertEqual([i["title"] for i in shelf.search("  some   series ")["items"]], ["Some Series"])
+        self.assertEqual(self.fake.count("GET", "searchTerm=some+series"), 1)
+        self.assertEqual(shelf.search("  ")["items"], [])
+        self.fake.titles = None
+        self.assertFalse(shelf.search("x")["available"])
 
 
 class ImageTests(ShelfTestCase):

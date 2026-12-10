@@ -37,9 +37,13 @@ PASSWORD_CREDENTIAL = "jellyfin-password"
 CACHE_SECONDS = 30
 TIMEOUT_SECONDS = 6
 ITEM_LIMIT = 12
+# Enough for five rows of covers on a wide card.
+ADDED_LIMIT = 40
+SEARCH_LIMIT = 24
+QUERY_MAX = 80
 OVERVIEW_MAX_CHARS = 400
 IMAGE_MAX_WIDTH = 320
-IMAGE_CACHE_ENTRIES = 24
+IMAGE_CACHE_ENTRIES = 64
 MAX_JSON_BYTES = 2 * 1024 * 1024
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
 TICKS_PER_MINUTE = 600_000_000
@@ -204,6 +208,7 @@ class JellyfinShelf:
         self._opener = opener or urlrequest.build_opener(_NoRedirect)
         self._state_lock = Lock()
         self._refresh_lock = Lock()
+        self._search_lock = Lock()
         self._token = ""
         self._user_id = ""
         self._cache = None
@@ -355,6 +360,57 @@ class JellyfinShelf:
         mapped = [map_resume_item(item) for item in items]
         return {"available": True, "items": [m for m in mapped if m]}
 
+    def _titles(self, extra, limit):
+        """Films and series, newest or best match first, as the card shows them."""
+        def path(user_id):
+            return "/Items?" + urlparse.urlencode({
+                "userId": user_id,
+                "includeItemTypes": "Movie,Series",
+                "recursive": "true",
+                "limit": limit,
+                "fields": "ProductionYear",
+                "enableTotalRecordCount": "false",
+                **extra,
+            })
+
+        payload, _ = self._authorized_get(path, MAX_JSON_BYTES)
+
+        try:
+            items = json.loads(payload.decode("utf-8")).get("Items")
+        except (ValueError, AttributeError):
+            raise ShelfUnavailable("unavailable") from None
+
+        if not isinstance(items, list):
+            raise ShelfUnavailable("unavailable")
+
+        return [m for m in map(map_resume_item, items[:limit]) if m]
+
+    def _fetch_added(self):
+        # If this cannot be read, Continue watching still shows.
+        try:
+            return self._titles({"sortBy": "DateCreated", "sortOrder": "Descending"}, ADDED_LIMIT)
+        except ShelfUnavailable:
+            return []
+
+    def search(self, query):
+        """Films and series matching what was typed. Nothing typed is kept or logged."""
+        if not self.base_url:
+            return {"ok": True, "available": False, "reason": "not_configured"}
+
+        text = " ".join(str(query or "").split())[:QUERY_MAX]
+
+        if not text:
+            return {"ok": True, "available": True, "items": []}
+
+        # One search at a time, so searches cannot fill the request threads.
+        with self._search_lock:
+            try:
+                items = self._titles({"searchTerm": text}, SEARCH_LIMIT)
+            except ShelfUnavailable:
+                return {"ok": True, "available": False, "reason": "unavailable"}
+
+        return {"ok": True, "available": True, "items": items}
+
     def _note_reason(self, reason):
         # Log only transitions, never details.
         if reason == self._last_reason:
@@ -384,6 +440,7 @@ class JellyfinShelf:
 
             try:
                 result = self._fetch_resume()
+                result["added"] = self._fetch_added()
                 self._note_reason("")
             except ShelfUnavailable as exc:
                 result = {
@@ -502,6 +559,12 @@ def register_jellyfin_shelf_routes(app, context=None):
     @app.route("/api/shelves/jellyfin/continue", methods=["GET"])
     def api_jellyfin_continue():
         return jsonify(shelf.continue_watching())
+
+    @app.route("/api/shelves/jellyfin/search", methods=["GET"])
+    def api_jellyfin_search():
+        response = jsonify(shelf.search(request.args.get("q", "")))
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     @app.route(PROGRESS_ROUTE + "<item_id>/reset", methods=["POST"])
     def api_jellyfin_progress_reset(item_id):
