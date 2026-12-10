@@ -511,7 +511,7 @@
       return true;
     },
     "set-dashboard-theme": (el) => {
-      window.setDashboardTheme?.(el.dataset.pickTheme, el.dataset.pickShade);
+      window.setDashboardTheme?.(el.dataset.pickSlot, el.dataset.pickTheme);
       return true;
     },
     "show-dashboard-users-settings": async () => {

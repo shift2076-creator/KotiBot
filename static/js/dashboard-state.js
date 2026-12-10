@@ -167,25 +167,45 @@ window.resolveDashboardSystemTheme = function () {
   return "dark";
 };
 
-// Background shades per theme; each theme's stylesheet holds their two colors.
-window.DASHBOARD_SHADES = {
-  dark: { black: "Black", charcoal: "Charcoal", graphite: "Graphite", grey: "Grey" },
-  light: { white: "White", silver: "Light Grey" }
-};
+// One entry per file in static/css/themes, listed by the server; "css" is the shared dark or light base.
+window.DASHBOARD_THEMES = Object.fromEntries(
+  (window.KOTIBOT_THEMES || []).map(theme => [theme.id, { name: theme.name, css: theme.base }])
+);
 
-// System mode, and a choice saved before shades existed, use the theme's default.
-window.dashboardShade = function (theme) {
-  let stored = "";
+// Shades saved before the four themes. The boot script in index.html holds the same list.
+const DASHBOARD_OLD_SHADES = { charcoal: "dark", graphite: "dark", grey: "subdued", white: "light", silver: "light" };
+
+function dashboardSavedTheme(key) {
   try {
-    if (localStorage.getItem("dashboardTheme") === theme) stored = localStorage.getItem("dashboardShade") || "";
-  } catch (_) {}
+    const stored = localStorage.getItem(key) || "";
+    const name = Object.hasOwn(DASHBOARD_THEMES, stored) ? stored : DASHBOARD_OLD_SHADES[stored] || "";
+    return Object.hasOwn(DASHBOARD_THEMES, name) ? name : "";
+  } catch (_) {
+    return "";
+  }
+}
 
-  if (Object.hasOwn(DASHBOARD_SHADES[theme], stored)) return stored;
-  return theme === "light" ? "white" : "graphite";
+// This browser's one theme, or "" when it follows the device.
+window.dashboardFixedTheme = function () {
+  // "dashboardTheme" is only left over from before: "dark" or "light", with or without a shade.
+  const old = dashboardSavedTheme("dashboardTheme");
+  return dashboardSavedTheme("dashboardShade") || old;
 };
 
-window.loadDashboardThemeCss = function (theme) {
-  const clean = ["dark", "light"].includes(theme) ? theme : "dark";
+// The theme used while the device is dark or light, when following it.
+window.dashboardSystemChoice = function (device) {
+  return device === "light"
+    ? dashboardSavedTheme("dashboardSystemLight") || "light"
+    : dashboardSavedTheme("dashboardSystemDark") || "dark";
+};
+
+window.dashboardCurrentTheme = function () {
+  return dashboardFixedTheme() || dashboardSystemChoice(resolveDashboardSystemTheme?.() || "dark");
+};
+
+window.loadDashboardThemeCss = function (name) {
+  const shade = Object.hasOwn(DASHBOARD_THEMES, name) ? name : "dark";
+  const clean = DASHBOARD_THEMES[shade]?.css || "dark";
   let link = document.getElementById("dashboardThemeCss");
 
   if (!link) {
@@ -206,7 +226,7 @@ window.loadDashboardThemeCss = function (theme) {
   const body = document.body;
 
   root.dataset.theme = clean;
-  root.dataset.shade = dashboardShade(clean);
+  root.dataset.shade = shade;
   root.style.colorScheme = clean;
 
   if (body) {
@@ -217,21 +237,10 @@ window.loadDashboardThemeCss = function (theme) {
   window.kotibotApplyAndroidSystemBars?.();
 };
 
-// "system" follows the device; "dark" or "light" is this browser's own choice.
-window.dashboardThemeMode = function () {
-  try {
-    const stored = localStorage.getItem("dashboardTheme");
-    if (["dark", "light"].includes(stored)) return stored;
-  } catch (_) {}
-
-  return "system";
-};
-
 window.applyDashboardSystemTheme = function () {
-  const mode = dashboardThemeMode();
-  const theme = mode === "system" ? resolveDashboardSystemTheme?.() || "dark" : mode;
-  loadDashboardThemeCss?.(theme);
-  return theme;
+  const name = dashboardCurrentTheme();
+  loadDashboardThemeCss?.(name);
+  return name;
 };
 
 window.bindDashboardSystemTheme = function () {

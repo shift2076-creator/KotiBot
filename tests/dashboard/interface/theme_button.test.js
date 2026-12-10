@@ -11,9 +11,10 @@ function slice(source, from, to) {
 }
 
 function setup() {
+  const device = { mode: 'light' };
   const store = new Map();
   const label = {};
-  const grid = { innerHTML: '' };
+  const picker = { innerHTML: '' };
   const applied = [];
   const context = {
     localStorage: {
@@ -22,68 +23,82 @@ function setup() {
       removeItem: key => store.delete(key)
     },
     document: {
-      getElementById: id => ({ dashboardThemeToggleLabel: label, dashboardThemeGrid: grid })[id] || null,
+      getElementById: id => ({ dashboardThemeToggleLabel: label, dashboardThemePicker: picker })[id] || null,
       querySelector: () => null
     },
     esc: value => String(value),
     escAttr: value => String(value),
     dashboardIconHtml: name => `<i>${name}</i>`,
-    resolveDashboardSystemTheme: () => 'light'
+    resolveDashboardSystemTheme: () => device.mode
   };
+  context.KOTIBOT_THEMES = ['black', 'dark', 'subdued', 'light']
+    .map(id => ({ id, name: id[0].toUpperCase() + id.slice(1), base: id === 'light' ? 'light' : 'dark' }));
   context.window = context;
   vm.createContext(context);
   const state = read('dashboard-state.js');
   const actions = read('dashboard-actions.js');
-  vm.runInContext(slice(state, 'window.DASHBOARD_SHADES', 'window.loadDashboardThemeCss'), context);
-  vm.runInContext(slice(state, 'window.dashboardThemeMode', 'window.bindDashboardSystemTheme'), context);
-  context.loadDashboardThemeCss = theme => applied.push([theme, context.dashboardShade(theme)]);
+  vm.runInContext(slice(state, 'window.DASHBOARD_THEMES', 'window.loadDashboardThemeCss'), context);
+  vm.runInContext(slice(state, 'window.applyDashboardSystemTheme', 'window.bindDashboardSystemTheme'), context);
+  context.loadDashboardThemeCss = name => applied.push(name);
   vm.runInContext(slice(actions, 'window.setDashboardTheme', 'window.showDashboardTheme'), context);
   vm.runInContext(slice(actions, 'window.syncDashboardThemeControls', '// Settings, Appearance, Smart Home:'), context);
-  return { store, label, grid, applied, context };
+  return { store, label, picker, applied, context, device };
 }
 
-test('the theme pop-up offers System and the six shades, and a choice beats the device', () => {
-  const { store, label, applied, context } = setup();
+const pressed = html => [...html.matchAll(/data-pick-slot="(\w+)" data-pick-theme="(\w+)"\s+aria-pressed="true"/g)]
+  .map(m => `${m[1]}:${m[2]}`);
 
-  context.applyDashboardSystemTheme();
-  const seen = [];
-  for (const [theme, shade] of [
-    ['dark', 'black'], ['dark', 'charcoal'], ['dark', 'graphite'], ['dark', 'grey'],
-    ['light', 'white'], ['light', 'silver'], ['system', '']
-  ]) {
-    context.setDashboardTheme(theme, shade);
-    seen.push([label.textContent, ...applied.at(-1)]);
+test('Always one pins a theme whatever the device does', () => {
+  const { label, applied, context, device } = setup();
+  for (const name of ['black', 'dark', 'subdued', 'light']) {
+    context.setDashboardTheme('fixed', name);
+    assert.equal(applied.at(-1), name);
   }
-
-  assert.deepEqual(seen, [
-    ['Black', 'dark', 'black'], ['Charcoal', 'dark', 'charcoal'], ['Graphite', 'dark', 'graphite'],
-    ['Grey', 'dark', 'grey'], ['White', 'light', 'white'], ['Light Grey', 'light', 'silver'],
-    ['System', 'light', 'white']
-  ]);
-  assert.equal(store.size, 0);
+  device.mode = 'dark';
+  context.applyDashboardSystemTheme();
+  assert.equal(applied.at(-1), 'light');
+  assert.equal(label.textContent, 'Light');
 });
 
-test('an unknown theme or shade is ignored', () => {
+test('Follow system uses the theme chosen for the device mode', () => {
+  const { label, applied, context, device } = setup();
+  context.applyDashboardSystemTheme();
+  assert.equal(applied.at(-1), 'light');
+  context.setDashboardTheme('light', 'subdued');
+  context.setDashboardTheme('dark', 'black');
+  assert.equal(applied.at(-1), 'subdued');
+  device.mode = 'dark';
+  context.applyDashboardSystemTheme();
+  assert.equal(applied.at(-1), 'black');
+  assert.equal(label.textContent, 'System');
+});
+
+test('switching modes keeps what is on screen and remembers the system choices', () => {
+  const { picker, applied, context } = setup();
+  context.setDashboardTheme('light', 'subdued');
+  context.setDashboardTheme('mode', 'fixed');
+  assert.deepEqual(pressed(picker.innerHTML), ['mode:fixed', 'fixed:subdued']);
+  context.setDashboardTheme('mode', 'system');
+  assert.equal(applied.at(-1), 'subdued');
+  assert.deepEqual(pressed(picker.innerHTML), ['mode:system', 'dark:dark', 'light:subdued']);
+});
+
+test('themes saved before the four move to their nearest one', () => {
+  for (const [stored, shade, expected] of [
+    ['dark', 'black', 'black'], ['dark', 'charcoal', 'dark'], ['dark', 'graphite', 'dark'], ['dark', 'grey', 'subdued'],
+    ['light', 'white', 'light'], ['light', 'silver', 'light'], ['dark', null, 'dark'], ['light', null, 'light']
+  ]) {
+    const { store, context } = setup();
+    store.set('dashboardTheme', stored);
+    if (shade) store.set('dashboardShade', shade);
+    assert.equal(context.dashboardFixedTheme(), expected, `${stored} ${shade}`);
+  }
+});
+
+test('an unknown slot or theme is ignored', () => {
   const { store, context } = setup();
-  context.setDashboardTheme('dark', 'purple');
+  context.setDashboardTheme('fixed', 'purple');
+  context.setDashboardTheme('dark', 'neon');
   context.setDashboardTheme('neon', 'black');
   assert.equal(store.size, 0);
-});
-
-test('the grid lists seven cards in order and marks only the current one', () => {
-  const { grid, context } = setup();
-  context.setDashboardTheme('dark', 'grey');
-
-  const cards = [...grid.innerHTML.matchAll(/data-swatch="(\w+)"[\s\S]*?aria-pressed="(\w+)"/g)];
-  assert.deepEqual(cards.map(m => m[1]), ['system', 'black', 'charcoal', 'graphite', 'grey', 'white', 'silver']);
-  assert.deepEqual(cards.filter(m => m[2] === 'true').map(m => m[1]), ['grey']);
-});
-
-test('System and choices saved before shades use Graphite or White', () => {
-  const { store, context } = setup();
-  assert.equal(context.dashboardShade('dark'), 'graphite');
-  store.set('dashboardTheme', 'dark');
-  assert.equal(context.dashboardShade('dark'), 'graphite');
-  store.set('dashboardShade', 'silver');
-  assert.equal(context.dashboardShade('dark'), 'graphite');
 });

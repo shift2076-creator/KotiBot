@@ -56,26 +56,14 @@ class AppearancePopupsTests(unittest.TestCase):
         for gone in ("dashboardColor", "dashboard-color", "dashboardPrimary", "data-primary", "primary-teal"):
             self.assertNotIn(gone, code)
 
-    def test_theme_tile_colours_match_the_theme_stylesheets(self):
-        dark, light = read("static/css/theme-dark.css"), read("static/css/theme-light.css")
-
-        def base(css):
-            return (re.search(r"--dashboard-home-bg: (#\w+);", css).group(1),
-                    re.search(r"--dashboard-aside-bg: (#\w+);", css).group(1),
-                    re.search(r"--text: (#\w+);", css).group(1))
-
-        def shade(css, name):
-            m = re.search(rf'data-shade="{name}"\] {{ --dashboard-home-bg: (#\w+); --dashboard-aside-bg: (#\w+); }}', css)
-            return m.group(1), m.group(2)
-
-        expected = {"black": base(dark), "white": base(light)}
-        for name in ("charcoal", "graphite", "grey"):
-            expected[name] = (*shade(dark, name), base(dark)[2])
-        expected["silver"] = (*shade(light, "silver"), base(light)[2])
-
-        for name, (page, card, text) in expected.items():
-            rule = re.search(rf'data-swatch="{name}"\] {{ --swatch-page: (#\w+); --swatch-card: (#\w+); --swatch-text: (#\w+); }}', self.modals)
-            self.assertEqual(rule.groups(), (page, card, text), name)
+    def test_theme_samples_take_their_colours_from_the_theme_files(self):
+        self.assertNotRegex(self.modals, r"data-swatch=\"\w")
+        for theme in ("black", "dark", "subdued", "light"):
+            css = read(f"static/css/themes/{theme}.css")
+            self.assertIn(f':root[data-shade="{theme}"],', css)
+            self.assertIn(f'[data-swatch="{theme}"] {{', css)
+            for token in ("--dashboard-home-bg", "--dashboard-aside-bg", "--text", "--muted", "--text-attn"):
+                self.assertRegex(css, rf"{token}: #\w{{6}};", theme)
 
     def test_restart_server_is_not_red_and_system_is_the_last_group(self):
         self.assertNotIn("settings-tile-danger", self.render + self.modals)
@@ -88,7 +76,7 @@ class AppearancePopupsTests(unittest.TestCase):
         # Owner rule: Standard and Title/Hero only, both following the Text Size setting; no other
         # font size, no font-family except the body's, no letter-spacing. Icon glyph and root sizes are not text.
         icon_rules = {".settings-room-order-btn .koti-icon", ".tapo-light-scheme-favorite, .tapo-light-scheme-settings",
-                      ".appearance-theme-check", ".ui-icon-circle", ":root"}
+                      ".ui-icon-circle", ":root"}
         families = 0
         for name, css in (("style.css", self.style), ("modals.css", self.modals), ("theme-dark.css", read("static/css/theme-dark.css")),
                           ("theme-light.css", read("static/css/theme-light.css"))):

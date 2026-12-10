@@ -10,6 +10,7 @@ from flask import Response, g, jsonify, render_template, request, send_from_dire
 from server_core.restart import restart_service
 from server_core.state import StateSaveError
 from server_core.streaming import StatusStreamSlots
+from server_core.themes import load_dashboard_themes
 
 def register_server_routes(app, ctx):
     state_lock = ctx['state_lock']
@@ -19,6 +20,7 @@ def register_server_routes(app, ctx):
     # button that reaches /api/client-metadata and fails later with an HTML 500.
     clean_zone_name = ctx['clean_zone_name']
     status_stream_slots = StatusStreamSlots()
+    dashboard_themes = load_dashboard_themes()
 
     @app.errorhandler(StateSaveError)
     def state_save_failed(_error):
@@ -399,6 +401,7 @@ def register_server_routes(app, ctx):
             home_prefs=home_prefs() if home_prefs else None,
             tapo_enabled=ctx['tapo_enabled'],
             static_version=ctx['static_version'],
+            dashboard_themes=dashboard_themes,
             dashboard_bootstrap=dashboard_bootstrap,
             news_bootstrap=news_bootstrap,
             docs_bootstrap=docs_bootstrap,

@@ -52,7 +52,7 @@ window.ensureDashboardAppearanceModalShells = function () {
   if (!document.getElementById("dashboardThemeModal")) {
     document.body.insertAdjacentHTML("beforeend", `
       <div id="dashboardThemeModal" class="modal" hidden data-dashboard-modal="theme">
-        <div class="modal-shell appearance-popup appearance-popup-wide" role="dialog" aria-modal="true" aria-labelledby="dashboardThemeModalTitle">
+        <div class="modal-shell appearance-popup" role="dialog" aria-modal="true" aria-labelledby="dashboardThemeModalTitle">
           <div class="modal-head">
             <div class="modal-title-wrap">
               <h1 id="dashboardThemeModalTitle" class="modal-title">Theme</h1>
@@ -64,7 +64,7 @@ window.ensureDashboardAppearanceModalShells = function () {
 
           <div class="modal-body">
             <section class="modal-section">
-              <div id="dashboardThemeGrid" class="appearance-theme-grid"></div>
+              <div id="dashboardThemePicker" class="appearance-theme-picker"></div>
             </section>
           </div>
         </div>

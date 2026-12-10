@@ -1,0 +1,29 @@
+/*
+ * KotiBot theme
+ * name: Subdued
+ * base: dark
+ * order: 3
+ *
+ * Every .css file in this folder is a theme on Settings, Appearance, Theme.
+ *
+ * To make your own:
+ *   1. Copy this file. Name it with lowercase letters, numbers and hyphens, for example ocean.css.
+ *   2. Replace "subdued" in the two selectors below with your file name, without .css.
+ *   3. Edit the header: "name" is the label shown, "base" is dark (light text) or
+ *      light (dark text), "order" sets the position (optional).
+ *   4. Change the colors, then restart KotiBot.
+ *
+ * Keep dark.css and light.css: they are the defaults for Follow system.
+ */
+
+:root[data-shade="subdued"],        /* the whole site, when this theme is in use */
+[data-swatch="subdued"] {           /* this theme's sample on the Theme page */
+  /* Backgrounds */
+  --dashboard-home-bg: #222525;   /* page */
+  --dashboard-aside-bg: #313535;  /* cards, sections and footer */
+
+  /* Text */
+  --text: #d8dcdc;                /* titles and body text */
+  --muted: #a0a9a9;               /* secondary text, such as dates */
+  --text-attn: #b8c1c1;           /* secondary text that needs to stand out */
+}

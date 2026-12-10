@@ -19,16 +19,30 @@
     window.KOTIBOT_ARCADE_BOOTSTRAP = {{ (arcade_bootstrap or {"ready": true, "available": false}) | tojson }};
     window.KOTIBOT_JUKEBOX_BOOTSTRAP = {{ (jukebox_bootstrap or {"ready": true, "available": false}) | tojson }};
     window.KOTIBOT_HOME_PREFS = {{ (home_prefs or {}) | tojson }};
+    window.KOTIBOT_THEMES = {{ (dashboard_themes or []) | tojson }};
 
     (() => {
-      const theme = localStorage.getItem("dashboardTheme") === "light" ? "light" : "dark";
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.dataset.shade = localStorage.getItem("dashboardShade") || (theme === "light" ? "white" : "graphite");
+      // Same choice as dashboardCurrentTheme (dashboard-state.js), before first paint.
+      const themes = Object.fromEntries(window.KOTIBOT_THEMES.map(theme => [theme.id, theme.base]));
+      const old = { charcoal: "dark", graphite: "dark", grey: "subdued", white: "light", silver: "light" };
+      const saved = key => {
+        const stored = localStorage.getItem(key) || "";
+        const id = Object.hasOwn(themes, stored) ? stored : old[stored] || "";
+        return Object.hasOwn(themes, id) ? id : "";
+      };
+      const device = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      const shade = saved("dashboardShade") || saved("dashboardTheme")
+        || saved(device === "light" ? "dashboardSystemLight" : "dashboardSystemDark") || device;
+      document.documentElement.dataset.theme = themes[shade] || device;
+      document.documentElement.dataset.shade = shade;
     })();
   </script>
 
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ static_version }}">
   <link id="dashboardThemeCss" rel="stylesheet" href="{{ url_for('static', filename='css/theme-dark.css') }}?v={{ static_version }}">
+  {% for theme in dashboard_themes or [] %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/themes/' ~ theme.id ~ '.css') }}?v={{ static_version }}">
+  {% endfor %}
 
   <link rel="icon" href="{{ url_for('static', filename='img/favicons/favicon.ico') }}" sizes="any">
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicons/favicon.svg') }}">

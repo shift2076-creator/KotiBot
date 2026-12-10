@@ -1,0 +1,29 @@
+/*
+ * KotiBot theme
+ * name: Light
+ * base: light
+ * order: 4
+ *
+ * Every .css file in this folder is a theme on Settings, Appearance, Theme.
+ *
+ * To make your own:
+ *   1. Copy this file. Name it with lowercase letters, numbers and hyphens, for example ocean.css.
+ *   2. Replace "light" in the two selectors below with your file name, without .css.
+ *   3. Edit the header: "name" is the label shown, "base" is dark (light text) or
+ *      light (dark text), "order" sets the position (optional).
+ *   4. Change the colors, then restart KotiBot.
+ *
+ * Keep dark.css and light.css: they are the defaults for Follow system.
+ */
+
+:root[data-shade="light"],        /* the whole site, when this theme is in use */
+[data-swatch="light"] {           /* this theme's sample on the Theme page */
+  /* Backgrounds */
+  --dashboard-home-bg: #c5cece;   /* page */
+  --dashboard-aside-bg: #e4e7e7;  /* cards, sections and footer */
+
+  /* Text */
+  --text: #242626;                /* titles and body text */
+  --muted: #4c5555;               /* secondary text, such as dates */
+  --text-attn: #3f4848;           /* secondary text that needs to stand out */
+}

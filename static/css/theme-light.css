@@ -1,3 +1,7 @@
+/*
+ * Shared styling for every theme with "base: light". A theme's own colors are in
+ * static/css/themes/; edit those, not this file.
+ */
 :root {
   --background: #eef5f2;
     --background-2: #dbe8e2;
@@ -6,7 +10,7 @@
     --background-preview: #eef5f2;
     --background-top: #f8fbfa;
     --background-bottom: #dbe8e2;
-    --text: #06100c;
+    --text: #242626;
     --muted: #566060;
     --text-attn: #3f4848;
     --border: #8da197;
@@ -28,11 +32,11 @@
     --btn: #f8fbfa;
     --btn-hover: #00c8d6;
     --btn-hover-bg: #ffffff;
-    --btn-hover-text: #06100c;
+    --btn-hover-text: var(--text);
     --btn-hover-border: #06100c;
     --btn-hover-glow: 0 0 var(--inner-space) rgba(0, 200, 214, .28);
-    --camera-action-color: #06100c;
-    --camera-action-active-color: #06100c;
+    --camera-action-color: var(--text);
+    --camera-action-active-color: var(--text);
     --camera-title-icon-color: #F6FFFC;
     --camera-title-icon-filter:
       drop-shadow(0 0 calc(var(--inner-space) * .25) rgba(118, 22, 236, .96))
@@ -65,8 +69,8 @@
     --camera-preview-head-shadow: none;
     --camera-preview-head-backdrop-filter: blur(calc(var(--inner-space) * .11)) saturate(110%);
     --body-overlay-bg: rgba(0, 16, 12, .035);
-    --dashboard-home-bg: #f5f6f6;
-    --dashboard-aside-bg: #fff;
+    --dashboard-home-bg: #c5cece;
+    --dashboard-aside-bg: #e4e7e7;
     --modal-bg: var(--dashboard-home-bg);
     --mode-circle-idle: rgba(6, 16, 12, .07);
     --title-text-shadow: none;
@@ -80,7 +84,7 @@
     --stale-card-head-bg: var(--background);
     --stale-preview-bg: #000;
     --stale-overlay-bg: rgba(22, 26, 32, .58);
-    --tapo-control-color: #06100c;
+    --tapo-control-color: var(--text);
     --tapo-control-border: color-mix(in srgb, var(--border) 78%, #06100c 12%);
     --tapo-control-unknown-color: color-mix(in srgb, var(--muted) 82%, var(--text) 18%);
 
@@ -138,9 +142,6 @@
   --theme-color-051: rgba(255, 255, 255, .05);
   --theme-color-052: rgba(6, 16, 12, .07);
 }
-
-/* Light Grey background shade; White is the default above. */
-:root[data-shade="silver"] { --dashboard-home-bg: #dde0e0; --dashboard-aside-bg: #f2f3f3; }
 
 /* Modals: plain page from the top, borderless cards, solid teal for the selected choice. */
 :root .modal { --border: transparent; justify-content: flex-start; }

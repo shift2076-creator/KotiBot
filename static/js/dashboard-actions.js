@@ -6394,42 +6394,55 @@ window.hideDashboardTextSize = function () {
   dashboardCloseModalOpenClassIfNeeded();
 };
 
-// Settings, Appearance, Theme: System follows the device; the other choices are the shades in DASHBOARD_SHADES.
-window.setDashboardTheme = function (theme, shade) {
-  if (theme === "system") {
-    localStorage.removeItem("dashboardTheme");
+// Settings, Appearance, Theme: follow the device, with a theme for dark and one for light, or always use one.
+window.setDashboardTheme = function (slot, name) {
+  const known = Object.hasOwn(DASHBOARD_THEMES, name);
+
+  if (slot === "mode" && name === "system") {
     localStorage.removeItem("dashboardShade");
-  } else if (Object.hasOwn(DASHBOARD_SHADES[theme] || {}, shade)) {
-    localStorage.setItem("dashboardTheme", theme);
-    localStorage.setItem("dashboardShade", shade);
+    localStorage.removeItem("dashboardTheme");
+  } else if ((slot === "mode" && name === "fixed") || (slot === "fixed" && known)) {
+    const theme = known ? name : dashboardCurrentTheme();
+    localStorage.setItem("dashboardShade", theme);
+    localStorage.removeItem("dashboardTheme");
+  } else if ((slot === "dark" || slot === "light") && known) {
+    localStorage.setItem(slot === "dark" ? "dashboardSystemDark" : "dashboardSystemLight", name);
   } else {
     return;
   }
 
   applyDashboardSystemTheme?.();
   syncDashboardThemeControls?.();
-  document.querySelector('#dashboardThemeGrid [aria-pressed="true"]')?.focus();
+  document.querySelector(`#dashboardThemePicker [data-pick-slot="${slot}"][aria-pressed="true"]`)?.focus();
 };
 
-function dashboardThemeGridHtml() {
-  const mode = dashboardThemeMode();
-  const current = mode === "system" ? "system" : dashboardShade(mode);
-  const choices = [["system", "", "System"], ...Object.entries(DASHBOARD_SHADES)
-    .flatMap(([theme, shades]) => Object.entries(shades).map(([shade, name]) => [theme, shade, name]))];
+function dashboardThemeButtonHtml(slot, value, selected, className, inner) {
+  return `<button type="button" class="${className}" data-dashboard-action="set-dashboard-theme"
+    data-pick-slot="${escAttr(slot)}" data-pick-theme="${escAttr(value)}"
+    aria-pressed="${selected}">${inner}</button>`;
+}
 
-  return choices.map(([theme, shade, name]) => {
-    const id = shade || "system";
-    const selected = id === current;
+function dashboardThemeRowHtml(slot, current, title) {
+  const cards = Object.entries(DASHBOARD_THEMES).map(([id, theme]) => dashboardThemeButtonHtml(
+    slot, id, id === current, "appearance-theme-card",
+    `<span class="appearance-theme-swatch" data-swatch="${escAttr(id)}"><span class="appearance-theme-square">Aa</span></span><span>${esc(theme.name)}</span>`
+  )).join("");
 
-    return `
-      <button type="button" class="appearance-theme-card" data-dashboard-action="set-dashboard-theme"
-        data-pick-theme="${escAttr(theme)}" data-pick-shade="${escAttr(shade)}" data-swatch="${escAttr(id)}"
-        aria-pressed="${selected}" aria-label="${escAttr(name)}">
-        <span class="appearance-theme-square"><span class="appearance-theme-name">${esc(name)}</span></span>
-        ${selected ? `<span class="appearance-theme-check">${window.dashboardIconHtml("check_circle")}</span>` : ""}
-      </button>
-    `;
-  }).join("");
+  return `${title ? `<div>${esc(title)}</div>` : ""}
+    <div class="appearance-theme-grid" role="group" aria-label="${escAttr(title || "Theme")}">${cards}</div>`;
+}
+
+function dashboardThemePickerHtml() {
+  const fixed = dashboardFixedTheme();
+  const modes = [["system", "Follow system", !fixed], ["fixed", "Always one", Boolean(fixed)]]
+    .map(([value, text, selected]) => dashboardThemeButtonHtml("mode", value, selected, "appearance-theme-mode", esc(text)))
+    .join("");
+  const rows = fixed
+    ? dashboardThemeRowHtml("fixed", fixed, "")
+    : dashboardThemeRowHtml("dark", dashboardSystemChoice("dark"), "When your device is dark")
+      + dashboardThemeRowHtml("light", dashboardSystemChoice("light"), "When your device is light");
+
+  return `<div class="appearance-theme-modes">${modes}</div>${rows}`;
 }
 
 window.showDashboardTheme = function () {
@@ -6453,11 +6466,11 @@ window.hideDashboardTheme = function () {
 };
 
 window.syncDashboardThemeControls = function () {
-  const mode = dashboardThemeMode();
-  const name = mode === "system" ? "System" : DASHBOARD_SHADES[mode][dashboardShade(mode)];
+  const fixed = dashboardFixedTheme();
+  const name = fixed ? DASHBOARD_THEMES[fixed].name : "System";
   const btn = document.getElementById("dashboardThemeToggle");
   const label = document.getElementById("dashboardThemeToggleLabel");
-  const grid = document.getElementById("dashboardThemeGrid");
+  const picker = document.getElementById("dashboardThemePicker");
 
   if (btn) {
     btn.title = `Theme: ${name}`;
@@ -6465,7 +6478,7 @@ window.syncDashboardThemeControls = function () {
   }
 
   if (label) label.textContent = name;
-  if (grid) grid.innerHTML = dashboardThemeGridHtml();
+  if (picker) picker.innerHTML = dashboardThemePickerHtml();
 };
 
 // Settings, Appearance, Smart Home: this account's choice between Controls, Monitor and Sensors as
