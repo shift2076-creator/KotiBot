@@ -18,6 +18,7 @@
     window.KOTIBOT_LIBRARY_BOOTSTRAP = {{ (library_bootstrap or {"ready": true, "available": false}) | tojson }};
     window.KOTIBOT_ARCADE_BOOTSTRAP = {{ (arcade_bootstrap or {"ready": true, "available": false}) | tojson }};
     window.KOTIBOT_JUKEBOX_BOOTSTRAP = {{ (jukebox_bootstrap or {"ready": true, "available": false}) | tojson }};
+    window.KOTIBOT_HOME_PREFS = {{ (home_prefs or {}) | tojson }};
 
     (() => {
       const theme = localStorage.getItem("dashboardTheme") === "light" ? "light" : "dark";

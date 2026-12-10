@@ -1,0 +1,66 @@
+"""What each person shows on Home: which cards, which parts of the media cards, and how many cover rows.
+
+Only choices that differ from the default are stored, so an account that never opens the page keeps nothing.
+"""
+
+CARDS = ("scenes", "security", "documents", "search", "feed", "arcade", "jukebox", "library", "theater")
+MEDIA = ("arcade", "jukebox", "library", "theater")
+ROWS = ("arcade_added", "jukebox_now", "jukebox_added", "library_added", "theater_added")
+MAX_ROWS = 5
+# part -> (stored list, the cards it applies to)
+SHOWN = {"card": ("hidden", CARDS), "now": ("now_off", MEDIA), "added": ("added_off", MEDIA)}
+
+
+def public_prefs(saved):
+    """The full set of choices, from whatever is stored. Anything unknown or malformed reads as the default."""
+    saved = saved if isinstance(saved, dict) else {}
+    rows = saved.get("rows") if isinstance(saved.get("rows"), dict) else {}
+    prefs = {}
+
+    for key, cards in SHOWN.values():
+        names = saved.get(key) if isinstance(saved.get(key), list) else []
+        prefs[key] = [card for card in cards if card in names]
+
+    prefs["rows"] = {
+        name: rows[name] if type(rows.get(name)) is int and 1 <= rows[name] <= MAX_ROWS else 1
+        for name in ROWS
+    }
+
+    return prefs
+
+
+def changed_prefs(saved, card, part, value):
+    """The choices after one change. part is "card", "now" or "added" (true shows it) or "now_rows"/"added_rows"."""
+    prefs = public_prefs(saved)
+    card = str(card or "")
+    part = str(part or "")
+
+    if part in SHOWN:
+        key, cards = SHOWN[part]
+
+        if card not in cards or type(value) is not bool:
+            raise ValueError("unknown dashboard setting")
+
+        off = set(prefs[key])
+        off.discard(card) if value else off.add(card)
+        prefs[key] = [name for name in cards if name in off]
+    else:
+        name = f"{card}_{part[:-len('_rows')]}" if part.endswith("_rows") else ""
+
+        if name not in ROWS or type(value) is not int or not 1 <= value <= MAX_ROWS:
+            raise ValueError("unknown dashboard setting")
+
+        prefs["rows"][name] = value
+
+    return prefs
+
+
+def stored_prefs(prefs):
+    """Only what differs from the default."""
+    saved = {key: prefs[key] for key, _ in SHOWN.values() if prefs[key]}
+    rows = {name: count for name, count in prefs["rows"].items() if count != 1}
+
+    if rows:
+        saved["rows"] = rows
+
+    return saved

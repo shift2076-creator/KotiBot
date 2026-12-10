@@ -44,6 +44,7 @@ from server_core.private_paths import (
     verify_private_descriptor,
 )
 
+from subsystems.security.dashboard_home import changed_prefs, public_prefs, stored_prefs
 from subsystems.security.portal_accounts import (
     clean_portal_account,
     django_hash_well_formed,
@@ -1409,6 +1410,31 @@ class KotiBotSecurity:
 
             return jsonify({"ok": True, "view": view})
 
+        @app.post("/api/security/my-dashboard")
+        def security_set_my_dashboard():
+            # Any signed-in account may change its own Home; nobody else's.
+            session = self.current_dashboard_session()
+
+            if not session or self._dashboard_session_principal_type(session[1]) != "dashboard_user":
+                return jsonify({"ok": False, "error": "account sign-in required"}), 403
+
+            data = request.get_json(silent=True)
+            data = data if isinstance(data, dict) else {}
+
+            try:
+                prefs = self.set_dashboard_user_home(
+                    session[1].get("email"),
+                    data.get("card"),
+                    data.get("part"),
+                    data.get("value"),
+                )
+            except LookupError as e:
+                return jsonify({"ok": False, "error": str(e)}), 404
+            except ValueError as e:
+                return jsonify({"ok": False, "error": str(e)}), 400
+
+            return jsonify({"ok": True, "prefs": prefs})
+
         @app.post("/api/security/dashboard-users/access")
         def security_set_dashboard_user_access():
             blocked = self.require_admin()
@@ -1831,6 +1857,43 @@ class KotiBotSecurity:
                 self._save_state()
 
         return view
+
+    def dashboard_session_home_prefs(self) -> dict:
+        """What the signed-in person shows on Home."""
+        session = self.current_dashboard_session()
+
+        if not session or self._dashboard_session_principal_type(session[1]) != "dashboard_user":
+            return public_prefs(None)
+
+        email = self._normalize_dashboard_email(session[1].get("email"))
+        record = self.dashboard_users(include_disabled=True).get(email) or {}
+
+        return public_prefs(record.get("dashboard_home"))
+
+    def set_dashboard_user_home(self, email: str, card, part, value) -> dict:
+        email = self._normalize_dashboard_email(email)
+
+        with self._state_lock:
+            users = self.state.get("dashboard_users")
+            record = users.get(email) if isinstance(users, dict) else None
+
+            if not isinstance(record, dict):
+                raise LookupError("dashboard user not found")
+
+            prefs = changed_prefs(record.get("dashboard_home"), card, part, value)
+            saved = stored_prefs(prefs)
+
+            # Written only when a choice changes.
+            if saved != (record.get("dashboard_home") or {}):
+                if saved:
+                    record["dashboard_home"] = saved
+                else:
+                    record.pop("dashboard_home", None)
+
+                record["updated_at"] = _now()
+                self._save_state()
+
+        return prefs
 
     def require_home_area(self, area: str):
         if self.dashboard_session_home_access().get(area):

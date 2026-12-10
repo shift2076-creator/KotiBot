@@ -1,0 +1,71 @@
+from tempfile import TemporaryDirectory
+import unittest
+
+from subsystems.security.dashboard_home import changed_prefs, public_prefs, stored_prefs
+from tests.security.access.test_roles import PASSWORD, SAME, make, sign_in
+
+
+class DashboardHomePrefsTests(unittest.TestCase):
+    def test_everything_shows_with_one_row_until_changed(self):
+        prefs = public_prefs(None)
+        self.assertEqual((prefs["hidden"], prefs["now_off"], prefs["added_off"]), ([], [], []))
+        self.assertEqual(set(prefs["rows"].values()), {1})
+        self.assertEqual(stored_prefs(prefs), {})
+
+    def test_hide_show_and_rows(self):
+        saved = stored_prefs(changed_prefs(None, "theater", "card", False))
+        saved = stored_prefs(changed_prefs(saved, "jukebox", "now_rows", 5))
+        saved = stored_prefs(changed_prefs(saved, "library", "added", False))
+        self.assertEqual(saved, {"hidden": ["theater"], "added_off": ["library"], "rows": {"jukebox_now": 5}})
+        self.assertEqual(stored_prefs(changed_prefs(saved, "theater", "card", True))["rows"], {"jukebox_now": 5})
+
+    def test_only_real_settings_are_accepted(self):
+        for card, part, value in (
+            ("weather", "card", False), ("scenes", "now", False), ("arcade", "now_rows", 2),
+            ("jukebox", "added_rows", 0), ("jukebox", "added_rows", 6), ("jukebox", "added_rows", "2"),
+            ("jukebox", "added_rows", True), ("arcade", "card", "no"), ("arcade", "size", 1),
+        ):
+            with self.subTest(card=card, part=part, value=value), self.assertRaises(ValueError):
+                changed_prefs(None, card, part, value)
+
+    def test_a_damaged_record_reads_as_the_default(self):
+        self.assertEqual(public_prefs({"hidden": "feed", "rows": {"jukebox_now": 99}}), public_prefs(None))
+
+
+class DashboardHomeRouteTests(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.security, self.app = make(temp.name)
+        self.security.set_dashboard_login("owner@example.com", PASSWORD)
+        self.security.add_dashboard_user("kid@example.com", PASSWORD)
+
+    def post(self, client, card="feed", part="card", value=False):
+        return client.post("/api/security/my-dashboard", json={"card": card, "part": part, "value": value},
+                           headers=SAME)
+
+    def test_a_plain_user_changes_only_their_own_home(self):
+        kid = sign_in(self.security, self.app, "kid@example.com")
+        self.assertEqual(self.post(kid).get_json()["prefs"]["hidden"], ["feed"])
+        users = self.security.state["dashboard_users"]
+        self.assertEqual(users["kid@example.com"]["dashboard_home"], {"hidden": ["feed"]})
+        self.assertNotIn("dashboard_home", users["owner@example.com"])
+
+    def test_the_choice_is_written_only_when_it_changes(self):
+        kid = sign_in(self.security, self.app, "kid@example.com")
+        self.post(kid)
+        saves = []
+        original = self.security._save_state
+        self.security._save_state = lambda *a, **k: (saves.append(1), original(*a, **k))[1]
+        self.post(kid)
+        self.assertEqual(saves, [])
+
+    def test_bad_and_signed_out_requests_are_refused(self):
+        kid = sign_in(self.security, self.app, "kid@example.com")
+        self.assertEqual(self.post(kid, card="weather").status_code, 400)
+        self.assertNotIn("dashboard_home", self.security.state["dashboard_users"]["kid@example.com"])
+        self.assertIn(self.post(self.app.test_client()).status_code, (401, 403))
+
+
+if __name__ == "__main__":
+    unittest.main()
