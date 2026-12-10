@@ -3343,7 +3343,7 @@ a.dashboard-home-media-link:focus-visible {
 }
 
 .dashboard-home-nowplaying-controls .dashboard-home-light-btn.is-primary .dashboard-home-mode-circle {
-  --ui-icon-circle-bg: var(--primary-5);
+  --ui-icon-circle-bg: var(--red-5); /* Play, Read and Resume (owner, 2026-12-09) */
   --ui-icon-circle-color: #fff;
   --ui-icon-circle-border-color: #fff;
 }

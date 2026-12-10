@@ -24,3 +24,8 @@ class HomeHoverTests(unittest.TestCase):
         circle = next(b for s, b in RULES if "button.dashboard-home-card-search-btn):is(:hover" in s)
         self.assertIn("--ui-icon-circle-bg: var(--tapo-card-menu-hover-bg);", circle)
         self.assertIn("--ui-icon-circle-border-color: var(--tapo-card-menu-hover-border);", circle)
+
+    def test_play_read_and_resume_are_red_with_a_white_icon(self):
+        body = next(b for s, b in RULES if s.endswith(".dashboard-home-light-btn.is-primary .dashboard-home-mode-circle"))
+        self.assertIn("--ui-icon-circle-bg: var(--red-5);", body)
+        self.assertIn("--ui-icon-circle-color: #fff;", body)
