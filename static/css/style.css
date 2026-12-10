@@ -6453,6 +6453,11 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   min-inline-size: 0;
 }
 
+/* A found cover fills its cell; the row sizing above is for covers side by side. */
+.dashboard-home-library-result > .dashboard-home-library-cover {
+  inline-size: 100%;
+}
+
 .dashboard-home-library-result-title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
