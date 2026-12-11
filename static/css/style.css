@@ -6591,30 +6591,12 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   box-shadow: none;
 }
 
-/* Arcade and Library: the same row. The cover keeps its own shape (fixed height, width from the image); name, console and time sit
+/* Arcade and Library: the same row. The cover fills its 2:3 box with no bars (the shared cover shape); name, console and time sit
    beside it with Play under them. */
 .dashboard-home-current-row {
   display: flex;
   align-items: stretch;
   gap: var(--outer-space);
-}
-
-.dashboard-home-current-row .dashboard-home-nowplaying-poster {
-  display: flex;
-  justify-content: center;
-  flex: 0 0 auto;
-  aspect-ratio: auto;
-  block-size: var(--dashboard-home-cover-height);
-  min-inline-size: 7rem;
-  max-inline-size: 45%;
-}
-
-.dashboard-home-current-row .dashboard-home-media-image {
-  position: static;
-  inline-size: auto;
-  block-size: 100%;
-  max-inline-size: 100%;
-  object-fit: contain;
 }
 
 .dashboard-home-current-row .dashboard-home-nowplaying-main {
@@ -6887,11 +6869,6 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
 
 .dashboard-home-rows > * > .is-blank {
   visibility: hidden;
-}
-
-/* Box art keeps its own shape inside the cover. */
-[data-home-arcade-shelf] .dashboard-home-library-cover .dashboard-home-media-image {
-  object-fit: contain;
 }
 
 .dashboard-home-library-results > .dashboard-home-jukebox-item {

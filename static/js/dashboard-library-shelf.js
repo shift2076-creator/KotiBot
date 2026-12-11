@@ -107,6 +107,8 @@
       img.loading = "lazy";
       img.decoding = "async";
       img.addEventListener("error", () => img.remove());
+      // The first letter stands in only until the cover has loaded.
+      img.addEventListener("load", () => initial.remove());
       img.src = book.cover;
       box.appendChild(img);
     }
