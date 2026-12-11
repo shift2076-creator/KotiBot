@@ -20,13 +20,20 @@ class HomeBackgroundTests(unittest.TestCase):
         self.dark = (ROOT / "static/css/theme-dark.css").read_text(encoding="utf-8")
         self.light = (ROOT / "static/css/theme-light.css").read_text(encoding="utf-8")
 
-    def test_dark_theme_sets_a_black_page_and_cards_match_the_footer(self):
+    def test_dark_theme_sets_a_black_page_and_card_colour(self):
         self.assertIn("--dashboard-home-bg: #000;", self.dark)
         self.assertNotIn("--dashboard-home-card-bg", self.dark)
         self.assertIn("--dashboard-aside-bg: #030707;", self.dark)
 
     def test_the_light_base_matches_the_light_theme(self):
         self.assertIn("--dashboard-home-bg: #c5cece;", self.light)
+
+    def test_each_theme_has_the_owners_footer_colour_and_the_footer_takes_it(self):
+        for theme, colour in (("black", "#0a0a0a"), ("dark", "#0e0e0e"), ("subdued", "#202020"), ("light", "#d9d9d9")):
+            css = (ROOT / f"static/css/themes/{theme}.css").read_text(encoding="utf-8")
+            self.assertIn(f"--dashboard-footer-bg: {colour};", css)
+        aside = self.style[self.style.index("\n.dashboard-aside {"):]
+        self.assertIn("background: var(--dashboard-footer-bg, var(--dashboard-aside-bg));", aside[:aside.index("}")])
 
     def test_home_uses_the_tokens_with_fallbacks(self):
         self.assertIn("body:has(.dashboard-home) {\n  background: var(--dashboard-home-bg, var(--background));", self.style)

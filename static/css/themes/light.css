@@ -20,7 +20,8 @@
 [data-swatch="light"] {           /* this theme's sample on the Theme page */
   /* Backgrounds */
   --dashboard-home-bg: #c5cece;   /* page */
-  --dashboard-aside-bg: #e4e7e7;  /* cards, sections and footer */
+  --dashboard-aside-bg: #e4e7e7;  /* cards and sections */
+  --dashboard-footer-bg: #d9d9d9; /* footer */
 
   /* Text */
   --text: #242626;                /* titles and body text */

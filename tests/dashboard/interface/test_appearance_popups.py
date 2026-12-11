@@ -62,7 +62,7 @@ class AppearancePopupsTests(unittest.TestCase):
             css = read(f"static/css/themes/{theme}.css")
             self.assertIn(f':root[data-shade="{theme}"],', css)
             self.assertIn(f'[data-swatch="{theme}"] {{', css)
-            for token in ("--dashboard-home-bg", "--dashboard-aside-bg", "--text", "--muted", "--text-attn"):
+            for token in ("--dashboard-home-bg", "--dashboard-aside-bg", "--dashboard-footer-bg", "--text", "--muted", "--text-attn"):
                 self.assertRegex(css, rf"{token}: #\w{{6}};", theme)
 
     def test_restart_server_is_not_red_and_system_is_the_last_group(self):

@@ -322,7 +322,7 @@ body:has(.dashboard-home) {
   max-inline-size: min(18rem, calc(100vw - var(--outer-space)));
   block-size: 100dvh;
   padding: var(--outer-space);
-  background: var(--dashboard-aside-bg);
+  background: var(--dashboard-footer-bg, var(--dashboard-aside-bg));
   border: 0;
   box-shadow: none;
   overflow: hidden;
@@ -3936,7 +3936,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
       margin: 0;
       padding: var(--inner-space);
       overflow-y: auto;
-      background: var(--dashboard-aside-bg, var(--background));
+      background: var(--dashboard-footer-bg, var(--dashboard-aside-bg, var(--background)));
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: var(--outer-radius);
