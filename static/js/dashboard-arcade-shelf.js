@@ -240,8 +240,6 @@
         itemClass: "dashboard-home-library-cover", tile: cover
       });
 
-      if (games.length) content.push(el("div", "dashboard-home-library-rule"));
-
       content.push(addedBlock(paged(grid, pages, ["Previous new games", "Next new games"], delta => {
         addedPage = loop(addedPage + delta, pages);
         render(section);
@@ -251,8 +249,8 @@
     ui.signature = signature;
     ui.body.replaceChildren(...content);
 
-    // The watermark belongs to the "now playing" part: it ends at the rule, or at the card's bottom with no rule.
-    if (games.length) parts().marks(ui, MARKS, data.seed, ".dashboard-home-library-rule");
+    // The watermark belongs to the "now playing" part: it ends at "Recently added", or at the card's bottom without it.
+    if (games.length) parts().marks(ui, MARKS, data.seed, ".dashboard-home-recent");
     else parts().clearMarks(ui);
   }
 

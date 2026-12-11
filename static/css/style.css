@@ -6436,11 +6436,17 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   border-radius: var(--inner-radius);
 }
 
-/* A hairline between "now reading" and "Recently added", with room above and below. */
-.dashboard-home-library-rule {
-  block-size: 1px;
-  margin-block: var(--outer-space);
-  background: color-mix(in srgb, var(--text) 14%, transparent);
+/* "Recently added" is a band in the footer colour, from edge to edge down to the foot of the card; the card's
+   own bottom padding moves inside it. No line divides it from what is above. */
+.dashboard-home .dashboard-home-recent {
+  margin-block-start: var(--outer-space);
+  margin-inline: calc(-1 * var(--cover-inset));
+  padding: calc(var(--outer-space) * 2) var(--cover-inset);
+  background: var(--dashboard-footer-bg, var(--dashboard-aside-bg));
+}
+
+.dashboard-home .dashboard-home-media-section.dashboard-home-media-section:has(.dashboard-home-recent) {
+  padding-block-end: 0;
 }
 
 /* Search results: covers four across, scrolling inside the card. */
@@ -6519,7 +6525,7 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   translate: -7% 5%;
 }
 
-/* The Library's icon belongs to "now reading" alone: this area ends at the rule above "Recently added". */
+/* The Library's icon belongs to "now reading" alone: this area ends where "Recently added" begins. */
 .dashboard-home-watermark-area {
   position: absolute;
   inset-block-start: 0;

@@ -235,10 +235,10 @@ test('with no new books there is no Recently added heading', async () => {
 test('a rule separates the current book from Recently added, and only when both show', async () => {
   const both = fixture([card({ reading: [book(1, 'Dracula')], added: [book(11, 'A')] })]);
   await both.sync();
-  assert.equal(all(both.section, 'dashboard-home-library-rule').length, 1);
+  assert.equal(all(both.section, 'dashboard-home-recent').length, 1);
   const none = fixture([card({ reading: [], added: [book(11, 'A')] })]);
   await none.sync();
-  assert.equal(all(none.section, 'dashboard-home-library-rule').length, 0);
+  assert.equal(all(none.section, 'dashboard-home-recent').length, 1);
 });
 
 test('the Library building sits behind "now reading" only', async () => {
@@ -252,7 +252,7 @@ test('the Library building sits behind "now reading" only', async () => {
   assert.ok(mark.className.includes('koti-fa-landmark'));
   assert.equal(area.attrs['aria-hidden'], 'true');
   assert.equal(area.hidden, false);
-  assert.equal(all(page.section, 'dashboard-home-library-rule').length, 1);
+  assert.equal(all(page.section, 'dashboard-home-recent').length, 1);
   assert.equal(all(page.section, 'dashboard-home-marks').length, 0);
 
   const idle = fixture([card({ reading: [], added })]);

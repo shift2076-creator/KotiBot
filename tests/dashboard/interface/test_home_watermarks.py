@@ -35,6 +35,14 @@ class HomeBackgroundTests(unittest.TestCase):
         aside = self.style[self.style.index("\n.dashboard-aside {"):]
         self.assertIn("background: var(--dashboard-footer-bg, var(--dashboard-aside-bg));", aside[:aside.index("}")])
 
+    def test_recently_added_is_a_footer_coloured_band_with_no_line_above(self):
+        band = self.style[self.style.index("\n.dashboard-home .dashboard-home-recent {"):]
+        self.assertIn("background: var(--dashboard-footer-bg, var(--dashboard-aside-bg));", band[:band.index("}")])
+        self.assertNotIn("dashboard-home-library-rule", self.style)
+        for name in ("media", "arcade", "jukebox", "library", "photos"):
+            source = (ROOT / f"static/js/dashboard-{name}-shelf.js").read_text(encoding="utf-8")
+            self.assertNotIn("dashboard-home-library-rule", source)
+
     def test_home_uses_the_tokens_with_fallbacks(self):
         self.assertIn("body:has(.dashboard-home) {\n  background: var(--dashboard-home-bg, var(--background));", self.style)
         self.assertIn("background: var(--dashboard-home-card-bg, var(--dashboard-aside-bg));", self.style)

@@ -225,8 +225,6 @@
     }
 
     if (added.length) {
-      if (played.length) content.push(el("div", "dashboard-home-library-rule"));
-
       content.push(addedBlock(block(added, addedPage, addedRows, false, ["Previous new albums", "Next new albums"], delta => {
         addedPage = loop(addedPage + delta, addedPages);
         render(section);

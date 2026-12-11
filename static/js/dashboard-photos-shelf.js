@@ -302,8 +302,6 @@
 
       stack.append(...lines);
 
-      if (days.length) content.push(el("div", "dashboard-home-library-rule"));
-
       content.push(addedBlock(paged(stack, addedPages, ["Previous new photos", "Next new photos"], delta => {
         addedPage = loop(addedPage + delta, addedPages);
         render(section);

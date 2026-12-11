@@ -325,10 +325,10 @@
     addedPer = next;
   }
 
-  // The watermark shows with a book being read, down to the rule (the whole card when nothing follows).
+  // The watermark shows with a book being read, down to "Recently added" (the whole card without it).
   function placeMark() {
     ui.area.hidden = !ui.reading || Boolean(ui.results);
-    ui.area.style.blockSize = ui.rule ? `${ui.rule.offsetTop}px` : "100%";
+    ui.area.style.blockSize = ui.reading && ui.recent ? `${ui.recent.offsetTop}px` : "100%";
   }
 
   function render(section) {
@@ -404,12 +404,11 @@
 
     ui.signature = signature;
     ui.reading = reading.length > 0;
-    ui.rule = reading.length && newest.length ? parts().el("div", "dashboard-home-library-rule") : null;
+    ui.recent = newest.length ? added(newest, rows) : null;
     ui.body.replaceChildren(
       head(),
       ...(reading.length ? [current(reading)] : []),
-      ...(ui.rule ? [ui.rule] : []),
-      ...(newest.length ? [added(newest, rows)] : [])
+      ...(ui.recent ? [ui.recent] : [])
     );
     placeMark();
   }

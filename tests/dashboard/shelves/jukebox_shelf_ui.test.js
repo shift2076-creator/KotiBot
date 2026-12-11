@@ -126,24 +126,24 @@ test('a single page has no chevrons', async () => {
   assert.equal(all(page.section, 'dashboard-home-jukebox-row')[0].className.includes('is-short'), true);
 });
 
-test('Recently added shows covers only, with its own chevrons under a rule', async () => {
+test('Recently added shows covers only, with its own chevrons in its own band', async () => {
   const added = [1, 2, 3, 4].map(n => item({ id: `new${n}`, title: `New ${n}`, albumId: `new${n}` }));
   const page = fixture([{ ...card([item()]), added }]);
   await page.sync();
   const covers = () => all(all(page.section, 'dashboard-home-library-added')[0], 'dashboard-home-jukebox-item');
-  assert.equal(all(page.section, 'dashboard-home-library-rule').length, 1);
+  assert.equal(all(page.section, 'dashboard-home-recent').length, 1);
   assert.deepEqual(covers().map(node => node.attrs['aria-label']), ['New 1 · Tchaikovsky', 'New 2 · Tchaikovsky', 'New 3 · Tchaikovsky']);
   assert.deepEqual(all(page.section, 'dashboard-home-jukebox-name').map(text), ['The Nutcracker']);
   all(page.section, 'dashboard-home-pager')[1].listeners.click();
   assert.deepEqual(covers().map(node => node.title), ['New 4 · Tchaikovsky']);
 });
 
-test('with nothing played yet the card still shows what is new, without a rule', async () => {
+test('with nothing played yet the card still shows what is new', async () => {
   const page = fixture([{ ...card([]), added: [item()] }]);
   await page.sync();
   assert.equal(page.section.hidden, false);
   assert.equal(all(page.section, 'dashboard-home-jukebox-item').length, 1);
-  assert.equal(all(page.section, 'dashboard-home-library-rule').length, 0);
+  assert.equal(all(page.section, 'dashboard-home-recent').length, 1);
 });
 
 test('two rows hold twice as many, with the short row padded to line up', async () => {
@@ -157,10 +157,10 @@ test('two rows hold twice as many, with the short row padded to line up', async 
   assert.equal(all(page.section, 'dashboard-home-pager').length, 0);
 });
 
-test('a part turned off is left out, with no rule', async () => {
+test('a part turned off is left out', async () => {
   const page = fixture([{ ...card([item()]), added: [item({ id: 'n1' })] }], undefined, { added_off: ['jukebox'] });
   await page.sync();
   assert.equal(all(page.section, 'dashboard-home-library-added').length, 0);
-  assert.equal(all(page.section, 'dashboard-home-library-rule').length, 0);
+  assert.equal(all(page.section, 'dashboard-home-recent').length, 0);
   assert.equal(all(page.section, 'dashboard-home-jukebox-item').length, 1);
 });

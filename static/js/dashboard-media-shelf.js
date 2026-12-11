@@ -330,7 +330,7 @@
   }
 
   function addedBlock(content) {
-    const block = el("div", "dashboard-home-library-added");
+    const block = el("div", "dashboard-home-library-added dashboard-home-recent");
 
     block.append(el("h3", "dashboard-home-library-name", "Recently added"), content);
 
@@ -422,8 +422,6 @@
         list: newest, page: addedPage, per, rows, rowClass: "dashboard-home-library-covers",
         itemClass: "dashboard-home-library-cover", tile: cover
       });
-
-      if (watching.length) content.push(el("div", "dashboard-home-library-rule"));
 
       content.push(addedBlock(paged(grid, pages, ["Previous new titles", "Next new titles"], delta => {
         addedPage = loop(addedPage + delta, pages);

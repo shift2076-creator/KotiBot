@@ -229,7 +229,7 @@ test('new games show as covers that open the game, with nothing played yet', asy
   const [cover] = all(page.section, 'dashboard-home-library-cover');
   assert.equal(cover.href, 'https://arcade.kotibot.lan/library/platform/atari5200/rom/Missile%20Command.bin');
   assert.equal(cover.title, 'Pong · Atari 5200');
-  assert.equal(all(page.section, 'dashboard-home-library-rule').length, 0);
+  assert.equal(all(page.section, 'dashboard-home-recent').length, 1);
   assert.equal(button(page.section, 'Play'), undefined);
 });
 
