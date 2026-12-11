@@ -104,11 +104,9 @@
 
     return {
       isOpen: () => open,
-      // between: buttons a card puts just before this one, after the field.
-      attach(head, between = []) {
+      attach(head) {
         row = head;
         head.appendChild(form);
-        between.forEach(node => head.appendChild(node));
         head.appendChild(button);
         draw();
 

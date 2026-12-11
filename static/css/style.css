@@ -3472,13 +3472,14 @@ a.dashboard-home-media-link:focus-visible {
 }
 
 /* The one hover and keyboard-focus look on Home, the same as the footer links: feed stories, documents,
-   page chevrons,
+   page chevrons, card menus,
    the weather tile, Scenes, Security, and the Now playing and Library buttons.
    The arming window shares the Scenes and Security buttons, so it takes the same look. */
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(
   .dashboard-home-news-row:is(:hover, :focus-within),
   .dashboard-home-docs-tile:is(:hover, :focus-visible),
   .dashboard-home-pager:is(:hover, :focus-visible),
+  .dashboard-home-card-menu-item:is(:hover, :focus-visible),
   .dashboard-home-environment-section:is(:hover, :focus-visible),
   .dashboard-home-nowplaying-controls .dashboard-home-light-btn.settings-item:is(:hover, :focus-visible)
 ) {
@@ -6751,8 +6752,50 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   margin-inline-start: 0;
 }
 
-.dashboard-home .dashboard-home-nowplaying-brand.dashboard-home-card-search-btn.dashboard-home-card-tool[aria-pressed="true"] {
-  --ui-icon-circle-color: var(--tetrad-teal);
+/* The three dots' menu on a media card: Recently added and Now playing (teal when on), then Settings. */
+.dashboard-home .dashboard-home-card-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-inline-size: 13rem;
+  padding: var(--inner-space);
+  color: var(--text);
+  background: color-mix(in srgb, var(--dashboard-aside-bg) 90%, var(--text) 10%);
+  border: 0;
+  border-radius: var(--outer-radius);
+  box-shadow: 0 .5rem 1.5rem #0009;
+}
+
+.dashboard-home .dashboard-home-card-menu:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-home .dashboard-home-card-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--outer-space);
+  padding: .75rem var(--inner-space);
+  font: inherit;
+  font-size: var(--dashboard-text-size);
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--inner-radius);
+  cursor: pointer;
+}
+
+.dashboard-home-card-menu-item .koti-icon {
+  --icon-size: 1.25rem;
+  --koti-icon-color: var(--subdued-control);
+  color: var(--subdued-control);
+}
+
+.dashboard-home-card-menu-item[aria-pressed="true"] .koti-icon {
+  --koti-icon-color: var(--tetrad-teal);
+  color: var(--tetrad-teal);
 }
 
 /* Cover rows past the first; blanks keep a short last row in line. */

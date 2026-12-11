@@ -51,6 +51,31 @@ test('a rows choice is applied at once and sent; 0 hides and keeps the row count
   ]);
 });
 
+test('a media card has one menu: Recently added, Now playing, then the settings page', () => {
+  const node = (tag) => ({
+    tag, children: [], attrs: {}, dataset: {}, listeners: {}, textContent: '',
+    appendChild(child) { this.children.push(child); return child; },
+    append(...items) { this.children.push(...items); },
+    setAttribute(name, value) { this.attrs[name] = value; },
+    addEventListener(type, run) { this.listeners[type] = run; },
+  });
+  const window = { dashboardLayout: undefined };
+  const document = { createElement: node };
+  vm.runInContext(source, vm.createContext({ window, document }));
+
+  const head = node('div');
+  const attached = [];
+  window.attachDashboardCardTools('photos', head, { attach: row => attached.push(row) });
+
+  const [more, menu] = head.children;
+  assert.deepEqual(attached, [head]);
+  assert.equal(more.popoverTargetElement, menu);
+  assert.equal(menu.attrs.popover, 'auto');
+  assert.deepEqual(menu.children.map(item => item.children[1].textContent), ['Recently added', 'On this day', 'Dashboard settings']);
+  assert.deepEqual(menu.children.map(item => item.dataset.homeTool), ['photos:added', 'photos:now', undefined]);
+  assert.equal(menu.children[2].dataset.dashboardAction, 'show-dashboard-home-cards');
+});
+
 test('a change the server did not save is taken back', async () => {
   const { prefs } = load({ hidden: ['feed'] });
   const saving = prefs.set('feed', 'card', true);

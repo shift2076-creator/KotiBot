@@ -3,7 +3,7 @@
 // What this person shows on Home: the two parts of the five media cards, and how many rows each of six
 // sections has. The choices come with the page (window.KOTIBOT_HOME_PREFS) and are stored on the person's
 // account by /api/security/my-dashboard. Where the cards sit and which are hidden is dashboard-layout.js; this
-// file describes Home to it, and draws the media cards' title buttons.
+// file describes Home to it, and draws the media cards' title menu.
 (function () {
   const API = "/api/security/my-dashboard";
   // id, name, the function that fills it, rough height, placeholder rows for Settings, Dashboard
@@ -168,23 +168,65 @@
   // What each media card's "now" part is called and drawn with.
   const nowPart = card => (card === "photos" ? ["calendar-days", "On this day"] : ["circle-play", "Now playing"]);
 
-  // The title buttons of a media card, left to right: Recently added, Now playing, search, settings.
+  // Room the menu needs under its button before it opens above instead, in pixels.
+  const MENU_PX = 220;
+
+  // The menu is a popover, so the card's clipped edges do not cut it and Escape or a click elsewhere closes it.
+  // It is placed from its button as it opens, and closes when anything scrolls.
+  function placeMenu(menu, from) {
+    const close = () => {
+      window.removeEventListener("scroll", close, true);
+      if (menu.isConnected) menu.hidePopover();
+    };
+
+    menu.addEventListener("beforetoggle", event => {
+      if (event.newState !== "open") {
+        window.removeEventListener("scroll", close, true);
+        return;
+      }
+
+      const at = from.getBoundingClientRect();
+      const above = at.bottom + MENU_PX > window.innerHeight;
+
+      menu.style.insetBlockStart = above ? "auto" : `${at.bottom}px`;
+      menu.style.insetBlockEnd = above ? `${window.innerHeight - at.top}px` : "auto";
+      menu.style.insetInlineEnd = `${document.documentElement.clientWidth - at.right}px`;
+      window.addEventListener("scroll", close, true);
+    });
+  }
+
+  function menuItem(menu, name, words) {
+    const node = el("button", "dashboard-home-card-menu-item");
+    const glyph = el("span", `koti-icon koti-fa-${name}`);
+
+    node.type = "button";
+    glyph.setAttribute("aria-hidden", "true");
+    node.append(glyph, el("span", "", words));
+    node.addEventListener("click", () => menu.hidePopover?.());
+    menu.appendChild(node);
+
+    return node;
+  }
+
+  // The title buttons of a media card: search, then the three dots. Their menu holds Recently added, Now playing
+  // and, last, the way to Settings, Dashboard.
   function attachTools(card, head, search) {
-    const toggles = [["added", "clock", "Recently added"], ["now", ...nowPart(card)]]
-      .map(([part, name, label]) => {
-        const node = button(name, label);
+    const more = button("ellipsis-vertical", `${CARDS.find(row => row[0] === card)[1]} menu`);
+    const menu = el("div", "dashboard-home-card-menu");
 
-        node.dataset.homeTool = `${card}:${part}`;
-        node.setAttribute("aria-pressed", String(on(card, part)));
-        node.addEventListener("click", () => set(card, part, !on(card, part)));
+    menu.setAttribute("popover", "auto");
+    [["added", "clock", "Recently added"], ["now", ...nowPart(card)]].forEach(([part, name, words]) => {
+      const node = menuItem(menu, name, words);
 
-        return node;
-      });
-    const more = button("ellipsis-vertical", "Dashboard settings");
-
-    more.dataset.dashboardAction = "show-dashboard-home-cards";
-    search.attach(head, toggles);
-    head.appendChild(more);
+      node.dataset.homeTool = `${card}:${part}`;
+      node.setAttribute("aria-pressed", String(on(card, part)));
+      node.addEventListener("click", () => set(card, part, !on(card, part)));
+    });
+    menuItem(menu, "gear", "Dashboard settings").dataset.dashboardAction = "show-dashboard-home-cards";
+    more.popoverTargetElement = menu;
+    placeMenu(menu, more);
+    search.attach(head);
+    head.append(more, menu);
   }
 
   function choice(card, part, label, count) {
