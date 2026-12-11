@@ -6341,8 +6341,8 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   .aside-link[data-aside="monitor"] { --aside-circle-bg: hsl(253 32% 38%); --aside-circle-color: #fff; }
   .aside-link[data-aside="sensors"] { --aside-circle-bg: hsl(180 55% 17%); --aside-circle-color: #fff; }
   .aside-link[data-aside="smarthome"] { --aside-circle-bg: hsl(0 50% 24%); --aside-circle-color: #fff; }
-  .aside-link[data-aside="documents"] { --aside-circle-bg: hsl(180 24% 60%); --aside-circle-color: #141919; }
-  .aside-link[data-aside="photos"] { --aside-circle-bg: hsl(253 28% 68%); --aside-circle-color: #141919; }
+  .aside-link[data-aside="documents"] { --aside-circle-bg: hsl(180 24% 60%); --aside-circle-color: #fff; }
+  .aside-link[data-aside="photos"] { --aside-circle-bg: hsl(253 28% 68%); --aside-circle-color: #fff; }
   .aside-link[data-aside="arcade"] { --aside-circle-bg: var(--purple-5); --aside-circle-color: #fff; }
   .aside-link[data-aside="library"] { --aside-circle-bg: var(--green-5); --aside-circle-color: #fff; }
   .aside-link[data-aside="jukebox"] { --aside-circle-bg: var(--orange-5); --aside-circle-color: #fff; }
