@@ -38,10 +38,10 @@ class HomeHoverTests(unittest.TestCase):
         meta = next(b for s, b in RULES if s.endswith("[data-home-media-shelf] .dashboard-home-nowplaying-meta"))
         self.assertIn("margin-block: calc(var(--inner-space) * 2) var(--inner-space);", meta)
 
-    def test_header_buttons_take_the_home_hover_box_without_growing_the_header(self):
-        rest = next(b for s, b in RULES if s == ".dashboard-header-nav .smart-home-filter-btn")
-        self.assertIn("padding: var(--inner-space) 0;", rest)
-        self.assertIn("margin-block: calc(var(--inner-space) * -1);", rest)
-        hover = next(b for s, b in RULES if s == ".dashboard-header-nav .smart-home-filter-btn:is(:hover, :focus-visible)")
+    def test_header_buttons_show_the_normal_circle_with_the_home_hover_look(self):
+        hover = next(b for s, b in RULES if s == ".dashboard-header-nav .smart-home-filter-btn:is(:hover, :focus-visible) .smart-home-filter-circle")
         self.assertIn("background: var(--tapo-card-menu-hover-bg);", hover)
+        self.assertIn("border-color: var(--tapo-card-menu-hover-border);", hover)
+        nav = next(b for s, b in RULES if s == ".dashboard-header-nav")
+        self.assertIn("align-self: center;", nav)
 

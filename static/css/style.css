@@ -6743,25 +6743,25 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
 .dashboard-header-nav .smart-home-filter-btn {
   position: relative;
   min-inline-size: 0;
-  margin-block: calc(var(--inner-space) * -1);
-  padding: var(--inner-space) 0;
-  padding-inline: calc(var(--inner-space) * .5);
-  border: 1px solid transparent;
-  border-radius: var(--inner-radius);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
 }
 
 .dashboard-header-nav .smart-home-filter-btn:is(:hover, :focus-visible) {
-  background: var(--tapo-card-menu-hover-bg);
-  border-color: var(--tapo-card-menu-hover-border);
   outline: none;
 }
 
-/* Header buttons are bare icons: no circle and no visible label (the label stays for screen readers). The
-   selected one takes the primary colour. */
-.dashboard-header-nav .smart-home-filter-circle,
-.dashboard-header-nav .smart-home-filter-btn:is(:hover, :focus-visible):not([aria-pressed="true"]) .smart-home-filter-circle,
-.dashboard-header-nav .smart-home-filter-btn[aria-pressed="true"] .smart-home-filter-circle {
+/* Header buttons are bare icons with no visible label (it stays for screen readers). Hover and focus show the
+   normal circle in the one Home hover look; the selected one takes the primary colour. */
+.dashboard-header-nav .smart-home-filter-circle {
+  border: 1px solid transparent;
   background: none;
+}
+
+.dashboard-header-nav .smart-home-filter-btn:is(:hover, :focus-visible) .smart-home-filter-circle {
+  background: var(--tapo-card-menu-hover-bg);
+  border-color: var(--tapo-card-menu-hover-border);
 }
 
 .dashboard-header-nav .smart-home-filter-btn[aria-pressed="true"] .smart-home-filter-circle {
@@ -6778,6 +6778,7 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
 }
 
 .dashboard-header-nav .smart-home-filter {
+  align-items: center;
   gap: var(--inner-space);
 }
 
@@ -7179,6 +7180,8 @@ body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientC
 .dashboard-header-nav {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  align-self: center;
   justify-content: flex-end;
   gap: var(--outer-space) var(--inner-space);
   margin-inline-start: auto;

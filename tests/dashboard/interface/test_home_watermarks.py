@@ -100,12 +100,12 @@ class TitleOnlyCardSpaceTests(unittest.TestCase):
 
 
 class HeaderButtonsAreBareIconsTests(unittest.TestCase):
-    def test_header_buttons_have_no_circle_and_no_visible_label(self):
+    def test_header_buttons_are_bare_icons_with_no_visible_label(self):
         style = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
         label = style[style.index(".dashboard-header-nav .smart-home-filter-label {"):]
         self.assertIn("clip-path: inset(50%);", label[:label.index("}")])
         self.assertIn("min-inline-size: 0;", style[style.index(".dashboard-header-nav .smart-home-filter-btn {"):][:200])
-        self.assertIn("background: none;", style[style.index(".dashboard-header-nav .smart-home-filter-circle,"):][:420])
+        self.assertIn("background: none;", style[style.index(".dashboard-header-nav .smart-home-filter-circle {"):][:120])
 
 
 class SceneSecurityButtonPaddingTests(unittest.TestCase):
