@@ -76,7 +76,8 @@ test('three or more are fitted into three columns, in pages of up to six', async
 
 test('no photo from this day hides that section; the newest stay', async () => {
   const section = await shown(card([], [photo('n1')]));
-  assert.deepEqual(headings(section), ['Recently added']);
+  assert.deepEqual(headings(section), []);
+  assert.equal(all(section, 'dashboard-home-recent')[0].attrs['aria-label'], 'Recently added');
   assert.equal(all(section, 'dashboard-home-recent').length, 1);
 });
 

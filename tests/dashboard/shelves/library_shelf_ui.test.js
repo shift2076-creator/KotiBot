@@ -223,16 +223,18 @@ test('the title row is first and says Library, with the search; covers are never
   assert.equal(all(head, 'dashboard-home-card-search-btn').length > 0, true);
   assert.equal(all(page.section, 'dashboard-home-nowplaying-head').length, 1);
   assert.equal(all(head, 'dashboard-home-nowplaying-poster').length, 0);
-  assert.deepEqual(all(page.section, 'dashboard-home-library-name').map(text), ['Dracula', 'Recently added']);
+  assert.deepEqual(all(page.section, 'dashboard-home-library-name').map(text), ['Dracula']);
+  assert.equal(all(page.section, 'dashboard-home-recent')[0].attrs['aria-label'], 'Recently added');
 });
 
-test('with no new books there is no Recently added heading', async () => {
+test('with no new books there is no Recently added section', async () => {
   const page = fixture([card({ added: [] })]);
   await page.sync();
   assert.deepEqual(all(page.section, 'dashboard-home-library-name').map(text), ['Dracula']);
+  assert.equal(all(page.section, 'dashboard-home-recent').length, 0);
 });
 
-test('a rule separates the current book from Recently added, and only when both show', async () => {
+test('Recently added has its own band, with or without a current book', async () => {
   const both = fixture([card({ reading: [book(1, 'Dracula')], added: [book(11, 'A')] })]);
   await both.sync();
   assert.equal(all(both.section, 'dashboard-home-recent').length, 1);

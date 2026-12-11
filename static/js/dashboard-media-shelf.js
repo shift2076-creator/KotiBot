@@ -332,7 +332,10 @@
   function addedBlock(content) {
     const block = el("div", "dashboard-home-library-added dashboard-home-recent");
 
-    block.append(el("h3", "dashboard-home-library-name", "Recently added"), content);
+    // No heading: the band says it. The name is kept for screen readers.
+    block.setAttribute("role", "group");
+    block.setAttribute("aria-label", "Recently added");
+    block.appendChild(content);
 
     return block;
   }
