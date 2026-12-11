@@ -19,8 +19,8 @@
 :root[data-shade="subdued"],        /* the whole site, when this theme is in use */
 [data-swatch="subdued"] {           /* this theme's sample on the Theme page */
   /* Backgrounds */
-  --dashboard-home-bg: #222525;   /* page */
-  --dashboard-aside-bg: #313535;  /* cards and sections */
+  --dashboard-home-bg: #464c4c;   /* page */
+  --dashboard-aside-bg: #2f3737;  /* cards and sections */
   --dashboard-footer-bg: #252c2c; /* footer */
 
   /* Text */

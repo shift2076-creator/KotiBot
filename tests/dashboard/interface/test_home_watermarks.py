@@ -28,10 +28,17 @@ class HomeBackgroundTests(unittest.TestCase):
     def test_the_light_base_matches_the_light_theme(self):
         self.assertIn("--dashboard-home-bg: #c5cece;", self.light)
 
-    def test_each_theme_has_the_owners_footer_colour_and_the_footer_takes_it(self):
-        for theme, colour in (("black", "#040707"), ("dark", "#1d2323"), ("subdued", "#252c2c"), ("light", "#d3dcdc")):
+    def test_each_theme_has_the_owners_three_backgrounds_and_the_footer_takes_its_own(self):
+        for theme, page, card, footer in (
+            ("black", "#0e0e0e", "#000000", "#000000"),
+            ("dark", "#060606", "#181e1e", "#051a1a"),
+            ("subdued", "#464c4c", "#2f3737", "#252c2c"),
+            ("light", "#c5cece", "#e4e7e7", "#a7b4b4"),
+        ):
             css = (ROOT / f"static/css/themes/{theme}.css").read_text(encoding="utf-8")
-            self.assertIn(f"--dashboard-footer-bg: {colour};", css)
+            self.assertIn(f"--dashboard-home-bg: {page};", css)
+            self.assertIn(f"--dashboard-aside-bg: {card};", css)
+            self.assertIn(f"--dashboard-footer-bg: {footer};", css)
         aside = self.style[self.style.index("\n.dashboard-aside {"):]
         self.assertIn("background: var(--dashboard-footer-bg, var(--dashboard-aside-bg));", aside[:aside.index("}")])
 

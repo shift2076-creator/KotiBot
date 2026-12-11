@@ -19,9 +19,9 @@
 :root[data-shade="dark"],        /* the whole site, when this theme is in use */
 [data-swatch="dark"] {           /* this theme's sample on the Theme page */
   /* Backgrounds */
-  --dashboard-home-bg: #181b1b;   /* page */
-  --dashboard-aside-bg: #243232;  /* cards and sections */
-  --dashboard-footer-bg: #1d2323; /* footer */
+  --dashboard-home-bg: #060606;   /* page */
+  --dashboard-aside-bg: #181e1e;  /* cards and sections */
+  --dashboard-footer-bg: #051a1a; /* footer */
 
   /* Text */
   --text: #d8dcdc;                /* titles and body text */
