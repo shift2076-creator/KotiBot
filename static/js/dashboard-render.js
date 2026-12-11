@@ -2589,6 +2589,7 @@ window.renderDashboardHome = function () {
     <div class="dashboard-home-pair" data-layout-card="scenes">
     <div class="dashboard-home-block">
     <section class="dashboard-home-card dashboard-home-light-section" aria-label="Scenes">
+      <span class="dashboard-home-watermark dashboard-home-watermark-scenes koti-fa-lightbulb" aria-hidden="true"></span>
       <div class="dashboard-home-nowplaying-head dashboard-home-card-head">
         <span class="ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand" aria-hidden="true">${window.dashboardIconHtml("emoji_objects", "dashboard-home-mode-icon")}</span>
         <h2 class="dashboard-home-nowplaying-title">Scenes</h2>
@@ -2619,6 +2620,7 @@ window.renderDashboardHome = function () {
     <div class="dashboard-home-pair" data-layout-card="security">
     <div class="dashboard-home-block">
     <section class="dashboard-home-card dashboard-home-arm-section" aria-label="Security">
+      <span class="dashboard-home-watermark dashboard-home-watermark-security koti-fa-shield-halved" aria-hidden="true"></span>
       <div class="dashboard-home-nowplaying-head dashboard-home-card-head">
         <span class="ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand" aria-hidden="true">${window.dashboardIconHtml("security", "dashboard-home-mode-icon")}</span>
         <h2 class="dashboard-home-nowplaying-title">Security</h2>

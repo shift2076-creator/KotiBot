@@ -52,8 +52,18 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
         self.envjs = (ROOT / "subsystems/environment/static/js/environment-render.js").read_text(encoding="utf-8")
         self.css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
 
-    def test_no_card_carries_a_watermark(self):
-        for source in (self.render, self.media, self.news, self.envjs, self.css):
+    def test_scenes_security_and_library_each_carry_one_big_icon(self):
+        library = (ROOT / "static/js/dashboard-library-shelf.js").read_text(encoding="utf-8")
+        self.assertIn("dashboard-home-watermark-scenes koti-fa-lightbulb", self.render)
+        self.assertIn("dashboard-home-watermark-security koti-fa-shield-halved", self.render)
+        self.assertIn("dashboard-home-watermark-library koti-fa-landmark", library)
+        rule = self.css[self.css.index("\n.dashboard-home-watermark {"):]
+        rule = rule[:rule.index("}")]
+        self.assertIn("block-size: 95%;", rule)
+        for card, shift in (("scenes", "-50% 5%"), ("security", "-25% 5%"), ("library", "-7% 5%")):
+            own = self.css[self.css.index(f"\n.dashboard-home-watermark-{card} {{"):]
+            self.assertIn(f"translate: {shift};", own[:own.index("}")])
+        for source in (self.media, self.news, self.envjs):
             self.assertNotIn("dashboard-home-watermark", source)
 
     def test_title_icons_have_no_circle_and_match_the_weather_icon_size(self):

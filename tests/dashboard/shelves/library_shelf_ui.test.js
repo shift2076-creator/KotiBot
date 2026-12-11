@@ -241,21 +241,23 @@ test('a rule separates the current book from Recently added, and only when both 
   assert.equal(all(none.section, 'dashboard-home-library-rule').length, 0);
 });
 
-test('the Library watermark uses the book icons', async () => {
-  const page = fixture([card({ seed: 'a1b2c3d4' })]);
-  Object.assign(page.section, { clientWidth: 400, clientHeight: 500, getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 500 }) });
+test('the Library building sits behind "now reading" only', async () => {
+  const added = [book(20, 'New')];
+  const page = fixture([card({ reading: [book(1, 'Dracula')], added })]);
   await page.sync();
-  const [mark] = all(page.section, 'dashboard-home-marks');
-  const books = ['book-open', 'feather-pointed', 'scroll', 'lightbulb', 'bookmark', 'pen-nib', 'landmark', 'quote-left'];
-  assert.ok(mark.children.length > 0);
-  assert.ok(mark.children.every(n => books.some(b => n.className.includes(`koti-fa-${b}`))));
-});
-
-test('with nothing being read the Library has no watermark', async () => {
-  const page = fixture([card({ reading: [], added: [book(11, 'A')] })]);
-  Object.assign(page.section, { clientWidth: 400, clientHeight: 500, getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 500 }) });
-  await page.sync();
+  const [area] = all(page.section, 'dashboard-home-watermark-area');
+  const [mark] = all(page.section, 'dashboard-home-watermark');
+  assert.equal(page.section.children[0], area);
+  assert.equal(area.children[0], mark);
+  assert.ok(mark.className.includes('koti-fa-landmark'));
+  assert.equal(area.attrs['aria-hidden'], 'true');
+  assert.equal(area.hidden, false);
+  assert.equal(all(page.section, 'dashboard-home-library-rule').length, 1);
   assert.equal(all(page.section, 'dashboard-home-marks').length, 0);
+
+  const idle = fixture([card({ reading: [], added })]);
+  await idle.sync();
+  assert.equal(all(idle.section, 'dashboard-home-watermark-area')[0].hidden, true);
 });
 
 test('as many new covers fit as the row holds, never fewer than three, and the count follows the width', async () => {

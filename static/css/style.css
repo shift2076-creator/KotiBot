@@ -6499,7 +6499,51 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   transform-origin: right center;
 }
 
-/* Arcade and Library: the icons sit in the card's empty space; the card's edge clips any that hang over it. */
+/* Scenes, Security and Library: one faint icon at the bottom right, 95% as tall as its area. Each translate is a
+   share of the icon itself (negative x pulls it in from the right, positive y drops it off the bottom), as the
+   owner set it. The card clips what hangs over. A very tall card holds the icon to the card's width. */
+.dashboard-home-watermark {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  block-size: 95%;
+  max-inline-size: 100%;
+  z-index: -1;
+  opacity: .08;
+  background: var(--text);
+  -webkit-mask: var(--koti-icon-url) no-repeat right bottom / contain;
+  mask: var(--koti-icon-url) no-repeat right bottom / contain;
+  pointer-events: none;
+}
+
+.dashboard-home-watermark-scenes {
+  aspect-ratio: 384 / 512;
+  background: var(--icon-bulb-color);
+  translate: -50% 5%;
+}
+
+.dashboard-home-watermark-security {
+  aspect-ratio: 1;
+  background: var(--icon-plug-color);
+  translate: -25% 5%;
+}
+
+.dashboard-home-watermark-library {
+  aspect-ratio: 1;
+  translate: -7% 5%;
+}
+
+/* The Library's icon belongs to "now reading" alone: this area ends at the rule above "Recently added". */
+.dashboard-home-watermark-area {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Arcade: the icons sit in the card's empty space; the card's edge clips any that hang over it. */
 .dashboard-home-marks {
   position: absolute;
   inset: 0;

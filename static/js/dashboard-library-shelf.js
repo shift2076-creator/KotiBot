@@ -37,9 +37,6 @@
   let searchTimer = 0;
 
   const parts = () => window.dashboardShelfParts;
-  // The watermark's icons: open book, quill, scroll, idea, bookmark, pen, library building, quote.
-  const MARKS = ["book-open", "feather-pointed", "scroll", "lightbulb", "bookmark", "pen-nib", "landmark", "quote-left"];
-
   function usable(reply) {
     return Boolean(reply && reply.available === true
       && Array.isArray(reply.reading) && Array.isArray(reply.added));
@@ -290,6 +287,8 @@
   function renderSearch() {
     const { el } = parts();
 
+    ui.area.hidden = true;
+
     if (!ui.results) {
       // The results take the room the card already had, so nothing below moves.
       const height = Number(ui.body.offsetHeight) || 0;
@@ -326,6 +325,12 @@
     addedPer = next;
   }
 
+  // The watermark shows with a book being read, down to the rule (the whole card when nothing follows).
+  function placeMark() {
+    ui.area.hidden = !ui.reading || Boolean(ui.results);
+    ui.area.style.blockSize = ui.rule ? `${ui.rule.offsetTop}px` : "100%";
+  }
+
   function render(section) {
     if (loaded && !data) {
       section.hidden = true;
@@ -345,7 +350,15 @@
       const { el } = parts();
 
       ui = { section, body: el("div", "dashboard-home-library-body"), signature: "", results: null };
-      section.replaceChildren(ui.body);
+
+      // One big library building behind "now reading", as the lamp and shield are on Scenes and Security.
+      const mark = el("span", "dashboard-home-watermark dashboard-home-watermark-library koti-fa-landmark");
+
+      ui.area = el("div", "dashboard-home-watermark-area");
+      ui.area.hidden = true;
+      ui.area.setAttribute("aria-hidden", "true");
+      ui.area.appendChild(mark);
+      section.replaceChildren(ui.area, ui.body);
 
       // A card that changes width changes how many covers fit; no polling.
       if (typeof ResizeObserver === "function") {
@@ -354,6 +367,7 @@
 
           fitCovers();
           if (addedPer !== before) refresh();
+          if (ui) placeMark();
         }).observe(ui.body);
       }
     }
@@ -389,16 +403,15 @@
     if (ui.signature === signature) return;
 
     ui.signature = signature;
+    ui.reading = reading.length > 0;
+    ui.rule = reading.length && newest.length ? parts().el("div", "dashboard-home-library-rule") : null;
     ui.body.replaceChildren(
       head(),
       ...(reading.length ? [current(reading)] : []),
-      ...(reading.length && newest.length ? [parts().el("div", "dashboard-home-library-rule")] : []),
+      ...(ui.rule ? [ui.rule] : []),
       ...(newest.length ? [added(newest, rows)] : [])
     );
-
-    // Only the "now reading" part carries the watermark: it ends at the rule, or at the card's bottom with no rule.
-    if (reading.length) parts().marks(ui, MARKS, data.seed, ".dashboard-home-library-rule");
-    else parts().clearMarks(ui);
+    placeMark();
   }
 
   function refresh() {
