@@ -20,10 +20,11 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertRegex(body, r"border:\s*0")
         self.assertRegex(body, r"background:\s*transparent")
 
-    def test_house_is_a_solid_clipped_shape_behind_the_indoor_readings(self):
+    def test_house_is_a_solid_rounded_shape_behind_the_indoor_readings(self):
         body = rule(".dashboard-home-environment-section .dashboard-home-environment-house")
-        self.assertIn("clip-path: polygon(", body)
-        self.assertRegex(body, r"background:\s*color-mix")
+        self.assertIn("mask: var(--house-shape) no-repeat 0 0 / 100% 100%;", body)
+        self.assertIn("stroke-linejoin='round'", body)
+        self.assertRegex(body, r"background:\s*hsl\(from var\(--teal-4\)")
         self.assertIn("grid-column: 4 / 6;", body)
 
     def test_five_readings_are_columns_of_one_bottom_row(self):
