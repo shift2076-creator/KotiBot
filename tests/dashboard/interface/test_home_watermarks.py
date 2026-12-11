@@ -111,6 +111,35 @@ class HeaderButtonsAreBareIconsTests(unittest.TestCase):
         self.assertIn("background: none;", style[style.index(".dashboard-header-nav .smart-home-filter-circle {"):][:120])
 
 
+class CoverFitAndStripeHueTests(unittest.TestCase):
+    def setUp(self):
+        self.style = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
+
+    def test_covers_fill_their_box_with_no_letterbox_bars(self):
+        self.assertNotIn(".dashboard-home-library-cover .dashboard-home-media-image {\n  object-fit: contain;", self.style)
+        self.assertNotIn(".dashboard-home-current-row .dashboard-home-media-image", self.style)
+        self.assertNotIn("min-inline-size: 7rem;", self.style)
+        base = self.style[self.style.index(".dashboard-home-media-image {"):]
+        self.assertIn("object-fit: cover;", base[:base.index("}")])
+
+    def test_the_library_first_letter_goes_once_the_cover_has_loaded(self):
+        source = (ROOT / "static/js/dashboard-library-shelf.js").read_text(encoding="utf-8")
+        self.assertIn('img.addEventListener("load", () => initial.remove());', source)
+
+    def test_smart_home_stripes_use_the_footer_button_hues(self):
+        dark = (ROOT / "static/css/theme-dark.css").read_text(encoding="utf-8")
+        light = (ROOT / "static/css/theme-light.css").read_text(encoding="utf-8")
+        for value in ("#00ff00 6.8%", "#592bff 15.7%", "#00ffff 19.7%"):
+            self.assertIn(value, dark)
+        for value in ("--smart-ctl: #8ec78e;", "--smart-cam: #bcabfa;", "--smart-sen: #8bd2d2;"):
+            self.assertIn(value, light)
+
+    def test_the_wiki_w_is_two_crossing_vs(self):
+        svg = (ROOT / "static/img/dashboard-icons/koti__wiki-w.svg").read_text(encoding="utf-8")
+        self.assertIn("M44 112L180 400L320 112", svg)
+        self.assertIn("M192 112L332 400L468 112", svg)
+
+
 class SceneSecurityButtonPaddingTests(unittest.TestCase):
     def test_buttons_keep_inner_padding_over_the_generic_settings_item_rule(self):
         style = (ROOT / "static/css/style.css").read_text(encoding="utf-8")

@@ -156,9 +156,9 @@
 /* Smart Home combined page: solid stripe colours for the light shades. */
 :root {
   --smart-base: color-mix(in srgb, #fff 55%, var(--dashboard-home-bg));
-  --smart-ctl: #8ec793;
-  --smart-cam: #d1abfa;
-  --smart-sen: #8bc3d2;
+  --smart-ctl: #8ec78e;
+  --smart-cam: #bcabfa;
+  --smart-sen: #8bd2d2;
   --smart-line: #fff;
   --smart-circle: color-mix(in srgb, #06100c 9%, var(--smart-tile));
 }
