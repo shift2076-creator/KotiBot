@@ -74,15 +74,16 @@ class WatermarkColourAndTitleSpaceTests(unittest.TestCase):
         return self.style[start:self.style.index("}", start)]
 
     def test_watermarks_take_the_palette_hues(self):
-        self.assertIn("background: var(--orange-5);", self.rule(".dashboard-home-watermark-scenes"))
-        self.assertIn("background: var(--red-5);", self.rule(".dashboard-home-watermark-security"))
-        self.assertIn("background: var(--green-5);", self.rule(".dashboard-home-watermark-library"))
+        for name, hue in (("scenes", "orange-5"), ("security", "red-5"), ("library", "green-5")):
+            self.assertIn(f"background: color-mix(in srgb, var(--{hue}) var(--watermark-mix), var(--watermark-base));",
+                          self.rule(f".dashboard-home-watermark-{name}"))
+        self.assertIn("--watermark-mix: 8%;", self.style)
         self.assertIn("var(--teal-4)", self.rule(".dashboard-home-environment-section .dashboard-home-environment-house"))
 
     def test_arcade_icons_pick_palette_hues_from_the_seed(self):
         source = (ROOT / "static/js/dashboard-media-shelf.js").read_text(encoding="utf-8")
-        self.assertIn('const MARK_HUES = ["var(--teal-4)", "var(--red-5)", "var(--green-5)", "var(--orange-5)", "var(--purple-5)"];', source)
-        self.assertIn('node.style.setProperty("--koti-icon-color", MARK_HUES[', source)
+        self.assertIn('const MARK_HUES = ["var(--teal-5)", "var(--red-5)", "var(--green-5)", "var(--orange-5)", "var(--purple-5)"];', source)
+        self.assertIn('node.style.setProperty("--mark-hue", MARK_HUES[', source)
 
 
 class TitleOnlyCardSpaceTests(unittest.TestCase):

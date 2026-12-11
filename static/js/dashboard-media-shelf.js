@@ -569,7 +569,7 @@
     return blocks;
   }
 
-  const MARK_HUES = ["var(--teal-4)", "var(--red-5)", "var(--green-5)", "var(--orange-5)", "var(--purple-5)"];
+  const MARK_HUES = ["var(--teal-5)", "var(--red-5)", "var(--green-5)", "var(--orange-5)", "var(--purple-5)"];
 
   function layoutMarks(ui) {
     ui.markFrame = 0;
@@ -601,7 +601,7 @@
     for (const mark of spots) {
       const node = el("span", `koti-icon koti-fa-${mark.name}`);
 
-      node.style.setProperty("--koti-icon-color", MARK_HUES[Math.floor(hue() * MARK_HUES.length)]);
+      node.style.setProperty("--mark-hue", MARK_HUES[Math.floor(hue() * MARK_HUES.length)]);
 
       node.style.setProperty("--icon-size", `${mark.size}px`);
       node.style.left = `${Math.round(mark.x - mark.size / 2)}px`;
