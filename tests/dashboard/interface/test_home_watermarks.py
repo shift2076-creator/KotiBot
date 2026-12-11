@@ -79,7 +79,7 @@ class WatermarkColourAndTitleSpaceTests(unittest.TestCase):
                           self.rule(f".dashboard-home-watermark-{name}"))
         for base, light in (("dark", "25%"), ("light", "75%")):
             css = (ROOT / f"static/css/theme-{base}.css").read_text(encoding="utf-8")
-            self.assertIn(f"--watermark-s: 2%;\n  --watermark-l: {light};", css)
+            self.assertIn(f"--watermark-s: 20%;\n  --watermark-l: {light};", css)
         self.assertIn("var(--teal-4)", self.rule(".dashboard-home-environment-section .dashboard-home-environment-house"))
 
     def test_arcade_icons_pick_palette_hues_from_the_seed(self):
