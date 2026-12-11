@@ -3168,6 +3168,11 @@ a.dashboard-home-media-link:focus-visible {
   --dashboard-home-mode-icon-active: #fff;
 }
 
+/* Idle Scenes, Security, Restart, Remove and Home buttons keep a standard circle in the footer colour (owner, 2026-12-11). */
+.dashboard-home {
+  --mode-circle-idle: var(--dashboard-footer-bg, var(--dashboard-aside-bg));
+}
+
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn) .dashboard-home-mode-circle {
   --ui-icon-circle-bg: var(--mode-circle-idle, transparent);
   --ui-icon-circle-color: #7d8686; /* one idle icon colour in both themes (owner, 2026-12-09) */
