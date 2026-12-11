@@ -569,6 +569,8 @@
     return blocks;
   }
 
+  const MARK_HUES = ["var(--teal-4)", "var(--red-5)", "var(--green-5)", "var(--orange-5)", "var(--purple-5)"];
+
   function layoutMarks(ui) {
     ui.markFrame = 0;
 
@@ -593,8 +595,13 @@
 
     box.setAttribute("aria-hidden", "true");
 
+    // Each icon takes one of the palette hues, picked from the same seed so a redraw keeps its colours.
+    const hue = random(`${ui.markSeed}`.slice(0, 8) + "7");
+
     for (const mark of spots) {
       const node = el("span", `koti-icon koti-fa-${mark.name}`);
+
+      node.style.setProperty("--koti-icon-color", MARK_HUES[Math.floor(hue() * MARK_HUES.length)]);
 
       node.style.setProperty("--icon-size", `${mark.size}px`);
       node.style.left = `${Math.round(mark.x - mark.size / 2)}px`;

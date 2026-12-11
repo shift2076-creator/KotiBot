@@ -1743,7 +1743,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   align-self: stretch;
   margin-block-start: -2.25rem;
   z-index: -1;
-  background: color-mix(in srgb, var(--text) 10%, transparent);
+  background: color-mix(in srgb, var(--teal-4) 12%, transparent);
   clip-path: polygon(50% 0, 100% 2.1rem, 100% 100%, 0 100%, 0 2.1rem);
 }
 
@@ -6509,18 +6509,19 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
 
 .dashboard-home-watermark-scenes {
   aspect-ratio: 384 / 512;
-  background: var(--icon-bulb-color);
+  background: var(--orange-5);
   translate: -50% 5%;
 }
 
 .dashboard-home-watermark-security {
   aspect-ratio: 1;
-  background: var(--icon-plug-color);
+  background: var(--red-5);
   translate: -25% 5%;
 }
 
 .dashboard-home-watermark-library {
   aspect-ratio: 1;
+  background: var(--green-5);
   translate: -7% 5%;
 }
 

@@ -65,6 +65,26 @@ class HomeBackgroundTests(unittest.TestCase):
         self.assertIn("background: var(--dashboard-home-card-bg, var(--dashboard-aside-bg));", self.style)
 
 
+class WatermarkColourAndTitleSpaceTests(unittest.TestCase):
+    def setUp(self):
+        self.style = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
+
+    def rule(self, selector):
+        start = self.style.index("\n" + selector + " {")
+        return self.style[start:self.style.index("}", start)]
+
+    def test_watermarks_take_the_palette_hues(self):
+        self.assertIn("background: var(--orange-5);", self.rule(".dashboard-home-watermark-scenes"))
+        self.assertIn("background: var(--red-5);", self.rule(".dashboard-home-watermark-security"))
+        self.assertIn("background: var(--green-5);", self.rule(".dashboard-home-watermark-library"))
+        self.assertIn("var(--teal-4)", self.rule(".dashboard-home-environment-section .dashboard-home-environment-house"))
+
+    def test_arcade_icons_pick_palette_hues_from_the_seed(self):
+        source = (ROOT / "static/js/dashboard-media-shelf.js").read_text(encoding="utf-8")
+        self.assertIn('const MARK_HUES = ["var(--teal-4)", "var(--red-5)", "var(--green-5)", "var(--orange-5)", "var(--purple-5)"];', source)
+        self.assertIn('node.style.setProperty("--koti-icon-color", MARK_HUES[', source)
+
+
 class SceneSecurityButtonPaddingTests(unittest.TestCase):
     def test_buttons_keep_inner_padding_over_the_generic_settings_item_rule(self):
         style = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
