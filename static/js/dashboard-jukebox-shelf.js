@@ -11,7 +11,6 @@
   const API = "/api/shelves/jukebox";
   const ALBUM_PATH = /^\/music\/(?:app\/#\/album\/[A-Za-z0-9_-]+\/show)?$/;
   const COVER = /^\/api\/shelves\/jukebox\/cover\/[A-Za-z0-9_-]+$/;
-  const MARKS = ["music", "headphones", "guitar", "drum", "microphone", "record-vinyl", "compact-disc", "radio"];
 
   let data = null;
   let loaded = false;
@@ -212,7 +211,7 @@
     page = loop(page, pages);
     addedPage = loop(addedPage, addedPages);
 
-    const signature = JSON.stringify([played, added, data.seed, page, addedPage, per, playedRows, addedRows]);
+    const signature = JSON.stringify([played, added, page, addedPage, per, playedRows, addedRows]);
 
     if (ui.signature === signature) return;
 
@@ -236,7 +235,6 @@
 
     ui.signature = signature;
     ui.body.replaceChildren(...content);
-    parts().scatter(ui, MARKS, data.seed);
   }
 
   function refresh() {

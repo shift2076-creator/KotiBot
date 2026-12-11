@@ -6484,21 +6484,6 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   container: home-library / inline-size;
 }
 
-/* Arcade and Jukebox cards: a faint scatter of Font Awesome icons fills the right of the card. */
-.dashboard-home-scatter {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-end: -1.5rem;
-  inline-size: 28.125rem;
-  block-size: 21.5625rem;
-  transform: translateY(-50%);
-  z-index: -1;
-  opacity: .09;
-  color: var(--text);
-  pointer-events: none;
-  transform-origin: right center;
-}
-
 /* Scenes, Security and Library: one faint icon at the bottom right, 95% as tall as its area. Each translate is a
    share of the icon itself (negative x pulls it in from the right, positive y drops it off the bottom), as the
    owner set it. The card clips what hangs over. A very tall card holds the icon to the card's width. */
@@ -6557,30 +6542,6 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   position: absolute;
   --koti-icon-color: currentColor;
   box-shadow: none;
-}
-
-.dashboard-home-scatter .koti-icon {
-  position: absolute;
-  --koti-icon-color: currentColor;
-}
-
-/* A narrower card scales the whole watermark down from its right edge instead of hiding it. */
-@container home-library (width < 30rem) {
-  .dashboard-home-scatter {
-    transform: translateY(-50%) scale(.8);
-  }
-}
-
-@container home-library (width < 24rem) {
-  .dashboard-home-scatter {
-    transform: translateY(-50%) scale(.65);
-  }
-}
-
-@container home-library (width < 20rem) {
-  .dashboard-home-scatter {
-    transform: translateY(-50%) scale(.5);
-  }
 }
 
 /* Arcade and Library: the same row. The cover keeps its own shape (fixed height, width from the image); name, console and time sit

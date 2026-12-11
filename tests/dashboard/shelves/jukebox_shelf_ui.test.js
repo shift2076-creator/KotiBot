@@ -95,17 +95,12 @@ test('hostile text and unexpected paths or covers are never trusted', async () =
   assert.equal(all(page.section, 'dashboard-home-media-image').length, 0);
 });
 
-test('the music watermark sits behind the card, one of each icon, and is not rebuilt on a refresh', async () => {
-  const page = fixture([card([item()])], { ready: true, ...card([item({ title: 'Earlier' })]) });
+test('the Jukebox carries no watermark', async () => {
+  const page = fixture([card([item()])]);
   await page.sync();
-  const marks = all(page.section, 'dashboard-home-scatter');
-  assert.equal(marks.length, 1);
-  assert.equal(page.section.children[0], marks[0]);
-  assert.equal(marks[0].attrs['aria-hidden'], 'true');
-  assert.deepEqual(marks[0].children.map(node => node.className.split(' ')[1]).sort(), ['music', 'headphones', 'guitar',
-    'drum', 'microphone', 'record-vinyl', 'compact-disc', 'radio'].map(n => `koti-fa-${n}`).sort());
-  await page.sync();
-  assert.equal(all(page.section, 'dashboard-home-scatter')[0], marks[0]);
+  for (const name of ['dashboard-home-scatter', 'dashboard-home-marks', 'dashboard-home-watermark']) {
+    assert.equal(all(page.section, name).length, 0);
+  }
 });
 
 test('three to a page; the chevrons loop, and a page with room to spare is centred', async () => {

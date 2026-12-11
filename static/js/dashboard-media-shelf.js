@@ -442,10 +442,6 @@
   }
 
   // The Library card is built from the same parts as this one.
-  // The faint icon watermark behind a card: one of each icon given, in a fixed spot per person (the server
-  // sends a seed made from their user name in that app), over the right of the card with none overlapping.
-  const SCATTER_BOX = { width: 450, height: 345 };
-
   function random(seed) {
     let state = (parseInt(String(seed || ""), 16) || 1) >>> 0;
 
@@ -460,58 +456,11 @@
     };
   }
 
-  function scatterLayout(icons, seed) {
-    const next = random(seed);
-    const sizes = icons.map(name => ({ name, size: Math.round(45 + next() * 51) })).sort((a, b) => b.size - a.size);
-    const placed = [];
-
-    for (const mark of sizes) {
-      const radius = mark.size / 2 + 5;
-
-      for (let tries = 0; tries < 400; tries += 1) {
-        const x = radius * 0.4 + next() * (SCATTER_BOX.width - radius * 0.4);
-        const y = radius * 0.3 + next() * (SCATTER_BOX.height - radius * 0.6);
-
-        if (placed.every(other => Math.hypot(other.x - x, other.y - y) > other.radius + radius)) {
-          placed.push({ name: mark.name, size: mark.size, radius, x, y, turn: Math.round((next() - 0.5) * 50) });
-          break;
-        }
-      }
-    }
-
-    return placed;
-  }
-
-  // Puts the watermark behind ui.body inside ui.section. It is rebuilt only when the person's seed changes.
-  function scatter(ui, icons, seed) {
-    if (ui.mark && ui.markSeed === seed) return;
-
-    const box = el("div", "dashboard-home-scatter");
-
-    box.setAttribute("aria-hidden", "true");
-
-    for (const mark of scatterLayout(icons, seed)) {
-      const node = el("span", `koti-icon koti-fa-${mark.name}`);
-
-      node.style.setProperty("--icon-size", `${mark.size}px`);
-      node.style.left = `${Math.round(mark.x - mark.size / 2)}px`;
-      node.style.top = `${Math.round(mark.y - mark.size / 2)}px`;
-      node.style.transform = `rotate(${mark.turn}deg)`;
-      box.appendChild(node);
-    }
-
-    if (ui.mark) ui.mark.remove();
-
-    ui.mark = box;
-    ui.markSeed = seed;
-    ui.section.insertBefore(box, ui.body);
-  }
-
-  // Arcade and Library watermark. Icons sit only in the card's empty space (`blocks` are the content rectangles,
-  // {x0, y0, x1, y1} in card pixels), scattered with odds that fall off from the bottom-right corner, so they gather
-  // there and thin out toward the top-left. Sizes: one big (60-64 px), one mid (46-52), the rest 30-38. An icon may hang
-  // off the card by up to a third of its size, however far chance takes it. With `flatBottom` the area ends at `height`
-  // like a wall (the Library's rule) and nothing crosses it.
+  // Arcade watermark, placed by a seed the server makes from the person's user name. Icons sit only in the card's
+  // empty space (`blocks` are the content rectangles, {x0, y0, x1, y1} in card pixels), scattered with odds that fall
+  // off from the bottom-right corner, so they gather there and thin out toward the top-left. Sizes: one big (60-64 px),
+  // one mid (46-52), the rest 30-38. An icon may hang off the card by up to a third of its size, however far chance
+  // takes it. With `flatBottom` the area ends at `height` like a wall and nothing crosses it.
   const MARK = { pad: 9, gap: 10, edge: 0.33, turn: 25, reach: 70, tries: 2500 };
 
   function markSizes(count, next) {
@@ -684,7 +633,7 @@
   // narrowest a cover gets is 85px, with 10px between covers.
   const coversFit = width => Math.max(3, Math.floor((width + 10) / 95) || 0);
 
-  window.dashboardShelfParts = { el, icon, control, scatter, scatterLayout, marks, clearMarks, freeLayout, loop, paged, coversFit, coverRows, addedBlock };
+  window.dashboardShelfParts = { el, icon, control, marks, clearMarks, freeLayout, loop, paged, coversFit, coverRows, addedBlock };
 
   window.syncDashboardHomeMediaShelf = function (home) {
     const section = home && home.querySelector("[data-home-media-shelf]");
