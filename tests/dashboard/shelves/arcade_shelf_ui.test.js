@@ -162,6 +162,14 @@ test('the watermark icons sit in free space, gather bottom-right, and hang off t
   assert.notDeepEqual(freeLayout(ICONS, '00ff00ff', W, H, blocks, false), freeLayout(ICONS, 'a1b2c3d4', W, H, blocks, false));
 });
 
+test('a full-screen column gets a bigger, wider cluster', async () => {
+  const { window } = fixture([card()]);
+  const biggest = width => Math.max(...window.dashboardShelfParts.freeLayout(ICONS, 'a1b2c3d4', width, 268, [], false).map(a => a.size));
+  assert.ok(biggest(320) <= 64 && biggest(400) <= 64);
+  assert.ok(biggest(618) >= 75 && biggest(618) <= 80);
+  assert.equal(biggest(900), biggest(618));
+});
+
 test('with a wall, nothing is placed across it', async () => {
   const { window } = fixture([card()]);
   for (const seed of ['a1b2c3d4', '00ff00ff', '1234abcd']) {

@@ -461,7 +461,9 @@
   // off from the bottom-right corner, so they gather there and thin out toward the top-left. Sizes: one big (60-64 px),
   // one mid (46-52), the rest 30-38. An icon may hang off the card by up to a third of its size, however far chance
   // takes it. With `flatBottom` the area ends at `height` like a wall and nothing crosses it.
-  const MARK = { pad: 9, gap: 10, edge: 0.33, turn: 25, reach: 70, tries: 2500 };
+  // Those are the sizes of a card up to 400px wide. Wider cards grow the cluster until, at 618px (a column on a full
+  // screen), icons are 125% and the pull toward the corner reaches 225% as far, as the owner set it.
+  const MARK = { pad: 9, gap: 10, edge: 0.33, turn: 25, reach: 70, tries: 2500, narrow: 400, wide: 618, grow: 0.25, spread: 1.25 };
 
   function markSizes(count, next) {
     const span = (low, high) => Math.round(low + next() * (high - low));
@@ -474,7 +476,9 @@
 
   function freeLayout(icons, seed, width, height, blocks, flatBottom) {
     const next = random(seed);
-    const sizes = markSizes(icons.length, next);
+    const wide = Math.min(Math.max((width - MARK.narrow) / (MARK.wide - MARK.narrow), 0), 1);
+    const sizes = markSizes(icons.length, next).map(size => size * (1 + MARK.grow * wide));
+    const reach = MARK.reach * (1 + MARK.spread * wide);
     const names = icons.slice();
     const placed = [];
 
@@ -503,7 +507,7 @@
         }) && placed.every(other => Math.hypot(other.x - x, other.y - y) > other.size / 2 + half + MARK.gap);
 
         if (free) {
-          const odds = Math.exp(-Math.hypot(width - x, height - y) / MARK.reach);
+          const odds = Math.exp(-Math.hypot(width - x, height - y) / reach);
 
           total += odds;
           spots.push({ x, y, odds });
