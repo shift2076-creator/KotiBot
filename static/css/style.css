@@ -1743,7 +1743,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   align-self: stretch;
   margin-block-start: -2.25rem;
   z-index: -1;
-  background: color-mix(in srgb, var(--teal-4) var(--watermark-mix), var(--watermark-base));
+  background: hsl(from var(--teal-4) h var(--watermark-s) var(--watermark-l));
   clip-path: polygon(50% 0, 100% 2.1rem, 100% 100%, 0 100%, 0 2.1rem);
 }
 
@@ -6490,11 +6490,8 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   container: home-library / inline-size;
 }
 
-/* Watermarks are a flat subdued tint: the hue's deep shade mixed into the card colour (owner, 2026-12-11, 8%). */
-.dashboard-home {
-  --watermark-mix: 8%;
-  --watermark-base: var(--dashboard-home-card-bg, var(--dashboard-aside-bg));
-}
+/* Watermarks are a flat, nearly grey tint: the palette hue's own hue at the base's --watermark-s and
+   --watermark-l (theme-dark.css, theme-light.css; owner, 2026-12-11). */
 
 /* Scenes, Security and Library: one faint icon at the bottom right, 95% as tall as its area. Each translate is a
    share of the icon itself (negative x pulls it in from the right, positive y drops it off the bottom), as the
@@ -6514,19 +6511,19 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
 
 .dashboard-home-watermark-scenes {
   aspect-ratio: 384 / 512;
-  background: color-mix(in srgb, var(--orange-5) var(--watermark-mix), var(--watermark-base));
+  background: hsl(from var(--orange-5) h var(--watermark-s) var(--watermark-l));
   translate: -50% 5%;
 }
 
 .dashboard-home-watermark-security {
   aspect-ratio: 1;
-  background: color-mix(in srgb, var(--red-5) var(--watermark-mix), var(--watermark-base));
+  background: hsl(from var(--red-5) h var(--watermark-s) var(--watermark-l));
   translate: -25% 5%;
 }
 
 .dashboard-home-watermark-library {
   aspect-ratio: 1;
-  background: color-mix(in srgb, var(--green-5) var(--watermark-mix), var(--watermark-base));
+  background: hsl(from var(--green-5) h var(--watermark-s) var(--watermark-l));
   translate: -7% 5%;
 }
 
@@ -6550,7 +6547,7 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
 
 .dashboard-home-marks .koti-icon {
   position: absolute;
-  --koti-icon-color: color-mix(in srgb, var(--mark-hue, var(--text)) var(--watermark-mix), var(--watermark-base));
+  --koti-icon-color: hsl(from var(--mark-hue, var(--text)) h var(--watermark-s) var(--watermark-l));
   box-shadow: none;
 }
 

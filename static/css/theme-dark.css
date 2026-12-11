@@ -3,6 +3,8 @@
  * static/css/themes/; edit those, not this file.
  */
 :root {
+  --watermark-s: 2%;
+  --watermark-l: 25%;
   --background: #171b19;
     --background-2: #212524;
     --background-elevated: #08100d;
