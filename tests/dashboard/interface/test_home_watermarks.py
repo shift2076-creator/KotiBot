@@ -29,7 +29,7 @@ class HomeBackgroundTests(unittest.TestCase):
         self.assertIn("--dashboard-home-bg: #c5cece;", self.light)
 
     def test_each_theme_has_the_owners_footer_colour_and_the_footer_takes_it(self):
-        for theme, colour in (("black", "#0a0a0a"), ("dark", "#0e0e0e"), ("subdued", "#202020"), ("light", "#d9d9d9")):
+        for theme, colour in (("black", "#040707"), ("dark", "#1d2323"), ("subdued", "#252c2c"), ("light", "#d3dcdc")):
             css = (ROOT / f"static/css/themes/{theme}.css").read_text(encoding="utf-8")
             self.assertIn(f"--dashboard-footer-bg: {colour};", css)
         aside = self.style[self.style.index("\n.dashboard-aside {"):]
