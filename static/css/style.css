@@ -6611,6 +6611,16 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   padding-block-end: calc(var(--outer-space) * 2);
 }
 
+/* A card showing only its title row (nothing playing, nothing recent) keeps the normal padding below it, and
+   "Recently added" right under the title has no extra space above it. */
+.dashboard-home .dashboard-home-media-section.dashboard-home-media-section:has(.dashboard-home-nowplaying-head:only-child) {
+  padding-block-end: var(--outer-space);
+}
+
+.dashboard-home .dashboard-home-nowplaying-head + .dashboard-home-recent {
+  margin-block-start: 0;
+}
+
 /* Theater's buttons end its contents: their own padding does not add to that room, so the button names sit as
    far from the edge below as covers and names do on the other cards. */
 .dashboard-home [data-home-media-shelf] .dashboard-home-nowplaying-controls {

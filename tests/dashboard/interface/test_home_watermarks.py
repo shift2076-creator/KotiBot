@@ -85,6 +85,20 @@ class WatermarkColourAndTitleSpaceTests(unittest.TestCase):
         self.assertIn('node.style.setProperty("--koti-icon-color", MARK_HUES[', source)
 
 
+class TitleOnlyCardSpaceTests(unittest.TestCase):
+    def setUp(self):
+        self.style = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
+
+    def rule(self, selector):
+        start = self.style.index("\n" + selector + " {")
+        return self.style[start:self.style.index("}", start)]
+
+    def test_a_title_only_card_and_a_band_under_the_title_have_no_extra_space(self):
+        self.assertIn("padding-block-end: var(--outer-space);", self.rule(
+            ".dashboard-home .dashboard-home-media-section.dashboard-home-media-section:has(.dashboard-home-nowplaying-head:only-child)"))
+        self.assertIn("margin-block-start: 0;", self.rule(".dashboard-home .dashboard-home-nowplaying-head + .dashboard-home-recent"))
+
+
 class SceneSecurityButtonPaddingTests(unittest.TestCase):
     def test_buttons_keep_inner_padding_over_the_generic_settings_item_rule(self):
         style = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
