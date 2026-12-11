@@ -1,7 +1,7 @@
 "use strict";
 
-// What this person shows on Home: the two parts of the five media cards, and how many rows each of six
-// sections has. The choices come with the page (window.KOTIBOT_HOME_PREFS) and are stored on the person's
+// What this person shows on Home: the two parts of the five media cards, and how many rows each Recently added
+// section has. The choices come with the page (window.KOTIBOT_HOME_PREFS) and are stored on the person's
 // account by /api/security/my-dashboard. Where the cards sit and which are hidden is dashboard-layout.js; this
 // file describes Home to it, and draws the media cards' title menu.
 (function () {
@@ -21,7 +21,7 @@
     ["theater", "Theater", "syncDashboardHomeMediaShelf", 3, [["line", 1], ["cover", 1]]]
   ];
   const MEDIA = ["arcade", "jukebox", "library", "photos", "theater"];
-  const ROWS = ["arcade_added", "jukebox_now", "jukebox_added", "library_added", "photos_added", "theater_added"];
+  const ROWS = ["arcade_added", "jukebox_added", "library_added", "photos_added", "theater_added"];
   const MAX_ROWS = 5;
   const OFF = { card: "hidden", now: "now_off", added: "added_off" };
 

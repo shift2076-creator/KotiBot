@@ -5,7 +5,7 @@ Only choices that differ from the default are stored, so an account that never o
 
 CARDS = ("scenes", "security", "documents", "search", "feed", "arcade", "jukebox", "library", "photos", "theater")
 MEDIA = ("arcade", "jukebox", "library", "photos", "theater")
-ROWS = ("arcade_added", "jukebox_now", "jukebox_added", "library_added", "photos_added", "theater_added")
+ROWS = ("arcade_added", "jukebox_added", "library_added", "photos_added", "theater_added")
 MAX_ROWS = 5
 # part -> (stored list, the cards it applies to)
 SHOWN = {"card": ("hidden", CARDS), "now": ("now_off", MEDIA), "added": ("added_off", MEDIA)}

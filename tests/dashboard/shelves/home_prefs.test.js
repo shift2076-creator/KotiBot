@@ -31,7 +31,7 @@ test('with nothing saved every card and section shows, one row each', () => {
   assert.equal(prefs.shows('arcade'), true);
   assert.equal(prefs.now('library'), true);
   assert.equal(prefs.added('theater'), true);
-  assert.equal(prefs.rows('jukebox_now'), 1);
+  assert.equal(prefs.rows('jukebox_added'), 1);
 });
 
 test('a rows choice is applied at once and sent; 0 hides and keeps the row count', async () => {

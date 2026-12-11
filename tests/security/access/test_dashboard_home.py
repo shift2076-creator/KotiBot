@@ -14,10 +14,10 @@ class DashboardHomePrefsTests(unittest.TestCase):
 
     def test_hide_show_and_rows(self):
         saved = stored_prefs(changed_prefs(None, "theater", "card", False))
-        saved = stored_prefs(changed_prefs(saved, "jukebox", "now_rows", 5))
+        saved = stored_prefs(changed_prefs(saved, "jukebox", "added_rows", 5))
         saved = stored_prefs(changed_prefs(saved, "library", "added", False))
-        self.assertEqual(saved, {"hidden": ["theater"], "added_off": ["library"], "rows": {"jukebox_now": 5}})
-        self.assertEqual(stored_prefs(changed_prefs(saved, "theater", "card", True))["rows"], {"jukebox_now": 5})
+        self.assertEqual(saved, {"hidden": ["theater"], "added_off": ["library"], "rows": {"jukebox_added": 5}})
+        self.assertEqual(stored_prefs(changed_prefs(saved, "theater", "card", True))["rows"], {"jukebox_added": 5})
 
     def test_no_rows_hides_the_section_and_a_count_brings_it_back(self):
         saved = stored_prefs(changed_prefs(None, "jukebox", "added_rows", 3))
@@ -28,7 +28,7 @@ class DashboardHomePrefsTests(unittest.TestCase):
 
     def test_only_real_settings_are_accepted(self):
         for card, part, value in (
-            ("weather", "card", False), ("scenes", "now", False), ("arcade", "now_rows", 2),
+            ("weather", "card", False), ("scenes", "now", False), ("arcade", "now_rows", 2), ("jukebox", "now_rows", 2),
             ("jukebox", "added_rows", -1), ("jukebox", "added_rows", 6), ("jukebox", "added_rows", "2"),
             ("jukebox", "added_rows", True), ("arcade", "card", "no"), ("arcade", "size", 1),
         ):

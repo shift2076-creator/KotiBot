@@ -203,22 +203,22 @@
     const prefs = window.dashboardHomePrefs;
     const played = prefs.now("jukebox") ? data.items : [];
     const added = prefs.added("jukebox") ? data.added || [] : [];
-    const playedRows = prefs.rows("jukebox_now");
     const addedRows = prefs.rows("jukebox_added");
-    const pages = Math.ceil(played.length / (per * playedRows));
+    // Now playing is shown or hidden, one row; only Recently added has a rows choice.
+    const pages = Math.ceil(played.length / per);
     const addedPages = Math.ceil(added.length / (per * addedRows));
 
     page = loop(page, pages);
     addedPage = loop(addedPage, addedPages);
 
-    const signature = JSON.stringify([played, added, page, addedPage, per, playedRows, addedRows]);
+    const signature = JSON.stringify([played, added, page, addedPage, per, addedRows]);
 
     if (ui.signature === signature) return;
 
     const content = [head()];
 
     if (played.length) {
-      content.push(block(played, page, playedRows, true, ["Previous page", "Next page"], delta => {
+      content.push(block(played, page, 1, true, ["Previous page", "Next page"], delta => {
         page = loop(page + delta, pages);
         render(section);
       }));
