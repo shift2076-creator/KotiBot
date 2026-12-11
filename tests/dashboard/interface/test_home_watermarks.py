@@ -99,6 +99,15 @@ class TitleOnlyCardSpaceTests(unittest.TestCase):
         self.assertIn("margin-block-start: 0;", self.rule(".dashboard-home .dashboard-home-nowplaying-head + .dashboard-home-recent"))
 
 
+class HeaderButtonsAreBareIconsTests(unittest.TestCase):
+    def test_header_buttons_have_no_circle_and_no_visible_label(self):
+        style = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
+        label = style[style.index(".dashboard-header-nav .smart-home-filter-label {"):]
+        self.assertIn("clip-path: inset(50%);", label[:label.index("}")])
+        self.assertIn("min-inline-size: 0;", style[style.index(".dashboard-header-nav .smart-home-filter-btn {"):][:200])
+        self.assertIn("background: none;", style[style.index(".dashboard-header-nav .smart-home-filter-circle,"):][:420])
+
+
 class SceneSecurityButtonPaddingTests(unittest.TestCase):
     def test_buttons_keep_inner_padding_over_the_generic_settings_item_rule(self):
         style = (ROOT / "static/css/style.css").read_text(encoding="utf-8")

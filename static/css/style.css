@@ -6741,9 +6741,11 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
 /* The header's buttons take the Home hover box, with the same room around the circle and label as Home's
    buttons. The negative margin gives the padding back, so the header does not grow or move. */
 .dashboard-header-nav .smart-home-filter-btn {
-  min-inline-size: calc(var(--control-size) * 2);
+  position: relative;
+  min-inline-size: 0;
   margin-block: calc(var(--inner-space) * -1);
   padding: var(--inner-space) 0;
+  padding-inline: calc(var(--inner-space) * .5);
   border: 1px solid transparent;
   border-radius: var(--inner-radius);
 }
@@ -6754,13 +6756,29 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   outline: none;
 }
 
-/* The box is the highlight, so the circle keeps its own colour inside it. */
-.dashboard-header-nav .smart-home-filter-btn:is(:hover, :focus-visible):not([aria-pressed="true"]) .smart-home-filter-circle {
-  background: color-mix(in srgb, var(--text) 16%, var(--dashboard-home-bg, var(--background)));
+/* Header buttons are bare icons: no circle and no visible label (the label stays for screen readers). The
+   selected one takes the primary colour. */
+.dashboard-header-nav .smart-home-filter-circle,
+.dashboard-header-nav .smart-home-filter-btn:is(:hover, :focus-visible):not([aria-pressed="true"]) .smart-home-filter-circle,
+.dashboard-header-nav .smart-home-filter-btn[aria-pressed="true"] .smart-home-filter-circle {
+  background: none;
+}
+
+.dashboard-header-nav .smart-home-filter-btn[aria-pressed="true"] .smart-home-filter-circle {
+  --koti-icon-color: var(--primary);
+}
+
+.dashboard-header-nav .smart-home-filter-label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .dashboard-header-nav .smart-home-filter {
-  gap: 0;
+  gap: var(--inner-space);
 }
 
 /* Home cards a person put away (Settings, Dashboard). */
@@ -7162,7 +7180,7 @@ body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientC
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  row-gap: var(--outer-space);
+  gap: var(--outer-space) var(--inner-space);
   margin-inline-start: auto;
 }
 
@@ -7172,14 +7190,6 @@ body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientC
 
 body:not([data-settings-page], [data-videos-open]) #dashboardHeader[data-dashboard-page="home"] .dashboard-header-notifications {
   display: flex;
-}
-
-/* On a phone the buttons close up to their labels so a page's row and Settings share a line; circles keep their size. */
-@media (max-width: 30rem) {
-  .dashboard-header-nav .smart-home-filter-btn {
-    min-inline-size: var(--control-size);
-    padding-inline: calc(var(--inner-space) * .25);
-  }
 }
 
 /* The main area insets its content two outer spaces from the top in landscape and none in portrait; the header sits one from the top in both, as in the approved mockup. */
