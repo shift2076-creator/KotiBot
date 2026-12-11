@@ -43,6 +43,16 @@ class HomeBackgroundTests(unittest.TestCase):
             source = (ROOT / f"static/js/dashboard-{name}-shelf.js").read_text(encoding="utf-8")
             self.assertNotIn("dashboard-home-library-rule", source)
 
+    def test_the_media_cards_share_one_vertical_spacing(self):
+        shared = self.style[self.style.index(":is(.dashboard-home-library-section, [data-home-media-shelf]) {"):]
+        self.assertIn("padding-block-end: calc(var(--outer-space) * 2);", shared[:shared.index("}")])
+        band = self.style[self.style.index("\n.dashboard-home .dashboard-home-recent {"):]
+        self.assertIn("padding: calc(var(--outer-space) * 2) var(--cover-inset);", band[:band.index("}")])
+        for rule in (".dashboard-home-media-section.dashboard-home-library-section {",
+                     ".dashboard-home-media-section[data-home-media-shelf] {"):
+            for part in self.style.split(rule)[1:]:
+                self.assertNotIn("padding-block-end", part[:part.index("}")])
+
     def test_home_uses_the_tokens_with_fallbacks(self):
         self.assertIn("body:has(.dashboard-home) {\n  background: var(--dashboard-home-bg, var(--background));", self.style)
         self.assertIn("background: var(--dashboard-home-card-bg, var(--dashboard-aside-bg));", self.style)

@@ -6386,7 +6386,6 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   display: flex;
   flex-direction: column;
   gap: var(--outer-space);
-  padding-block-end: calc(var(--outer-space) * 3);
 }
 
 .dashboard-home .dashboard-home-library-section[hidden] {
@@ -6606,10 +6605,15 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   padding-block-end: calc(var(--outer-space) * 2.75);
 }
 
-/* Theater: the same bottom padding as the Library and Arcade cards. */
-.dashboard-home .dashboard-home-media-section[data-home-media-shelf] {
-  /* Extra room under the buttons (owner, 2026-12-09). */
-  padding-block-end: calc(var(--outer-space) * 2.25);
+/* The five media cards share one bottom padding. With "Recently added" the band holds the same room instead. */
+.dashboard-home .dashboard-home-media-section:is(.dashboard-home-library-section, [data-home-media-shelf]) {
+  padding-block-end: calc(var(--outer-space) * 2);
+}
+
+/* Theater's buttons end its contents: their own padding does not add to that room, so the button names sit as
+   far from the edge below as covers and names do on the other cards. */
+.dashboard-home [data-home-media-shelf] .dashboard-home-nowplaying-controls {
+  margin-block-end: calc(-1 * (var(--inner-space) + 1px));
 }
 
 /* Equal room above and below the length and progress line: the column gap plus this margin above, and the
