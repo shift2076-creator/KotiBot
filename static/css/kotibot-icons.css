@@ -292,6 +292,7 @@
 .koti-fa-user-lock { --koti-icon-url: url("../img/dashboard-icons/fas__user-lock.svg"); }
 .koti-icon-sensor { --koti-icon-url: url("../img/dashboard-icons/koti__sensor.svg"); }
 .koti-icon-matter { --koti-icon-url: url("../img/dashboard-icons/koti__matter.svg"); }
+.koti-icon-wiki-w { --koti-icon-url: url("../img/dashboard-icons/koti__wiki-w.svg"); }
 .koti-icon-calibrate { --koti-icon-url: url("../img/dashboard-icons/koti__calibrate.svg"); }
 .koti-icon-grid-split { --koti-icon-url: url("../img/dashboard-icons/koti__grid-split.svg"); }
 .koti-fa-satellite-dish { --koti-icon-url: url("../img/dashboard-icons/fas__satellite-dish.svg"); }

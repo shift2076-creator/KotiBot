@@ -6218,6 +6218,11 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   display: contents;
 }
 
+/* The icon's circle exists in landscape only; the portrait tab bar keeps the bare icon. */
+.aside-circle {
+  display: contents;
+}
+
 /* The More panel and its tab only exist in portrait. */
 .aside-sheet {
   display: contents;
@@ -6286,12 +6291,6 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
     padding-inline: clamp(calc(var(--inner-space) * .5), 5cqi - 2.25rem, calc(var(--outer-space) * 2));
   }
 
-  /* The panel wrapper breaks the sibling selector before Documents, so it is named too. */
-  .aside-group + .aside-group,
-  .aside-sheet > .aside-group-docs {
-    border-inline-start: 1px solid var(--border);
-  }
-
   .aside-group-home,
   .aside-group-entertainment {
     --aside-columns: 2;
@@ -6315,15 +6314,47 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
     inline-size: auto;
   }
 
+  /* Footer buttons are the standard circle and icon, each in its own colour (owner, 2026-12-11), with no
+     active effect and no rules between groups. */
+  .aside-circle {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--control-size);
+    block-size: var(--control-size);
+    border-radius: 50%;
+    background: var(--aside-circle-bg, var(--dashboard-aside-bg));
+    color: var(--aside-circle-color, #7d8686);
+  }
+
+  .aside-circle > .koti-icon {
+    --icon-size: var(--circle-glyph-size);
+  }
+
+  .aside-group .aside-link.active:not(:hover):not(:focus-visible) {
+    color: var(--text);
+  }
+
+  .aside-link[data-aside="home"] { --aside-circle-bg: var(--teal-4); --aside-circle-color: #fff; }
+  .aside-link[data-aside="controls"] { --aside-circle-bg: hsl(120 50% 22%); --aside-circle-color: #fff; }
+  .aside-link[data-aside="monitor"] { --aside-circle-bg: hsl(253 32% 38%); --aside-circle-color: #fff; }
+  .aside-link[data-aside="sensors"] { --aside-circle-bg: hsl(180 55% 17%); --aside-circle-color: #fff; }
+  .aside-link[data-aside="smarthome"] { --aside-circle-bg: hsl(0 50% 24%); --aside-circle-color: #fff; }
+  .aside-link[data-aside="documents"] { --aside-circle-bg: hsl(180 24% 60%); --aside-circle-color: #141919; }
+  .aside-link[data-aside="photos"] { --aside-circle-bg: hsl(253 28% 68%); --aside-circle-color: #141919; }
+  .aside-link[data-aside="arcade"] { --aside-circle-bg: var(--purple-5); --aside-circle-color: #fff; }
+  .aside-link[data-aside="library"] { --aside-circle-bg: var(--green-5); --aside-circle-color: #fff; }
+  .aside-link[data-aside="jukebox"] { --aside-circle-bg: var(--orange-5); --aside-circle-color: #fff; }
+  .aside-link[data-aside="theater"] { --aside-circle-bg: var(--red-5); --aside-circle-color: #fff; }
+  .aside-link[data-aside="wiki"] { --aside-circle-bg: #f1f4f4; --aside-circle-color: #2b3030; }
+  .aside-link[data-aside="settings"] { --aside-circle-bg: hsl(180 14% 20%); --aside-circle-color: hsl(180 22% 66%); }
+
   /* Collapsed: the groups wrap into rows. */
   @container koti-footer (max-width: 50.5rem) {
     .aside-nav {
       flex-wrap: wrap;
       row-gap: calc(var(--outer-space) * 1.5);
-    }
-
-    .aside-nav .aside-group-home {
-      border-inline-start: 0;
     }
 
     .aside-nav .aside-group {

@@ -1,0 +1,8 @@
+<!-- Overlapping W / KotiBot custom icon, stand-in for the offline wiki -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="koti-wiki-w-title">
+  <title id="koti-wiki-w-title">Wiki</title>
+  <g fill="none" stroke="currentColor" stroke-width="52" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M64 120l72 280 96-208 96 208 72-280" />
+    <path d="M136 120l96 280 96-208 96 208" opacity=".55" transform="translate(0 0)"/>
+  </g>
+</svg>

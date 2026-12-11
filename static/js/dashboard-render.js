@@ -956,7 +956,7 @@ const DASHBOARD_ASIDE_SERVICES_ENTERTAINMENT = [
 ];
 
 const DASHBOARD_ASIDE_SERVICES_WIKI = [
-  { label: "Wiki", icon: "koti-fa-globe", service: "wiki" }
+  { label: "Wiki", icon: "koti-icon-wiki-w", service: "wiki" }
 ];
 
 function dashboardAsideServiceUrl(service) {
@@ -967,13 +967,14 @@ function dashboardAsideServiceLinksHtml(services) {
   return services.map(service => `
       <a
         class="aside-link"
+        data-aside="${escAttr(service.service)}"
         href="${escAttr(dashboardAsideServiceUrl(service))}"
         target="_blank"
         rel="noopener noreferrer"
         title="${escAttr(service.label)}"
         aria-label="${escAttr(service.label)}"
       >
-        ${window.dashboardIconHtml(service.icon)}
+        <span class="aside-circle">${window.dashboardIconHtml(service.icon)}</span>
         <span class="aside-label">${esc(service.label)}</span>
       </a>
   `).join("");
@@ -1077,75 +1078,81 @@ window.renderDashboardAside = function () {
       <div class="aside-group aside-group-home">
         <button
           id="asideHomeLogoToggle"
+          data-aside="home"
           class="aside-link ${renderHomepage ? "active" : ""} ${homeDiscoveryAttention ? "attention" : ""}"
           type="button"
           title="KotiBot Home"
           aria-label="KotiBot Home"
           data-dashboard-action="aside-home"
         >
-          ${window.dashboardIconHtml("kotibot", "aside-home-icon")}
+          <span class="aside-circle">${window.dashboardIconHtml("kotibot", "aside-home-icon")}</span>
           <span class="aside-label">Home</span>
         </button>
 
 ${combinedView ? `
         <button
           id="asideRenderSmartHomeToggle"
+          data-aside="smarthome"
           class="aside-link ${renderSmartHome ? "active" : ""}"
           type="button"
           title="Smart Home"
           aria-label="Smart Home"
           data-dashboard-action="aside-render-smarthome"
         >
-          ${window.dashboardIconHtml("koti-fa-table-cells-large")}
+          <span class="aside-circle">${window.dashboardIconHtml("koti-fa-table-cells-large")}</span>
           <span class="aside-label">Smart Home</span>
         </button>
 ` : `
         <button
           id="asideRenderControlsToggle"
+          data-aside="controls"
           class="aside-link ${renderControls ? "active" : ""}"
           type="button"
           title="System Controls"
           aria-label="System Controls"
           data-dashboard-action="aside-render-controls"
         >
-          ${window.dashboardIconHtml("toggle_on", "aside-controls-icon")}
+          <span class="aside-circle">${window.dashboardIconHtml("toggle_on", "aside-controls-icon")}</span>
           <span class="aside-label">Controls</span>
         </button>
 
         <button
           id="asideRenderMonitorsToggle"
+          data-aside="monitor"
           class="aside-link ${renderMonitors ? "active" : ""}"
           type="button"
           title="Monitor Camera Feeds"
           aria-label="Monitor Camera Feeds"
           data-dashboard-action="aside-render-monitors"
         >
-          ${window.dashboardIconHtml("videocam")}
+          <span class="aside-circle">${window.dashboardIconHtml("videocam")}</span>
           <span class="aside-label">Monitor</span>
         </button>
 
         <button
           id="asideRenderSensorsToggle"
+          data-aside="sensors"
           class="aside-link ${renderSensors ? "active" : ""}"
           type="button"
           title="System Sensors"
           aria-label="System Sensors"
           data-dashboard-action="aside-render-sensors"
         >
-          ${window.dashboardIconHtml("sensors")}
+          <span class="aside-circle">${window.dashboardIconHtml("sensors")}</span>
           <span class="aside-label">Sensors</span>
         </button>
 `}
 
         <button
           id="asideMoreToggle"
+          data-aside="more"
           class="aside-link"
           type="button"
           title="More"
           aria-label="More"
           popovertarget="asideMoreSheet"
         >
-          ${window.dashboardIconHtml("koti-fa-grip")}
+          <span class="aside-circle">${window.dashboardIconHtml("koti-fa-grip")}</span>
           <span class="aside-label">More</span>
         </button>
       </div>
@@ -1163,13 +1170,14 @@ ${combinedView ? `
         ${dashboardAsideServiceLinksHtml(DASHBOARD_ASIDE_SERVICES_WIKI)}
         <button
           id="asideSettingsToggle"
+          data-aside="settings"
           class="aside-link"
           type="button"
           title="KotiBot Settings"
           aria-label="KotiBot Settings"
           data-dashboard-action="aside-show-settings"
         >
-          ${window.dashboardIconHtml("settings")}
+          <span class="aside-circle">${window.dashboardIconHtml("settings")}</span>
           <span class="aside-label">Settings</span>
         </button>
       </div>
