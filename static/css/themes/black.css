@@ -24,7 +24,7 @@
   --dashboard-footer-bg: #000000; /* footer */
 
   /* Repeating logo behind the page */
-  --body-overlay-bg: hsl(180 52% 0% / 17.5%);
+  --body-overlay-bg: hsl(180 52% 0% / 10%);
 
   /* Text */
   --text: #d8dcdc;                /* titles and body text */
