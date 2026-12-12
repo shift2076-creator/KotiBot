@@ -258,11 +258,18 @@ test('the chevrons turn the files a page at a time and hide at either end', asyn
   assert.equal(titles(section)[0], 'f0');
 });
 
-test('PDF and CSV are two-tone: the lettering takes the text colour in either theme', () => {
-  const style = fs.readFileSync(path.resolve(__dirname, '../../..', 'static/css/style.css'), 'utf8');
+test('every kind draws its symbol over a white page, and each symbol file exists', () => {
+  const root = path.resolve(__dirname, '../../..');
+  const style = fs.readFileSync(path.join(root, 'static/css/style.css'), 'utf8');
 
-  assert.match(style, /\.dashboard-home-docs-icon:is\(\.koti-fa-file-pdf, \.koti-fa-file-csv\)::after \{[^}]*background: var\(--text\);/);
-  assert.ok(!style.includes('[data-theme="light"] .dashboard-home-docs-icon'));
+  for (const name of ['pdf', 'word', 'excel', 'csv', 'powerpoint', 'image', 'zipper', 'lines', 'code']) {
+    const rule = style.match(new RegExp(`\\.dashboard-home-docs-icon\\.koti-fa-file-${name} \\{[^}]*--symbol: url\\("\\.\\./([^"]+)"\\)`));
+
+    assert.ok(rule, name);
+    assert.ok(fs.readFileSync(path.join(root, 'static', rule[1]), 'utf8').includes('<path'), name);
+  }
+
+  assert.match(style, /\.dashboard-home-docs-icon::after \{[^}]*background: var\(--symbol-color, var\(--paper-grey\)\);/);
 });
 
 test('the card never builds its page with innerHTML', () => {

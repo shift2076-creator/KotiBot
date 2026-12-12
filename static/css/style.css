@@ -2766,29 +2766,34 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   --icon-size: var(--control-size);
 }
 
-/* File kinds by colour; text, code and unknown files keep the text colour. */
-.dashboard-home-docs-icon.koti-fa-file-pdf { --koti-icon-color: var(--red-5); }
-.dashboard-home-docs-icon.koti-fa-file-word { --koti-icon-color: var(--orange-5); }
-.dashboard-home-docs-icon:is(.koti-fa-file-excel, .koti-fa-file-csv) { --koti-icon-color: var(--green-5); }
-.dashboard-home-docs-icon.koti-fa-file-powerpoint { --koti-icon-color: var(--orange-5); }
-.dashboard-home-docs-icon.koti-fa-file-image { --koti-icon-color: var(--teal-4); }
-.dashboard-home-docs-icon.koti-fa-file-zipper { --koti-icon-color: var(--text); }
-
-/* PDF and CSV are two-tone: a coloured page with the lettering in the text colour. */
+/*
+ * A file is a white page with its symbol in the kind's colour: the page is the
+ * icon itself and the symbol is drawn over it. Unknown files are a blank page.
+ */
+.dashboard-home-docs-icon:not(.koti-fa-file-pdf, .koti-fa-file-csv) { --koti-icon-url: url("../img/dashboard-icons/fas__file.svg"); }
 .dashboard-home-docs-icon.koti-fa-file-csv { --koti-icon-url: url("../img/dashboard-icons/fas__file-pdf.svg"); }
+.dashboard-home-docs-icon { --koti-icon-color: var(--paper); }
 
-.dashboard-home-docs-icon:is(.koti-fa-file-pdf, .koti-fa-file-csv)::after {
+.dashboard-home-docs-icon::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--text);
-  -webkit-mask: var(--letters) center / contain no-repeat;
-  mask: var(--letters) center / contain no-repeat;
+  background: var(--symbol-color, var(--paper-grey));
+  -webkit-mask: var(--symbol) center / contain no-repeat;
+  mask: var(--symbol) center / contain no-repeat;
   pointer-events: none;
 }
 
-.dashboard-home-docs-icon.koti-fa-file-pdf { --letters: url("../img/dashboard-icons/fas__file-pdf-letters.svg"); }
-.dashboard-home-docs-icon.koti-fa-file-csv { --letters: url("../img/dashboard-icons/fas__file-csv-letters.svg"); }
+.dashboard-home-docs-icon.koti-fa-file { --symbol-color: transparent; }
+.dashboard-home-docs-icon.koti-fa-file-pdf { --symbol-color: var(--paper-red); --symbol: url("../img/dashboard-icons/fas__file-pdf-letters.svg"); }
+.dashboard-home-docs-icon.koti-fa-file-csv { --symbol-color: var(--paper-green); --symbol: url("../img/dashboard-icons/fas__file-csv-letters.svg"); }
+.dashboard-home-docs-icon.koti-fa-file-word { --symbol-color: var(--paper-orange); --symbol: url("../img/dashboard-icons/koti__mark-word.svg"); }
+.dashboard-home-docs-icon.koti-fa-file-excel { --symbol-color: var(--paper-green); --symbol: url("../img/dashboard-icons/koti__mark-excel.svg"); }
+.dashboard-home-docs-icon.koti-fa-file-powerpoint { --symbol-color: var(--paper-orange); --symbol: url("../img/dashboard-icons/koti__mark-powerpoint.svg"); }
+.dashboard-home-docs-icon.koti-fa-file-image { --symbol-color: var(--paper-teal); --symbol: url("../img/dashboard-icons/koti__mark-image.svg"); }
+.dashboard-home-docs-icon.koti-fa-file-zipper { --symbol: url("../img/dashboard-icons/koti__mark-zipper.svg"); }
+.dashboard-home-docs-icon.koti-fa-file-lines { --symbol: url("../img/dashboard-icons/koti__mark-lines.svg"); }
+.dashboard-home-docs-icon.koti-fa-file-code { --symbol: url("../img/dashboard-icons/koti__mark-code.svg"); }
 
 .dashboard-home-docs-name {
   flex-shrink: 0;
