@@ -227,7 +227,12 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
         self.assertIn("grid-template-columns: minmax(0, 1fr);", stack[:stack.index("}")])
         grid = self.css[self.css.index(".dashboard-home-pair :is(.dashboard-home-arm-row, .dashboard-home-light-row) {"):]
         grid = grid[:grid.index("}")]
-        self.assertIn("grid-template-columns: repeat(4, minmax(0, 1fr));", grid)
+        # Scenes and Security sit on the Documents card's columns (same tile width, gap and side inset).
+        self.assertIn("grid-template-columns: repeat(auto-fill, var(--dashboard-home-mode-button-width));", grid)
+        self.assertIn("margin-inline: calc((var(--inner-space) * 2.5) - (var(--outer-space) * .5));", grid)
+        self.assertIn("--docs-tile-width: calc(var(--control-size) * 2);", self.css)
+        self.assertIn("--dashboard-home-mode-button-width: calc(var(--control-size) * 2);", self.css)
+        self.assertIn("grid-template-columns: repeat(4, minmax(0, var(--dashboard-home-mode-button-width)));", self.css)
         # Icon on top, label under: the pair adds no row-direction override to the shared button rule.
         self.assertNotIn(".dashboard-home-pair :is(.dashboard-home-arm-btn, .dashboard-home-light-btn)", self.css)
         # Security's third button stays in the row.

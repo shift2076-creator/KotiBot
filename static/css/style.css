@@ -3078,13 +3078,18 @@ a.dashboard-home-media-link:focus-visible {
   inline-size: min(100%, var(--dashboard-home-mode-button-width));
 }
 
-/* Home Scenes and Security: one row of buttons each, icon on top and label under. Both use the
-   same four columns across the card, so Security's three line up under Scenes' first three. */
+/* Home Scenes and Security: one row of buttons each, icon on top and label under, on the Documents card's
+   columns: the same tile width, gap, side inset and narrow-card count. */
+.dashboard-home-pair > .dashboard-home-block > .dashboard-home-card {
+  container: home-modes / inline-size;
+}
+
 .dashboard-home-pair :is(.dashboard-home-arm-row, .dashboard-home-light-row) {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  justify-content: stretch;
+  grid-template-columns: repeat(auto-fill, var(--dashboard-home-mode-button-width));
+  justify-content: space-between;
   justify-items: center;
   column-gap: calc(var(--inner-space) * .5);
+  margin-inline: calc((var(--inner-space) * 2.5) - (var(--outer-space) * .5));
 }
 
 .dashboard-home-pair .dashboard-home-arm-row > :last-child:nth-child(odd) {
@@ -3092,11 +3097,10 @@ a.dashboard-home-media-link:focus-visible {
   justify-self: center;
 }
 
-/* Security's three buttons keep Scenes' column width but sit centred in the card. */
-.dashboard-home-pair .dashboard-home-arm-row {
-  --dashboard-home-pair-gap: calc(var(--inner-space) * .5);
-  grid-template-columns: repeat(3, minmax(0, calc((100% - (var(--dashboard-home-pair-gap) * 3)) / 4)));
-  justify-content: center;
+@container home-modes (width < 28rem) {
+  .dashboard-home-pair :is(.dashboard-home-arm-row, .dashboard-home-light-row) {
+    grid-template-columns: repeat(4, minmax(0, var(--dashboard-home-mode-button-width)));
+  }
 }
 
 .dashboard-home-arm-btn,
