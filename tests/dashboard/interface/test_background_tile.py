@@ -33,7 +33,7 @@ class BackgroundTileTests(unittest.TestCase):
         rule = css[css.index("body::before {"):]
         rule = rule[:rule.index("}")]
         self.assertIn("z-index: -1;", rule)
-        self.assertIn("background-color: hsl(from var(--page-bg) h s calc(l - 2));", rule)
+        self.assertIn("background-color: hsl(from var(--page-bg) h s calc(l - 1.5));", rule)
         for theme in (ROOT / "static/css").rglob("*.css"):
             self.assertNotIn("--body-overlay-bg", theme.read_text(encoding="utf-8"), theme.name)
 
