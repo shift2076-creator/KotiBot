@@ -525,6 +525,8 @@ class ArcadeTitleIconTests(unittest.TestCase):
         self.assertIn('"koti-icon koti-icon-joystick dashboard-home-mode-icon"', script)
         self.assertIn('.koti-icon-joystick { --koti-icon-url: url("../img/dashboard-icons/koti__joystick.svg"); }', css)
         self.assertTrue((root / "static/img/dashboard-icons/koti__joystick.svg").is_file())
+        render = (root / "static/js/dashboard-render.js").read_text(encoding="utf-8")
+        self.assertIn('{ label: "Arcade", icon: "koti-icon-joystick",', render)
 
 
 class JukeboxIconTests(unittest.TestCase):
