@@ -61,7 +61,7 @@ class HomeBackgroundTests(unittest.TestCase):
                 self.assertNotIn("padding-block-end", part[:part.index("}")])
 
     def test_home_uses_the_tokens_with_fallbacks(self):
-        self.assertIn("body:has(.dashboard-home) {\n  background: var(--dashboard-home-bg, var(--background));", self.style)
+        self.assertIn("body:has(.dashboard-home) {\n  --page-bg: var(--dashboard-home-bg, var(--background));\n  background: var(--page-bg);", self.style)
         self.assertIn("background: var(--dashboard-home-card-bg, var(--dashboard-aside-bg));", self.style)
 
 

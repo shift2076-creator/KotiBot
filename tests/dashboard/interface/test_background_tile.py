@@ -28,10 +28,14 @@ class BackgroundTileTests(unittest.TestCase):
         self.assertIn('mask-image: url("/static/img/KotiBot-tile.svg");', rule)
         self.assertIn(f"mask-size: {edge}px {edge}px;", rule)
 
-    def test_each_theme_sets_its_own_logo_colour(self):
-        for theme in ("black", "dark", "subdued", "light"):
-            css = (ROOT / f"static/css/themes/{theme}.css").read_text(encoding="utf-8")
-            self.assertRegex(css, r"--body-overlay-bg: hsl\(180 \d+% \d+% / [\d.]+%\);", theme)
+    def test_the_logo_is_one_step_darker_than_the_page_and_behind_it(self):
+        css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
+        rule = css[css.index("body::before {"):]
+        rule = rule[:rule.index("}")]
+        self.assertIn("z-index: -1;", rule)
+        self.assertIn("background-color: hsl(from var(--page-bg) h s calc(l - 2.5));", rule)
+        for theme in (ROOT / "static/css").rglob("*.css"):
+            self.assertNotIn("--body-overlay-bg", theme.read_text(encoding="utf-8"), theme.name)
 
 
 if __name__ == "__main__":

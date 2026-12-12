@@ -150,6 +150,7 @@ body { min-block-size: 100%; }
 body {
   margin: 0;
   background: var(--background);
+  --page-bg: var(--background);
   color: var(--text);
   cursor: default;
   font-family: "Verdana", sans-serif;
@@ -167,9 +168,10 @@ body::before {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: -1;
   pointer-events: none;
-  background-color: var(--body-overlay-bg);
+  /* One step darker than the page, in the page's own shade. */
+  background-color: hsl(from var(--page-bg) h s calc(l - 2.5));
   mask-image: url("/static/img/KotiBot-tile.svg");
   mask-repeat: repeat;
   mask-size: 840px 840px;
@@ -252,7 +254,8 @@ button,
 
 /* Home page: solid black page behind the section cards (dark theme sets the tokens). */
 body:has(.dashboard-home) {
-  background: var(--dashboard-home-bg, var(--background));
+  --page-bg: var(--dashboard-home-bg, var(--background));
+  background: var(--page-bg);
 }
 
 #sectionClients > div { position: relative; }

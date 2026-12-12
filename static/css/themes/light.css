@@ -23,9 +23,6 @@
   --dashboard-aside-bg: #e4e7e7;  /* cards and sections */
   --dashboard-footer-bg: #a7b4b4; /* footer */
 
-  /* Repeating logo behind the page */
-  --body-overlay-bg: hsl(180 100% 25% / 3%);
-
   /* Text */
   --text: #242626;                /* titles and body text */
   --muted: #4c5555;               /* secondary text, such as dates */
