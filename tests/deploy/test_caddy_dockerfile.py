@@ -18,3 +18,11 @@ class CaddyDockerfileTests(unittest.TestCase):
         self.assertTrue(modules)
         for module in modules:
             self.assertRegex(module, r'@v\d+\.\d+\.\d+$')
+
+    def test_compose_runs_the_image_this_file_builds_and_passes_the_token_file(self):
+        text = DOCKERFILE.read_text()
+        caddy = re.search(r'^FROM caddy:([\d.]+)-alpine$', text, re.MULTILINE).group(1)
+        module = re.search(r'caddy-dns/cloudflare@v([\d.]+)', text).group(1)
+        compose = (DOCKERFILE.parents[1] / 'docker-compose.yml').read_text()
+        self.assertIn(f'    image: kotibot-caddy:{caddy}-cf{module}\n'
+                      '    env_file:\n    - /srv/pi-server/config/caddy-dns.env\n', compose)
