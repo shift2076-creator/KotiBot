@@ -2686,6 +2686,30 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 }
 
 /*
+ * White buttons and file pages with coloured symbols: the Documents and Photos
+ * footer buttons and the file icons (owner, 2026-12-12). Light themes use the
+ * full shades of the media circles; dark themes are a little softer.
+ */
+:root {
+  --paper: #f1f4f4;
+  --paper-teal: hsl(180 75% 28%);
+  --paper-purple: hsl(253 38% 52%);
+  --paper-red: hsl(0 75% 45%);
+  --paper-orange: hsl(27 80% 40%);
+  --paper-green: hsl(120 70% 29%);
+  --paper-grey: #4a5454;
+}
+
+[data-theme="light"] {
+  --paper: #fff;
+  --paper-teal: var(--teal-5);
+  --paper-purple: var(--purple-5);
+  --paper-red: var(--red-5);
+  --paper-orange: var(--orange-5);
+  --paper-green: var(--green-5);
+}
+
+/*
  * Documents card: an icon-view file browser. Each tile is as wide as a mode
  * button and its icon is the circle size. A page is two rows, or three rows
  * of four in a narrow card.
@@ -6352,14 +6376,14 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   .aside-link[data-aside="monitor"] { --aside-circle-bg: hsl(253 32% 38%); --aside-circle-color: #fff; }
   .aside-link[data-aside="sensors"] { --aside-circle-bg: hsl(180 55% 17%); --aside-circle-color: #fff; }
   .aside-link[data-aside="smarthome"] { --aside-circle-bg: hsl(0 50% 24%); --aside-circle-color: #fff; }
-  .aside-link[data-aside="documents"] { --aside-circle-bg: hsl(180 24% 60%); --aside-circle-color: #fff; }
-  .aside-link[data-aside="photos"] { --aside-circle-bg: hsl(253 28% 68%); --aside-circle-color: #fff; }
+  .aside-link[data-aside="documents"] { --aside-circle-bg: var(--paper); --aside-circle-color: var(--paper-teal); }
+  .aside-link[data-aside="photos"] { --aside-circle-bg: var(--paper); --aside-circle-color: var(--paper-purple); }
   .aside-link[data-aside="arcade"] { --aside-circle-bg: var(--purple-5); --aside-circle-color: #fff; }
   .aside-link[data-aside="library"] { --aside-circle-bg: var(--green-5); --aside-circle-color: #fff; }
   .aside-link[data-aside="jukebox"] { --aside-circle-bg: var(--orange-5); --aside-circle-color: #fff; }
   .aside-link[data-aside="theater"] { --aside-circle-bg: var(--red-5); --aside-circle-color: #fff; }
   .aside-link[data-aside="wiki"] { --aside-circle-bg: #f1f4f4; --aside-circle-color: #2b3030; }
-  .aside-link[data-aside="settings"] { --aside-circle-bg: hsl(180 14% 20%); --aside-circle-color: hsl(180 22% 66%); }
+  .aside-link[data-aside="settings"] { --aside-circle-bg: hsl(0 0% 20%); --aside-circle-color: hsl(0 0% 66%); }
 
   /* Collapsed: the groups wrap into rows. */
   @container koti-footer (max-width: 50.5rem) {

@@ -34,9 +34,11 @@ class PrimaryChromeTests(unittest.TestCase):
                              ("jukebox", "var(--orange-5)"), ("theater", "var(--red-5)"),
                              ("controls", "hsl(120 50% 22%)"), ("monitor", "hsl(253 32% 38%)"),
                              ("sensors", "hsl(180 55% 17%)"), ("smarthome", "hsl(0 50% 24%)"),
-                             ("documents", "hsl(180 24% 60%)"), ("photos", "hsl(253 28% 68%)"),
-                             ("wiki", "#f1f4f4"), ("settings", "hsl(180 14% 20%)")):
+                             ("documents", "var(--paper)"), ("photos", "var(--paper)"),
+                             ("wiki", "#f1f4f4"), ("settings", "hsl(0 0% 20%)")):
             self.assertIn('.aside-link[data-aside="%s"] { --aside-circle-bg: %s;' % (name, colour), STYLE)
+        for name, hue in (("documents", "teal"), ("photos", "purple")):
+            self.assertIn("--aside-circle-bg: var(--paper); --aside-circle-color: var(--paper-%s);" % hue, STYLE)
         render = (CSS_DIR.parent / "js/dashboard-render.js").read_text(encoding="utf-8")
         self.assertEqual(render.count('<span class="aside-circle">'), 8)
         self.assertIn('data-aside="${escAttr(service.service)}"', render)
