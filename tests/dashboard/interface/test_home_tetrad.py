@@ -62,10 +62,17 @@ class HomeTetradTests(unittest.TestCase):
             for token in PALETTES:
                 self.assertIn("--tetrad-%s:" % token, text, name)
 
-    def test_links_and_the_logo_take_the_primary(self):
+    def test_links_take_the_primary_and_the_logo_keeps_its_own_colours(self):
         self.assertIn("a:where(:not([class])) {\n  color: var(--primary);", CSS)
         logo = CSS[CSS.index(".dashboard-standard-header .dashboard-home-logo {"):]
-        self.assertIn("background-color: var(--primary);", logo[:logo.index("}")])
+        mark = 'background: url("/static/img/favicons/favicon.svg") center / contain no-repeat;'
+        self.assertIn(mark, logo[:logo.index("}")])
+        self.assertNotIn("--primary", logo[:logo.index("}")])
+        home = CSS[CSS.index(".koti-icon.aside-home-icon::before {"):]
+        self.assertIn(mark, home[:home.index("}")])
+        svg = (ROOT / "static/img/favicons/favicon.svg").read_text(encoding="utf-8")
+        self.assertIn('fill="#FFFFFF"', svg)
+        self.assertIn('fill="#4BC6C6"', svg)
 
 
 if __name__ == "__main__":

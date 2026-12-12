@@ -399,6 +399,13 @@ body:has(.dashboard-home) {
   mask-size: contain;
 }
 
+/* The KotiBot mark keeps its own teal and white eyes in every theme, never a tint. */
+.koti-icon.aside-home-icon::before {
+  background: url("/static/img/favicons/favicon.svg") center / contain no-repeat;
+  -webkit-mask: none;
+  mask: none;
+}
+
 .aside-link.attention {
   color: var(--warning);
 }
@@ -7221,9 +7228,7 @@ body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientC
 
 .dashboard-standard-header .dashboard-home-logo {
   display: block;
-  background-color: var(--primary);
-  -webkit-mask: url("/static/img/KotiBot.svg") center / contain no-repeat;
-  mask: url("/static/img/KotiBot.svg") center / contain no-repeat;
+  background: url("/static/img/favicons/favicon.svg") center / contain no-repeat;
   flex: none;
   inline-size: calc(var(--control-size) * 1.25);
   max-inline-size: none;
