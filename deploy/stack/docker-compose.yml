@@ -1,4 +1,33 @@
 services:
+  pocket-id:
+    image: ghcr.io/pocket-id/pocket-id:v3.0.0
+    container_name: pocket-id
+    restart: unless-stopped
+    user: 1000:1000
+    env_file:
+    - /srv/pi-server/config/pocket-id/pocket-id.env
+    environment:
+      APP_URL: https://id.kotibot.app
+      TRUST_PROXY: 172.18.0.0/16
+      ANALYTICS_DISABLED: 'true'
+    volumes:
+    - /srv/pi-server/config/pocket-id/data:/app/data
+    - /srv/pi-server/config/pocket-id/cache:/app/cache
+    healthcheck:
+      test: [CMD, /app/pocket-id, healthcheck]
+      interval: 1m30s
+      timeout: 5s
+      retries: 2
+      start_period: 10s
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: '1'
   searxng:
     image: ghcr.io/searxng/searxng:2026.10.25-54ca1d9cf
     container_name: searxng
