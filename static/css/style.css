@@ -171,7 +171,7 @@ body::before {
   z-index: -1;
   pointer-events: none;
   /* One step darker than the page, in the page's own shade. */
-  background-color: hsl(from var(--page-bg) h s calc(l - 2.5));
+  background-color: hsl(from var(--page-bg) h s calc(l - 2));
   mask-image: url("/static/img/KotiBot-tile.svg");
   mask-repeat: repeat;
   mask-size: 840px 840px;
