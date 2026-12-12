@@ -208,21 +208,43 @@
     return node;
   }
 
-  // The title buttons of a media card: search, then the three dots. Their menu holds Recently added, Now playing
-  // and, last, the way to Settings, Dashboard.
+  // A menu row that is a dropdown: icon, name and the choice. The icon is teal while something shows, and both
+  // are read again each time the menu opens.
+  function menuPick(menu, icon, words, select, read) {
+    const row = el("label", "dashboard-home-card-menu-pick");
+    const glyph = el("span", `koti-icon koti-fa-${icon}`);
+    const show = () => {
+      const value = read();
+
+      select.value = String(value);
+      row.dataset.on = String(value > 0);
+    };
+
+    glyph.setAttribute("aria-hidden", "true");
+    row.append(glyph, el("span", "", words), select);
+    select.addEventListener("change", () => menu.hidePopover?.());
+    menu.addEventListener("beforetoggle", event => {
+      if (event.newState === "open") show();
+    });
+    menu.appendChild(row);
+    show();
+  }
+
+  // The title buttons of a media card: search, then the three dots. Their menu holds Now playing (on or off)
+  // and, under it, how many rows Recently added has.
   function attachTools(card, head, search) {
     const more = button("ellipsis-vertical", `${CARDS.find(row => row[0] === card)[1]} menu`);
     const menu = el("div", "dashboard-home-card-menu");
 
     menu.setAttribute("popover", "auto");
-    [["added", "clock", "Recently added"], ["now", ...nowPart(card)]].forEach(([part, name, words]) => {
-      const node = menuItem(menu, name, words);
+    const [icon, words] = nowPart(card);
+    const now = menuItem(menu, icon, words);
 
-      node.dataset.homeTool = `${card}:${part}`;
-      node.setAttribute("aria-pressed", String(on(card, part)));
-      node.addEventListener("click", () => set(card, part, !on(card, part)));
-    });
-    menuItem(menu, "gear", "Dashboard settings").dataset.dashboardAction = "show-dashboard-home-cards";
+    now.dataset.homeTool = `${card}:now`;
+    now.setAttribute("aria-pressed", String(on(card, "now")));
+    now.addEventListener("click", () => set(card, "now", !on(card, "now")));
+    menuPick(menu, "clock", "Recently added", choice(card, "added", `${CARDS.find(row => row[0] === card)[1]} recently added`, true),
+      () => (on(card, "added") ? rows(`${card}_added`) : 0));
     more.popoverTargetElement = menu;
     placeMenu(menu, more);
     search.attach(head);

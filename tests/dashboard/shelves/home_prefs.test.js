@@ -51,16 +51,17 @@ test('a rows choice is applied at once and sent; 0 hides and keeps the row count
   ]);
 });
 
-test('a media card has one menu: Recently added, Now playing, then the settings page', () => {
+test('a media card menu: Now playing on or off, then Recently added rows from a dropdown, and no settings link', () => {
   const node = (tag) => ({
     tag, children: [], attrs: {}, dataset: {}, listeners: {}, textContent: '',
+    classList: { add() {}, toggle() {} },
     appendChild(child) { this.children.push(child); return child; },
     append(...items) { this.children.push(...items); },
     setAttribute(name, value) { this.attrs[name] = value; },
-    addEventListener(type, run) { this.listeners[type] = run; },
+    addEventListener(type, run) { this.listeners[type] = this.listeners[type] || run; },
   });
-  const window = { dashboardLayout: undefined };
-  const document = { createElement: node };
+  const window = { dashboardLayout: undefined, dashboardFetch: async () => ({ ok: false }) };
+  const document = { createElement: node, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null };
   vm.runInContext(source, vm.createContext({ window, document }));
 
   const head = node('div');
@@ -71,9 +72,20 @@ test('a media card has one menu: Recently added, Now playing, then the settings 
   assert.deepEqual(attached, [head]);
   assert.equal(more.popoverTargetElement, menu);
   assert.equal(menu.attrs.popover, 'auto');
-  assert.deepEqual(menu.children.map(item => item.children[1].textContent), ['Recently added', 'On this day', 'Dashboard settings']);
-  assert.deepEqual(menu.children.map(item => item.dataset.homeTool), ['photos:added', 'photos:now', undefined]);
-  assert.equal(menu.children[2].dataset.dashboardAction, 'show-dashboard-home-cards');
+  assert.deepEqual(menu.children.map(item => item.children[1].textContent), ['On this day', 'Recently added']);
+  const [now, added] = menu.children;
+  assert.equal(now.dataset.homeTool, 'photos:now');
+  assert.equal(now.attrs['aria-pressed'], 'true');
+  const select = added.children[2];
+  assert.deepEqual(select.children.map(option => option.textContent), ['Hide', '1 row', '2 rows', '3 rows', '4 rows', '5 rows']);
+  assert.equal(select.value, '1');
+  assert.equal(added.dataset.on, 'true');
+
+  // What changed elsewhere shows the next time the menu opens.
+  window.dashboardHomePrefs.set('photos', 'added_rows', 0);
+  menu.listeners.beforetoggle({ newState: 'open' });
+  assert.equal(select.value, '0');
+  assert.equal(added.dataset.on, 'false');
 });
 
 test('a change the server did not save is taken back', async () => {

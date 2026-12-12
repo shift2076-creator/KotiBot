@@ -6826,7 +6826,7 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   margin-inline-start: 0;
 }
 
-/* The three dots' menu on a media card: Recently added and Now playing (teal when on), then Settings. */
+/* The three dots' menu on a card: Now playing (teal when on), then rows to pick from a dropdown. */
 .dashboard-home .dashboard-home-card-menu {
   position: fixed;
   inset: auto;
@@ -6867,6 +6867,32 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   color: var(--subdued-control);
 }
 
+.dashboard-home-card-menu-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--outer-space);
+  padding: .35rem var(--inner-space);
+  font-size: var(--dashboard-text-size);
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.dashboard-home-card-menu-pick > span:nth-of-type(2) {
+  flex: 1;
+}
+
+.dashboard-home-card-menu-pick > .koti-icon {
+  --icon-size: 1.25rem;
+  --koti-icon-color: var(--subdued-control);
+  color: var(--subdued-control);
+}
+
+.dashboard-home .dashboard-home-card-menu select.dashboard-home-cards-select {
+  color: var(--text);
+  background-color: color-mix(in srgb, var(--dashboard-aside-bg) 80%, var(--text) 20%);
+}
+
+.dashboard-home-card-menu-pick[data-on="true"] > .koti-icon,
 .dashboard-home-card-menu-item[aria-pressed="true"] .koti-icon {
   --koti-icon-color: var(--tetrad-teal);
   color: var(--tetrad-teal);
