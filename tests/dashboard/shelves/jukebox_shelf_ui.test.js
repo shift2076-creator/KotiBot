@@ -103,20 +103,20 @@ test('the Jukebox carries no watermark', async () => {
   }
 });
 
-test('three to a page; the chevrons loop, and a page with room to spare is centred', async () => {
-  const items = [1, 2, 3, 4].map(n => item({ id: `al${n}`, title: `Album ${n}` }));
+test('four to a page; the chevrons loop, and a page with room to spare is centred', async () => {
+  const items = [1, 2, 3, 4, 5].map(n => item({ id: `al${n}`, title: `Album ${n}` }));
   const page = fixture([card(items)]);
   await page.sync();
   const names = () => all(page.section, 'dashboard-home-jukebox-name').map(text);
   const chevrons = () => all(page.section, 'dashboard-home-pager');
   const short = () => all(page.section, 'dashboard-home-jukebox-row')[0].className.includes('is-short');
-  assert.deepEqual(names(), ['Album 1', 'Album 2', 'Album 3']);
+  assert.deepEqual(names(), ['Album 1', 'Album 2', 'Album 3', 'Album 4']);
   assert.equal(short(), false);
   chevrons()[0].listeners.click();
-  assert.deepEqual(names(), ['Album 4']);
+  assert.deepEqual(names(), ['Album 5']);
   assert.equal(short(), true);
   chevrons()[1].listeners.click();
-  assert.deepEqual(names(), ['Album 1', 'Album 2', 'Album 3']);
+  assert.deepEqual(names(), ['Album 1', 'Album 2', 'Album 3', 'Album 4']);
 });
 
 test('a single page has no chevrons', async () => {
@@ -127,15 +127,15 @@ test('a single page has no chevrons', async () => {
 });
 
 test('Recently added shows covers only, with its own chevrons in its own band', async () => {
-  const added = [1, 2, 3, 4].map(n => item({ id: `new${n}`, title: `New ${n}`, albumId: `new${n}` }));
+  const added = [1, 2, 3, 4, 5].map(n => item({ id: `new${n}`, title: `New ${n}`, albumId: `new${n}` }));
   const page = fixture([{ ...card([item()]), added }]);
   await page.sync();
   const covers = () => all(all(page.section, 'dashboard-home-library-added')[0], 'dashboard-home-jukebox-item');
   assert.equal(all(page.section, 'dashboard-home-recent').length, 1);
-  assert.deepEqual(covers().map(node => node.attrs['aria-label']), ['New 1 · Tchaikovsky', 'New 2 · Tchaikovsky', 'New 3 · Tchaikovsky']);
+  assert.deepEqual(covers().map(node => node.attrs['aria-label']), ['New 1 · Tchaikovsky', 'New 2 · Tchaikovsky', 'New 3 · Tchaikovsky', 'New 4 · Tchaikovsky']);
   assert.deepEqual(all(page.section, 'dashboard-home-jukebox-name').map(text), ['The Nutcracker']);
   all(page.section, 'dashboard-home-pager')[1].listeners.click();
-  assert.deepEqual(covers().map(node => node.title), ['New 4 · Tchaikovsky']);
+  assert.deepEqual(covers().map(node => node.title), ['New 5 · Tchaikovsky']);
 });
 
 test('with nothing played yet the card still shows what is new', async () => {
@@ -147,12 +147,12 @@ test('with nothing played yet the card still shows what is new', async () => {
 });
 
 test('two rows hold twice as many, with the short row padded to line up', async () => {
-  const added = [1, 2, 3, 4, 5].map(n => item({ id: `new${n}`, title: `New ${n}`, albumId: `new${n}` }));
+  const added = [1, 2, 3, 4, 5, 6, 7].map(n => item({ id: `new${n}`, title: `New ${n}`, albumId: `new${n}` }));
   const page = fixture([{ ...card([]), added }], undefined, { rows: { jukebox_added: 2 } });
   await page.sync();
   const rows = all(page.section, 'dashboard-home-jukebox-row');
   assert.equal(rows.length, 2);
-  assert.deepEqual(rows.map(row => row.children.length), [3, 3]);
+  assert.deepEqual(rows.map(row => row.children.length), [4, 4]);
   assert.equal(all(rows[1], 'is-blank').length, 1);
   assert.equal(all(page.section, 'dashboard-home-pager').length, 0);
 });

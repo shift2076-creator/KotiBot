@@ -90,19 +90,19 @@ test('the side chevrons loop through the Reading shelf', async () => {
   assert.equal(title(), 'Dracula');
 });
 
-test('new covers come three to a page with their own looping chevrons, centred when short', async () => {
-  const added = [11, 12, 13, 14].map(n => book(n, `Book ${n}`));
+test('new covers come four to a page with their own looping chevrons, centred when short', async () => {
+  const added = [11, 12, 13, 14, 15].map(n => book(n, `Book ${n}`));
   const page = fixture([card({ reading: [book(1, 'Dracula')], added })]);
   await page.sync();
   const row = () => all(page.section, 'dashboard-home-library-covers')[0];
   const chevrons = () => all(page.section, 'dashboard-home-pager');
   assert.equal(chevrons().length, 2);
-  assert.equal(row().children.length, 3);
+  assert.equal(row().children.length, 4);
   chevrons()[0].listeners.click();
   assert.equal(row().children.length, 1);
   assert.match(row().className, /is-short/);
   chevrons()[1].listeners.click();
-  assert.equal(row().children.length, 3);
+  assert.equal(row().children.length, 4);
 });
 
 test('nothing being read leaves the Library head, covers and search, no buttons', async () => {
@@ -262,7 +262,7 @@ test('the Library building sits behind "now reading" only', async () => {
   assert.equal(all(idle.section, 'dashboard-home-watermark-area')[0].hidden, true);
 });
 
-test('as many new covers fit as the row holds, never fewer than three, and the count follows the width', async () => {
+test('as many new covers fit as the row holds, never fewer than four, and the count follows the width', async () => {
   const added = Array.from({ length: 12 }, (_, n) => book(20 + n, `Book ${n}`));
   const count = async width => {
     bodyWidth = width;
@@ -270,10 +270,10 @@ test('as many new covers fit as the row holds, never fewer than three, and the c
     await page.sync();
     return all(page.section, 'dashboard-home-library-covers')[0];
   };
-  assert.equal((await count(308)).children.length, 3);
-  assert.equal((await count(200)).children.length, 3);
+  assert.equal((await count(308)).children.length, 4);
+  assert.equal((await count(200)).children.length, 4);
   assert.equal((await count(483)).children.length, 5);
   assert.equal((await count(483)).style['--cover-count'], '5');
-  assert.equal((await count(0)).children.length, 3);
+  assert.equal((await count(0)).children.length, 4);
   bodyWidth = 0;
 });

@@ -191,11 +191,11 @@ test('the first request asks for enough files to fill the rows of a wide card', 
   assert.match(calls[0], /limit=50&offset=0/);
 });
 
-test('the card shows two rows, and three by three when narrow', () => {
+test('the card shows two rows, and three rows of four when narrow', () => {
   const css = fs.readFileSync(path.resolve(__dirname, '../../..', 'static/css/style.css'), 'utf8');
 
   assert.ok(css.includes('var(--docs-rows, 2)'));
-  assert.match(css, /@container home-docs \(width < 28rem\) \{\s+\.dashboard-home-docs-grid \{\s+--docs-rows: 3;\s+grid-template-columns: repeat\(3, minmax\(0, var\(--docs-tile-width\)\)\);/);
+  assert.match(css, /@container home-docs \(width < 28rem\) \{\s+\.dashboard-home-docs-grid \{\s+--docs-rows: 3;\s+grid-template-columns: repeat\(4, minmax\(0, var\(--docs-tile-width\)\)\);/);
 });
 
 test('the card carries the Documents icon, linking to Paperless', async () => {
@@ -243,14 +243,14 @@ test('the card is the title row and the files, with nothing under them', async (
 });
 
 test('the chevrons turn the files a page at a time and hide at either end', async () => {
-  const list = Array.from({ length: 11 }, (_, i) => doc(`f${i}`));
+  const list = Array.from({ length: 14 }, (_, i) => doc(`f${i}`));
   const { section } = await run(list, { bootstrap: { ready: true, ...page(list) } });
   const [previous, next] = section.children.slice(2);
 
-  assert.equal(rows(section).length, 9);
+  assert.equal(rows(section).length, 12);
   assert.deepEqual([previous.hidden, next.hidden], [true, false]);
   next.listeners.click();
-  assert.deepEqual(titles(section), ['f9', 'f10']);
+  assert.deepEqual(titles(section), ['f12', 'f13']);
   assert.deepEqual([previous.hidden, next.hidden], [false, true]);
   previous.listeners.click();
   assert.equal(titles(section)[0], 'f0');

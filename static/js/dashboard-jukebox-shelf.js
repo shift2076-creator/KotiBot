@@ -7,7 +7,7 @@
 // The card comes in the HTML (window.KOTIBOT_JUKEBOX_BOOTSTRAP) when cached.
 (function () {
   const REFRESH_MS = 30000;
-  const MIN_PER = 3;
+  const MIN_PER = 4;
   const API = "/api/shelves/jukebox";
   const ALBUM_PATH = /^\/music\/(?:app\/#\/album\/[A-Za-z0-9_-]+\/show)?$/;
   const COVER = /^\/api\/shelves\/jukebox\/cover\/[A-Za-z0-9_-]+$/;

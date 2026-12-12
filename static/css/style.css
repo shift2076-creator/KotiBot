@@ -2682,8 +2682,8 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 
 /*
  * Documents card: an icon-view file browser. Each tile is as wide as a mode
- * button and its icon is the circle size. A page is two rows, or three by
- * three in a narrow card.
+ * button and its icon is the circle size. A page is two rows, or three rows
+ * of four in a narrow card.
  */
 .dashboard-home-docs-section {
   container: home-docs / inline-size;
@@ -2710,7 +2710,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 @container home-docs (width < 28rem) {
   .dashboard-home-docs-grid {
     --docs-rows: 3;
-    grid-template-columns: repeat(3, minmax(0, var(--docs-tile-width)));
+    grid-template-columns: repeat(4, minmax(0, var(--docs-tile-width)));
   }
 }
 
@@ -6471,7 +6471,7 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   flex: 0 0 auto;
   min-inline-size: 0;
   /* The shared cover shape, or a share of the row when that is narrower: --cover-count covers per row, 2:3 always. */
-  inline-size: min(calc(var(--dashboard-home-cover-height) * 2 / 3), calc((100% - var(--inner-space) * (var(--cover-count, 3) - 1)) / var(--cover-count, 3)));
+  inline-size: min(calc(var(--dashboard-home-cover-height) * 2 / 3), calc((100% - var(--inner-space) * (var(--cover-count, 4) - 1)) / var(--cover-count, 4)));
   aspect-ratio: 2 / 3;
   overflow: hidden;
   color: var(--text);
@@ -6740,7 +6740,7 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
 /* Square covers as wide as a book cover, so Jukebox's rows line up with Library's. */
 .dashboard-home-jukebox-row .dashboard-home-jukebox-item {
   flex: 0 0 auto;
-  inline-size: min(calc(var(--dashboard-home-cover-height) * 2 / 3), calc((100% - var(--inner-space) * (var(--cover-count, 3) - 1)) / var(--cover-count, 3)));
+  inline-size: min(calc(var(--dashboard-home-cover-height) * 2 / 3), calc((100% - var(--inner-space) * (var(--cover-count, 4) - 1)) / var(--cover-count, 4)));
 }
 
 .dashboard-home-jukebox-row .dashboard-home-jukebox-cover {

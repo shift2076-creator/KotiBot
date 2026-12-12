@@ -11,8 +11,8 @@
   const REFRESH_MS = 60 * 1000;
   // Enough for the first few pages of the widest card on the first frame.
   const BATCH = 50;
-  // Three by three, until the card has a width to measure.
-  const PAGE = 9;
+  // Three rows of four, until the card has a width to measure.
+  const PAGE = 12;
   const SEARCH_MS = 250;
   // Font Awesome icon per file extension; style.css colours them by kind. Anything else gets the blank page.
   const ICONS = new Map(Object.entries({

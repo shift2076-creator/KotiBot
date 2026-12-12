@@ -5,15 +5,15 @@
 //
 // Opening a cover or a search result adds that book to "Reading".
 // Under the title row: the current book from the person's "Reading" shelf (cover,
-// name, Read, Remove), then "Recently added", three covers to a page. Each
+// name, Read, Remove), then "Recently added", four or more covers to a page. Each
 // row has its own page chevrons. Search is in the title row and shows its results in
 // the card.
 // The card comes in the HTML (window.KOTIBOT_LIBRARY_BOOTSTRAP) when cached.
 (function () {
   const REFRESH_MS = 30000;
   const SEARCH_MS = 400;
-  // Newly added covers to a page: as many as fit the row, never fewer than three, each keeping its 2:3 shape.
-  const ADDED_MIN = 3;
+  // Newly added covers to a page: as many as fit the row, never fewer than four, each keeping its 2:3 shape.
+  const ADDED_MIN = 4;
   // The results area is never shorter than this, in pixels.
   const RESULTS_MIN_PX = 240;
   const API = "/api/shelves/calibre";

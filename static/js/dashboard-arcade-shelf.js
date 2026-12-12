@@ -15,7 +15,7 @@
   let ui = null;
   let index = 0;
   let addedPage = 0;
-  let per = 3;
+  let per = 4;
   let search = null;
 
   const parts = () => window.dashboardShelfParts;

@@ -6,7 +6,7 @@
   let items = null;
   let added = [];
   let addedPage = 0;
-  let per = 3;
+  let per = 4;
   let ui = null;
   let search = null;
   let index = 0;
@@ -643,7 +643,7 @@
 
   // How many covers a row holds, from the card's inner width: Library's and Jukebox's rows line up. The
   // narrowest a cover gets is 85px, with 10px between covers.
-  const coversFit = width => Math.max(3, Math.floor((width + 10) / 95) || 0);
+  const coversFit = width => Math.max(4, Math.floor((width + 10) / 95) || 0);
 
   window.dashboardShelfParts = { el, icon, control, marks, clearMarks, freeLayout, loop, paged, coversFit, coverRows, addedBlock };
 
