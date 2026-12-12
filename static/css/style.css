@@ -170,14 +170,14 @@ body::before {
   z-index: 0;
   pointer-events: none;
   background-color: var(--body-overlay-bg);
-  mask-image: url("/static/img/KotiBot.svg");
+  mask-image: url("/static/img/KotiBot-tile.svg");
   mask-repeat: repeat;
-  mask-size: 30rem 30rem;
-  mask-position: 15rem 5rem;
-  -webkit-mask-image: url("/static/img/KotiBot.svg");
+  mask-size: 840px 840px;
+  mask-position: 232px 72px;
+  -webkit-mask-image: url("/static/img/KotiBot-tile.svg");
   -webkit-mask-repeat: repeat;
-  -webkit-mask-size: 30rem 30rem;
-  -webkit-mask-position: 15rem 5rem;
+  -webkit-mask-size: 840px 840px;
+  -webkit-mask-position: 232px 72px;
 }
 
 img { max-inline-size: 100%; }
