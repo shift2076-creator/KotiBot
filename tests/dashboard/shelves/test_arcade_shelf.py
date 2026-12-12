@@ -527,6 +527,22 @@ class ArcadeTitleIconTests(unittest.TestCase):
         self.assertTrue((root / "static/img/dashboard-icons/koti__joystick.svg").is_file())
 
 
+class JukeboxIconTests(unittest.TestCase):
+    def setUp(self):
+        from pathlib import Path
+        self.root = Path(__file__).resolve().parents[3]
+        self.read = lambda path: (self.root / path).read_text(encoding="utf-8")
+        self.render = self.read("static/js/dashboard-render.js")
+
+    def test_the_jukebox_card_and_footer_use_the_jukebox_drawing(self):
+        self.assertIn('"koti-icon koti-icon-jukebox dashboard-home-mode-icon"',
+                      self.read("static/js/dashboard-jukebox-shelf.js"))
+        self.assertIn('{ label: "Jukebox", icon: "koti-icon-jukebox",', self.render)
+        self.assertIn('.koti-icon-jukebox { --koti-icon-url: url("../img/dashboard-icons/koti__jukebox.svg"); }',
+                      self.read("static/css/kotibot-icons.css"))
+        self.assertTrue((self.root / "static/img/dashboard-icons/koti__jukebox.svg").is_file())
+
+
 class LibraryWatermarkIconTests(unittest.TestCase):
     def test_every_library_watermark_icon_is_a_registered_font_awesome_free_file(self):
         from pathlib import Path

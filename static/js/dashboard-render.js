@@ -951,7 +951,7 @@ const DASHBOARD_ASIDE_SERVICES_TOP = [
 const DASHBOARD_ASIDE_SERVICES_ENTERTAINMENT = [
   { label: "Arcade", icon: "koti-fa-gamepad", service: "arcade" },
   { label: "Library", icon: "koti-fa-book", service: "library" },
-  { label: "Jukebox", icon: "music_note", service: "jukebox" },
+  { label: "Jukebox", icon: "koti-icon-jukebox", service: "jukebox" },
   { label: "Theater", icon: "movie", service: "theater" }
 ];
 

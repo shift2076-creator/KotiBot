@@ -1,0 +1,5 @@
+<!-- Jukebox / KotiBot custom solid icon: arched cabinet, record, grille (Jukebox card title and footer) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="koti-jukebox-title">
+  <title id="koti-jukebox-title">Jukebox</title>
+  <path fill="currentColor" fill-rule="evenodd" d="M48 224C48 100 141 0 256 0s208 100 208 224v256c0 18-14 32-32 32H80c-18 0-32-14-32-32zM84 208a172 172 0 1 0 344 0a172 172 0 1 0-344 0zM112 208a144 144 0 1 0 288 0a144 144 0 1 0-288 0zM208 208a48 48 0 1 0 96 0a48 48 0 1 0-96 0zM128 428a20 20 0 0 1 40 0v28a20 20 0 0 1-40 0zM200 428a20 20 0 0 1 40 0v28a20 20 0 0 1-40 0zM272 428a20 20 0 0 1 40 0v28a20 20 0 0 1-40 0zM344 428a20 20 0 0 1 40 0v28a20 20 0 0 1-40 0z"/>
+</svg>

@@ -83,7 +83,9 @@
 
     brand.title = "Open Jukebox";
     brand.setAttribute("aria-label", "Open Jukebox");
-    brand.appendChild(icon("music", "dashboard-home-mode-icon"));
+    const glyph = el("span", "koti-icon koti-icon-jukebox dashboard-home-mode-icon");
+    glyph.setAttribute("aria-hidden", "true");
+    brand.appendChild(glyph);
     row.appendChild(brand);
     row.appendChild(el("h2", "dashboard-home-nowplaying-title", "Jukebox"));
     search = search || window.createDashboardShelfSearch({
