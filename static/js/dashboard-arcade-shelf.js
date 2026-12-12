@@ -104,7 +104,9 @@
 
     brand.title = "Open Arcade";
     brand.setAttribute("aria-label", "Open Arcade");
-    brand.appendChild(icon("gamepad", "dashboard-home-mode-icon"));
+    const glyph = el("span", "koti-icon koti-icon-joystick dashboard-home-mode-icon");
+    glyph.setAttribute("aria-hidden", "true");
+    brand.appendChild(glyph);
     row.appendChild(brand);
     row.appendChild(el("h2", "dashboard-home-nowplaying-title", title));
     search = search || window.createDashboardShelfSearch({

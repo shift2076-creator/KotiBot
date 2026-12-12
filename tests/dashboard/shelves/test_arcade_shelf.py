@@ -516,6 +516,17 @@ class ArcadeWatermarkIconTests(unittest.TestCase):
             self.assertIn(f'"{name}"', script)
 
 
+class ArcadeTitleIconTests(unittest.TestCase):
+    def test_the_card_title_is_a_joystick_and_the_icon_is_registered(self):
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[3]
+        css = (root / "static/css/kotibot-icons.css").read_text(encoding="utf-8")
+        script = (root / "static/js/dashboard-arcade-shelf.js").read_text(encoding="utf-8")
+        self.assertIn('"koti-icon koti-icon-joystick dashboard-home-mode-icon"', script)
+        self.assertIn('.koti-icon-joystick { --koti-icon-url: url("../img/dashboard-icons/koti__joystick.svg"); }', css)
+        self.assertTrue((root / "static/img/dashboard-icons/koti__joystick.svg").is_file())
+
+
 class LibraryWatermarkIconTests(unittest.TestCase):
     def test_every_library_watermark_icon_is_a_registered_font_awesome_free_file(self):
         from pathlib import Path
