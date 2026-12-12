@@ -148,10 +148,11 @@ class CoverFitAndStripeHueTests(unittest.TestCase):
         for value in ("--smart-ctl: #8ec78e;", "--smart-cam: #bcabfa;", "--smart-sen: #8bd2d2;"):
             self.assertIn(value, light)
 
-    def test_the_wiki_w_is_two_crossing_vs(self):
+    def test_the_wiki_w_is_two_crossing_vs_with_serifs(self):
         svg = (ROOT / "static/img/dashboard-icons/koti__wiki-w.svg").read_text(encoding="utf-8")
-        self.assertIn("M44 112L180 400L320 112", svg)
-        self.assertIn("M192 112L332 400L468 112", svg)
+        self.assertIn("M74 122L184 404L310 122", svg)
+        self.assertIn("M202 122L312 404L438 122", svg)
+        self.assertIn("M140 400h88v18h-88z", svg)
 
 
 class SceneSecurityButtonPaddingTests(unittest.TestCase):

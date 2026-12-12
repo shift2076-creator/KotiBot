@@ -1,8 +1,11 @@
-<!-- Overlapping W / KotiBot custom icon: two Vs whose inner strokes cross -->
+<!-- Seriffed W / KotiBot custom icon: two Vs whose inner strokes cross, serifs top and bottom -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="koti-wiki-w-title">
   <title id="koti-wiki-w-title">Wiki</title>
-  <g fill="none" stroke="currentColor" stroke-width="52" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M44 112L180 400L320 112" />
-    <path d="M192 112L332 400L468 112" />
+  <g transform="translate(0 -7)">
+    <g fill="none" stroke="currentColor" stroke-width="26" stroke-linejoin="bevel">
+      <path d="M74 122L184 404L310 122" />
+      <path d="M202 122L312 404L438 122" />
+    </g>
+    <path fill="currentColor" d="M30 108h90v18H30zM158 108h88v18h-88zM266 108h88v18h-88zM392 108h90v18h-90zM140 400h88v18h-88zM268 400h88v18h-88z" />
   </g>
 </svg>
