@@ -194,7 +194,9 @@ test('the first request asks for enough files to fill the rows of a wide card', 
 test('the card shows two rows, and three rows of four when narrow', () => {
   const css = fs.readFileSync(path.resolve(__dirname, '../../..', 'static/css/style.css'), 'utf8');
 
-  assert.ok(css.includes('var(--docs-rows, 2)'));
+  assert.ok(css.includes('block-size: calc(var(--docs-tile-height) * var(--docs-rows, 2));'), 'rows touch');
+  assert.ok(css.includes('gap: 0 calc(var(--inner-space) * .5);'), 'no space between rows');
+  assert.ok(css.includes('2.6em + (var(--inner-space) * 2.7) + 2px);'), 'room for both name lines');
   assert.match(css, /@container home-docs \(width < 28rem\) \{\s+\.dashboard-home-docs-grid \{\s+--docs-rows: 3;\s+grid-template-columns: repeat\(4, minmax\(0, var\(--docs-tile-width\)\)\);/);
 });
 

@@ -2701,14 +2701,15 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 
 .dashboard-home-docs-grid {
   --docs-tile-width: calc(var(--control-size) * 2);
-  --docs-tile-height: calc(var(--control-size) + 2.6em + (var(--inner-space) * 2.5));
+  /* Icon, two name lines, the padding and the gap between them, and the border: less clips the second line. */
+  --docs-tile-height: calc(var(--control-size) + 2.6em + (var(--inner-space) * 2.7) + 2px);
   display: grid;
   grid-template-columns: repeat(auto-fill, var(--docs-tile-width));
   grid-auto-rows: var(--docs-tile-height);
   justify-content: space-between;
   align-content: start;
-  gap: var(--inner-space) calc(var(--inner-space) * .5);
-  block-size: calc((var(--docs-tile-height) * var(--docs-rows, 2)) + (var(--inner-space) * (var(--docs-rows, 2) - 1)));
+  gap: 0 calc(var(--inner-space) * .5);
+  block-size: calc(var(--docs-tile-height) * var(--docs-rows, 2));
   overflow: hidden;
 }
 
@@ -2766,6 +2767,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 .dashboard-home-docs-icon.koti-fa-file-csv { --letters: url("../img/dashboard-icons/fas__file-csv-letters.svg"); }
 
 .dashboard-home-docs-name {
+  flex-shrink: 0;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
