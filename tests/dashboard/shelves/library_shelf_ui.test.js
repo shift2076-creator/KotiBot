@@ -251,7 +251,7 @@ test('the Library building sits behind "now reading" only', async () => {
   const [mark] = all(page.section, 'dashboard-home-watermark');
   assert.equal(page.section.children[0], area);
   assert.equal(area.children[0], mark);
-  assert.ok(mark.className.includes('koti-fa-landmark'));
+  assert.ok(mark.className.includes('koti-fa-book-open'));
   assert.equal(area.attrs['aria-hidden'], 'true');
   assert.equal(area.hidden, false);
   assert.equal(all(page.section, 'dashboard-home-recent').length, 1);

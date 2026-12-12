@@ -124,7 +124,7 @@
 
     brand.title = "Open Library";
     brand.setAttribute("aria-label", "Open Library");
-    brand.appendChild(icon("book", "dashboard-home-mode-icon"));
+    brand.appendChild(icon("landmark", "dashboard-home-mode-icon"));
     row.appendChild(brand);
     row.appendChild(el("h2", "dashboard-home-nowplaying-title", "Library"));
     search = search || window.createDashboardCardSearch({
@@ -353,8 +353,8 @@
 
       ui = { section, body: el("div", "dashboard-home-library-body"), signature: "", results: null };
 
-      // One big library building behind "now reading", as the lamp and shield are on Scenes and Security.
-      const mark = el("span", "dashboard-home-watermark dashboard-home-watermark-library koti-fa-landmark");
+      // One big open book behind "now reading", as the lamp and shield are on Scenes and Security.
+      const mark = el("span", "dashboard-home-watermark dashboard-home-watermark-library koti-fa-book-open");
 
       ui.area = el("div", "dashboard-home-watermark-area");
       ui.area.hidden = true;

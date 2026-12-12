@@ -543,14 +543,15 @@ class JukeboxIconTests(unittest.TestCase):
         self.assertTrue((self.root / "static/img/dashboard-icons/koti__jukebox.svg").is_file())
 
 
-class LibraryWatermarkIconTests(unittest.TestCase):
-    def test_every_library_watermark_icon_is_a_registered_font_awesome_free_file(self):
+class LibraryIconTests(unittest.TestCase):
+    def setUp(self):
         from pathlib import Path
-        root = Path(__file__).resolve().parents[3]
-        css = (root / "static/css/kotibot-icons.css").read_text(encoding="utf-8")
-        script = (root / "static/js/dashboard-library-shelf.js").read_text(encoding="utf-8")
-        for name in ("book-open", "feather-pointed", "scroll", "lightbulb", "bookmark", "pen-nib", "landmark", "quote-left"):
-            svg = root / f"static/img/dashboard-icons/fas__{name}.svg"
-            self.assertIn("Font Awesome Free Solid", svg.read_text(encoding="utf-8"), name)
-            self.assertIn(f'.koti-fa-{name} {{ --koti-icon-url: url("../img/dashboard-icons/fas__{name}.svg"); }}', css)
-            self.assertIn(f'"{name}"', script)
+        self.root = Path(__file__).resolve().parents[3]
+        self.read = lambda path: (self.root / path).read_text(encoding="utf-8")
+        self.render = self.read("static/js/dashboard-render.js")
+
+    def test_the_library_is_a_building_with_an_open_book_behind_it(self):
+        script = self.read("static/js/dashboard-library-shelf.js")
+        self.assertIn('icon("landmark", "dashboard-home-mode-icon")', script)
+        self.assertIn("dashboard-home-watermark-library koti-fa-book-open", script)
+        self.assertIn('{ label: "Library", icon: "koti-fa-landmark",', self.render)

@@ -177,7 +177,7 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
         library = (ROOT / "static/js/dashboard-library-shelf.js").read_text(encoding="utf-8")
         self.assertIn("dashboard-home-watermark-scenes koti-fa-lightbulb", self.render)
         self.assertIn("dashboard-home-watermark-security koti-fa-shield-halved", self.render)
-        self.assertIn("dashboard-home-watermark-library koti-fa-landmark", library)
+        self.assertIn("dashboard-home-watermark-library koti-fa-book-open", library)
         rule = self.css[self.css.index("\n.dashboard-home-watermark {"):]
         rule = rule[:rule.index("}")]
         self.assertIn("block-size: 80%;", rule)
