@@ -11,7 +11,7 @@ def body(selector):
 
 class HomeSubduedControlsTests(unittest.TestCase):
     def test_one_subdued_colour_follows_the_theme(self):
-        self.assertIn("--subdued-control: color-mix(in srgb, var(--text) 62%, var(--dashboard-aside-bg));", body(".dashboard-home"))
+        self.assertIn("--subdued-control: color-mix(in srgb, color-mix(in srgb, var(--text) 62%, var(--dashboard-aside-bg)) 82%, var(--teal-3));", body(".dashboard-home"))
 
     def test_card_menu_card_search_and_chevrons_use_it(self):
         self.assertIn("--ui-icon-circle-color: var(--subdued-control);", body(".dashboard-home .dashboard-home-nowplaying-brand.dashboard-home-card-search-btn"))
