@@ -27,4 +27,8 @@
   --text: #d8dcdc;                /* titles and body text */
   --muted: #939d9d;               /* secondary text, such as dates */
   --text-attn: #b8c1c1;           /* secondary text that needs to stand out */
+
+  /* Card watermarks */
+  --watermark-s: 10%;
+  --watermark-l: 15%;
 }

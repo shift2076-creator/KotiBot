@@ -74,18 +74,32 @@ class WatermarkColourAndTitleSpaceTests(unittest.TestCase):
         return self.style[start:self.style.index("}", start)]
 
     def test_watermarks_take_the_palette_hues(self):
-        for name, hue in (("scenes", "orange-5"), ("security", "red-5"), ("library", "green-5")):
+        for name, hue in (("scenes", "orange-5"), ("security", "red-5")):
             self.assertIn(f"background: hsl(from var(--{hue}) h var(--watermark-s) var(--watermark-l));",
                           self.rule(f".dashboard-home-watermark-{name}"))
+        self.assertIn("var(--watermark-green-s, var(--watermark-s)) var(--watermark-green-l, var(--watermark-l))",
+                      self.rule(".dashboard-home-watermark-library"))
         for base, light in (("dark", "25%"), ("light", "75%")):
             css = (ROOT / f"static/css/theme-{base}.css").read_text(encoding="utf-8")
             self.assertIn(f"--watermark-s: 20%;\n  --watermark-l: {light};", css)
         self.assertIn("var(--teal-4)", self.rule(".dashboard-home-environment-section .dashboard-home-environment-house"))
 
+    def test_each_theme_carries_the_owners_watermark_numbers(self):
+        for theme, lines in (
+            ("black", ["s: 42%", "l: 5%"]),
+            ("dark", ["s: 10%", "l: 15%"]),
+            ("subdued", ["s: 5%", "l: 25%", "teal-s: 10%"]),
+            ("light", ["s: 20%", "l: 87%", "green-l: 86%", "teal-l: 86%"]),
+        ):
+            css = (ROOT / f"static/css/themes/{theme}.css").read_text(encoding="utf-8")
+            found = [line.strip() for line in css.splitlines() if line.strip().startswith("--watermark-")]
+            self.assertEqual(found, [f"--watermark-{line};" for line in lines], theme)
+
     def test_arcade_icons_pick_palette_hues_from_the_seed(self):
         source = (ROOT / "static/js/dashboard-media-shelf.js").read_text(encoding="utf-8")
-        self.assertIn('const MARK_HUES = ["var(--teal-5)", "var(--red-5)", "var(--green-5)", "var(--orange-5)", "var(--purple-5)"];', source)
-        self.assertIn('node.style.setProperty("--mark-hue", MARK_HUES[', source)
+        self.assertIn('const MARK_HUES = ["teal", "red", "green", "orange", "purple"];', source)
+        self.assertIn('node.style.setProperty("--mark-hue", `var(--${name}-5)`);', source)
+        self.assertIn('node.style.setProperty("--mark-l", `var(--watermark-${name}-l, var(--watermark-l))`);', source)
 
 
 class TitleOnlyCardSpaceTests(unittest.TestCase):
@@ -166,7 +180,7 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
         self.assertIn("dashboard-home-watermark-library koti-fa-landmark", library)
         rule = self.css[self.css.index("\n.dashboard-home-watermark {"):]
         rule = rule[:rule.index("}")]
-        self.assertIn("block-size: 95%;", rule)
+        self.assertIn("block-size: 80%;", rule)
         for card, shift in (("scenes", "-50% 5%"), ("security", "-25% 5%"), ("library", "-7% 5%")):
             own = self.css[self.css.index(f"\n.dashboard-home-watermark-{card} {{"):]
             self.assertIn(f"translate: {shift};", own[:own.index("}")])

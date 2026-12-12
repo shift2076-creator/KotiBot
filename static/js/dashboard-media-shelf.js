@@ -569,7 +569,7 @@
     return blocks;
   }
 
-  const MARK_HUES = ["var(--teal-5)", "var(--red-5)", "var(--green-5)", "var(--orange-5)", "var(--purple-5)"];
+  const MARK_HUES = ["teal", "red", "green", "orange", "purple"];
 
   function layoutMarks(ui) {
     ui.markFrame = 0;
@@ -601,7 +601,12 @@
     for (const mark of spots) {
       const node = el("span", `koti-icon koti-fa-${mark.name}`);
 
-      node.style.setProperty("--mark-hue", MARK_HUES[Math.floor(hue() * MARK_HUES.length)]);
+      const name = MARK_HUES[Math.floor(hue() * MARK_HUES.length)];
+
+      // The hue's own saturation and lightness where the theme sets one, else the theme's watermark pair.
+      node.style.setProperty("--mark-hue", `var(--${name}-5)`);
+      node.style.setProperty("--mark-s", `var(--watermark-${name}-s, var(--watermark-s))`);
+      node.style.setProperty("--mark-l", `var(--watermark-${name}-l, var(--watermark-l))`);
 
       node.style.setProperty("--icon-size", `${mark.size}px`);
       node.style.left = `${Math.round(mark.x - mark.size / 2)}px`;

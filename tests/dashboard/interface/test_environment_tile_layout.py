@@ -26,6 +26,8 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertIn("stroke-linejoin='round'", body)
         self.assertRegex(body, r"background:\s*hsl\(from var\(--teal-4\)")
         self.assertIn("grid-column: 4 / 6;", body)
+        self.assertIn("block-size: 85%;", body)
+        self.assertIn("translate: 0 2%;", body)
 
     def test_five_readings_are_columns_of_one_bottom_row(self):
         grid = rule(".dashboard-home-environment-section .dashboard-home-environment-grid")
