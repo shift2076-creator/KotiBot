@@ -70,7 +70,7 @@
     --camera-preview-head-border-color: rgba(6, 16, 12, .06);
     --camera-preview-head-shadow: none;
     --camera-preview-head-backdrop-filter: blur(calc(var(--inner-space) * .11)) saturate(110%);
-    --body-overlay-bg: rgba(0, 16, 12, .035);
+    --body-overlay-bg: color-mix(in srgb, var(--tetrad-teal) 6%, transparent);
     --dashboard-home-bg: #c5cece;
     --dashboard-aside-bg: #e4e7e7;
     --modal-bg: var(--dashboard-home-bg);

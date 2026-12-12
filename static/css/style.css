@@ -7353,6 +7353,7 @@ body[data-settings-page][data-settings-page] .app-main {
 .android-sync-art[data-mark="kotibot"] { --android-sync-mark: url("../img/app-icons/kotibot.png"); }
 .android-sync-art[data-mark="organicmaps"] { --android-sync-mark: url("../img/app-icons/organicmaps.png"); }
 .android-sync-art[data-mark="vibrdrome"] { --android-sync-mark: url("../img/app-icons/vibrdrome.png"); }
+.android-sync-art[data-mark="kotibot"] { background: var(--primary); }
 
 /* Two to a row on a phone; the covers stay square. */
 @media (max-width: 32.5rem) {
