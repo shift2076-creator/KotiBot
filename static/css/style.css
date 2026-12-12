@@ -6383,7 +6383,9 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
     color: var(--text);
   }
 
-  .aside-link[data-aside="home"] { --aside-circle-bg: var(--teal-4); --aside-circle-color: #fff; }
+  .aside-link[data-aside="home"] { --aside-circle-bg: transparent; }
+  /* No circle: the mark itself is as large as one. */
+  .aside-circle > .koti-icon.aside-home-icon { --icon-size: var(--control-size); }
   .aside-link[data-aside="controls"] { --aside-circle-bg: hsl(120 50% 22%); --aside-circle-color: #fff; }
   .aside-link[data-aside="monitor"] { --aside-circle-bg: hsl(253 32% 38%); --aside-circle-color: #fff; }
   .aside-link[data-aside="sensors"] { --aside-circle-bg: hsl(180 55% 17%); --aside-circle-color: #fff; }

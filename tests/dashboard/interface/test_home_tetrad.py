@@ -74,6 +74,10 @@ class HomeTetradTests(unittest.TestCase):
         self.assertIn('fill="#FFFFFF"', svg)
         self.assertIn('fill="#4BC6C6"', svg)
 
+    def test_the_footer_home_logo_has_no_circle_and_fills_its_space(self):
+        self.assertIn('.aside-link[data-aside="home"] { --aside-circle-bg: transparent; }', CSS)
+        self.assertIn(".aside-circle > .koti-icon.aside-home-icon { --icon-size: var(--control-size); }", CSS)
+
 
 if __name__ == "__main__":
     unittest.main()
