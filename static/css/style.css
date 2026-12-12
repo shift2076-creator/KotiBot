@@ -70,7 +70,7 @@
   --icon-size: calc(var(--inner-space) * 2);
   --control-icon-size: calc(var(--inner-space) * 1.75);
   --control-size: 2.75rem;
-  --circle-glyph-size: 1.25rem;
+  --circle-glyph-size: 1.375rem;
   --dashboard-header-block-size: calc(var(--control-size) * 1.5);
   --ui-icon-circle-size: var(--control-size);
   --ui-icon-circle-border-width: 1px;
