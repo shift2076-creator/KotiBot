@@ -1,4 +1,4 @@
-"""What each person shows on Home: which cards, which parts of the media cards, and how many cover rows.
+"""What each person shows on Home: which cards, which parts of the media cards, and how many rows.
 
 Only choices that differ from the default are stored, so an account that never opens the page keeps nothing.
 """
@@ -26,6 +26,10 @@ def public_prefs(saved):
         for name in ROWS
     }
 
+    # Documents has no default count: unset, the card picks two rows, or three when narrow.
+    if type(rows.get("documents")) is int and 1 <= rows["documents"] <= MAX_ROWS:
+        prefs["rows"]["documents"] = rows["documents"]
+
     return prefs
 
 
@@ -33,13 +37,19 @@ def changed_prefs(saved, card, part, value):
     """The choices after one change.
 
     part is "card", "now" or "added" (true shows it), or "now_rows"/"added_rows" for a section with rows:
-    0 hides it and keeps its row count, 1 to 5 shows it with that many rows.
+    0 hides it and keeps its row count, 1 to 5 shows it with that many rows. The Documents card takes part
+    "rows", 1 to 5.
     """
     prefs = public_prefs(saved)
     card = str(card or "")
     part = str(part or "")
 
-    if part in SHOWN:
+    if card == "documents" and part == "rows":
+        if type(value) is not int or not 1 <= value <= MAX_ROWS:
+            raise ValueError("unknown dashboard setting")
+
+        prefs["rows"]["documents"] = value
+    elif part in SHOWN:
         key, cards = SHOWN[part]
 
         if card not in cards or type(value) is not bool:
@@ -65,7 +75,7 @@ def changed_prefs(saved, card, part, value):
 def stored_prefs(prefs):
     """Only what differs from the default."""
     saved = {key: prefs[key] for key, _ in SHOWN.values() if prefs[key]}
-    rows = {name: count for name, count in prefs["rows"].items() if count != 1}
+    rows = {name: count for name, count in prefs["rows"].items() if count != 1 or name == "documents"}
 
     if rows:
         saved["rows"] = rows

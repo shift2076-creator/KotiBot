@@ -268,3 +268,16 @@ test('PDF and CSV are two-tone: the lettering takes the text colour in either th
 test('the card never builds its page with innerHTML', () => {
   assert.ok(!source.includes('innerHTML'));
 });
+
+test('the card asks for the row menu, and a picked count sets the grid rows', async () => {
+  const list = [doc('A')];
+  const { section, window, home } = await run(list);
+  const grid = () => section.children[1];
+  const set = [];
+  grid().style = { setProperty: (name, value) => set.push([name, value]), removeProperty: name => set.push([name]) };
+
+  window.dashboardHomePrefs = { documentRows: () => 4 };
+  window.syncDashboardHomeDocumentsShelf(home);
+  assert.deepEqual(set.at(-1), ['--docs-rows', '4']);
+  assert.match(source, /attachDashboardCardTools\("documents", head, search, rowsShown\)/);
+});

@@ -26,6 +26,16 @@ class DashboardHomePrefsTests(unittest.TestCase):
         self.assertEqual(stored_prefs(changed_prefs(saved, "jukebox", "added_rows", 2)),
                          {"rows": {"jukebox_added": 2}})
 
+    def test_documents_rows_are_stored_only_once_chosen(self):
+        self.assertNotIn("documents", public_prefs(None)["rows"])
+        saved = stored_prefs(changed_prefs(None, "documents", "rows", 1))
+        self.assertEqual(saved, {"rows": {"documents": 1}})
+        saved = stored_prefs(changed_prefs(saved, "jukebox", "added_rows", 3))
+        self.assertEqual(saved["rows"], {"documents": 1, "jukebox_added": 3})
+        for part, value in (("rows", 0), ("rows", 6), ("rows", True), ("added_rows", 2)):
+            with self.subTest(part=part, value=value), self.assertRaises(ValueError):
+                changed_prefs(saved, "documents", part, value)
+
     def test_only_real_settings_are_accepted(self):
         for card, part, value in (
             ("weather", "card", False), ("scenes", "now", False), ("arcade", "now_rows", 2), ("jukebox", "now_rows", 2),

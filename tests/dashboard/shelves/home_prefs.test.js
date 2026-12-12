@@ -88,6 +88,17 @@ test('a media card menu: Now playing on or off, then Recently added rows from a 
   assert.equal(added.dataset.on, 'false');
 });
 
+test('the Documents menu picks 1 to 5 rows, and nothing is chosen until then', async () => {
+  const { prefs, sent } = load({}, [{ ok: true, prefs: { rows: { documents: 4 } } }]);
+
+  assert.equal(prefs.documentRows(), 0);
+  const saving = prefs.set('documents', 'rows', 4);
+  assert.equal(prefs.documentRows(), 4);
+  await saving;
+  assert.equal(prefs.documentRows(), 4);
+  assert.deepEqual(sent, [['/api/security/my-dashboard', { card: 'documents', part: 'rows', value: 4 }]]);
+});
+
 test('a change the server did not save is taken back', async () => {
   const { prefs } = load({ hidden: ['feed'] });
   const saving = prefs.set('feed', 'card', true);

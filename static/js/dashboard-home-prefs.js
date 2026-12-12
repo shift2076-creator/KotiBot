@@ -1,9 +1,9 @@
 "use strict";
 
 // What this person shows on Home: the two parts of the five media cards, and how many rows each Recently added
-// section has. The choices come with the page (window.KOTIBOT_HOME_PREFS) and are stored on the person's
+// section and the Documents card have. The choices come with the page (window.KOTIBOT_HOME_PREFS) and are stored on the person's
 // account by /api/security/my-dashboard. Where the cards sit and which are hidden is dashboard-layout.js; this
-// file describes Home to it, and draws the media cards' title menu.
+// file describes Home to it, and draws the cards' title menus.
 (function () {
   const API = "/api/security/my-dashboard";
   // id, name, the function that fills it, rough height, placeholder rows for Settings, Dashboard
@@ -37,6 +37,10 @@
 
       prefs.rows[name] = count >= 1 && count <= MAX_ROWS ? Math.floor(count) : 1;
     });
+    // Documents has no default count: unset, the card picks its own by width.
+    const documents = Number(from.rows && from.rows.documents);
+
+    if (documents >= 1 && documents <= MAX_ROWS) prefs.rows.documents = Math.floor(documents);
 
     return prefs;
   }
@@ -51,6 +55,11 @@
 
   // The same change the server makes, applied here at once.
   function apply(card, part, value) {
+    if (part === "rows") {
+      prefs.rows[card] = value;
+      return;
+    }
+
     if (part.endsWith("_rows")) {
       if (value) prefs.rows[`${card}_${part.slice(0, -5)}`] = value;
       apply(card, part.slice(0, -5), value > 0);
@@ -230,21 +239,43 @@
     show();
   }
 
-  // The title buttons of a media card: search, then the three dots. Their menu holds Now playing (on or off)
-  // and, under it, how many rows Recently added has.
-  function attachTools(card, head, search) {
+  const rowWords = count => (count === 1 ? "1 row" : `${count} rows`);
+
+  function documentRows(current) {
+    const select = el("select", "form-input settings-input dashboard-home-cards-select");
+
+    for (let count = 1; count <= MAX_ROWS; count += 1) {
+      const option = el("option", "", rowWords(count));
+
+      option.value = String(count);
+      select.appendChild(option);
+    }
+    select.setAttribute("aria-label", "Documents rows");
+    select.addEventListener("change", () => set("documents", "rows", Number(select.value)));
+
+    return [select, () => prefs.rows.documents || current()];
+  }
+
+  // The title buttons of a card: search, then the three dots. A media card's menu holds Now playing (on or off)
+  // and, under it, how many rows Recently added has. The Documents menu holds its rows; `current` says how many
+  // it shows now.
+  function attachTools(card, head, search, current) {
     const more = button("ellipsis-vertical", `${CARDS.find(row => row[0] === card)[1]} menu`);
     const menu = el("div", "dashboard-home-card-menu");
 
     menu.setAttribute("popover", "auto");
-    const [icon, words] = nowPart(card);
-    const now = menuItem(menu, icon, words);
+    if (card === "documents") {
+      menuPick(menu, "file-lines", "Rows", ...documentRows(current));
+    } else {
+      const [icon, words] = nowPart(card);
+      const now = menuItem(menu, icon, words);
 
-    now.dataset.homeTool = `${card}:now`;
-    now.setAttribute("aria-pressed", String(on(card, "now")));
-    now.addEventListener("click", () => set(card, "now", !on(card, "now")));
-    menuPick(menu, "clock", "Recently added", choice(card, "added", `${CARDS.find(row => row[0] === card)[1]} recently added`, true),
-      () => (on(card, "added") ? rows(`${card}_added`) : 0));
+      now.dataset.homeTool = `${card}:now`;
+      now.setAttribute("aria-pressed", String(on(card, "now")));
+      now.addEventListener("click", () => set(card, "now", !on(card, "now")));
+      menuPick(menu, "clock", "Recently added", choice(card, "added", `${CARDS.find(row => row[0] === card)[1]} recently added`, true),
+        () => (on(card, "added") ? rows(`${card}_added`) : 0));
+    }
     more.popoverTargetElement = menu;
     placeMenu(menu, more);
     search.attach(head);
@@ -254,7 +285,7 @@
   function choice(card, part, label, count) {
     const select = el("select", "form-input settings-input dashboard-home-cards-select");
     const names = count
-      ? ["Hide", ...Array.from({ length: MAX_ROWS }, (unused, at) => (at ? `${at + 1} rows` : "1 row"))]
+      ? ["Hide", ...Array.from({ length: MAX_ROWS }, (unused, at) => rowWords(at + 1))]
       : ["Hide", "Show"];
     const shown = on(card, part);
 
@@ -320,6 +351,7 @@
     now: card => on(card, "now"),
     added: card => on(card, "added"),
     rows,
+    documentRows: () => prefs.rows.documents || 0,
     set,
     key: () => JSON.stringify(prefs)
   };

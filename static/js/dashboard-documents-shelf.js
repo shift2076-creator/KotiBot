@@ -265,6 +265,8 @@
   function renderList() {
     if (!ui) return;
 
+    applyRows();
+
     const shown = items || [];
     const page = pager.page(shown, hasMore);
     const signature = JSON.stringify([query, loadingMore, pager.start(), page.length, shown]);
@@ -283,6 +285,18 @@
     syncChildren(ui.list, nodes);
 
     if (loaded) animateRows = true;
+  }
+
+  // A count picked from the card's menu replaces the one style.css chooses by width.
+  function applyRows() {
+    const chosen = window.dashboardHomePrefs?.documentRows?.();
+
+    if (chosen) ui.list.style?.setProperty("--docs-rows", String(chosen));
+    else ui.list.style?.removeProperty("--docs-rows");
+  }
+
+  function rowsShown() {
+    return (ui && parseInt(window.getComputedStyle?.(ui.list).getPropertyValue("--docs-rows"), 10)) || 2;
   }
 
   // The columns and rows the card's width gives the grid.
@@ -321,7 +335,9 @@
     head.appendChild(brand);
     head.appendChild(el("h2", "dashboard-home-nowplaying-title", "Documents"));
     search = search || window.createDashboardCardSearch({ label: "Search documents", onInput: changeQuery });
-    search.attach(head);
+    // Search, and the three dots whose menu picks the rows.
+    if (window.attachDashboardCardTools) window.attachDashboardCardTools("documents", head, search, rowsShown);
+    else search.attach(head);
 
     list.setAttribute("role", "list");
     pager = pager || window.createDashboardCardPager({ size: perPage, onTurn: turn });
