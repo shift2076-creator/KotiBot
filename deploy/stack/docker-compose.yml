@@ -123,8 +123,12 @@ services:
     depends_on:
     - paperless-db
     - paperless-broker
+    extra_hosts:
+    - id.kotibot.app:192.168.4.90
     env_file:
     - /srv/pi-server/config/paperless/paperless.env
+    - path: /srv/pi-server/config/paperless/sso.env
+      required: false
     environment:
       PAPERLESS_REDIS: redis://paperless-broker:6379
       PAPERLESS_DBENGINE: postgresql
