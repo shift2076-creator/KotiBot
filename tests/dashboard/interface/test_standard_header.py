@@ -71,14 +71,14 @@ class StandardHeaderTests(unittest.TestCase):
         self.assertIn("window.ensureDashboardModalShells?.();\n  window.syncDashboardHeaderNotifications?.();", main)
         self.assertIn("is_admin=bool(session_role) and session_role() == 'admin'", read("server_core/routes.py"))
 
-    def test_the_header_has_no_background_and_a_square_logo(self):
-        self.assertIn("background: none;", self.block)
+    def test_the_header_is_a_borderless_footer_coloured_band_with_a_square_logo(self):
+        self.assertIn("background: var(--dashboard-footer-bg, var(--dashboard-aside-bg));", self.block)
         self.assertIn("aspect-ratio: 1 / 1;", self.block)
         self.assertIn("flex: none;", self.block)
         self.assertIn("color: var(--text);", self.block)
         self.assertNotIn("font-size", self.block)
         self.assertNotIn("var(--muted)", self.block)
-        self.assertNotRegex(self.block, r"(?m)^\s*border[-a-z]*:[ ]+(?!0;|none;)\S")
+        self.assertNotRegex(self.block, r"(?m)^\s*border(?!-image)[-a-z]*:[ ]+(?!0;|none;)\S")
 
     def test_the_filter_row_has_no_bar_of_its_own(self):
         start = self.css.index(".smart-home-filter {")

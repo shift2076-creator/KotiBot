@@ -1627,7 +1627,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   flex-direction: column;
   gap: var(--outer-space);
   inline-size: 100%;
-  min-block-size: calc(100dvh - (var(--outer-space) * 3) - var(--dashboard-header-block-size));
+  min-block-size: calc(100dvh - (var(--outer-space) * 4) - var(--dashboard-header-block-size));
   padding: 0 var(--outer-space) var(--outer-space);
 }
 
@@ -3220,7 +3220,7 @@ a.dashboard-home-media-link:focus-visible {
 
 /* Idle Scenes, Security, Restart, Remove and Home buttons keep a standard circle in the footer colour (owner, 2026-12-11). */
 .dashboard-home {
-  --mode-circle-idle: var(--dashboard-footer-bg, var(--dashboard-aside-bg));
+  --mode-circle-idle: var(--dashboard-band-bg, var(--dashboard-footer-bg, var(--dashboard-aside-bg)));
 }
 
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn) .dashboard-home-mode-circle {
@@ -3914,7 +3914,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
 @media (max-aspect-ratio: 2/3) {
   .app-shell {
     --footer-touch-size: var(--control-size);
-    --controls-page-block: calc(100dvh - var(--footer-touch-size) - (var(--inner-space) * 2) - var(--dashboard-header-block-size) - (var(--outer-space) * 2));
+    --controls-page-block: calc(100dvh - var(--footer-touch-size) - (var(--inner-space) * 2) - var(--dashboard-header-block-size) - (var(--outer-space) * 3));
     display: block;
     min-block-size: 100dvh;
   }
@@ -4471,7 +4471,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-c
   }
 
   .dashboard-home {
-    min-block-size: calc(100dvh - var(--footer-touch-size) - (var(--inner-space) * 4) - var(--outer-space) - var(--dashboard-header-block-size));
+    min-block-size: calc(100dvh - var(--footer-touch-size) - (var(--inner-space) * 4) - (var(--outer-space) * 2) - var(--dashboard-header-block-size));
     padding: 0 var(--outer-space) var(--outer-space);
   }
 
@@ -6527,13 +6527,13 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   border-radius: var(--inner-radius);
 }
 
-/* "Recently added" is a band in the footer colour, from edge to edge down to the foot of the card; the card's
+/* "Recently added" is a band in the footer colour (a theme may give it its own, --dashboard-band-bg), from edge to edge down to the foot of the card; the card's
    own bottom padding moves inside it. No line divides it from what is above. */
 .dashboard-home .dashboard-home-recent {
   margin-block-start: var(--outer-space);
   margin-inline: calc(-1 * var(--cover-inset));
   padding: calc(var(--outer-space) * 2) var(--cover-inset);
-  background: var(--dashboard-footer-bg, var(--dashboard-aside-bg));
+  background: var(--dashboard-band-bg, var(--dashboard-footer-bg, var(--dashboard-aside-bg)));
 }
 
 .dashboard-home .dashboard-home-media-section.dashboard-home-media-section:has(.dashboard-home-recent) {
@@ -7211,7 +7211,7 @@ body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientC
   display: none;
 }
 
-/* Standard page header: one element on every page (index.html), never rebuilt. No background; logo and title on the left in a row of fixed height, so the logo never moves; the page's navigation on the right. The title is a breadcrumb of plain words in the text colour; every crumb but the last goes back. */
+/* Standard page header: one element on every page (index.html), never rebuilt. A band in the footer colour from edge to edge; logo and title on the left in a row of fixed height, so the logo never moves; the page's navigation on the right. The title is a breadcrumb of plain words in the text colour; every crumb but the last goes back. */
 .dashboard-standard-header {
   display: flex;
   flex: 0 0 auto;
@@ -7219,9 +7219,11 @@ body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientC
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--outer-space);
-  margin-block: var(--outer-space);
-  padding: 0 calc(var(--outer-space) * 1.7);
-  background: none;
+  margin-block: 0 var(--outer-space);
+  padding: var(--outer-space) calc(var(--outer-space) * 1.7);
+  background: var(--dashboard-footer-bg, var(--dashboard-aside-bg));
+  /* Carries the colour to the window's edges when the page column is narrower than the window. */
+  border-image: conic-gradient(var(--dashboard-footer-bg, var(--dashboard-aside-bg)) 0 0) fill 0 / / 0 100vw;
 }
 
 .dashboard-header-brand {
@@ -7289,10 +7291,10 @@ body:not([data-settings-page], [data-videos-open]) #dashboardHeader[data-dashboa
   display: flex;
 }
 
-/* The main area insets its content two outer spaces from the top in landscape and none in portrait; the header sits one from the top in both, as in the approved mockup. */
+/* The main area insets its content two outer spaces from the top in landscape; the band starts at the very top. */
 @media (min-aspect-ratio: 2/3) {
   .dashboard-standard-header {
-    margin-block-start: calc(var(--outer-space) * -1);
+    margin-block-start: calc(var(--outer-space) * -2);
   }
 }
 

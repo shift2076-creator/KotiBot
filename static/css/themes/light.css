@@ -21,7 +21,8 @@
   /* Backgrounds */
   --dashboard-home-bg: #c5cece;   /* page */
   --dashboard-aside-bg: #e4e7e7;  /* cards and sections */
-  --dashboard-footer-bg: #a7b4b4; /* footer */
+  --dashboard-footer-bg: #252c2c; /* header and footer */
+  --dashboard-band-bg: #a7b4b4;   /* "Recently added" band and idle buttons */
 
   /* Text */
   --text: #242626;                /* titles and body text */
@@ -33,4 +34,18 @@
   --watermark-l: 87%;
   --watermark-green-l: 86%;
   --watermark-teal-l: 86%;
+}
+
+/* The header and footer are dark on this theme, so their text is light. The header's search bar is a card, and
+   so is its hover box: both keep the dark text. */
+:root[data-shade="light"] :is(.dashboard-standard-header, .dashboard-aside) {
+  --text: #d8dcdc;
+  --primary: var(--teal-2);
+  --dashboard-crumb-accent: var(--green-2);
+  color: var(--text);
+}
+
+:root[data-shade="light"] :is(.dashboard-header-search, .dashboard-header-nav .smart-home-filter-btn:is(:hover, :focus-visible)) {
+  --text: #242626;
+  color: var(--text);
 }

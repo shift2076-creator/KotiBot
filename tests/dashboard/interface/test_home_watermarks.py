@@ -31,9 +31,9 @@ class HomeBackgroundTests(unittest.TestCase):
     def test_each_theme_has_the_owners_three_backgrounds_and_the_footer_takes_its_own(self):
         for theme, page, card, footer in (
             ("black", "#0e0e0e", "#000000", "#000000"),
-            ("dark", "#060606", "#181e1e", "#051a1a"),
+            ("dark", "#060606", "#181e1e", "#0c1313"),
             ("subdued", "#464c4c", "#2f3737", "#252c2c"),
-            ("light", "#c5cece", "#e4e7e7", "#a7b4b4"),
+            ("light", "#c5cece", "#e4e7e7", "#252c2c"),
         ):
             css = (ROOT / f"static/css/themes/{theme}.css").read_text(encoding="utf-8")
             self.assertIn(f"--dashboard-home-bg: {page};", css)
@@ -42,9 +42,15 @@ class HomeBackgroundTests(unittest.TestCase):
         aside = self.style[self.style.index("\n.dashboard-aside {"):]
         self.assertIn("background: var(--dashboard-footer-bg, var(--dashboard-aside-bg));", aside[:aside.index("}")])
 
+    def test_light_keeps_its_band_and_lightens_the_header_and_footer_text(self):
+        light = (ROOT / "static/css/themes/light.css").read_text(encoding="utf-8")
+        self.assertIn("--dashboard-band-bg: #a7b4b4;", light)
+        self.assertIn(':root[data-shade="light"] :is(.dashboard-standard-header, .dashboard-aside) {', light)
+
     def test_recently_added_is_a_footer_coloured_band_with_no_line_above(self):
         band = self.style[self.style.index("\n.dashboard-home .dashboard-home-recent {"):]
-        self.assertIn("background: var(--dashboard-footer-bg, var(--dashboard-aside-bg));", band[:band.index("}")])
+        self.assertIn("background: var(--dashboard-band-bg, var(--dashboard-footer-bg, var(--dashboard-aside-bg)));",
+                      band[:band.index("}")])
         self.assertNotIn("dashboard-home-library-rule", self.style)
         for name in ("media", "arcade", "jukebox", "library", "photos"):
             source = (ROOT / f"static/js/dashboard-{name}-shelf.js").read_text(encoding="utf-8")
