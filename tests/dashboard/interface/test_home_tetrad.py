@@ -74,7 +74,7 @@ class HomeTetradTests(unittest.TestCase):
         self.assertIn('fill="#FFFFFF"', svg)
         self.assertIn('fill="#4BC6C6"', svg)
         # Pupils (owner's sliders): drawn over the white eyes and under the teal lids.
-        pupils = ['<circle cx="%d" cy="638" r="82.5" fill="#0F0F0F"/>' % x for x in (377, 697)]
+        pupils = ['<circle cx="%d" cy="638" r="82.5" fill="#0F0F0F"/>' % x for x in (365, 685)]
         for pupil in pupils:
             self.assertLess(svg.index('fill="#FFFFFF"'), svg.index(pupil))
             self.assertLess(svg.index(pupil), svg.index('fill="#4BC6C6"'))
