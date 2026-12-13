@@ -3,7 +3,7 @@
 Only choices that differ from the default are stored, so an account that never opens the page keeps nothing.
 """
 
-CARDS = ("scenes", "security", "documents", "search", "feed", "arcade", "jukebox", "library", "photos", "theater")
+CARDS = ("scenes", "security", "documents", "feed", "arcade", "jukebox", "library", "photos", "theater")
 MEDIA = ("arcade", "jukebox", "library", "photos", "theater")
 ROWS = ("arcade_added", "jukebox_added", "library_added", "photos_added", "theater_added")
 MAX_ROWS = 5

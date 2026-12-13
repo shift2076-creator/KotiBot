@@ -11,7 +11,6 @@
     ["scenes", "Scenes", "", 2, [["circle", 4]]],
     ["security", "Security", "", 2, [["circle", 3]]],
     ["documents", "Documents", "syncDashboardHomeDocumentsShelf", 3, [["tile", 5], ["tile", 5]]],
-    ["search", "Search", "syncDashboardHomeSearch", 1, [["pill", 1]]],
     ["weather", "Weather", "", 3, [["tile", 2], ["circle", 5]]],
     ["feed", "Feed", "syncDashboardHomeNewsShelf", 4, [["line", 1], ["line", 1], ["line", 1], ["line", 1]]],
     ["arcade", "Arcade", "syncDashboardHomeArcadeShelf", 3, [["tile", 3]]],
@@ -77,7 +76,7 @@
   const HOME = {
     page: "home",
     cards: CARDS.map(([id, name, , size, shape]) => ({ id, name, size, shape })),
-    defaults: [["scenes", "security", "documents"], ["search", "weather", "feed"], ["arcade", "jukebox", "library", "photos", "theater"]],
+    defaults: [["scenes", "security", "documents"], ["weather", "feed"], ["arcade", "jukebox", "library", "photos", "theater"]],
     columnSelector: ":scope > .dashboard-home-column",
     get hidden() { return prefs.hidden; }
   };

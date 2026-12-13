@@ -2658,10 +2658,6 @@ window.renderDashboardHome = function () {
     </div>
 
     <div class="dashboard-home-column">
-    <div class="dashboard-home-block" data-layout-card="search">
-    <section class="dashboard-home-card dashboard-home-media-section dashboard-home-search-section" aria-label="Web search" data-home-search></section>
-    </div>
-
     <div class="dashboard-home-block" data-home-weather data-layout-card="weather"></div>
 
     <div class="dashboard-home-block" data-layout-card="feed">
@@ -2719,7 +2715,6 @@ window.renderDashboardHome = function () {
   const shows = card => window.dashboardHomePrefs?.shows(card) !== false;
 
   window.applyDashboardHomeCards?.(home);
-  if (shows("search")) window.syncDashboardHomeSearch?.(home);
   if (shows("theater")) window.syncDashboardHomeMediaShelf?.(home);
   if (shows("library")) window.syncDashboardHomeLibraryShelf?.(home);
   if (shows("arcade")) window.syncDashboardHomeArcadeShelf?.(home);

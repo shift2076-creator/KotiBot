@@ -1,78 +1,56 @@
 "use strict";
 
-// The Home page's web search box. A search opens SearXNG in a new tab.
+// The Dashboard header's search: one box and a button for each place to search. Only the web is searched so
+// far, in SearXNG in a new tab; the other buttons hold the person's choice until those searches are built.
 (function () {
   // SearXNG has only its .lan name for now (.app waits for sign-on).
   const SEARXNG = "https://search.kotibot.lan";
 
-  // One head is kept for the life of the page: Home rebuilds its cards often, and
-  // moving the same nodes into the new card keeps what has been typed.
-  let head = null;
-  let input = null;
-  let focused = false;
+  window.initDashboardHeaderSearch = function (form) {
+    if (!form) return;
 
-  function el(tag, className, text) {
-    const node = document.createElement(tag);
+    const input = form.querySelector(".dashboard-header-search-input");
+    const scopes = Array.from(form.querySelectorAll("[data-search-scope]"));
+    const all = form.querySelector("[data-search-all]");
+    const isOn = button => button.getAttribute("aria-pressed") === "true";
+    const press = (button, on) => button.setAttribute("aria-pressed", String(on));
 
-    if (className) node.className = className;
-    if (text) node.textContent = text;
+    // The box and the all button say what is picked.
+    function sync() {
+      const picked = scopes.filter(isOn);
+      const every = picked.length === scopes.length;
+      const label = every ? "Deselect all" : "Select all";
 
-    return node;
-  }
+      press(all, every);
+      all.setAttribute("aria-label", label);
+      all.title = label;
 
-  function build() {
-    const brand = el("a", "ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand");
-    const form = el("form", "dashboard-home-search-form");
+      if (every) input.placeholder = "Search everything";
+      else if (picked.length) input.placeholder = `Search ${picked.map(button => button.dataset.searchLabel).join(", ")}`;
+      else input.placeholder = "Turn on a place to search";
+    }
 
-    head = el("div", "dashboard-home-nowplaying-head");
-    brand.href = `${SEARXNG}/`;
-    brand.target = "_blank";
-    brand.rel = "noopener";
-    brand.title = "Open SearXNG";
-    brand.setAttribute("aria-label", "Open SearXNG");
-    brand.appendChild(el("span", "koti-icon koti-fa-magnifying-glass dashboard-home-mode-icon"));
+    scopes.forEach(button => button.addEventListener("click", () => {
+      press(button, !isOn(button));
+      sync();
+    }));
+    all.addEventListener("click", () => {
+      const on = !scopes.every(isOn);
 
-    input = el("input", "dashboard-home-search-input");
-    input.type = "search";
-    input.placeholder = "Search the web";
-    input.autocomplete = "off";
-    input.setAttribute("aria-label", "Search the web");
-    input.addEventListener("focus", () => {
-      focused = true;
+      scopes.forEach(button => press(button, on));
+      sync();
     });
-    input.addEventListener("blur", () => {
-      // A removed input also blurs; only a real blur clears the flag.
-      if (input.isConnected !== false) focused = false;
-    });
-
-    form.setAttribute("role", "search");
-    form.addEventListener("submit", (event) => {
+    form.addEventListener("submit", event => {
       event.preventDefault();
 
       const query = input.value.trim();
 
-      if (!query) return;
+      if (!query || !scopes.some(button => button.dataset.searchScope === "web" && isOn(button))) return;
 
       window.open(`${SEARXNG}/search?q=${encodeURIComponent(query)}`, "_blank", "noopener");
       input.value = "";
     });
-    form.appendChild(input);
-
-    head.appendChild(brand);
-    head.appendChild(form);
-  }
-
-  window.syncDashboardHomeSearch = function (home) {
-    const section = home?.querySelector?.("[data-home-search]");
-
-    if (!section) return;
-
-    if (!head) build();
-
-    if (head.parentNode === section) return;
-
-    section.replaceChildren(head);
-
-    if (focused) setTimeout(() => input.focus(), 0);
   };
+
+  window.initDashboardHeaderSearch(document.getElementById("headerSearch"));
 })();

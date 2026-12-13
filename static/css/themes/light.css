@@ -49,3 +49,8 @@
   --text: #242626;
   color: var(--text);
 }
+
+/* The search bar is a light card, so a picked place takes the deep green. */
+:root[data-shade="light"] .dashboard-header-scope[aria-pressed="true"] {
+  --koti-icon-color: var(--green-5);
+}

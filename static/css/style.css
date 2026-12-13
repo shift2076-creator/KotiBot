@@ -2660,20 +2660,39 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   text-align: center;
 }
 
-/* Web search: the title circle (a link to SearXNG), then the box, in one row. */
-.dashboard-home-search-section .dashboard-home-nowplaying-head {
-  flex-wrap: nowrap;
-}
-
-.dashboard-home-search-form {
-  display: flex;
-  flex: 1 1 auto;
+/* The Dashboard's search, between the title and the header buttons: a card-coloured bar with a bare icon for
+   each place to search. On is the secondary green, off the subdued grey. */
+.dashboard-header-search {
+  display: none;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: center;
+  justify-content: flex-end;
+  gap: var(--inner-space);
   min-inline-size: 0;
+  margin: 0 var(--outer-space);
+  padding: .375rem .375rem .375rem var(--outer-space);
+  background: var(--dashboard-aside-bg);
+  border-radius: calc(var(--control-size) / 2 + .375rem);
 }
 
-.dashboard-home-search-input {
-  box-sizing: border-box;
-  inline-size: 100%;
+body:not([data-settings-page], [data-videos-open]) #dashboardHeader[data-dashboard-page="home"] .dashboard-header-search {
+  display: flex;
+}
+
+.dashboard-header-search-mark {
+  display: flex;
+  --koti-icon-color: var(--text);
+}
+
+.dashboard-header-search-mark .koti-icon,
+.dashboard-header-scope .koti-icon {
+  --icon-size: var(--circle-glyph-size);
+}
+
+.dashboard-header-search-input {
+  flex: 1 1 10rem;
   min-inline-size: 0;
   block-size: var(--control-size);
   padding-inline: var(--inner-space);
@@ -2685,14 +2704,58 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   border-radius: var(--inner-radius);
 }
 
-.dashboard-home-search-input::placeholder {
+.dashboard-header-search-input::placeholder {
   color: var(--text);
-  opacity: 1;
+  opacity: .7;
 }
 
-.dashboard-home-search-input:focus-visible {
-  outline: 2px solid var(--system);
+.dashboard-header-scopes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: calc(var(--inner-space) * .5);
+}
+
+.dashboard-header-scope {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--control-size);
+  block-size: var(--control-size);
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  --koti-icon-color: color-mix(in srgb, color-mix(in srgb, var(--text) 62%, var(--dashboard-aside-bg)) 82%, var(--teal-3));
+}
+
+.dashboard-header-scope[aria-pressed="true"] {
+  --koti-icon-color: var(--crumb);
+}
+
+/* No circle behind a place, hovered or just tapped. */
+.dashboard-header-search .dashboard-header-scope:is(:hover, :focus, :active) {
+  background: none;
+  box-shadow: none;
+}
+
+.dashboard-header-scope-all {
+  margin-inline-start: var(--outer-space);
+}
+
+.dashboard-header-search :is(.dashboard-header-search-input, .dashboard-header-scope, .dashboard-header-search-mark):focus-visible {
+  outline: 2px solid var(--primary);
   outline-offset: 1px;
+}
+
+/* Narrower than the row can hold: the search takes its own line under the title and buttons. */
+@media (max-width: 64rem) {
+  .dashboard-header-search {
+    order: 1;
+    flex-basis: 100%;
+    margin-inline: 0;
+  }
 }
 
 /*
@@ -3252,18 +3315,13 @@ a.dashboard-home-media-link:focus-visible {
 /* Cards with a cover (Theater, Library, Arcade) hold their contents in from the card edge by exactly what the
    Feed and Documents cards do: half an outer space plus the page strips' width. Only the title row stays out at
    the normal padding. */
-.dashboard-home .dashboard-home-media-section:not(.dashboard-home-news-section, .dashboard-home-search-section) {
+.dashboard-home .dashboard-home-media-section:not(.dashboard-home-news-section) {
   --cover-inset: calc(var(--outer-space) * 1.1 + var(--inner-space) * 2.5);
   padding-inline: var(--cover-inset);
 }
 
 .dashboard-home-library-body > .dashboard-home-nowplaying-head {
   margin-inline: calc(var(--outer-space) - var(--cover-inset));
-}
-
-/* The search card has no bottom bar, so it keeps the same padding on every side. */
-.dashboard-home .dashboard-home-media-section.dashboard-home-search-section {
-  padding-block-end: var(--outer-space);
 }
 
 .dashboard-home-nowplaying {

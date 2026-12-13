@@ -80,6 +80,16 @@ class StandardHeaderTests(unittest.TestCase):
         self.assertNotIn("var(--muted)", self.block)
         self.assertNotRegex(self.block, r"(?m)^\s*border(?!-image)[-a-z]*:[ ]+(?!0;|none;)\S")
 
+    def test_the_search_bar_sits_between_the_title_and_the_buttons_on_the_dashboard(self):
+        template = read("templates/index.html")
+        brand, search, nav = (template.index(mark) for mark in
+                              ('class="dashboard-header-brand"', 'id="headerSearch"', 'class="dashboard-header-nav"'))
+        self.assertTrue(brand < search < nav)
+        for scope in ("web", "feed", "documents", "photos", "contacts", "library", "arcade", "jukebox", "theater", "wiki"):
+            self.assertIn(f'("{scope}", ', template)
+        self.assertIn('#dashboardHeader[data-dashboard-page="home"] .dashboard-header-search', self.css)
+        self.assertNotIn("data-home-search", self.render)
+
     def test_the_filter_row_has_no_bar_of_its_own(self):
         start = self.css.index(".smart-home-filter {")
         rule = self.css[start:self.css.index("}", start)]
