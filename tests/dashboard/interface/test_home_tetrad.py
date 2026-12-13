@@ -73,6 +73,11 @@ class HomeTetradTests(unittest.TestCase):
         svg = (ROOT / "static/img/favicons/favicon.svg").read_text(encoding="utf-8")
         self.assertIn('fill="#FFFFFF"', svg)
         self.assertIn('fill="#4BC6C6"', svg)
+        # Pupils (owner's sliders): drawn over the white eyes and under the teal lids.
+        pupils = ['<circle cx="%d" cy="638" r="82.5" fill="#0F0F0F"/>' % x for x in (377, 697)]
+        for pupil in pupils:
+            self.assertLess(svg.index('fill="#FFFFFF"'), svg.index(pupil))
+            self.assertLess(svg.index(pupil), svg.index('fill="#4BC6C6"'))
 
     def test_the_footer_home_logo_has_no_circle_and_fills_its_space(self):
         self.assertIn('.aside-link[data-aside="home"] { --aside-circle-bg: transparent; }', CSS)
