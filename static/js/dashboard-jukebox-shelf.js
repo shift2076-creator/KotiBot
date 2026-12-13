@@ -83,7 +83,7 @@
 
     brand.title = "Open Jukebox";
     brand.setAttribute("aria-label", "Open Jukebox");
-    const glyph = el("span", "koti-icon koti-icon-jukebox dashboard-home-mode-icon");
+    const glyph = el("span", "koti-icon koti-fa-itunes-note dashboard-home-mode-icon");
     glyph.setAttribute("aria-hidden", "true");
     brand.appendChild(glyph);
     row.appendChild(brand);

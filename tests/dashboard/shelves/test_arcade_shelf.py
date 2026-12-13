@@ -536,13 +536,13 @@ class JukeboxIconTests(unittest.TestCase):
         self.read = lambda path: (self.root / path).read_text(encoding="utf-8")
         self.render = self.read("static/js/dashboard-render.js")
 
-    def test_the_jukebox_card_and_footer_use_the_jukebox_drawing(self):
-        self.assertIn('"koti-icon koti-icon-jukebox dashboard-home-mode-icon"',
+    def test_the_jukebox_card_and_footer_use_the_music_notes(self):
+        self.assertIn('"koti-icon koti-fa-itunes-note dashboard-home-mode-icon"',
                       self.read("static/js/dashboard-jukebox-shelf.js"))
-        self.assertIn('{ label: "Jukebox", icon: "koti-icon-jukebox",', self.render)
-        self.assertIn('.koti-icon-jukebox { --koti-icon-url: url("../img/dashboard-icons/koti__jukebox.svg"); }',
+        self.assertIn('{ label: "Jukebox", icon: "koti-fa-itunes-note",', self.render)
+        self.assertIn('.koti-fa-itunes-note { --koti-icon-url: url("../img/dashboard-icons/fab__itunes-note.svg"); }',
                       self.read("static/css/kotibot-icons.css"))
-        self.assertTrue((self.root / "static/img/dashboard-icons/koti__jukebox.svg").is_file())
+        self.assertTrue((self.root / "static/img/dashboard-icons/fab__itunes-note.svg").is_file())
 
 
 class LibraryIconTests(unittest.TestCase):

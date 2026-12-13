@@ -1,7 +1,8 @@
 Font Awesome Free attribution / license note
 ============================================
 
-The SVG path data in this local pack comes from Font Awesome Free Solid icons.
+The SVG path data in this local pack comes from Font Awesome Free Solid icons, plus the brand icons in the fab__ files
+(brand marks are trademarks of their owners).
 Font Awesome Free is by Fonticons, Inc.
 Project: https://fontawesome.com/
 License information: https://fontawesome.com/license/free
