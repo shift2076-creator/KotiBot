@@ -23,6 +23,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -907,6 +908,15 @@ fun KeyClientWebView(
 
                     cookieManager.flush()
                     swipeRefresh.isRefreshing = false
+                }
+
+                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    // A WebView whose renderer is gone cannot be reused, so rebuild the screen.
+                    AppLogger.i("KeyClientWebView", "WebView renderer gone; reloading the dashboard")
+                    (view.parent as? ViewGroup)?.removeView(view)
+                    view.destroy()
+                    (view.context as? Activity)?.recreate()
+                    return true
                 }
             }
 
