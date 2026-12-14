@@ -30,9 +30,9 @@ def draft(invitation, email):
     return enrollment_user(invitation, email)
 
 
-def manifest_for(user):
+def manifest_for(user, invitation):
     try:
-        return credential_plan(user)
+        return credential_plan(user, invitation.shared_keys)
     except ValidationError as error:
         raise SetupConfigurationError(error.messages) from None
 
@@ -56,7 +56,7 @@ def plan(request):
             return JsonResponse({'vault_required': False})
         if len(user.display_name) > 50:
             raise ValidationError('Password Manager names must be 50 characters or fewer.')
-        manifest = manifest_for(user)
+        manifest = manifest_for(user, invitation)
         shared = any(value.get('shared') for value in manifest.values())
         if shared and not invitation.shared_sealed:
             raise ValidationError('The shared logins have not been copied for this invitation yet. Ask the admin to finish step 4.')
@@ -87,7 +87,7 @@ def join_bundle(request, invitation, user, password):
             raise ValueError()
         value = json.loads(encoded)
         payload = signing.loads(value['token'], salt='vault-plan', max_age=300)
-        manifest = manifest_for(user)
+        manifest = manifest_for(user, invitation)
         if payload != plan_identity(invitation, user, manifest):
             raise ValueError()
         return validate_bundle(value['bundle'], password, user.email, manifest)

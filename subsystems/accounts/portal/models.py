@@ -26,6 +26,8 @@ class Invitation(models.Model):
     used_at = models.DateTimeField(null=True)
     # Shared logins sealed in the admin's browser with a key that only the QR fragment carries. The server cannot open it.
     shared_sealed = models.TextField(blank=True, default='')
+    # The logins KotiBot sealed for this invitation. Null: the Add user page's own copy, which covers them all.
+    shared_keys = models.JSONField(null=True, blank=True)
 
 
 class Attempt(models.Model):

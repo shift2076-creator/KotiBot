@@ -45,7 +45,7 @@ def configure():
         ADAPTERS['videos'] = JellyfinAdapter(video['origin'], video['api_key'])
 
 
-def credential_plan(user):
+def credential_plan(user, shared_keys=None):
     from .services import SERVICES, ADAPTERS
     result = {'pivault': {'name': 'PiVault', 'username': user.email, 'uri': PUBLIC_URLS['pivault']}}
     from .services import SHARED_LOGIN
@@ -54,6 +54,8 @@ def credential_plan(user):
         if mode == 'none':
             continue
         if mode == 'shared' and key in SHARED_LOGIN:
+            if shared_keys is not None and key not in shared_keys:
+                continue
             # The login itself comes from the admin's sealed copy; only its name is fixed here.
             result[key] = {'name': 'PiVault ' + label, 'shared': True}
             continue

@@ -1,7 +1,7 @@
 """Every portal route. Browser scripts are served from portal/static/portal/."""
 from django.urls import path
 from portal import notification_views as notifications
-from portal import device_views, vault_views, views
+from portal import bridge, device_views, vault_views, views
 from portal.vault_repair import repair as repair_existing_vault
 
 urlpatterns = [
@@ -33,6 +33,7 @@ urlpatterns = [
     path('users/sign-out', views.sign_out),
     path('users/session', views.session),
     path('users/add', views.add_user),
+    path('users/api/invite', bridge.invite),
     path('users/add/shared', vault_views.attach_shared),
     path('users/vault-proxy/<str:action>', vault_views.vault_proxy),
     path('certificate', views.certificate),
