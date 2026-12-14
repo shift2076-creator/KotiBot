@@ -1,0 +1,179 @@
+"""Settings, Add User: an Admin invites someone without leaving KotiBot.
+
+The portal still makes the accounts when the person joins (subsystems/accounts/portal/bridge.py). KotiBot
+asks it for the invitation and seals the shared logins it already holds, so the Admin types no password.
+"""
+import base64
+import json
+import logging
+import os
+from pathlib import Path
+import secrets
+import ssl
+from urllib import error as urlerror
+from urllib import request as urlrequest
+
+from cryptography.hazmat.primitives import hashes, hmac, padding
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from flask import jsonify, request
+
+from server_core import app_sign_ins
+from subsystems.media import library_accounts
+
+LOGGER = logging.getLogger(__name__)
+TIMEOUT = 30
+KEY_FILE = 'bridge.key'
+NAME_LIMIT = 50
+# portal service: (credential holding its shared login, its web address, name in the new person's vault)
+SHARED = {
+    'books': ('calibre-accounts', 'library', 'Library'),
+    'games': ('arcade-accounts', 'arcade', 'Arcade'),
+    'music': ('jukebox-accounts', 'music', 'Jukebox'),
+}
+# Services a person can be given, and their names. Passwords is always their own.
+SERVICES = {'games': 'Arcade', 'documents': 'Documents', 'music': 'Jukebox', 'books': 'Library',
+            'photos': 'Photos', 'videos': 'Theater', 'wiki': 'Wiki'}
+
+
+class PortalError(Exception):
+    pass
+
+
+def bridge_key(folder):
+    """The key both containers read, made once."""
+    path = Path(folder) / KEY_FILE
+    try:
+        handle = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    except FileExistsError:
+        pass
+    else:
+        with os.fdopen(handle, 'w') as stream:
+            stream.write(secrets.token_urlsafe(32) + '\n')
+    return path.read_text(encoding='utf-8').strip()
+
+
+def _b64(value):
+    return base64.b64encode(value).decode()
+
+
+def seal(entries, secret):
+    """The sealed format the Join page opens (static/portal/vault-crypto.js). ``secret`` is 32 random bytes."""
+    def mac(key, value):
+        worker = hmac.HMAC(key, hashes.SHA256())
+        worker.update(value)
+        return worker.finalize()
+
+    encrypt_key, mac_key = mac(secret, b'enc\x01'), mac(secret, b'mac\x01')
+    padder = padding.PKCS7(128).padder()
+    plain = padder.update(json.dumps(entries).encode()) + padder.finalize()
+    iv = os.urandom(16)
+    worker = Cipher(algorithms.AES(encrypt_key), modes.CBC(iv)).encryptor()
+    sealed = worker.update(plain) + worker.finalize()
+    return f'2.{_b64(iv)}|{_b64(sealed)}|{_b64(mac(mac_key, iv + sealed))}'
+
+
+def call_portal(body=None):
+    """GET what the portal offers, or POST one invitation."""
+    folder = os.environ.get('KOTIBOT_PIVAULT_NOTIFICATIONS') or ''
+    base = (os.environ.get('KOTIBOT_PORTAL_URL') or 'https://192.168.4.90').rstrip('/')
+    try:
+        key = bridge_key(folder)
+        context = ssl.create_default_context(cafile=os.environ.get('KOTIBOT_PIVAULT_ROOT_CERT') or None)
+        opener = urlrequest.build_opener(urlrequest.ProxyHandler({}), urlrequest.HTTPSHandler(context=context))
+        asked = urlrequest.Request(
+            base + '/users/api/invite', data=json.dumps(body).encode() if body is not None else None,
+            headers={'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'})
+        with opener.open(asked, timeout=TIMEOUT) as response:
+            return json.loads(response.read(512 * 1024))
+    except urlerror.HTTPError as error:
+        try:
+            said = str(json.loads(error.read(4096)).get('error') or '')
+        except (ValueError, OSError, AttributeError):
+            said = ''
+        raise PortalError(said if error.code == 400 else '') from None
+    except (OSError, ValueError):
+        LOGGER.warning('The Users portal did not answer')
+        raise PortalError('') from None
+
+
+def addresses():
+    """Web addresses as the Services page has them now."""
+    found = {'library': 'library', 'arcade': 'arcade', 'music': 'music'}
+    path = Path(os.environ.get('KOTIBOT_JOBS_DIR') or '/nonexistent') / '.runs' / 'services.json'
+    try:
+        seen = json.loads(path.read_text(encoding='utf-8')).get('services') or {}
+        arcade = str((seen.get('arcade') or {}).get('name') or '')
+        if arcade:
+            found['arcade'] = arcade
+    except (OSError, ValueError, AttributeError):
+        pass
+    return found
+
+
+def shared_entries(access, is_admin=library_accounts.is_admin):
+    """The shared logins to copy into the new person's vault, and the services that have none to copy."""
+    entries, missing, names = {}, [], addresses()
+    for service, mode in access.items():
+        if mode != 'shared' or service not in ('books', 'games', 'music', 'photos'):
+            continue
+        row = SHARED.get(service)
+        login = app_sign_ins.shared(row[0]) if row else None
+        if not login or not login.get('username') or not login.get('password'):
+            missing.append(SERVICES[service])
+            continue
+        # A Library administrator must never be copied to someone else.
+        if service == 'books' and is_admin(login['username'], login['password']) is not False:
+            missing.append(SERVICES[service])
+            continue
+        entries[service] = {'name': row[2], 'username': login['username'], 'password': login['password'],
+                            'uri': f'https://{names[row[1]]}.kotibot.lan'}
+    return entries, missing
+
+
+def register_invite_routes(app, security, *, portal=call_portal, is_admin=library_accounts.is_admin):
+    def refused(message, status):
+        return jsonify({'ok': False, 'error': message}), status
+
+    def admin():
+        return security.dashboard_session_role() == 'admin'
+
+    @app.get('/api/invite')
+    def invite_choices():
+        if not admin():
+            return refused('Only an Admin can add people.', 403)
+        try:
+            offered = portal()['modes']
+        except (PortalError, KeyError, TypeError):
+            return refused('The Users portal did not answer. Run the installer once, then try again.', 503)
+        rows = [{'key': key, 'name': name, 'modes': offered.get(key) or []} for key, name in SERVICES.items()]
+        return jsonify({'ok': True, 'services': rows})
+
+    @app.post('/api/invite')
+    def invite_person():
+        if not admin():
+            return refused('Only an Admin can add people.', 403)
+        data = request.get_json(silent=True)
+        data = data if isinstance(data, dict) else {}
+        name = str(data.get('name') or '').strip()
+        access = data.get('access')
+        if not name or len(name) > NAME_LIMIT:
+            return refused('Enter a name of 1 to 50 characters.', 400)
+        if (not isinstance(access, dict) or set(access) - set(SERVICES)
+                or any(mode not in ('shared', 'isolated', 'none') for mode in access.values())):
+            return refused('Choose what they get.', 400)
+        entries, missing = shared_entries(access, is_admin)
+        secret = secrets.token_bytes(32)
+        body = {'name': name, 'services': {**{key: 'none' for key in SERVICES}, **access, 'passwords': 'isolated'},
+                'shared_keys': sorted(entries), 'sealed': seal(entries, secret) if entries else '',
+                'key': base64.urlsafe_b64encode(secret).decode().rstrip('=') if entries else ''}
+        try:
+            made = portal(body)
+            answer = {key: made[key] for key in ('code', 'join_url', 'qr', 'minutes')}
+        except PortalError as error:
+            return refused(str(error) or 'The Users portal did not answer.', 400 if str(error) else 503)
+        except (KeyError, TypeError):
+            return refused('The Users portal did not answer.', 503)
+        security.audit('invitation_made', status=200)
+        response = jsonify({'ok': True, 'missing': missing, **answer})
+        response.headers['Cache-Control'] = 'no-store'
+        return response

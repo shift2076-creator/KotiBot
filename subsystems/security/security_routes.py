@@ -43,6 +43,7 @@ ADMIN_PREFIXES = (
     '/api/pivault/',
     '/api/jobs',
     '/api/services/manage',
+    '/api/invite',
     '/api/bluetooth/',
     '/api/security/dashboard-users',
     '/api/security/device-key',

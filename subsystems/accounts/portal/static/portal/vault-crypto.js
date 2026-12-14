@@ -168,7 +168,11 @@
   // Read the QR secret once, then remove it from the address bar and history.
   const fragmentMatch = /[#&]k=([A-Za-z0-9_-]{20,})/.exec(location.hash || '');
   const joinSecret = fragmentMatch ? fragmentMatch[1] : '';
-  if (fragmentMatch) history.replaceState(null, '', location.pathname + location.search);
+  // KotiBot's QR code carries the invite code too, so nobody types it.
+  const codeMatch = /[#&]c=([A-Z0-9]{4})(?=&|$)/.exec(location.hash || '');
+  const codeField = document.getElementById('code');
+  if (codeMatch && codeField) codeField.value = codeMatch[1];
+  if (fragmentMatch || codeMatch) history.replaceState(null, '', location.pathname + location.search);
 
   const form = document.querySelector('body[data-mode="join"] form');
   if (!form) return;

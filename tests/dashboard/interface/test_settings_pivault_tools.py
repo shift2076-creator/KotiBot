@@ -14,7 +14,6 @@ class SettingsPivaultToolsTests(unittest.TestCase):
 
     def test_the_tools_are_listed_with_their_targets(self):
         expected = {
-            "Add User": 'service: "addUser"',
             "Passwords": 'service: "passwords"',
         }
         found = re.findall(r'label: "([^"]+)"', self.tools)
@@ -67,7 +66,7 @@ class SettingsPivaultToolsTests(unittest.TestCase):
         for value in ("dashboardTextSizeToggleLabel", "dashboardThemeToggleLabel",
                       "settingsJobsSummary", "settingsNotificationsSummary"):
             self.assertIn(value, body)
-        for tool in ('ToolTileHtml("Add User")', 'ToolTileHtml("Passwords")'):
+        for tool in ('action: "show-invite"', 'ToolTileHtml("Passwords")'):
             self.assertIn(tool, body)
 
     def test_client_info_is_gone(self):

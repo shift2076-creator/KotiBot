@@ -149,6 +149,7 @@
       ["dashboardHomeCardsModal", "hideDashboardHomeCardsModal"],
       ["dashboardRssModal", "hideDashboardRssModal"],
       ["dashboardServicesModal", "hideDashboardServicesModal"],
+      ["dashboardInviteModal", "hideDashboardInviteModal"],
       ["dashboardContactsModal", "hideDashboardContactsModal"],
       ["dashboardNotificationsModal", "hideDashboardNotificationsModal"],
       ["dashboardJobsModal", "hideDashboardJobsModal"],
@@ -590,6 +591,30 @@
     "show-videos": () => {
       window.hideSettingsModal?.();
       window.showVideosPage?.();
+      return true;
+    },
+    "show-invite": async () => {
+      await window.showDashboardInviteModal?.();
+      return true;
+    },
+    "hide-invite": () => {
+      window.hideDashboardInviteModal?.();
+      return true;
+    },
+    "invite-preset": async (el) => {
+      await window.runDashboardInviteAction?.("invite-preset", el);
+      return true;
+    },
+    "invite-mode": async (el) => {
+      await window.runDashboardInviteAction?.("invite-mode", el);
+      return true;
+    },
+    "invite-make": async (el) => {
+      await window.runDashboardInviteAction?.("invite-make", el);
+      return true;
+    },
+    "invite-again": async (el) => {
+      await window.runDashboardInviteAction?.("invite-again", el);
       return true;
     },
     "show-services": async () => {

@@ -54,13 +54,12 @@ def new_password():
     return secrets.token_urlsafe(24) + 'aA1!'
 
 
-def create(base, admin_name, admin_password, email, *, browser=None):
-    """The new account's password. Raises Refused, or OSError when Calibre-Web does not answer."""
-    browser = browser or _browser()
+def _admin_form(browser, base, name, password):
+    """Sign in and open Calibre-Web's new-user form, which only an administrator can."""
     _, page = _call(browser, base + '/login')
     try:
-        where, _ = _call(browser, base + '/login', {'csrf_token': _token(page), 'username': admin_name,
-                                                    'password': admin_password, 'next': '/'})
+        where, _ = _call(browser, base + '/login', {'csrf_token': _token(page), 'username': name,
+                                                    'password': password, 'next': '/'})
     except urlrequest.HTTPError as error:
         if error.code in (401, 403):
             raise Refused('sign-in refused') from None
@@ -73,6 +72,27 @@ def create(base, admin_name, admin_password, email, *, browser=None):
         if error.code == 403:
             raise Refused('not an administrator') from None
         raise
+    return form
+
+
+def is_admin(name, password, base=None):
+    """True or False for a Library sign-in; None when Calibre-Web could not say."""
+    base = (base or os.environ.get('KOTIBOT_CALIBRE_URL') or '').rstrip('/')
+    if not base:
+        return None
+    try:
+        _admin_form(_browser(), base, name, password)
+    except Refused as error:
+        return False if str(error) == 'not an administrator' else None
+    except OSError:
+        return None
+    return True
+
+
+def create(base, admin_name, admin_password, email, *, browser=None):
+    """The new account's password. Raises Refused, or OSError when Calibre-Web does not answer."""
+    browser = browser or _browser()
+    form = _admin_form(browser, base, admin_name, admin_password)
     password = new_password()
     fields = {'csrf_token': _token(form), 'name': email, 'email': email, 'password': password,
               'locale': 'en', 'default_language': 'all', 'kindle_mail': ''}

@@ -7680,7 +7680,7 @@ select.dashboard-home-cards-select.is-off {
 /* Settings, Services: one list, each service opening in place. No borders; controls take the colours of the
    window they are in. */
 /* The one-column width of KotiBot's windows, not the wider Settings column. */
-#sectionSettings.settings-pages #dashboardServicesModal :is(.modal-shell, .modal-body) {
+#sectionSettings.settings-pages :is(#dashboardServicesModal, #dashboardInviteModal) :is(.modal-shell, .modal-body) {
   max-inline-size: 36rem;
 }
 
@@ -7905,6 +7905,33 @@ select.dashboard-home-cards-select.is-off {
 .service-card[data-service="passwords"] .service-circle { background: #2f6fb3; }
 .service-card[data-service="search"] .service-circle { background: #46504f; }
 .service-card[data-service="wiki"] .service-circle { background: #f1f4f4; color: #2b3030; --koti-icon-color: #2b3030; }
+
+/* Settings, Add User: the Services cards with a choice on each. */
+.invite-choices {
+  display: flex;
+  gap: calc(var(--inner-space) * .5);
+}
+
+.invite-choices .service-text-button {
+  padding: 0 var(--inner-space);
+}
+
+.invite-presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--inner-space);
+}
+
+.invite-code {
+  align-items: center;
+  text-align: center;
+}
+
+.invite-code img {
+  inline-size: min(100%, 17rem);
+  background: #fff;
+  border-radius: var(--outer-radius);
+}
 
 /* Smart Home, combined page (body[data-dashboard-page="smarthome"]). It borrows the Controls layout, so only
    what differs is here: every device row shows, each device type sits on its own solid vertical-stripe band,

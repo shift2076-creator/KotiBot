@@ -4135,7 +4135,6 @@ function dashboardLatestApk(kind) {
 // on (dashboard-service-links.js). KotiBot only links to them; the PiVault portal still decides who may
 // open each one (the admin-only pages ask for an admin sign-in).
 const DASHBOARD_PIVAULT_TOOLS = [
-  { label: "Add User", icon: "person_add", service: "addUser" },
   { label: "Passwords", icon: "lock", service: "passwords" }
 ];
 
@@ -4199,7 +4198,7 @@ function dashboardSettingsBodyHtml() {
     ])}
     ${dashboardSettingsGroupHtml("People", [
       tile({ action: "show-dashboard-users-settings", icon: "manage_accounts", label: "Accounts" }),
-      dashboardPivaultToolTileHtml("Add User"),
+      tile({ action: "show-invite", icon: "person_add", label: "Add User", admin: true }),
       tile({ action: "show-dashboard-sessions", icon: "koti-fa-laptop", label: "Sessions" })
     ])}
     ${dashboardSettingsGroupHtml("Smart Home", [
@@ -4593,6 +4592,22 @@ window.ensureSettingsModal = function () {
               </button>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="dashboardInviteModal" class="modal" hidden data-dashboard-modal="settings-invite">
+      <div class="modal-shell" role="dialog" aria-modal="true" aria-labelledby="dashboardInviteModalTitle">
+        <div class="modal-head">
+          <h1 id="dashboardInviteModalTitle" class="modal-title">Add User</h1>
+          <button class="modal-close" type="button" aria-label="Close add user" data-dashboard-action="hide-invite">
+            ${window.dashboardIconHtml("close")}
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <div id="dashboardInviteStatus" class="settings-note" role="status" hidden></div>
+          <div id="dashboardInviteBody" class="services-list"></div>
         </div>
       </div>
     </div>
