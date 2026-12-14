@@ -322,6 +322,8 @@ services:
     - /srv/disk3/video-folders:/library/folders
     logging:
       driver: none
+    extra_hosts:
+    - id.kotibot.app:192.168.4.90
   cloudflared:
     image: cloudflare/cloudflared:2026.11.1
     container_name: kotibot-cloudflared

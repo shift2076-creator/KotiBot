@@ -156,8 +156,11 @@ def register(pocket_env, wanted, *, restart, connect, write, verify_emails=False
             restart('pocket-id')
 
 
-def add_to_service(text, service, env_path):
-    """Give one compose service its sign-in env file and the address of Pocket ID. Other lines stay as they are."""
+def add_to_service(text, service, env_path=None):
+    """Give one compose service the address of Pocket ID, and its sign-in env file when it takes one.
+
+    Other lines stay as they are.
+    """
     lines = text.split('\n')
     header = '  ' + service + ':'
     if header not in lines:
@@ -170,8 +173,8 @@ def add_to_service(text, service, env_path):
     tail = []
     while block and not block[-1].strip():
         tail.insert(0, block.pop())
-    item = ['    - path: ' + env_path, '      required: false']
-    if item[0] not in block:
+    item = ['    - path: ' + str(env_path), '      required: false']
+    if env_path and item[0] not in block:
         if '    env_file:' not in block:
             if any(line.startswith('    env_file:') for line in block):
                 raise SetupError('The env_file of ' + service + ' is not a list.')
@@ -209,6 +212,24 @@ def lychee_env(secret):
                       'POCKETID_BASE_URL': ISSUER, 'POCKETID_REDIRECT_URI': LYCHEE_CALLBACK})
 
 
+def kotibot_client(secret):
+    """One line: KotiBot refuses a text credential that spans several."""
+    return json.dumps({'issuer': ISSUER, 'client_id': 'kotibot-home', 'client_secret': secret}) + '\n'
+
+
+def kotibot_callbacks(service):
+    """One callback for every address the dashboard already accepts."""
+    environment = service.get('environment') or {}
+    if isinstance(environment, list):
+        environment = dict(item.split('=', 1) for item in environment if '=' in item)
+    urls = [origin.strip().rstrip('/') + '/auth/pocket-id/callback'
+            for origin in str(environment.get('KOTIBOT_ALLOWED_ORIGINS', '')).split(',')
+            if urlparse.urlsplit(origin.strip()).scheme == 'https']
+    if not urls:
+        raise SetupError('KotiBot has no HTTPS address in the compose file.')
+    return urls
+
+
 APPS = (
     {'service': 'vaultwarden', 'name': 'Vaultwarden', 'client_id': 'kotibot-vaultwarden',
      'callbacks': ['https://vault.kotibot.lan/identity/connect/oidc-signin'],
@@ -218,6 +239,10 @@ APPS = (
      'saved_settings': '/srv/pi-server/config/vaultwarden/config.json'},
     {'service': 'lychee', 'name': 'Lychee', 'client_id': 'kotibot-lychee', 'callbacks': [LYCHEE_CALLBACK],
      'env_path': '/srv/pi-server/config/lychee/sso.env', 'env_text': lychee_env, 'verified_email': False},
+    # KotiBot reads a credential file, not an env file. It is mounted read-only and owned by KotiBot's user.
+    {'service': 'kotibot', 'name': 'KotiBot', 'client_id': 'kotibot-home', 'callbacks': kotibot_callbacks,
+     'env_path': '/srv/disk1/kotibot/credentials/pocket-id-client', 'env_text': kotibot_client,
+     'verified_email': True, 'env_file': False, 'owner': 1000},
 )
 
 
@@ -228,7 +253,11 @@ def without_sso_keys(text):
     return None if len(kept) == len(settings) else json.dumps(kept, indent=2) + '\n'
 
 
-def setup_apps(compose, pocket_env, apps, *, parse, restart, connect, check, write, say, pause=2):
+def compose_text(text, app):
+    return add_to_service(text, app['service'], app['env_path'] if app.get('env_file', True) else None)
+
+
+def setup_apps(compose, pocket_env, apps, *, parse, restart, connect, check, write, say, own=None, pause=2):
     """Set up each app that is installed and not yet set up. One app failing leaves the others in place.
 
     `check(service)` proves the running app can reach Pocket ID. Returns the names of apps that failed.
@@ -244,14 +273,17 @@ def setup_apps(compose, pocket_env, apps, *, parse, restart, connect, check, wri
         env = Path(app['env_path'])
         text = compose.read_text()
         if (env.is_file() and app['client_id'] in env.read_text()
-                and add_to_service(text, app['service'], app['env_path']) == text):
+                and compose_text(text, app) == text):
             say('Single sign-on: ' + app['name'] + ' is already set up.')
             continue
         pending.append(app)
     if not pending:
         return []
     say('Single sign-on: registering ' + ', '.join(app['name'] for app in pending) + ' with Pocket ID…')
-    made = register(pocket_env, [(app['client_id'], app['name'], app['callbacks']) for app in pending],
+    wanted = [(app['client_id'], app['name'],
+               app['callbacks'](services[app['service']]) if callable(app['callbacks']) else app['callbacks'])
+              for app in pending]
+    made = register(pocket_env, wanted,
                     restart=restart, connect=connect, write=write, pause=pause,
                     verify_emails=any(app['verified_email'] for app in pending))
     failed = []
@@ -267,7 +299,9 @@ def setup_apps(compose, pocket_env, apps, *, parse, restart, connect, check, wri
                 if cleaned is not None:
                     write(saved, cleaned)
             write(env, app['env_text'](made[app['client_id']]))
-            changed = add_to_service(original, app['service'], app['env_path'])
+            if own and app.get('owner') is not None:
+                own(env, app['owner'])
+            changed = compose_text(original, app)
             if changed != original:
                 write(compose, changed)
             restart(app['service'])

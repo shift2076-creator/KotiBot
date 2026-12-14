@@ -493,9 +493,13 @@ def single_sign_on(project):
 
     def check(service='paperless'):
         # The app itself must reach Pocket ID by name, with a certificate it trusts.
+        command = ['curl', '-fsS', '-m', '15', '-o', '/dev/null', sso.DISCOVERY]
+        if service == 'kotibot':  # Its image has Python and no curl.
+            command = ['python', '-c', 'import urllib.request;urllib.request.urlopen(' + repr(sso.DISCOVERY)
+                       + ',timeout=15).read()']
         for attempt in range(12):
             try:
-                run(['docker', 'exec', service, 'curl', '-fsS', '-m', '15', '-o', '/dev/null', sso.DISCOVERY])
+                run(['docker', 'exec', service] + command)
                 return
             except InstallError:
                 if attempt == 11:
@@ -513,7 +517,8 @@ def single_sign_on(project):
         say('ERROR: Paperless sign-in setup FAILED, everything else is installed. ' + str(error))
     try:
         sso.setup_apps(COMPOSE, CONFIG / 'pocket-id/pocket-id.env', sso.APPS, parse=yaml.safe_load,
-                       restart=restart, connect=connect, check=check, write=write_file, say=say)
+                       restart=restart, connect=connect, check=check, write=write_file, say=say,
+                       own=lambda path, uid: os.chown(path, uid, uid))
     except (Exception, SystemExit) as error:
         say('ERROR: single sign-on setup FAILED, everything else is installed. ' + str(error))
 
@@ -830,7 +835,7 @@ def install_portal():
             say(f'Older installer backups could not be removed ({type(error).__name__}); the installation is not affected.')
         say('Consolidated maintenance: 2:00 AM America/New_York. Client downloads are automatic; installing on devices stays manual.')
         say('One nightly job runs every enabled job in ' + str(JOBS_DIR) + ', one at a time. Video is ' + ('on.' if cinema_enabled else 'off, as it was before this installation.'))
-        say('Other service-wide SSO and unfinished native adapters are not enabled; Pocket ID covers Paperless, Vaultwarden and Lychee.')
+        say('Other service-wide SSO and unfinished native adapters are not enabled; Pocket ID covers KotiBot, Paperless, Vaultwarden and Lychee.')
         say('HTTPS uses the existing Caddy certificates.')
         say(bootstrap.strip())
 

@@ -40,7 +40,9 @@ class FakePocketId:
 
 
 APPS_COMPOSE = ("services:\n  pocket-id:\n    image: i\n  vaultwarden:\n    image: v\n    restart: unless-stopped\n"
-                "  lychee:\n    image: l\n    env_file:\n    - /a/lychee.env\n    depends_on:\n    - db\n\nnetworks: {}\n")
+                "  lychee:\n    image: l\n    env_file:\n    - /a/lychee.env\n    depends_on:\n    - db\n"
+                "  kotibot:\n    image: k\n    environment:\n      KOTIBOT_ALLOWED_ORIGINS: https://a.test:8449,https://b.test\n"
+                "\nnetworks: {}\n")
 
 
 class AppPocketId(FakePocketId):
@@ -76,17 +78,25 @@ class AppSsoTests(unittest.TestCase):
         self.saved.write_text('{"admin_token": "x", "sso_enabled": false}')
         self.apps = [dict(app, env_path=str(root / (app["service"] + ".env"))) for app in sso.APPS]
         self.apps[0]["saved_settings"] = str(self.saved)
-        self.said, self.restarts, self.api = [], [], AppPocketId()
+        self.said, self.restarts, self.api, self.owned = [], [], AppPocketId(), []
 
     def run_setup(self, check=lambda service: None):
         return sso.setup_apps(self.compose, self.pocket, self.apps, parse=yaml.safe_load,
                               restart=self.restarts.append, connect=lambda key: self.api, check=check,
-                              write=lambda path, text: path.write_text(text), say=self.said.append, pause=0)
+                              write=lambda path, text: path.write_text(text), say=self.said.append, pause=0,
+                              own=lambda path, uid: self.owned.append((path, uid)))
 
-    def test_sets_up_both_apps_once(self):
+    def test_sets_up_each_app_once(self):
         self.assertEqual(self.run_setup(), [])
         services = yaml.safe_load(self.compose.read_text())["services"]
-        for app in self.apps:
+        self.assertEqual(self.api.clients["kotibot-home"]["callbackURLs"], [
+            "https://a.test:8449/auth/pocket-id/callback", "https://b.test/auth/pocket-id/callback"])
+        credential = Path(self.apps[2]["env_path"]).read_text()
+        self.assertEqual(credential.count("\n"), 1)
+        self.assertEqual(self.owned, [(Path(self.apps[2]["env_path"]), 1000)])
+        self.assertNotIn("env_file", services["kotibot"])
+        self.assertEqual(services["kotibot"]["extra_hosts"], [sso.HOST])
+        for app in self.apps[:2]:
             service = services[app["service"]]
             self.assertIn({"path": app["env_path"], "required": False}, service["env_file"])
             self.assertEqual(service["extra_hosts"], [sso.HOST])
