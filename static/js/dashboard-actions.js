@@ -8724,17 +8724,20 @@ const DASHBOARD_APP_SIGN_IN_ERRORS = {
   sign_in_incomplete: "Enter both fields.",
   sign_in_refused: "The app refused that sign-in.",
   too_many_attempts: "Too many tries. Wait a few minutes.",
-  app_unreachable: "The app did not answer."
+  app_unreachable: "The app did not answer.",
+  administrator_login: "That login is an administrator. Make an ordinary account to share.",
+  not_allowed: "Only an Admin can change shared logins."
 };
 
-function dashboardAppSignInHtml(app) {
-  const key = escAttr(app.key);
+// common: the login an Admin saves once for everyone with shared access.
+function dashboardAppSignInHtml(app, common = false) {
+  const key = escAttr(common ? `shared-${app.key}` : app.key);
   const token = app.kind === "token";
 
   return `
     <div class="modal-section">
       <h2 class="modal-section-title">${esc(app.name)}</h2>
-      <p>${app.connected ? `Connected${app.username ? ` as ${esc(app.username)}` : ""}.` : "Not connected here."}</p>
+      <p>${app.connected ? `Connected${app.username ? ` as ${esc(app.username)}` : ""}.` : app.given ? "Connected with the shared login." : "Not connected here."}</p>
       ${token ? "" : `
       <label class="settings-field-row">
         <span class="settings-field-label">${app.kind === "either" ? "User name (leave empty for a token)" : "User name"}</span>
@@ -8749,7 +8752,7 @@ function dashboardAppSignInHtml(app) {
           ${window.dashboardIconHtml("save")}
           <span>Connect</span>
         </button>
-        ${app.connected ? dashboardPivaultAction("Remove", "app-sign-in-remove", { "app-sign-in": app.key }) : ""}
+        ${app.connected ? dashboardPivaultAction("Remove", "app-sign-in-remove", { "app-sign-in": common ? `shared-${app.key}` : app.key }) : ""}
       </div>
     </div>`;
 }
@@ -8758,7 +8761,12 @@ function dashboardAppSignInsShow(data) {
   const list = document.getElementById("dashboardAppSignInsList");
   if (!list) return;
 
-  list.innerHTML = (data.apps || []).map(dashboardAppSignInHtml).join("");
+  const shared = (data.shared || []).map(app => dashboardAppSignInHtml(app, true)).join("");
+  list.innerHTML = (data.apps || []).map(app => dashboardAppSignInHtml(app)).join("") + (shared ? `
+    <div class="modal-section">
+      <h2 class="modal-section-title">Shared logins</h2>
+      <p>Save each once. Everyone whose access is Shared uses it, with nothing to set up. Use an ordinary account, never an administrator.</p>
+    </div>${shared}` : "");
   list.setAttribute("aria-busy", "false");
 }
 
@@ -8784,10 +8792,12 @@ window.saveDashboardAppSignIn = async function (key, remove) {
   const user = document.getElementById(`appSignInUser-${key}`);
   const secret = document.getElementById(`appSignInSecret-${key}`);
   const body = remove ? { remove: true } : { username: user?.value || "", secret: secret?.value || "" };
+  const app = key.replace(/^shared-/, "");
+  if (app !== key) body.shared = true;
 
   dashboardPivaultSay("dashboardAppSignInsStatus", remove ? "" : "Checking with the app…");
   let result = { ok: false, data: {} };
-  try { result = await dashboardPivaultJson(`/api/app-sign-ins/${encodeURIComponent(key)}`, body); } catch (err) { /* shown below */ }
+  try { result = await dashboardPivaultJson(`/api/app-sign-ins/${encodeURIComponent(app)}`, body); } catch (err) { /* shown below */ }
 
   if (!result.ok) {
     dashboardPivaultSay("dashboardAppSignInsStatus", DASHBOARD_APP_SIGN_IN_ERRORS[result.data.error] || "That did not work.", "error");

@@ -1,6 +1,7 @@
 """Settings, App Sign-ins: a signed-in person connects their own app logins. No Pi scripts.
 
-Each sign-in is checked against the app before it is saved. A person can only change their own.
+Each sign-in is checked against the app before it is saved. A person can only change their own. An Admin
+also saves each app's shared login once, and everyone with shared access uses it with nothing to do.
 """
 import base64
 import json
@@ -12,9 +13,12 @@ from urllib import request as urlrequest
 from flask import jsonify, request
 
 from server_core import app_sign_ins
+from subsystems.security.portal_accounts import saved_access
 
 TIMEOUT = 15
 VALUE_LIMIT = 256
+# key: the service whose Shared setting hands out the shared login.
+SHARED_SERVICES = {'library': 'books', 'arcade': 'games', 'jukebox': 'music', 'photos': 'photos'}
 
 # key: (name, credential, URL environment variable, what the person types)
 APPS = {
@@ -28,6 +32,10 @@ APPS = {
 
 class Refused(Exception):
     pass
+
+
+class AdminAccount(Exception):
+    """An administrator's login must not be handed to everyone."""
 
 
 class _NoRedirect(urlrequest.HTTPRedirectHandler):
@@ -45,7 +53,7 @@ def _send(url, *, data=None, headers=None):
         return error.code, b''
 
 
-def verified_entry(key, base, username, secret, send=_send):
+def verified_entry(key, base, username, secret, send=_send, *, shared=False):
     """What to store for this app once the app has accepted the sign-in."""
     accepted = True
     if key == 'library':
@@ -58,8 +66,10 @@ def verified_entry(key, base, username, secret, send=_send):
                          headers={'Content-Type': 'application/x-www-form-urlencoded'})
         entry = {'username': username, 'password': secret}
     elif key == 'jukebox':
-        status, _ = send(base + '/auth/login', data=json.dumps({'username': username, 'password': secret}).encode(),
-                         headers={'Content-Type': 'application/json'})
+        status, body = send(base + '/auth/login', data=json.dumps({'username': username, 'password': secret}).encode(),
+                            headers={'Content-Type': 'application/json'})
+        if shared and status == 200 and json.loads(body or b'{}').get('isAdmin'):
+            raise AdminAccount()
         entry = {'username': username, 'password': secret}
     elif key == 'photos':
         status, body = send(base + '/api/v2/Auth::user', headers={
@@ -86,7 +96,15 @@ def verified_entry(key, base, username, secret, send=_send):
 
 
 def register_app_sign_in_routes(app, security, *, path, send=_send):
-    app_sign_ins.configure(path)
+    def sharers(credential):
+        key = next((key for key, app_row in APPS.items() if app_row[1] == credential), '')
+        service = SHARED_SERVICES.get(key)
+        if not service:
+            return []
+        return [email for email, record in security.dashboard_users().items()
+                if saved_access(record.get('service_access')).get(service) == 'shared']
+
+    app_sign_ins.configure(path, sharers)
     security.user_removed.append(app_sign_ins.forget)
 
     def person():
@@ -95,15 +113,26 @@ def register_app_sign_in_routes(app, security, *, path, send=_send):
     def refused(error, status):
         return jsonify({'ok': False, 'error': error}), status
 
+    def is_admin():
+        return security.dashboard_session_role() == 'admin'
+
+    def row(key, name, kind, entry, **extra):
+        return {'key': key, 'name': name, 'kind': kind, 'connected': entry is not None,
+                'username': entry.get('username', '') if isinstance(entry, dict) else '', **extra}
+
     def listing(email):
-        rows = []
+        rows, shared = [], []
+        access = saved_access((security.dashboard_users().get(email) or {}).get('service_access'))
         for key, (name, credential, variable, kind) in APPS.items():
             if not os.environ.get(variable):
                 continue
             entry = app_sign_ins.connected(credential, email)
-            rows.append({'key': key, 'name': name, 'kind': kind, 'connected': entry is not None,
-                         'username': entry.get('username', '') if isinstance(entry, dict) else ''})
-        return jsonify({'ok': True, 'apps': rows})
+            common = app_sign_ins.shared(credential)
+            given = entry is None and common is not None and access.get(SHARED_SERVICES.get(key)) == 'shared'
+            rows.append(row(key, name, kind, entry, given=given))
+            if key in SHARED_SERVICES and is_admin():
+                shared.append(row(key, name, kind, common))
+        return jsonify({'ok': True, 'apps': rows, 'shared': shared})
 
     @app.get('/api/app-sign-ins')
     def app_sign_in_list():
@@ -120,8 +149,18 @@ def register_app_sign_in_routes(app, security, *, path, send=_send):
             return refused('unknown_app', 404)
         data = request.get_json(silent=True) or {}
         _, credential, _, kind = APPS[key]
+        common = bool(data.get('shared'))
+        if common and (key not in SHARED_SERVICES or not is_admin()):
+            return refused('not_allowed', 403)
+
+        def save(entry):
+            if common:
+                app_sign_ins.store_shared(credential, entry)
+            else:
+                app_sign_ins.store(credential, email, entry)
+
         if data.get('remove'):
-            app_sign_ins.store(credential, email, None)
+            save(None)
             return listing(email)
         username, secret = str(data.get('username') or '').strip(), str(data.get('secret') or '')
         if not secret or (kind == 'password' and not username) or ':' in username \
@@ -131,11 +170,13 @@ def register_app_sign_in_routes(app, security, *, path, send=_send):
         if security._rate_limit(f'app-sign-in:{email}', 10, 300):
             return refused('too_many_attempts', 429)
         try:
-            entry = verified_entry(key, base, username, secret, send)
+            entry = verified_entry(key, base, username, secret, send, shared=common)
+        except AdminAccount:
+            return refused('administrator_login', 400)
         except Refused:
             return refused('sign_in_refused', 400)
         except (OSError, ValueError, AttributeError):
             return refused('app_unreachable', 502)
-        app_sign_ins.store(credential, email, entry)
-        security.audit('app_sign_in_connected', status=200, email=email, app=key)
+        save(entry)
+        security.audit('app_sign_in_connected', status=200, email=email, app=key, shared=common)
         return listing(email)

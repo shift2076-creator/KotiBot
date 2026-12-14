@@ -14,7 +14,15 @@ from subsystems.security.security_routes import request_policy
 
 class FakeSecurity:
     def __init__(self):
-        self.email, self.user_removed = 'a@example.com', []
+        self.email, self.user_removed, self.role = 'a@example.com', [], 'admin'
+        self.users = {'a@example.com': {}, 'new@example.com': {'service_access': {'music': 'shared'}},
+                      'own@example.com': {'service_access': {'music': 'isolated'}}}
+
+    def dashboard_users(self):
+        return self.users
+
+    def dashboard_session_role(self):
+        return self.role
 
     def dashboard_session_email(self):
         return self.email
@@ -95,6 +103,32 @@ class AppSignInTests(unittest.TestCase):
         for callback in self.security.user_removed:
             callback('a@example.com')
         self.assertNotIn('made-up', self.file.read_text())
+
+    def test_a_shared_login_serves_people_with_shared_access_only(self):
+        self.assertEqual(self.save('jukebox', username='family', secret='made-up', shared=True).status_code, 200)
+        people = json.loads(app_sign_ins.read('jukebox-accounts'))
+        self.assertEqual(sorted(people), ['new@example.com'])
+        self.assertEqual(people['new@example.com']['username'], 'family')
+        self.security.email, self.security.role = 'new@example.com', 'user'
+        reply = self.client.get('/api/app-sign-ins')
+        row = next(row for row in reply.json['apps'] if row['key'] == 'jukebox')
+        self.assertEqual((row['connected'], row['given'], reply.json['shared']), (False, True, []))
+        self.assertNotIn('made-up', reply.get_data(as_text=True))
+
+    def test_their_own_sign_in_wins_over_the_shared_one(self):
+        self.save('jukebox', username='family', secret='made-up', shared=True)
+        self.security.email = 'new@example.com'
+        self.save('jukebox', username='mine', secret='made-up')
+        self.assertEqual(json.loads(app_sign_ins.read('jukebox-accounts'))['new@example.com']['username'], 'mine')
+
+    def test_only_an_admin_shares_and_never_an_administrator_login(self):
+        self.answer = (200, b'{"isAdmin": true}')
+        reply = self.save('jukebox', username='boss', secret='made-up', shared=True)
+        self.assertEqual(reply.json['error'], 'administrator_login')
+        self.security.role = 'user'
+        self.assertEqual(self.save('jukebox', username='a', secret='b', shared=True).status_code, 403)
+        self.assertEqual(self.save('documents', secret='0123456789abcdef', shared=True).status_code, 403)
+        self.assertFalse(self.file.exists())
 
     def test_needs_a_person_and_a_signed_in_session(self):
         self.security.email = ''
