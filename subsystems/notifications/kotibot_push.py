@@ -24,6 +24,11 @@ from server_core.private_paths import (
     verify_private_descriptor,
 )
 
+def _fcm_target(value: str) -> dict[str, str]:
+    """A registration token contains a colon; a Firebase installation ID does not."""
+    return {"token": value} if ":" in value else {"fid": value}
+
+
 class KotiBotPushQueue:
     """
     Starter queue for notification events.
@@ -331,7 +336,7 @@ class KotiBotPushQueue:
 
         payload = {
             "message": {
-                "token": token,
+                **_fcm_target(token),
                 "notification": {
                     "title": str(title or "KotiBot Alert"),
                     "body": str(body or title or "KotiBot Alert"),
@@ -399,7 +404,7 @@ class KotiBotPushQueue:
 
         payload = {
             "message": {
-                "token": token,
+                **_fcm_target(token),
                 "data": {
                     str(k): str(v)
                     for k, v in (data or {}).items()
