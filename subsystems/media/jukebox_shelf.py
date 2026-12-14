@@ -221,6 +221,12 @@ def found_items(result, limit=SEARCH_ALBUMS + SEARCH_SONGS):
     return (albums + songs)[:limit]
 
 
+def base_path():
+    """The path Navidrome is served under; every call to it starts with this."""
+    path = "/" + (os.environ.get(PATH_ENVIRONMENT) or DEFAULT_PATH).strip().strip("/")
+    return path if re.fullmatch(r"(/[A-Za-z0-9_.-]+)*", path) else DEFAULT_PATH
+
+
 class Navidrome:
     """The HTTP calls. Nothing is kept between calls."""
 
@@ -596,8 +602,7 @@ def register_jukebox_shelf_routes(app, context=None):
     context = context or {}
     security = context.get("security")
     base_url = normalize_base_url(os.environ.get(URL_ENVIRONMENT, ""))
-    path = "/" + (os.environ.get(PATH_ENVIRONMENT) or DEFAULT_PATH).strip().strip("/")
-    path = path if re.fullmatch(r"(/[A-Za-z0-9_.-]+)*", path) else DEFAULT_PATH
+    path = base_path()
 
     if os.environ.get(URL_ENVIRONMENT, "").strip() and not base_url:
         LOGGER.warning("%s is not a plain http(s) address; the Jukebox card is off", URL_ENVIRONMENT)

@@ -70,6 +70,10 @@ class AppSignInTests(unittest.TestCase):
         stored = json.loads(app_sign_ins.read('jukebox-accounts'))
         self.assertEqual(stored['a@example.com']['password'], 'made-up')
 
+    def test_jukebox_is_asked_under_its_path(self):
+        self.save('jukebox', username='alex', secret='made-up')
+        self.assertEqual(self.sent, ['http://jukebox/music/auth/login'])
+
     def test_a_refused_sign_in_is_not_saved(self):
         self.answer = (401, b'')
         self.assertEqual(self.save('jukebox', username='alex', secret='bad').json['error'], 'sign_in_refused')

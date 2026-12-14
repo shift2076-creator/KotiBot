@@ -13,6 +13,7 @@ from urllib import request as urlrequest
 from flask import jsonify, request
 
 from server_core import app_sign_ins
+from subsystems.media import jukebox_shelf
 from subsystems.security.portal_accounts import saved_access
 
 TIMEOUT = 15
@@ -66,7 +67,8 @@ def verified_entry(key, base, username, secret, send=_send, *, shared=False):
                          headers={'Content-Type': 'application/x-www-form-urlencoded'})
         entry = {'username': username, 'password': secret}
     elif key == 'jukebox':
-        status, body = send(base + '/auth/login', data=json.dumps({'username': username, 'password': secret}).encode(),
+        status, body = send(base + jukebox_shelf.base_path().rstrip('/') + '/auth/login',
+                            data=json.dumps({'username': username, 'password': secret}).encode(),
                             headers={'Content-Type': 'application/json'})
         if shared and status == 200 and json.loads(body or b'{}').get('isAdmin'):
             raise AdminAccount()
