@@ -2338,7 +2338,6 @@ function dashboardHomeEnvironmentMetricHtml(metric = {}) {
 // The Home weather tile: hero, forecast paragraph, gauges, the sun or moon arc, then the rooms.
 const DASHBOARD_HOME_ENVIRONMENT_DAY = 86400;
 const DASHBOARD_HOME_ENVIRONMENT_ARC_STEP = 300;
-const DASHBOARD_HOME_ENVIRONMENT_DRIFT_SECONDS = 180;
 const DASHBOARD_HOME_ENVIRONMENT_RING = 2 * Math.PI * 20;
 // Air quality fills its ring against the top of "Very Unhealthy".
 const DASHBOARD_HOME_ENVIRONMENT_AQI_FULL = 300;
@@ -2427,7 +2426,7 @@ function dashboardHomeEnvironmentSkyHtml(sun, nowSeconds) {
       </span>
       <span class="dashboard-home-environment-sky-times">
         <span>${dashboardHomeEnvironmentEsc(first)}</span>
-        <span class="dashboard-home-environment-sky-next">${dashboardHomeEnvironmentEsc(next)}</span>
+        <span>${dashboardHomeEnvironmentEsc(next)}</span>
       </span>
     </span>
   `;
@@ -2463,7 +2462,7 @@ function dashboardHomeEnvironmentCloudSvg(percent) {
 
   return `<svg viewBox="0 0 44 44" aria-hidden="true">
     <circle class="dashboard-home-environment-track" cx="22" cy="22" r="19"/>
-    <g class="dashboard-home-environment-drift">${puffs}</g>
+    <g class="dashboard-home-environment-puffs">${puffs}</g>
   </svg>`;
 }
 
@@ -2554,12 +2553,6 @@ function dashboardHomeEnvironmentRoomsHtml(snapshot) {
   }).join("");
 
   return `<span class="dashboard-home-environment-rooms">${rows}</span>`;
-}
-
-// A rebuilt tile takes up the clouds' turn where the clock has it, so they do not jump back.
-function dashboardHomeEnvironmentResumeDrift(slot, nowSeconds = Date.now() / 1000) {
-  const drift = slot?.querySelector?.(".dashboard-home-environment-drift");
-  if (drift) drift.style.animationDelay = `-${Math.floor(nowSeconds % DASHBOARD_HOME_ENVIRONMENT_DRIFT_SECONDS)}s`;
 }
 
 function dashboardHomeEnvironmentLoadingSection() {
@@ -2822,7 +2815,6 @@ window.renderDashboardHome = function () {
   if (weatherSlot && weatherSlot.__dashboardHomeWeatherMarkup !== weatherMarkup) {
     weatherSlot.innerHTML = weatherMarkup;
     weatherSlot.__dashboardHomeWeatherMarkup = weatherMarkup;
-    dashboardHomeEnvironmentResumeDrift(weatherSlot);
   }
 
   if (!syncDashboardHomeFoundSection(homeControls, S.currentClients || [])) {

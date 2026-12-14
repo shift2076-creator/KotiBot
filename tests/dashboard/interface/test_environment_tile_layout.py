@@ -36,9 +36,36 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertIn("background: var(--dashboard-band-bg, var(--dashboard-footer-bg));", band)
         self.assertIn("margin-inline: calc(1px - var(--outer-space));", band)
 
-    def test_the_clouds_turn_very_slowly_and_stop_for_reduced_motion(self):
-        self.assertIn("180s linear infinite", rule(".dashboard-home-environment-drift"))
-        self.assertIn("animation: none;", CSS[CSS.index("@keyframes dashboard-home-environment-drift"):][:400])
+    def test_the_clouds_stand_still(self):
+        self.assertNotIn("dashboard-home-environment-drift", CSS + JS)
+        self.assertNotIn("animation", CSS[CSS.index("Home weather tile only"):CSS.index(".dashboard-home-environment-metric {")])
+
+    def test_the_parts_are_spaced_like_the_media_cards(self):
+        self.assertIn("gap: var(--outer-space);", rule(".dashboard-home .dashboard-home-environment-section"))
+
+    def test_the_arc_stands_as_tall_as_a_row_of_buttons(self):
+        self.assertIn("block-size: calc(var(--control-size) * 2);", rule("\n.dashboard-home-environment-sky"))
+        self.assertNotIn("border", rule(".dashboard-home-environment-arc"))
+
+    def test_the_percentage_rings_are_teal_and_the_leaf_is_green(self):
+        self.assertIn('[data-environment-gauge="precip"] .dashboard-home-environment-ring {\n  color: var(--tetrad-teal);', CSS)
+        leaf = rule('.dashboard-home-environment-section [data-environment-gauge="air_quality"] .dashboard-home-environment-glyph')
+        self.assertIn("color: var(--tetrad-green);", leaf)
+        self.assertIn("color: var(--environment-aqi-color, var(--normal));",
+                      rule('[data-environment-gauge="air_quality"] .dashboard-home-environment-ring'))
+
+    def test_readings_keep_the_owners_icon_colours(self):
+        section = CSS[CSS.index("Home weather tile only"):CSS.index(".dashboard-home-environment-metric {")]
+        for gauge, colour in (("outdoor_humidity", "#A9DCF4"), ("precip", "#9FC4E8")):
+            self.assertIn(f"color: {colour};", rule(
+                f'.dashboard-home-environment-section [data-environment-gauge="{gauge}"] .dashboard-home-environment-glyph'))
+        # The thermometer's red liquid and the rain cloud come from the icon set.
+        for gauge in ("dew_point", "rain_amount"):
+            self.assertNotIn(f'[data-environment-gauge="{gauge}"]', section)
+
+    def test_only_the_hero_uses_title_type(self):
+        section = CSS[CSS.index("Home weather tile only"):CSS.index(".dashboard-home-environment-metric {")]
+        self.assertEqual(section.count("var(--dashboard-title-size)"), 1)
 
     def test_the_new_glyphs_are_registered(self):
         icons = (ROOT / "static/css/kotibot-icons.css").read_text()

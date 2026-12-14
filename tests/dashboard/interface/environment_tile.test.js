@@ -92,12 +92,6 @@ test('the moon phase follows the mean cycle', () => {
   assert.equal(moon(Date.UTC(2026, 11, 30) / 1000).label, 'Waning');
 });
 
-test('a rebuilt tile takes the cloud turn up where the clock has it', () => {
-  const drift = { style: {} };
-  load().dashboardHomeEnvironmentResumeDrift({ querySelector: () => drift }, 400);
-  assert.equal(drift.style.animationDelay, '-40s');
-});
-
 test('a room is named by its zone, even when two sensors share it', () => {
   const room = (name, zone_name) => ({ name, zone_name, temperature_f: 70, humidity_percent: 40 });
   const html = load({ indoor: { devices: [

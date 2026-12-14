@@ -1708,7 +1708,9 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
  * Top to bottom: hero, forecast paragraph, two rows of four readings, the sun
  * or moon arc, and the rooms in a band that runs to the card's foot.
  */
+/* The same room between its parts as the Jukebox, Library and Arcade cards. */
 .dashboard-home .dashboard-home-environment-section {
+  gap: var(--outer-space);
   padding-block-end: 0;
 }
 
@@ -1814,31 +1816,33 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   block-size: var(--icon-size);
 }
 
+/* The two percentage rings are the house teal; their icons keep the reading's own colour. */
 [data-environment-gauge="outdoor_humidity"] .dashboard-home-environment-ring,
-[data-environment-gauge="dew_point"] .dashboard-home-environment-circle {
-  color: #A9DCF4;
-  --ui-icon-circle-color: #A9DCF4;
+[data-environment-gauge="precip"] .dashboard-home-environment-ring {
+  color: var(--tetrad-teal);
 }
 
-[data-environment-gauge="precip"] .dashboard-home-environment-ring,
-[data-environment-gauge="rain_amount"] .dashboard-home-environment-circle {
+.dashboard-home-environment-section [data-environment-gauge="outdoor_humidity"] .dashboard-home-environment-glyph {
+  color: #A9DCF4;
+}
+
+.dashboard-home-environment-section [data-environment-gauge="precip"] .dashboard-home-environment-glyph {
   color: #9FC4E8;
-  --ui-icon-circle-color: #9FC4E8;
-  --environment-weather-cloud: #9FC4E8;
 }
 
 [data-environment-gauge="air_quality"] .dashboard-home-environment-ring {
   color: var(--environment-aqi-color, var(--normal));
 }
 
-[data-environment-gauge="wind"] .dashboard-home-environment-circle {
-  --ui-icon-circle-color: #EFF3F0;
+/* The leaf stays the house green; only its ring takes the air quality colour. */
+.dashboard-home-environment-section [data-environment-gauge="air_quality"] .dashboard-home-environment-glyph {
+  color: var(--tetrad-green);
+  --koti-icon-color: var(--tetrad-green);
 }
 
-/* One colour for the dew point, not the room thermometer's red liquid. */
-.dashboard-home-environment-section [data-environment-gauge="dew_point"] .dashboard-home-environment-glyph {
-  --koti-icon-color: #A9DCF4;
-  --koti-thermometer-liquid-color: #A9DCF4;
+/* The thermometer and the rain cloud keep the icon set's own colours. */
+[data-environment-gauge="wind"] .dashboard-home-environment-circle {
+  --ui-icon-circle-color: #EFF3F0;
 }
 
 /* The globe is two colours: blue sea, with green showing through where the glyph leaves the land open. */
@@ -1847,39 +1851,26 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   background: radial-gradient(circle closest-side, #6FBF73 90%, transparent 93%);
 }
 
-.dashboard-home-environment-drift {
+.dashboard-home-environment-puffs {
   fill: #EBF1F5;
-  transform-origin: 22px 22px;
-  animation: dashboard-home-environment-drift 180s linear infinite;
 }
 
-@keyframes dashboard-home-environment-drift {
-  to { transform: rotate(360deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dashboard-home-environment-drift {
-    animation: none;
-  }
-}
-
-[data-theme="light"] .dashboard-home-environment-drift {
+[data-theme="light"] .dashboard-home-environment-puffs {
   fill: #8F9294;
 }
 
-[data-theme="light"] [data-environment-gauge="wind"] .dashboard-home-environment-circle {
-  --ui-icon-circle-color: var(--text);
-}
-
-.dashboard-home-environment-sky,
-.dashboard-home-environment-arc {
-  display: block;
+/* The arc and its times together stand as tall as a row of buttons (Scenes, Security). */
+.dashboard-home-environment-sky {
+  display: flex;
+  flex-direction: column;
+  block-size: calc(var(--control-size) * 2);
 }
 
 .dashboard-home-environment-arc {
   position: relative;
-  block-size: 5.25rem;
-  border-block-end: 3px solid var(--mode-circle-idle);
+  display: block;
+  flex: 1 1 0;
+  min-block-size: 0;
 }
 
 .dashboard-home-environment-arc > svg {
@@ -1945,6 +1936,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 
 /* Without rooms the card keeps its normal foot. */
 .dashboard-home-environment-section > .dashboard-home-environment-sky:last-child {
+  box-sizing: content-box;
   padding-block-end: var(--outer-space);
 }
 
@@ -1965,13 +1957,6 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.dashboard-home-environment-room-temp,
-.dashboard-home-environment-sky-next {
-  font-size: var(--dashboard-title-size);
-  font-weight: 700;
-  line-height: 1.15;
 }
 
 .dashboard-home-environment-room-humidity {
@@ -7297,8 +7282,9 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   .dashboard-home-environment-forecast,
   .dashboard-home-environment-gauge-value,
   .dashboard-home-environment-gauge-label,
-  .dashboard-home-environment-sky-times > span:not(.dashboard-home-environment-sky-next),
+  .dashboard-home-environment-sky-times > span,
   .dashboard-home-environment-room-name,
+  .dashboard-home-environment-room-temp,
   .dashboard-home-environment-room-humidity
 ) {
   font-weight: var(--dashboard-home-text-weight);
