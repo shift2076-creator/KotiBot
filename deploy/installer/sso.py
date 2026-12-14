@@ -19,6 +19,8 @@ DISCOVERY = ISSUER + '/.well-known/openid-configuration'
 HOST = 'id.kotibot.app:192.168.4.90'
 # The name the dashboard links to; the sign-in must start and end on the same one.
 LYCHEE_CALLBACK = 'https://photos.kotibot.lan/photos/auth/pocketid/redirect'
+GATE_CALLBACKS = ('https://music.kotibot.lan/auth/gate/music/callback',
+                  'https://library.kotibot.lan/auth/gate/library/callback')
 
 
 class SetupError(Exception):
@@ -227,7 +229,8 @@ def kotibot_callbacks(service):
             if urlparse.urlsplit(origin.strip()).scheme == 'https']
     if not urls:
         raise SetupError('KotiBot has no HTTPS address in the compose file.')
-    return urls
+    # The gate in front of Music and Library signs in on their names (gate.py).
+    return urls + list(GATE_CALLBACKS)
 
 
 APPS = (

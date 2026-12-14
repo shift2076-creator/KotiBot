@@ -90,7 +90,8 @@ class AppSsoTests(unittest.TestCase):
         self.assertEqual(self.run_setup(), [])
         services = yaml.safe_load(self.compose.read_text())["services"]
         self.assertEqual(self.api.clients["kotibot-home"]["callbackURLs"], [
-            "https://a.test:8449/auth/pocket-id/callback", "https://b.test/auth/pocket-id/callback"])
+            "https://a.test:8449/auth/pocket-id/callback", "https://b.test/auth/pocket-id/callback",
+            *sso.GATE_CALLBACKS])
         credential = Path(self.apps[2]["env_path"]).read_text()
         self.assertEqual(credential.count("\n"), 1)
         self.assertEqual(self.owned, [(Path(self.apps[2]["env_path"]), 1000)])

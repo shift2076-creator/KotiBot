@@ -31,6 +31,7 @@ except ImportError:
 from configuration import (PORTAL_HOST, PORTAL_PORT, PORTAL_SITE, SERVICE, VAULT_PORT, compose_configuration, publish_vault_port, retire_radicale,
                            apps_caddyfile, portal_caddyfile, private_vault_admin, verify_routes)
 from native import vault_configuration, maintenance_units
+import gate
 import sso
 
 ROOT = Path('/srv/pi-server')
@@ -474,6 +475,34 @@ def wait_listening(port, timeout=60):
             time.sleep(1)
 
 
+def app_gate(project, caddy_name, caddyfile):
+    """Pocket ID in front of Music and Library. A problem here is reported and leaves the rest in place."""
+    compose = ['docker', 'compose', '--project-directory', str(COMPOSE.parent), '-p', project, '-f', str(COMPOSE)]
+    if not Path('/srv/disk1/kotibot/credentials/pocket-id-client').is_file():
+        return say('Music and Library sign-in left as it is: KotiBot has no Pocket ID client yet.')
+
+    def validate(text):
+        with tempfile.TemporaryDirectory() as work:
+            candidate = Path(work) / 'Caddyfile'
+            candidate.write_text(text)
+            adapt(candidate)
+
+    def reload():
+        wait_listening(PORTAL_PORT)
+        run(['docker', 'exec', CADDY, 'caddy', 'reload', '--config', '/etc/caddy/Caddyfile', '--adapter', 'caddyfile'])
+
+    try:
+        gate.install(
+            compose=COMPOSE, caddyfile=caddyfile, calibre_db=CONFIG / 'calibre-web/app.db', caddy_name=caddy_name,
+            parse=yaml.safe_load, dump=lambda value: yaml.safe_dump(value, sort_keys=False), validate=validate,
+            write=write_file, check=gate.probe, say=say, reload=reload,
+            up=lambda name: run(compose + ['up', '-d', '--no-deps', name], stage='Gate: ' + name, timeout=300),
+            stop=lambda name: run(compose + ['stop', name], stage='Gate: stop ' + name, timeout=120))
+    except (Exception, SystemExit) as error:
+        say('ERROR: Music and Library sign-in setup FAILED and was undone, everything else is installed. '
+            + str(error))
+
+
 def single_sign_on(project):
     """App sign-in through Pocket ID. A problem here is reported and leaves the rest of the install in place."""
     compose = ['docker', 'compose', '--project-directory', str(COMPOSE.parent), '-p', project, '-f', str(COMPOSE)]
@@ -557,7 +586,7 @@ def install_portal():
     caddy = inspect(CADDY)
     caddy_service, project = compose_service(original_compose, caddy)
     caddy_name = caddy['Config']['Labels']['com.docker.compose.service']
-    networks = list(caddy_service.get('networks', []))
+    networks = [name for name in caddy_service.get('networks', []) if name != gate.NETWORK]
     caddyfile = container_path(caddy, '/etc/caddy/Caddyfile')
     # Check the active container actually uses the Caddyfile this installer edits.
     command = caddy.get('Config', {}).get('Cmd', [])
@@ -826,6 +855,7 @@ def install_portal():
                 say('Configuration/database backup: ' + str(backup))
             raise
         single_sign_on(project)
+        app_gate(project, caddy_name, caddyfile)
         say('Installed: per-user vault enrollment, encrypted login saving, client download links and approval notifications.')
         try:
             removed = prune_old_backups(ROOT / 'backups/users')

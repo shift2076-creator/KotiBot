@@ -41,6 +41,9 @@ PORTAL = '''
 # HTTPS sites for the apps that were plain HTTP on the LAN. Each keeps its port number.
 APPS_BEGIN = '# BEGIN PIVAULT APP HTTPS SITES'
 APPS_END = '# END PIVAULT APP HTTPS SITES'
+# Music and Library behind the Pocket ID gate (gate.py). Their names live in this block while it is there.
+GATE_BEGIN = '# BEGIN KOTIBOT APP GATE'
+GATE_END = '# END KOTIBOT APP GATE'
 APP_SITES = [
     (8000, '    reverse_proxy arcade:8000\n'),
     (8083, '    reverse_proxy calibre-web:8083\n'),
@@ -259,9 +262,11 @@ def remove_site_blocks(text, ports, names=()):
 def apps_caddyfile(text):
     clean = replace_managed(text, APPS_BEGIN, APPS_END)
     clean = remove_site_blocks(clean, APP_PORTS | RETIRED_APP_PORTS, NAMED_HOSTS | RETIRED_NAMES)
+    gated = {name for block in site_blocks(clean) for name in block['names']} if GATE_BEGIN in clean else set()
     sites = []
     for port, body in APP_SITES:
-        addresses = ', '.join([f'https://{PORTAL_HOST}:{port}'] + [f'https://{name}' for name in APP_EXTRA_NAMES.get(port, ())])
+        addresses = ', '.join([f'https://{PORTAL_HOST}:{port}'] + [
+            f'https://{name}' for name in APP_EXTRA_NAMES.get(port, ()) if f'https://{name}' not in gated])
         sites.append('%s {\n    tls internal\n    encode zstd gzip\n%s}\n' % (addresses, body))
     for name, body in NAMED_SITES:
         sites.append('https://%s {\n    tls internal\n    encode zstd gzip\n%s}\n' % (name, body))
