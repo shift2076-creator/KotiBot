@@ -129,6 +129,10 @@ def request_policy(method, path):
     if method == 'GET' and path in ('/auth/pocket-id/start', '/auth/pocket-id/callback'):
         return 'public'
 
+    # The Navidrome and Calibre-Web gate: these only ever answer for the person Pocket ID names.
+    if method == 'GET' and path.startswith('/auth/gate/'):
+        return 'public'
+
     if method == 'GET' and (
         path in PUBLIC_LOGIN_ASSETS
         or any(path.startswith(prefix) for prefix in PUBLIC_LOGIN_ASSET_PREFIXES)

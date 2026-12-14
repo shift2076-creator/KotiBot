@@ -98,6 +98,7 @@ def build_subsystem_runtime(ctx):
         from subsystems.security.pocket_id_login import register_pocket_id_login
         from subsystems.security.app_sign_in_routes import register_app_sign_in_routes
         from subsystems.security.portal_handoff import register_portal_handoff
+        from subsystems.security.app_gate import register_app_gate
         from subsystems.security.security_routes import register_security_routes
         from subsystems.video.video_routes import register_video_routes
         from subsystems.automations.automations_routes import register_automation_routes
@@ -173,7 +174,7 @@ def build_subsystem_runtime(ctx):
         register_security_routes(app, {
             'security': ctx['security'],
         })
-        register_pocket_id_login(app, ctx['security'])
+        register_app_gate(app, ctx['security'], register_pocket_id_login(app, ctx['security']))
 
         register_matter_routes(app, {
             'base_dir': base_dir,

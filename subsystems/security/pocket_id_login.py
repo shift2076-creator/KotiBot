@@ -68,6 +68,12 @@ def accepted_email(token, client, nonce, now):
         return ''
 
 
+class Refused(Exception):
+    def __init__(self, reason, status=401):
+        super().__init__(reason)
+        self.reason, self.status = reason, status
+
+
 class PocketIdLogin:
     def __init__(self, security, *, read=read_text_credential, fetch=_fetch, clock=time.time):
         self.security, self.read, self.fetch, self.clock = security, read, fetch, clock
@@ -105,15 +111,22 @@ class PocketIdLogin:
         return response
 
     def start(self):
-        client, origin = self.client(), self.origin()
+        try:
+            return self.authorize_redirect(self.origin(), CALLBACK_PATH, STATE_COOKIE, '/auth/pocket-id')
+        except Refused as refused:
+            return self.failed(refused.reason, refused.status)
+
+    def authorize_redirect(self, origin, callback_path, cookie_name, cookie_path):
+        """Send the browser to Pocket ID, to come back to callback_path on origin."""
+        client = self.client()
         if not client or not origin:
-            return self.failed('unavailable', 404)
+            raise Refused('unavailable', 404)
         if self.security._rate_limit(f'pocket-id:{self.security.client_ip()}', 20, 300):
-            return self.failed('rate_limited', 429)
+            raise Refused('rate_limited', 429)
         try:
             authorize, _ = self.endpoints(client)
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            return self.failed('provider_unreachable', 502)
+            raise Refused('provider_unreachable', 502) from None
         state, nonce, verifier = (secrets.token_urlsafe(32) for _ in range(3))
         now = self.clock()
         with self.lock:
@@ -121,39 +134,48 @@ class PocketIdLogin:
                 del self.pending[key]
             while len(self.pending) >= PENDING_LIMIT:
                 del self.pending[next(iter(self.pending))]
-            self.pending[state] = {'nonce': nonce, 'verifier': verifier, 'origin': origin,
+            self.pending[state] = {'nonce': nonce, 'verifier': verifier, 'redirect_uri': origin + callback_path,
                                    'expires': now + PENDING_SECONDS}
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b'=').decode()
         response = redirect(authorize + '?' + urlparse.urlencode({
-            'response_type': 'code', 'client_id': client['client_id'], 'redirect_uri': origin + CALLBACK_PATH,
+            'response_type': 'code', 'client_id': client['client_id'], 'redirect_uri': origin + callback_path,
             'scope': 'openid email profile', 'state': state, 'nonce': nonce,
             'code_challenge': challenge, 'code_challenge_method': 'S256'}), code=303)
         # Lax: it must come back on the provider's redirect, which starts on another site.
-        response.set_cookie(STATE_COOKIE, state, max_age=PENDING_SECONDS, httponly=True, secure=True,
-                            samesite='Lax', path='/auth/pocket-id')
+        response.set_cookie(cookie_name, state, max_age=PENDING_SECONDS, httponly=True, secure=True,
+                            samesite='Lax', path=cookie_path)
         return response
 
-    def callback(self):
+    def returned_email(self, callback_path, cookie_name):
+        """The verified email Pocket ID sent back to callback_path."""
         state = str(request.args.get('state') or '')
-        cookie = str(request.cookies.get(STATE_COOKIE) or '')
+        cookie = str(request.cookies.get(cookie_name) or '')
         if not state or not cookie or not hmac.compare_digest(state.encode(), cookie.encode()):
-            return self.failed('state_mismatch')
+            raise Refused('state_mismatch')
         with self.lock:
             item = self.pending.pop(state, None)
         client, code = self.client(), str(request.args.get('code') or '')
-        if not item or item['expires'] <= self.clock() or not client or not code:
-            return self.failed('expired_or_refused')
+        if (not item or item['expires'] <= self.clock() or not client or not code
+                or not item['redirect_uri'].endswith(callback_path)):
+            raise Refused('expired_or_refused')
         try:
             _, token_url = self.endpoints(client)
             reply = self.fetch(token_url, {
                 'grant_type': 'authorization_code', 'code': code, 'code_verifier': item['verifier'],
-                'redirect_uri': item['origin'] + CALLBACK_PATH, 'client_id': client['client_id'],
+                'redirect_uri': item['redirect_uri'], 'client_id': client['client_id'],
                 'client_secret': client['client_secret']})
             email = accepted_email(str(reply['id_token']), client, item['nonce'], self.clock())
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            return self.failed('token_exchange')
+            raise Refused('token_exchange') from None
         if not email or email not in self.security.dashboard_users():
-            return self.failed('no_matching_account')
+            raise Refused('no_matching_account')
+        return email
+
+    def callback(self):
+        try:
+            email = self.returned_email(CALLBACK_PATH, STATE_COOKIE)
+        except Refused as refused:
+            return self.failed(refused.reason, refused.status)
         # The session cookie is SameSite=Strict, so it is not sent on a redirect that started at the provider.
         # A page that moves on by itself makes the next request same-site.
         response = Response('<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/">'
