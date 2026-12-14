@@ -8,6 +8,7 @@
   const PAGES = {
     settingsModal: ["Settings", "", "hideSettingsModal"],
     dashboardActivityModal: ["Activity", ROOT, "hideActivityModal"],
+    dashboardAppSignInsModal: ["App Sign-ins", ROOT, "hideDashboardAppSignInsModal"],
     dashboardBluetoothSettingsModal: ["Bluetooth", ROOT, "hideBluetoothSettingsModal"],
     dashboardCertificateModal: ["Certificate", ROOT, "hideDashboardCertificateModal"],
     dashboardClientsModal: ["Clients", ROOT, "hideDashboardClientsModal"],

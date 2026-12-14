@@ -148,6 +148,7 @@
       ["dashboardSessionsModal", "hideDashboardSessionsModal"],
       ["dashboardHomeCardsModal", "hideDashboardHomeCardsModal"],
       ["dashboardRssModal", "hideDashboardRssModal"],
+      ["dashboardAppSignInsModal", "hideDashboardAppSignInsModal"],
       ["dashboardContactsModal", "hideDashboardContactsModal"],
       ["dashboardNotificationsModal", "hideDashboardNotificationsModal"],
       ["dashboardJobsModal", "hideDashboardJobsModal"],
@@ -589,6 +590,22 @@
     "show-videos": () => {
       window.hideSettingsModal?.();
       window.showVideosPage?.();
+      return true;
+    },
+    "show-app-sign-ins": async () => {
+      await window.showDashboardAppSignInsModal?.();
+      return true;
+    },
+    "hide-app-sign-ins": () => {
+      window.hideDashboardAppSignInsModal?.();
+      return true;
+    },
+    "app-sign-in-save": async (el) => {
+      await window.saveDashboardAppSignIn?.(el.dataset.appSignIn, false);
+      return true;
+    },
+    "app-sign-in-remove": async (el) => {
+      await window.saveDashboardAppSignIn?.(el.dataset.appSignIn, true);
       return true;
     },
     "show-contacts": async () => {

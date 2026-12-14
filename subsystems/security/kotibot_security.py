@@ -367,6 +367,8 @@ class KotiBotSecurity:
         # Latest sighting per dashboard session (time and client details),
         # kept in memory so ordinary page loads do not rewrite the state file.
         self._session_seen = {}
+        # Called with the email of each account that is removed.
+        self.user_removed = []
         self.state = self._load_state()
         self._ensure_state()
 
@@ -2218,6 +2220,9 @@ class KotiBotSecurity:
             users.pop(email, None)
             self._revoke_user_sessions_unlocked(email)
             self._save_state()
+
+        for callback in self.user_removed:
+            callback(email)
 
         return True
 

@@ -32,7 +32,8 @@ from urllib import request as urlrequest
 
 from flask import Response, jsonify, request
 
-from server_core.credentials import CredentialMissingError, read_text_credential
+from server_core import app_sign_ins
+from server_core.credentials import CredentialMissingError
 from subsystems.media.arcade_shelf import _NoRedirect, _text
 from subsystems.media.calibre_shelf import Unavailable
 from subsystems.media.jellyfin_shelf import normalize_base_url
@@ -99,7 +100,7 @@ def parse_tokens(raw):
 
 
 def _read_accounts():
-    return parse_tokens(read_text_credential(ACCOUNTS_CREDENTIAL))
+    return parse_tokens(app_sign_ins.read(ACCOUNTS_CREDENTIAL))
 
 
 def upload_path(url):

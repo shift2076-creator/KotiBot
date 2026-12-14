@@ -26,7 +26,8 @@ from urllib import request as urlrequest
 
 from flask import jsonify, request
 
-from server_core.credentials import CredentialMissingError, read_text_credential
+from server_core import app_sign_ins
+from server_core.credentials import CredentialMissingError
 from subsystems.media.jellyfin_shelf import normalize_base_url
 
 
@@ -156,7 +157,7 @@ class PaperlessShelf:
             return self._tokens().get(key, "")
 
         try:
-            return parse_tokens(read_text_credential(TOKENS_CREDENTIAL)).get(key, "")
+            return parse_tokens(app_sign_ins.read(TOKENS_CREDENTIAL)).get(key, "")
         except (CredentialMissingError, RuntimeError):
             return ""
 

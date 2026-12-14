@@ -1,0 +1,107 @@
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from flask import Flask
+
+from server_core import app_sign_ins
+from subsystems.security.app_sign_in_routes import register_app_sign_in_routes
+from subsystems.security.security_routes import request_policy
+
+
+class FakeSecurity:
+    def __init__(self):
+        self.email, self.user_removed = 'a@example.com', []
+
+    def dashboard_session_email(self):
+        return self.email
+
+    def _rate_limit(self, *args):
+        return 0
+
+    def audit(self, *args, **kwargs):
+        pass
+
+
+class AppSignInTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.addCleanup(app_sign_ins.configure, None)
+        self.file = Path(folder.name, 'sign-ins', 'accounts.json')
+        creds = Path(folder.name, 'credentials')
+        creds.mkdir(mode=0o700)
+        self.creds = creds
+        patch = mock.patch.dict(os.environ, {
+            'KOTIBOT_CREDENTIALS_DIR': str(creds), 'KOTIBOT_JUKEBOX_URL': 'http://jukebox',
+            'KOTIBOT_PAPERLESS_URL': 'http://paper'}, clear=False)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.security, self.answer, self.sent = FakeSecurity(), (200, b'{}'), []
+        app = Flask(__name__)
+        register_app_sign_in_routes(app, self.security, path=self.file, send=self.send)
+        self.client = app.test_client()
+
+    def send(self, url, **options):
+        self.sent.append(url)
+        return self.answer
+
+    def save(self, key, **body):
+        return self.client.post('/api/app-sign-ins/' + key, json=body)
+
+    def test_saves_after_the_app_accepts_and_never_returns_the_password(self):
+        reply = self.save('jukebox', username='alex', secret='made-up')
+        self.assertEqual(reply.status_code, 200)
+        self.assertNotIn('made-up', reply.get_data(as_text=True))
+        row = next(row for row in reply.json['apps'] if row['key'] == 'jukebox')
+        self.assertEqual((row['connected'], row['username']), (True, 'alex'))
+        self.assertEqual(self.file.stat().st_mode & 0o777, 0o600)
+        stored = json.loads(app_sign_ins.read('jukebox-accounts'))
+        self.assertEqual(stored['a@example.com']['password'], 'made-up')
+
+    def test_a_refused_sign_in_is_not_saved(self):
+        self.answer = (401, b'')
+        self.assertEqual(self.save('jukebox', username='alex', secret='bad').json['error'], 'sign_in_refused')
+        self.assertFalse(self.file.exists())
+
+    def test_documents_keeps_the_token_and_not_the_password(self):
+        self.answer = (200, b'{"token": "0123456789abcdef0123"}')
+        self.save('documents', username='alex', secret='made-up')
+        self.assertNotIn('made-up', self.file.read_text())
+        self.assertIn('0123456789abcdef0123', app_sign_ins.read('paperless-tokens'))
+
+    def test_documents_accepts_a_token_without_a_password(self):
+        self.assertEqual(self.save('documents', secret='0123456789abcdef0123').status_code, 200)
+        self.assertTrue(self.sent[-1].startswith('http://paper/api/documents/'))
+
+    def test_older_entries_stay_and_the_new_one_wins(self):
+        older = self.creds / 'jukebox-accounts'
+        older.write_text(json.dumps({'A@example.com': {'username': 'old', 'password': 'x'},
+                                     'b@example.com': {'username': 'bee', 'password': 'y'}}) + '\n')
+        older.chmod(0o600)
+        self.save('jukebox', username='new', secret='made-up')
+        merged = json.loads(app_sign_ins.read('jukebox-accounts'))
+        self.assertEqual(merged['a@example.com']['username'], 'new')
+        self.assertEqual(merged['b@example.com']['username'], 'bee')
+
+    def test_remove_and_removed_account(self):
+        self.save('jukebox', username='alex', secret='made-up')
+        self.save('jukebox', remove=True)
+        self.assertEqual(app_sign_ins.read('jukebox-accounts'), '')
+        self.save('jukebox', username='alex', secret='made-up')
+        for callback in self.security.user_removed:
+            callback('a@example.com')
+        self.assertNotIn('made-up', self.file.read_text())
+
+    def test_needs_a_person_and_a_signed_in_session(self):
+        self.security.email = ''
+        self.assertEqual(self.save('jukebox', username='a', secret='b').status_code, 403)
+        self.assertEqual(self.sent, [])
+        self.assertEqual(request_policy('POST', '/api/app-sign-ins/jukebox'), 'dashboard')
+
+
+if __name__ == '__main__':
+    unittest.main()

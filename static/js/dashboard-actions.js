@@ -8718,6 +8718,86 @@ window.clearDashboardNotificationFailures = async function () {
   await dashboardNotificationsLoad();
 };
 
+// App sign-ins: each person connects their own logins for the Home page cards.
+const DASHBOARD_APP_SIGN_IN_ERRORS = {
+  account_required: "Sign in with your own account to connect apps.",
+  sign_in_incomplete: "Enter both fields.",
+  sign_in_refused: "The app refused that sign-in.",
+  too_many_attempts: "Too many tries. Wait a few minutes.",
+  app_unreachable: "The app did not answer."
+};
+
+function dashboardAppSignInHtml(app) {
+  const key = escAttr(app.key);
+  const token = app.kind === "token";
+
+  return `
+    <div class="modal-section">
+      <h2 class="modal-section-title">${esc(app.name)}</h2>
+      <p>${app.connected ? `Connected${app.username ? ` as ${esc(app.username)}` : ""}.` : "Not connected here."}</p>
+      ${token ? "" : `
+      <label class="settings-field-row">
+        <span class="settings-field-label">${app.kind === "either" ? "User name (leave empty for a token)" : "User name"}</span>
+        <input id="appSignInUser-${key}" class="form-input settings-input" type="text" maxlength="256" autocomplete="off" />
+      </label>`}
+      <label class="settings-field-row">
+        <span class="settings-field-label">${token ? "API token" : app.kind === "either" ? "Password or API token" : "Password"}</span>
+        <input id="appSignInSecret-${key}" class="form-input settings-input" type="password" maxlength="256" autocomplete="off" />
+      </label>
+      <div class="settings-actions">
+        <button class="settings-item" type="button" data-dashboard-action="app-sign-in-save" data-app-sign-in="${key}">
+          ${window.dashboardIconHtml("save")}
+          <span>Connect</span>
+        </button>
+        ${app.connected ? dashboardPivaultAction("Remove", "app-sign-in-remove", { "app-sign-in": app.key }) : ""}
+      </div>
+    </div>`;
+}
+
+function dashboardAppSignInsShow(data) {
+  const list = document.getElementById("dashboardAppSignInsList");
+  if (!list) return;
+
+  list.innerHTML = (data.apps || []).map(dashboardAppSignInHtml).join("");
+  list.setAttribute("aria-busy", "false");
+}
+
+window.showDashboardAppSignInsModal = async function () {
+  if (!dashboardPivaultOpenModal("dashboardAppSignInsModal")) return;
+
+  dashboardPivaultSay("dashboardAppSignInsStatus", "");
+  let result = { ok: false, data: {} };
+  try { result = await dashboardPivaultJson("/api/app-sign-ins"); } catch (err) { /* shown below */ }
+
+  if (result.ok) dashboardAppSignInsShow(result.data);
+  else dashboardPivaultSay("dashboardAppSignInsStatus", DASHBOARD_APP_SIGN_IN_ERRORS[result.data.error] || "Sign-ins could not be loaded.", "error");
+};
+
+window.hideDashboardAppSignInsModal = function () {
+  // Nothing typed stays in the page.
+  const list = document.getElementById("dashboardAppSignInsList");
+  if (list) list.innerHTML = "";
+  dashboardPivaultCloseModal("dashboardAppSignInsModal");
+};
+
+window.saveDashboardAppSignIn = async function (key, remove) {
+  const user = document.getElementById(`appSignInUser-${key}`);
+  const secret = document.getElementById(`appSignInSecret-${key}`);
+  const body = remove ? { remove: true } : { username: user?.value || "", secret: secret?.value || "" };
+
+  dashboardPivaultSay("dashboardAppSignInsStatus", remove ? "" : "Checking with the app…");
+  let result = { ok: false, data: {} };
+  try { result = await dashboardPivaultJson(`/api/app-sign-ins/${encodeURIComponent(key)}`, body); } catch (err) { /* shown below */ }
+
+  if (!result.ok) {
+    dashboardPivaultSay("dashboardAppSignInsStatus", DASHBOARD_APP_SIGN_IN_ERRORS[result.data.error] || "That did not work.", "error");
+    return;
+  }
+
+  dashboardAppSignInsShow(result.data);
+  dashboardPivaultSay("dashboardAppSignInsStatus", remove ? "Removed." : "Connected. Reload the Home page to see the card.");
+};
+
 // Contacts: each device that syncs gets its own password; exported .vcf files are imported here.
 const DASHBOARD_CONTACTS_IMPORT_LIMIT = 32 * 1024 * 1024;
 const DASHBOARD_CONTACTS_ERRORS = {

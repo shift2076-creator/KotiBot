@@ -4190,6 +4190,7 @@ function dashboardSettingsBodyHtml() {
       tile({ id: "dashboardThemeToggle", action: "show-dashboard-theme", icon: "dark_mode", label: "Theme", valueId: "dashboardThemeToggleLabel", value: "System" })
     ])}
     ${dashboardSettingsGroupHtml("My Content", [
+      tile({ action: "show-app-sign-ins", icon: "key", label: "App Sign-ins" }),
       tile({ action: "show-pivault-devices", icon: "koti-fab-android", label: "Apps", admin: true }),
       tile({ action: "show-contacts", icon: "koti-fa-id-badge", label: "Contacts" }),
       tile({ action: "show-rss-feeds", icon: "koti-fa-rss", label: "News Feeds" }),
@@ -4592,6 +4593,27 @@ window.ensureSettingsModal = function () {
               </button>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="dashboardAppSignInsModal" class="modal" hidden data-dashboard-modal="settings-app-sign-ins">
+      <div class="modal-shell" role="dialog" aria-modal="true" aria-labelledby="dashboardAppSignInsModalTitle">
+        <div class="modal-head">
+          <h1 id="dashboardAppSignInsModalTitle" class="modal-title">App Sign-ins</h1>
+          <button class="modal-close" type="button" aria-label="Close app sign-ins" data-dashboard-action="hide-app-sign-ins">
+            ${window.dashboardIconHtml("close")}
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <div class="modal-section">
+            <p>Connect your own sign-ins so your Home page shows your books, games, music, photos and documents. Only you see them.</p>
+
+            <div id="dashboardAppSignInsStatus" class="settings-note" hidden></div>
+          </div>
+
+          <div id="dashboardAppSignInsList" aria-busy="true"></div>
         </div>
       </div>
     </div>

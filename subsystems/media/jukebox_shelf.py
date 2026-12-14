@@ -36,7 +36,8 @@ from urllib import request as urlrequest
 
 from flask import Response, jsonify, request
 
-from server_core.credentials import CredentialMissingError, read_text_credential
+from server_core import app_sign_ins
+from server_core.credentials import CredentialMissingError
 from subsystems.media.arcade_shelf import _NoRedirect, _text, watermark_seed
 from subsystems.media.calibre_shelf import Unavailable, parse_accounts
 from subsystems.media.jellyfin_shelf import normalize_base_url
@@ -82,7 +83,7 @@ CLIENT_NAME = "KotiBot"
 
 
 def _read_accounts():
-    return parse_accounts(read_text_credential(ACCOUNTS_CREDENTIAL))
+    return parse_accounts(app_sign_ins.read(ACCOUNTS_CREDENTIAL))
 
 
 def _played_at(value):
