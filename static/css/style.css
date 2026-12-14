@@ -1712,25 +1712,22 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   padding-block-end: 0;
 }
 
+/* One line: icon, temperature, then the condition to its right. */
 .dashboard-home-environment-section .dashboard-home-environment-metric.dashboard-home-environment-metric-hero {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: auto auto;
+  grid-template-columns: auto auto minmax(0, 1fr);
   align-items: center;
   align-content: center;
   justify-items: start;
   min-block-size: 0;
   column-gap: calc(var(--inner-space) * .75);
-  row-gap: calc(var(--inner-space) * .2);
   text-align: start;
 }
 
 /* The hero icon sits in the same box as the other cards' title logos, so it lines up with them. */
 .dashboard-home-environment-section .dashboard-home-environment-metric-hero .dashboard-home-environment-icon-wrap {
   display: grid;
-  grid-row: 1 / 3;
   place-items: center;
-  align-self: start;
   inline-size: var(--control-size);
   block-size: var(--control-size);
 }

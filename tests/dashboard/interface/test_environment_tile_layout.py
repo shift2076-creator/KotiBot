@@ -20,6 +20,11 @@ class EnvironmentTileLayout(unittest.TestCase):
         section = CSS[CSS.index("Home weather tile only"):CSS.index(".dashboard-home-environment-metric {")]
         self.assertNotRegex(section, r"border:\s*[1-9]")
 
+    def test_the_condition_sits_to_the_right_of_the_temperature(self):
+        hero = rule(".dashboard-home-environment-section .dashboard-home-environment-metric.dashboard-home-environment-metric-hero")
+        self.assertIn("grid-template-columns: auto auto minmax(0, 1fr);", hero)
+        self.assertNotIn("grid-template-rows", hero)
+
     def test_circles_keep_the_site_wide_size(self):
         body = rule(".dashboard-home-environment-circle")
         self.assertIn("inline-size: var(--control-size);", body)
