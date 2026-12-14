@@ -487,6 +487,12 @@ def app_gate(project, caddy_name, caddyfile):
             candidate.write_text(text)
             adapt(candidate)
 
+    def clear():
+        try:
+            run(['docker', 'network', 'rm', project + '_' + gate.NETWORK])
+        except InstallError:
+            pass  # There is none.
+
     def reload():
         wait_listening(PORTAL_PORT)
         run(['docker', 'exec', CADDY, 'caddy', 'reload', '--config', '/etc/caddy/Caddyfile', '--adapter', 'caddyfile'])
@@ -495,7 +501,7 @@ def app_gate(project, caddy_name, caddyfile):
         gate.install(
             compose=COMPOSE, caddyfile=caddyfile, calibre_db=CONFIG / 'calibre-web/app.db', caddy_name=caddy_name,
             parse=yaml.safe_load, dump=lambda value: yaml.safe_dump(value, sort_keys=False), validate=validate,
-            write=write_file, check=gate.probe, say=say, reload=reload,
+            write=write_file, check=gate.probe, say=say, reload=reload, clear=clear,
             up=lambda name: run(compose + ['up', '-d', '--no-deps', name], stage='Gate: ' + name, timeout=300),
             stop=lambda name: run(compose + ['stop', name], stage='Gate: stop ' + name, timeout=120))
     except (Exception, SystemExit) as error:

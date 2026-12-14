@@ -1,3 +1,4 @@
+import ipaddress
 import sqlite3
 import sys
 import tempfile
@@ -59,6 +60,13 @@ class ComposeTests(unittest.TestCase):
         self.assertEqual(gate.header_name(result), HEADER)
         self.assertEqual(gate.compose_gate(result, 'caddy', HEADER), result)
 
+    def test_docker_cannot_hand_caddys_address_to_an_app(self):
+        network = gate.compose_gate(document(), 'caddy', HEADER)['networks'][gate.NETWORK]['ipam']['config'][0]
+        subnet, dynamic = (ipaddress.ip_network(network[key]) for key in ('subnet', 'ip_range'))
+        self.assertTrue(dynamic.subnet_of(subnet))
+        self.assertIn(ipaddress.ip_address(gate.CADDY_IP), subnet)
+        self.assertNotIn(ipaddress.ip_address(gate.CADDY_IP), dynamic)
+
     def test_a_new_header_name_is_long_and_random(self):
         first, second = gate.header_name(document()), gate.header_name(document())
         self.assertNotEqual(first, second)
@@ -81,14 +89,15 @@ class InstallTests(unittest.TestCase):
         database.close()
         self.calls = []
 
-    def install(self, check=lambda: None, up=None):
+    def install(self, check=lambda: None, up=None, found=None):
         def write(path, content):
             path.write_bytes(content.encode() if isinstance(content, str) else content)
 
         gate.install(compose=self.compose, caddyfile=self.caddyfile, calibre_db=self.db, caddy_name='caddy',
-                     parse=lambda text: document(), dump=lambda value: 'gated compose', validate=lambda text: None,
+                     parse=lambda text: found or document(), dump=lambda value: 'gated compose', validate=lambda text: None,
                      write=write, up=up or (lambda name: self.calls.append('up ' + name)),
-                     stop=lambda name: self.calls.append('stop ' + name), reload=lambda: self.calls.append('reload'), check=check, say=lambda text: None)
+                     stop=lambda name: self.calls.append('stop ' + name), reload=lambda: self.calls.append('reload'), check=check, say=lambda text: None,
+                     clear=lambda: self.calls.append('clear'))
 
     def settings(self):
         database = sqlite3.connect(self.db)
@@ -99,10 +108,15 @@ class InstallTests(unittest.TestCase):
 
     def test_turns_the_gate_on(self):
         self.install()
-        self.assertEqual(self.calls, ['up kotibot', 'up navidrome', 'stop calibre-web', 'up calibre-web', 'up caddy', 'reload'])
+        self.assertEqual(self.calls, ['clear', 'up kotibot', 'up navidrome', 'stop calibre-web', 'up calibre-web',
+                                      'up caddy', 'reload'])
         self.assertEqual(self.settings()[0], 1)
         self.assertEqual(self.settings()[2], gate.CADDY_IP)
         self.assertIn(config.GATE_BEGIN, self.caddyfile.read_text())
+
+    def test_a_network_in_use_by_the_gate_is_not_cleared(self):
+        self.install(found=gate.compose_gate(document(), 'caddy', HEADER))
+        self.assertNotIn('clear', self.calls)
 
     def test_nothing_else_is_touched_when_kotibot_does_not_answer(self):
         def fail():
@@ -112,7 +126,7 @@ class InstallTests(unittest.TestCase):
             self.install(check=fail)
         self.assertEqual(self.compose.read_text(), 'original compose')
         self.assertEqual(self.caddyfile.read_text(), before)
-        self.assertEqual(self.calls, ['up kotibot', 'up kotibot'])
+        self.assertEqual(self.calls, ['clear', 'up kotibot', 'up kotibot'])
 
     def test_a_later_failure_puts_calibre_back_too(self):
         def up(name):

@@ -14,7 +14,9 @@ from urllib import request as urlrequest
 from configuration import APPS_BEGIN, GATE_BEGIN, GATE_END, remove_site_blocks, replace_managed, site_blocks
 
 NETWORK = 'kotibot-gate'
-SUBNET = '172.31.250.0/29'
+SUBNET = '172.31.250.0/28'
+# Docker hands out addresses from here only, so another app can never take Caddy's fixed one.
+DYNAMIC = '172.31.250.8/29'
 CADDY_IP = '172.31.250.2'
 PREFIX = 'X-Gate-'
 MUSIC = 'music.kotibot.lan'
@@ -62,7 +64,7 @@ def compose_gate(document, caddy_name, header):
         service['networks'] = networks
     result.setdefault('networks', {})
     result['networks'].setdefault('default', None)
-    result['networks'][NETWORK] = {'internal': True, 'ipam': {'config': [{'subnet': SUBNET}]}}
+    result['networks'][NETWORK] = {'internal': True, 'ipam': {'config': [{'subnet': SUBNET, 'ip_range': DYNAMIC}]}}
     music = environment(services['navidrome'])
     current = str(music.get('ND_EXTAUTH_USERHEADER') or '')
     if (current and not current.startswith(PREFIX)) or music.get('ND_REVERSEPROXYWHITELIST'):
@@ -150,7 +152,8 @@ def probe(url='http://' + KOTIBOT + '/auth/gate/music/check', attempts=40, pause
     raise GateError('KotiBot does not answer the gate check. Deploy the KotiBot image first.')
 
 
-def install(*, compose, caddyfile, calibre_db, caddy_name, parse, dump, validate, write, up, stop, reload, check, say):
+def install(*, compose, caddyfile, calibre_db, caddy_name, parse, dump, validate, write, up, stop, reload, check, say,
+            clear):
     """Turn the gate on. Any failure puts the three files back and restarts what was restarted."""
     document = parse(compose.read_text())
     header = header_name(document)
@@ -169,6 +172,10 @@ def install(*, compose, caddyfile, calibre_db, caddy_name, parse, dump, validate
         touched.append('calibre-web')
         calibre_settings(calibre_db, header)
         up('calibre-web')
+
+    # A failed run leaves its network behind, and Compose keeps using it with the old addresses.
+    if NETWORK not in (document.get('networks') or {}):
+        clear()
 
     try:
         write(compose, new_compose)
