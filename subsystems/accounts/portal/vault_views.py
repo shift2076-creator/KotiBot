@@ -99,8 +99,11 @@ def join_bundle(request, invitation, user, password):
 def complete(request):
     if not request.user.is_authenticated:
         return redirect('/users/sign-in')
+    passkey_link = request.session.get('passkey_link', '')
     if not request.user.vault_user_id or request.user.service_access.get('passwords') != 'isolated':
-        return HttpResponseForbidden()
+        if not passkey_link:
+            return HttpResponseForbidden()
+        return render(request, 'complete.html', {'passkey_link': passkey_link})
     output = io.BytesIO()
     url = PUBLIC_URLS.get('passwords', '')
     if not url:
@@ -108,6 +111,7 @@ def complete(request):
     qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage, box_size=5, border=4).save(output)
     return render(request, 'complete.html', {'vault_url': url,
         'qr': base64.b64encode(output.getvalue()).decode(), 'clients': client_rows(),
+        'passkey_link': passkey_link,
         'saved_count': len(request.user.vault_items)})
 
 

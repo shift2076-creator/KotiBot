@@ -9,6 +9,8 @@ SERVICES = (
     ('passwords', 'Password Manager'), ('photos', 'Photos'),
 )
 ADAPTERS = {}
+# Pocket ID, once the installer has given the portal its key. Not a service: everyone who joins gets one.
+SIGN_IN = {}
 # Tools with no per-user account. Access is either shared or none; there is no account to create.
 OPEN_SERVICES = ('books', 'games', 'wiki')
 # Password Manager is always per user, with no choice on Add user. Only applies once the tool is configured.

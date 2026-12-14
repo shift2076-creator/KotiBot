@@ -19,7 +19,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 from .invitations import find_valid, issue, rate_limit
 from . import handoff, network_requests, network_roles
 from .models import Invitation, SiteSettings, User
-from .services import CATEGORY_ORDER, SERVICE_DETAILS, SERVICES, SHARED_LOGIN, ADAPTERS, fixed_mode, is_open, provision, rollback_accounts
+from .services import CATEGORY_ORDER, SERVICE_DETAILS, SERVICES, SHARED_LOGIN, SIGN_IN, ADAPTERS, fixed_mode, is_open, provision, rollback_accounts
 from .enrollment import enrollment_user, invitation_default, SetupConfigurationError
 from .integrations.native_http import NativeError
 from .setup_logging import begin, end, event
@@ -60,6 +60,29 @@ def page(request, mode, **context):
 
 def error_text(error):
     return ' '.join(error.messages)
+
+
+def create_sign_in(user, created, reference):
+    """The person's Pocket ID account and passkey link. A problem is reported to the Admin, not to them:
+    every app still has its password."""
+    accounts = SIGN_IN.get('pocket_id')
+    if not accounts:
+        return ''
+    try:
+        receipt, link = accounts.create(user)
+    except NativeError as error:
+        event('sign_in_account_failed', service='sign-in', error=error, level=logging.ERROR)
+        try:
+            from .notifications import notify
+            notify('users', reference, 'Pocket ID account needed',
+                   'A person joined but their Pocket ID account could not be made. Add it in Pocket ID.',
+                   level='error', details={})
+        except Exception as notice_error:
+            event('notification_failed', stage='sign_in_notice', error=notice_error, level=logging.ERROR)
+        return ''
+    if receipt is not None:
+        created.append(receipt)
+    return link
 
 
 @require_http_methods(['GET', 'POST'])
@@ -108,6 +131,8 @@ def join(request):
         stage = 'services'
         user.set_password(password)
         created = provision(user, password, vault_bundle=bundle) or []
+        stage = 'sign_in'
+        passkey_link = create_sign_in(user, created, reference)
         stage = 'portal_account'
         with transaction.atomic():
             user.save()
@@ -117,8 +142,10 @@ def join(request):
         handoff.publish(user, created)
         stage = 'session'
         login(request, user)
+        if passkey_link:
+            request.session['passkey_link'] = passkey_link
         event('request_succeeded', stage=stage, status=302)
-        return redirect('/users/complete' if user.vault_user_id else '/')
+        return redirect('/users/complete' if user.vault_user_id or passkey_link else '/')
     except Exception as error:
         failures = list(getattr(error, 'cleanup_failures', []))
         if not committed:

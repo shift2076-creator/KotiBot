@@ -11,7 +11,8 @@ def configure():
     if not settings.PIVAULT_NATIVE_CONFIG:
         return
     config = json.loads(Path(settings.PIVAULT_NATIVE_CONFIG).read_text())
-    from .services import ADAPTERS
+    from .services import ADAPTERS, SIGN_IN
+    from .integrations.pocket_id import PocketIdAccounts
     from .integrations.vaultwarden import VaultwardenAdapter
     from .integrations.jellyfin import JellyfinAdapter
     from .integrations.navidrome import NavidromeAdapter
@@ -22,6 +23,9 @@ def configure():
         if parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
             raise ValueError('Native client links require an HTTPS address.')
         PUBLIC_URLS[key] = value
+    sign_in = config.get('pocket_id')
+    if sign_in:
+        SIGN_IN['pocket_id'] = PocketIdAccounts(sign_in['origin'], sign_in['api_key'])
     vault = config.get('vaultwarden')
     if vault:
         ADAPTERS['passwords'] = VaultwardenAdapter(vault['origin'], vault['admin_token'], PUBLIC_URLS['passwords'])

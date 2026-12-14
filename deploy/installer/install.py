@@ -541,6 +541,18 @@ def single_sign_on(project):
                     raise
                 time.sleep(5)
 
+    def portal_reaches(origin):
+        code = 'import urllib.request;urllib.request.urlopen(' + repr(origin + '/.well-known/openid-configuration') \
+            + ',timeout=15).read()'
+        for attempt in range(12):
+            try:
+                run(['docker', 'exec', 'kotibot-users', 'python', '-c', code])
+                return
+            except InstallError:
+                if attempt == 11:
+                    raise
+                time.sleep(5)
+
     try:
         spec = importlib.util.spec_from_file_location('add_paperless_sso', SOURCE / 'deploy/stack/paperless/add_paperless_sso.py')
         paperless = importlib.util.module_from_spec(spec)
@@ -556,6 +568,11 @@ def single_sign_on(project):
                        own=lambda path, uid: os.chown(path, uid, uid))
     except (Exception, SystemExit) as error:
         say('ERROR: single sign-on setup FAILED, everything else is installed. ' + str(error))
+    try:
+        sso.keep_admin_key(COMPOSE, CONFIG / 'pocket-id/pocket-id.env', CONFIG / 'users/native.json',
+                           parse=yaml.safe_load, restart=restart, check=portal_reaches, write=write_file, say=say)
+    except (Exception, SystemExit) as error:
+        say('ERROR: automatic Pocket ID accounts FAILED to set up, everything else is installed. ' + str(error))
 
 
 def portal_probe():

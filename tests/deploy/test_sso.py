@@ -1,3 +1,4 @@
+import json
 import importlib.util
 import tempfile
 import unittest
@@ -123,6 +124,29 @@ class AppSsoTests(unittest.TestCase):
         self.assertIn("extra_hosts", services["lychee"])
         self.assertFalse(Path(self.apps[0]["env_path"]).exists())
         self.assertIn("sso_enabled", self.saved.read_text())
+
+
+class AdminKeyTests(unittest.TestCase):
+    def test_the_portal_gets_a_lasting_key_once(self):
+        with tempfile.TemporaryDirectory() as folder:
+            compose, env, native = (Path(folder, n) for n in ('compose', 'pocket-id.env', 'native.json'))
+            compose.write_text('services')
+            env.write_text('A=1\n')
+            native.write_text('{"public_urls": {}}')
+            restarted, checked = [], []
+
+            def run():
+                sso.keep_admin_key(compose, env, native, parse=lambda text: {'services': {'pocket-id': {}}},
+                                   restart=restarted.append, write=lambda path, text: path.write_text(text),
+                                   check=checked.append, say=lambda text: None)
+
+            run()
+            key = sso.stored_key(env.read_text())
+            self.assertEqual(json.loads(native.read_text())['pocket_id']['api_key'], key)
+            self.assertIn('public_urls', json.loads(native.read_text()))
+            run()
+            self.assertEqual(restarted, ['pocket-id', 'kotibot-users'])
+            self.assertEqual(checked, ['http://pocket-id:1411'] * 2)
 
 
 class InstallerSsoTests(unittest.TestCase):

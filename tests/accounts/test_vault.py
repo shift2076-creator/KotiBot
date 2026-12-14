@@ -160,6 +160,28 @@ class VaultEnrollmentTests(TestCase):
             self.assertEqual(json.loads(text)['account']['email'], EMAIL)
             self.assertNotIn(PASSWORD, text)
 
+    def test_join_makes_the_pocket_id_account_and_shows_the_passkey_link(self):
+        from portal.services import SIGN_IN
+        deleted = []
+        receipt = CreatedAccount('sign-in', 'id-1', lambda: deleted.append('id-1'))
+        accounts = SimpleNamespace(create=lambda user: (receipt, 'https://id.kotibot.app/lc/abc'))
+        with patch.dict(SIGN_IN, {'pocket_id': accounts}):
+            self.join()
+        self.assertEqual(self.client.session['passkey_link'], 'https://id.kotibot.app/lc/abc')
+        self.assertIn('Create my passkey', self.client.get('/users/complete', secure=True).content.decode())
+        self.assertEqual(deleted, [])
+
+    def test_a_person_without_a_vault_still_gets_the_passkey_page(self):
+        user = User.objects.create_user('nova@example.com', 'A-long-new-passphrase-482!', display_name='Nova')
+        self.client.force_login(user)
+        self.assertEqual(self.client.get('/users/complete', secure=True).status_code, 403)
+        session = self.client.session
+        session['passkey_link'] = 'https://id.kotibot.app/lc/abc'
+        session.save()
+        page = self.client.get('/users/complete', secure=True).content.decode()
+        self.assertIn('Create my passkey', page)
+        self.assertNotIn('Install Password Manager', page)
+
     def test_signed_manifest_cannot_be_reused_for_different_identity(self):
         token = self.plan(email='other@example.com').json()['token']
         with self.assertLogs('portal.setup', level='WARNING'):

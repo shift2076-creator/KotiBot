@@ -2,6 +2,11 @@
 {% block title %}Your KotiBot account{% endblock %}
 {% block heading %}<h1>Your account is ready</h1>{% endblock %}
 {% block content %}
+{% if passkey_link %}<h2 class="install-heading">Set up your passkey</h2>
+<p class="secondary">One tap signs you in to every app, with nothing to type. Do this now: the link works once, for one hour, on home Wi-Fi.</p>
+<a class="btn" href="{{ passkey_link }}" target="_blank" rel="noopener noreferrer">Create my passkey</a>
+{% endif %}
+{% if vault_url %}
 <p class="secondary">{{ saved_count }} login{{ saved_count|pluralize }} saved in Password Manager.<br><a href="{{ vault_url }}">Open Password Manager</a></p>
 <p id="vault-server-hint" class="secondary server-hint">Choose Self-hosted in the app or extension, then sign in with your KotiBot email and password.</p>
 <div class="server-row"><label for="vault-server">Server</label><input id="vault-server" type="text" value="{{ vault_url }}" readonly spellcheck="false" aria-describedby="vault-server-hint"><button id="copy-server" type="button" aria-label="Copy server address" hidden>Copy</button></div>
@@ -22,7 +27,8 @@
 <div class="client"><strong>Safari</strong><a href="https://itunes.apple.com/app/bitwarden/id1352778147?browser=safari" rel="noreferrer">Install from the Mac App Store</a><small>The Safari extension comes with the Mac app. Enable it in Safari’s Extensions settings.</small></div>
 <div class="client"><strong>Edge</strong><a href="https://microsoftedge.microsoft.com/addons/detail/jbkfoedolllekgbhcbcoahefnbanhhlh" rel="noreferrer">Install Edge extension</a><small>Browser-managed updates are separate from KotiBot’s locally hosted copies.</small></div>
 </div>
+{% endif %}
 <a class="btn" href="/">Go to my Dashboard</a>
-<p class="secondary maintenance">KotiBot checks and downloads its local copies at 2:00 AM automatically. Installing on your devices stays manual and does not change automatic-update settings.</p>
+{% if vault_url %}<p class="secondary maintenance">KotiBot checks and downloads its local copies at 2:00 AM automatically. Installing on your devices stays manual and does not change automatic-update settings.</p>{% endif %}
 {% endblock %}
-{% block scripts %}<script src="/users/complete.js" defer></script>{% endblock %}
+{% block scripts %}{% if vault_url %}<script src="/users/complete.js" defer></script>{% endif %}{% endblock %}

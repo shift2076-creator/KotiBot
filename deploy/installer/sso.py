@@ -158,6 +158,30 @@ def register(pocket_env, wanted, *, restart, connect, write, verify_emails=False
             restart('pocket-id')
 
 
+def keep_admin_key(compose, pocket_env, native, *, parse, restart, check, write, say):
+    """Give the portal a lasting Pocket ID key, so a person who joins gets their account made for them.
+
+    The key can manage every Pocket ID account. It stays in two private server files.
+    """
+    if 'pocket-id' not in parse(compose.read_text()).get('services', {}) or not pocket_env.is_file() \
+            or not native.is_file():
+        return
+    before = pocket_env.read_text()
+    key = stored_key(before)
+    if not key:
+        key = secrets.token_urlsafe(32)
+        write(pocket_env, before.rstrip('\n') + '\n' + KEY_NAME + '=' + key + '\n')
+        restart('pocket-id')
+    config = json.loads(native.read_text())
+    wanted = {'origin': 'http://pocket-id:1411', 'api_key': key}
+    if config.get('pocket_id') != wanted:
+        config['pocket_id'] = wanted
+        write(native, json.dumps(config, indent=2) + '\n')
+        restart('kotibot-users')
+    check(wanted['origin'])
+    say('Single sign-on: people who join now get their Pocket ID account made for them.')
+
+
 def add_to_service(text, service, env_path=None):
     """Give one compose service the address of Pocket ID, and its sign-in env file when it takes one.
 

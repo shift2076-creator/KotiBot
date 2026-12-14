@@ -19,7 +19,8 @@ bash ~/Downloads/PiVault-Users-Install.sh
 
 ## Accounts and access
 
-- Single sign-on: where the compose file runs Pocket ID, the installer registers Paperless, Vaultwarden, Lychee and KotiBot with it and writes their settings (`deploy/installer/sso.py`). Nothing is copied by hand. The admin key it uses exists only while it runs. Local passwords keep working.
+- Single sign-on: where the compose file runs Pocket ID, the installer registers Paperless, Vaultwarden, Lychee and KotiBot with it and writes their settings (`deploy/installer/sso.py`). Nothing is copied by hand. The installer also keeps a lasting Pocket ID admin key in `pocket-id.env` and the portal's `native.json`, so the portal can make a new person's Pocket ID account (`integrations/pocket_id.py`); that key can manage every Pocket ID account. Local passwords keep working.
+  - A person who joins is offered "Create my passkey" (a one-time link, valid one hour, home network). An email that already has a Pocket ID account is left alone and gets no link.
   - Paperless: each person connects their account once, under My Profile.
   - Lychee: each person links Pocket ID once, on their profile page; sign-in works from `https://photos.kotibot.lan`.
   - Vaultwarden: choose "Use single sign-on" (any organization identifier). Only existing vaults can sign in, and the master password still opens the vault. Its Pocket ID email must match, so the installer marks Pocket ID emails verified.
