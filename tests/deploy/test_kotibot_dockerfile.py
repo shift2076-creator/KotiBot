@@ -23,6 +23,11 @@ class DockerfileCacheTests(unittest.TestCase):
     def test_source_step_checks_the_requirements_copy(self):
         self.assertIn('cmp /opt/kotibot/requirements.txt /tmp/requirements.txt', (STACK / 'Dockerfile').read_text())
 
+    def test_requirements_copy_matches_kotibot_list(self):
+        # The image build compares the two with cmp and fails on any difference.
+        self.assertEqual((STACK / 'requirements.txt').read_bytes(),
+                         (STACK.parents[2] / 'requirements.txt').read_bytes())
+
     def test_requirements_copy_exists_and_pins_every_line(self):
         lines = [l for l in (STACK / 'requirements.txt').read_text().splitlines() if l.strip()]
         self.assertTrue(lines)
