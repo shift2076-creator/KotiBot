@@ -1,4 +1,4 @@
-"""Home weather tile: hero, forecast, four columns of readings, the arc, then the room band."""
+"""Home weather tile: hero, forecast, six readings, the arc, then the room band."""
 import re
 import unittest
 from pathlib import Path
@@ -15,10 +15,12 @@ def rule(selector):
 
 
 class EnvironmentTileLayout(unittest.TestCase):
-    def test_readings_are_four_columns_with_no_borders(self):
-        self.assertIn("grid-template-columns: repeat(4, minmax(0, 1fr));", rule(".dashboard-home-environment-gauges"))
+    def test_readings_are_six_across_or_three_by_two_with_no_borders(self):
+        self.assertIn("grid-template-columns: repeat(3, minmax(0, 1fr));", rule(".dashboard-home-environment-gauges"))
+        self.assertIn("@container home-column (min-width: 34rem) {\n  .dashboard-home-environment-gauges {\n"
+                      "    grid-template-columns: repeat(6, minmax(0, 1fr));", CSS)
         section = CSS[CSS.index("Home weather tile only"):CSS.index(".dashboard-home-environment-metric {")]
-        self.assertNotRegex(section, r"border:\s*[1-9]")
+        self.assertNotRegex(section, r"(?<!-radius)\bborder:\s*[1-9]")
 
     def test_the_condition_sits_to_the_right_of_the_temperature(self):
         hero = rule(".dashboard-home-environment-section .dashboard-home-environment-metric.dashboard-home-environment-metric-hero")
@@ -48,6 +50,7 @@ class EnvironmentTileLayout(unittest.TestCase):
     def test_the_arc_stands_as_tall_as_a_row_of_buttons(self):
         self.assertIn("block-size: calc(var(--control-size) * 2);", rule("\n.dashboard-home-environment-sky"))
         self.assertNotIn("border", rule(".dashboard-home-environment-arc"))
+        self.assertIn("inline-size: min(100%, calc(var(--control-size) * 8));", rule("\n.dashboard-home-environment-sky"))
 
     def test_the_percentage_rings_are_teal_and_the_leaf_is_green(self):
         self.assertIn('[data-environment-gauge="precip"] .dashboard-home-environment-ring {\n  color: var(--tetrad-teal);', CSS)
@@ -56,14 +59,22 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertIn("color: var(--environment-aqi-color, var(--normal));",
                       rule('[data-environment-gauge="air_quality"] .dashboard-home-environment-ring'))
 
-    def test_readings_keep_the_owners_icon_colours(self):
-        section = CSS[CSS.index("Home weather tile only"):CSS.index(".dashboard-home-environment-metric {")]
-        for gauge, colour in (("outdoor_humidity", "#A9DCF4"), ("precip", "#9FC4E8")):
-            self.assertIn(f"color: {colour};", rule(
-                f'.dashboard-home-environment-section [data-environment-gauge="{gauge}"] .dashboard-home-environment-glyph'))
-        # The thermometer's red liquid and the rain cloud come from the icon set.
-        for gauge in ("dew_point", "rain_amount"):
-            self.assertNotIn(f'[data-environment-gauge="{gauge}"]', section)
+    def test_the_droplets_are_white_and_ocean_blue_on_light(self):
+        self.assertIn('.dashboard-home-environment-room-humidity .koti-icon {\n  color: #fff;', CSS)
+        self.assertIn('[data-theme="light"] .dashboard-home-environment-section .dashboard-home-environment-room-humidity '
+                      '.koti-icon {\n  color: #1F5C99;', CSS)
+
+    def test_the_umbrella_is_white_black_on_light_with_a_brown_handle(self):
+        self.assertIn("fill: #fff;", rule("\n.dashboard-home-environment-umbrella-canopy"))
+        self.assertIn("fill: #000;", rule('[data-theme="light"] .dashboard-home-environment-umbrella-canopy'))
+        self.assertIn("fill: #B07A50;", rule(".dashboard-home-environment-umbrella-handle"))
+        # Only the rings' own drawings are laid over the circle; the umbrella sits in its middle.
+        self.assertIn(".dashboard-home-environment-ring > svg:not(.dashboard-home-environment-glyph) {", CSS)
+
+    def test_the_globe_has_a_darker_sea(self):
+        globe = rule('.dashboard-home-environment-section [data-environment-gauge="cloud"] .dashboard-home-environment-glyph')
+        self.assertIn("color: #1F5C99;", globe)
+        self.assertIn("#7FCF83", globe)
 
     def test_only_the_hero_uses_title_type(self):
         section = CSS[CSS.index("Home weather tile only"):CSS.index(".dashboard-home-environment-metric {")]
@@ -71,7 +82,7 @@ class EnvironmentTileLayout(unittest.TestCase):
 
     def test_the_new_glyphs_are_registered(self):
         icons = (ROOT / "static/css/kotibot-icons.css").read_text()
-        for name in ("umbrella", "earth-americas"):
+        for name in ("earth-americas",):
             self.assertTrue((ROOT / f"static/img/dashboard-icons/fas__{name}.svg").is_file())
             self.assertIn(f'.koti-fa-{name} {{ --koti-icon-url: url("../img/dashboard-icons/fas__{name}.svg"); }}', icons)
 

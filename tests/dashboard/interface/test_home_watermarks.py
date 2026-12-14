@@ -235,7 +235,9 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
         self.assertIn('aria-label="Open weather and conditions"', self.render)
 
     def test_scenes_and_security_stay_stacked_at_every_width(self):
-        self.assertNotIn("@container home-column (min-width:", self.css)
+        # Only the weather readings may widen with the column.
+        for block in self.css.split("@container home-column (min-width:")[1:]:
+            self.assertNotIn(".dashboard-home-pair", block[:block.index("\n}")])
 
     def test_scenes_and_security_each_one_row_icon_on_top_label_under(self):
         # Each of the two has its own wrapper, so the layout can place them apart.

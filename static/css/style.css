@@ -1705,7 +1705,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 /*
  * Home weather tile only (every rule below is scoped to the Home card; the
  * Environment window reuses the generic classes above and keeps its own look).
- * Top to bottom: hero, forecast paragraph, two rows of four readings, the sun
+ * Top to bottom: hero, forecast paragraph, six readings, the sun
  * or moon arc, and the rooms in a band that runs to the card's foot.
  */
 /* The same room between its parts as the Jukebox, Library and Arcade cards. */
@@ -1757,10 +1757,17 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   min-block-size: 2.6em;
 }
 
+/* Six across when they fit, otherwise three by two. */
 .dashboard-home-environment-gauges {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--outer-space) calc(var(--inner-space) * .5);
+}
+
+@container home-column (min-width: 34rem) {
+  .dashboard-home-environment-gauges {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 }
 
 .dashboard-home-environment-gauge {
@@ -1786,7 +1793,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   --ui-icon-circle-border-color: transparent;
 }
 
-.dashboard-home-environment-ring > svg {
+.dashboard-home-environment-ring > svg:not(.dashboard-home-environment-glyph) {
   position: absolute;
   inset: 0;
   inline-size: 100%;
@@ -1822,12 +1829,27 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   color: var(--tetrad-teal);
 }
 
-.dashboard-home-environment-section [data-environment-gauge="outdoor_humidity"] .dashboard-home-environment-glyph {
-  color: #A9DCF4;
+/* Humidity droplets (gauge and rooms) are white, and the globe's ocean blue on the light base. */
+.dashboard-home-environment-section [data-environment-gauge="outdoor_humidity"] .dashboard-home-environment-glyph,
+.dashboard-home-environment-section .dashboard-home-environment-room-humidity .koti-icon {
+  color: #fff;
 }
 
-.dashboard-home-environment-section [data-environment-gauge="precip"] .dashboard-home-environment-glyph {
-  color: #9FC4E8;
+[data-theme="light"] .dashboard-home-environment-section [data-environment-gauge="outdoor_humidity"] .dashboard-home-environment-glyph,
+[data-theme="light"] .dashboard-home-environment-section .dashboard-home-environment-room-humidity .koti-icon {
+  color: #1F5C99;
+}
+
+.dashboard-home-environment-umbrella-canopy {
+  fill: #fff;
+}
+
+[data-theme="light"] .dashboard-home-environment-umbrella-canopy {
+  fill: #000;
+}
+
+.dashboard-home-environment-umbrella-handle {
+  fill: #B07A50;
 }
 
 [data-environment-gauge="air_quality"] .dashboard-home-environment-ring {
@@ -1840,15 +1862,14 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   --koti-icon-color: var(--tetrad-green);
 }
 
-/* The thermometer and the rain cloud keep the icon set's own colours. */
 [data-environment-gauge="wind"] .dashboard-home-environment-circle {
   --ui-icon-circle-color: #EFF3F0;
 }
 
 /* The globe is two colours: blue sea, with green showing through where the glyph leaves the land open. */
 .dashboard-home-environment-section [data-environment-gauge="cloud"] .dashboard-home-environment-glyph {
-  color: #6FAFE0;
-  background: radial-gradient(circle closest-side, #6FBF73 90%, transparent 93%);
+  color: #1F5C99;
+  background: radial-gradient(circle closest-side, #7FCF83 90%, transparent 93%);
 }
 
 .dashboard-home-environment-drift {
@@ -1876,6 +1897,9 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   display: flex;
   flex-direction: column;
   block-size: calc(var(--control-size) * 2);
+  /* No wider than a row of four buttons, centred. */
+  align-self: center;
+  inline-size: min(100%, calc(var(--control-size) * 8));
 }
 
 .dashboard-home-environment-arc {
@@ -1981,7 +2005,6 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 
 .dashboard-home-environment-room-humidity .koti-icon {
   --icon-size: .65rem;
-  color: #A9DCF4;
 }
 
 @container home-column (max-width: 30rem) {

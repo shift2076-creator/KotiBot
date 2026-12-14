@@ -2335,7 +2335,7 @@ function dashboardHomeEnvironmentMetricHtml(metric = {}) {
   `;
 }
 
-// The Home weather tile: hero, forecast paragraph, gauges, the sun or moon arc, then the rooms.
+// The Home weather tile: hero, forecast paragraph, six gauges, the sun or moon arc, then the rooms.
 const DASHBOARD_HOME_ENVIRONMENT_DAY = 86400;
 const DASHBOARD_HOME_ENVIRONMENT_ARC_STEP = 300;
 const DASHBOARD_HOME_ENVIRONMENT_DRIFT_SECONDS = 180;
@@ -2480,6 +2480,44 @@ function dashboardHomeEnvironmentRingSvg(frac) {
   </svg>`;
 }
 
+// A black or white canopy (by theme) on a brown handle. Shapes: Font Awesome Free 6.7.2 "umbrella",
+// split into its two parts (https://fontawesome.com/license/free, CC BY 4.0).
+function dashboardHomeEnvironmentUmbrellaSvg() {
+  return `<svg class="dashboard-home-environment-glyph" viewBox="0 0 576 512" aria-hidden="true">
+    <path class="dashboard-home-environment-umbrella-handle" d="M288 304c12.3 0 23.5 4.6 32 12.2l0 114.3c0 45-36.5 81.4-81.4 81.4c-30.8 0-59-17.4-72.8-45l-2.3-4.7c-7.9-15.8-1.5-35 14.3-42.9s35-1.5 42.9 14.3l2.3 4.7c3 5.9 9 9.6 15.6 9.6c9.6 0 17.4-7.8 17.4-17.4l0-114.3c8.5-7.6 19.7-12.2 32-12.2z"/>
+    <path class="dashboard-home-environment-umbrella-canopy" d="M288 0c17.7 0 32 14.3 32 32l0 17.7C451.8 63.4 557.7 161 573.9 285.9c2 15.6-17.3 24.4-27.8 12.7C532.1 283 504.8 272 480 272c-38.7 0-71 27.5-78.4 64.1c-1.7 8.7-8.7 15.9-17.6 15.9s-15.8-7.2-17.6-15.9C359 299.5 326.7 272 288 272s-71 27.5-78.4 64.1c-1.7 8.7-8.7 15.9-17.6 15.9s-15.8-7.2-17.6-15.9C167 299.5 134.7 272 96 272c-24.8 0-52.1 11-66.1 26.7C19.4 310.4 .1 301.5 2.1 285.9C18.3 161 124.2 63.4 256 49.7L256 32c0-17.7 14.3-32 32-32z"/>
+  </svg>`;
+}
+
+// The plain words for a reading: the first step whose limit the value is under.
+function dashboardHomeEnvironmentWord(value, steps, otherwise) {
+  const number = dashboardHomeEnvironmentNumber(value);
+  if (number === null) return "—";
+
+  const step = steps.find(([limit]) => number < limit);
+  return step ? step[1] : otherwise;
+}
+
+// Rain chance words are the National Weather Service's (20% slight chance, 30-50% chance, 60-70% likely).
+function dashboardHomeEnvironmentRainWords(chance, amount) {
+  const inches = dashboardHomeEnvironmentNumber(amount);
+  const odds = dashboardHomeEnvironmentWord(chance, [[20, "Unlikely"], [30, "Slight"], [60, "Chance"], [80, "Likely"]], "Certain");
+  const size = inches === null || inches <= 0 ? ""
+    : dashboardHomeEnvironmentWord(inches, [[0.25, "light"], [1, "moderate"]], "heavy");
+
+  if (odds === "—") return size ? size[0].toUpperCase() + size.slice(1) : odds;
+
+  return size ? `${odds}, ${size}` : odds;
+}
+
+function dashboardHomeEnvironmentWindText(outdoor, fuzzy) {
+  const speed = fuzzy
+    ? dashboardHomeEnvironmentWord(outdoor.wind_mph, [[5, "Light"], [15, "Gentle"], [20, "Breezy"], [30, "Windy"]], "Very windy")
+    : dashboardHomeEnvironmentText(outdoor.wind_mph);
+
+  return speed === "—" ? speed : `${speed} ${outdoor.wind_direction || ""}`.trim();
+}
+
 // One reading: a gauge (ring) or a plain circle, its value and what it is.
 function dashboardHomeEnvironmentGaugeHtml({ id, ring = "", icon, value, label }) {
   const circle = ring
@@ -2501,27 +2539,47 @@ function dashboardHomeEnvironmentGaugeHtml({ id, ring = "", icon, value, label }
   `;
 }
 
-function dashboardHomeEnvironmentGaugesHtml(snapshot, nowSeconds) {
+function dashboardHomeEnvironmentGaugesHtml(snapshot, nowSeconds, fuzzy = window.dashboardHomePrefs?.fuzzy?.() === true) {
   const outdoor = snapshot.outdoor || {};
   const icon = (name) => `<span class="koti-icon koti-fa-${name} dashboard-home-environment-glyph" aria-hidden="true"></span>`;
   const share = (value, full = 100) => (dashboardHomeEnvironmentNumber(value) ?? 0) / full;
+  const word = dashboardHomeEnvironmentWord;
   const moon = dashboardHomeEnvironmentMoon(nowSeconds);
+  const chance = outdoor.precip_chance_6h_percent;
   const rain = dashboardHomeEnvironmentNumber(outdoor.rain_next_6h_in);
-  const wind = dashboardHomeEnvironmentText(outdoor.wind_mph);
+  const rainExact = [dashboardHomeEnvironmentText(chance, "%"), rain === null ? "—" : `${rain} in`]
+    .filter((part) => part !== "—").join(" · ") || "—";
   const aqi = dashboardHomeEnvironmentNumber(snapshot.air_quality?.aqi);
-  const category = dashboardHomeEnvironmentAqiLabel(snapshot);
+  const phase = moon.lit < 0.02 ? "New" : moon.lit > 0.98 ? "Full"
+    : word(moon.lit, [[0.35, "Crescent"], [0.65, "Half"]], "Gibbous");
 
-  // Columns, two rows of four: humidity over dew point, cloud over wind,
-  // rain chance over rain amount, air quality over the moon.
   return [
-    { id: "outdoor_humidity", ring: dashboardHomeEnvironmentRingSvg(share(outdoor.humidity_percent)), icon: icon("droplet"), value: dashboardHomeEnvironmentText(outdoor.humidity_percent, "%"), label: "Humidity" },
-    { id: "cloud", ring: dashboardHomeEnvironmentCloudSvg(outdoor.cloud_cover_percent), icon: icon("earth-americas"), value: dashboardHomeEnvironmentText(outdoor.cloud_cover_percent, "%"), label: "Cloud" },
-    { id: "precip", ring: dashboardHomeEnvironmentRingSvg(share(outdoor.precip_chance_percent)), icon: icon("umbrella"), value: dashboardHomeEnvironmentText(outdoor.precip_chance_percent, "%"), label: "Rain chance" },
-    { id: "air_quality", ring: dashboardHomeEnvironmentRingSvg(share(aqi, DASHBOARD_HOME_ENVIRONMENT_AQI_FULL)), icon: icon("leaf"), value: dashboardHomeEnvironmentText(aqi), label: aqi === null ? "Air quality" : `AQI ${category.toLowerCase()}` },
-    { id: "dew_point", icon: icon("temperature-half"), value: dashboardHomeEnvironmentText(outdoor.dew_point_f, "°F"), label: "Dew point" },
-    { id: "wind", icon: icon("wind"), value: wind === "—" ? wind : `${wind} ${outdoor.wind_direction || ""}`.trim(), label: "Wind" },
-    { id: "rain_amount", icon: icon("cloud-rain"), value: rain === null ? "—" : `${rain} in`, label: "Next 6 h" },
-    { id: "moon", icon: dashboardHomeEnvironmentMoonSvg(moon), value: `${Math.round(moon.lit * 100)}%`, label: moon.label }
+    {
+      id: "outdoor_humidity", ring: dashboardHomeEnvironmentRingSvg(share(outdoor.humidity_percent)), icon: icon("droplet"),
+      value: fuzzy ? word(outdoor.humidity_percent, [[30, "Dry"], [61, "Comfortable"]], "Humid") : dashboardHomeEnvironmentText(outdoor.humidity_percent, "%"),
+      label: "Humidity"
+    },
+    {
+      id: "cloud", ring: dashboardHomeEnvironmentCloudSvg(outdoor.cloud_cover_percent), icon: icon("earth-americas"),
+      value: fuzzy ? word(outdoor.cloud_cover_percent, [[12.5, "Clear"], [37.5, "Mostly clear"], [62.5, "Partly cloudy"], [87.5, "Mostly cloudy"]], "Cloudy") : dashboardHomeEnvironmentText(outdoor.cloud_cover_percent, "%"),
+      label: fuzzy ? "Sky" : "Cloud"
+    },
+    {
+      id: "precip", ring: dashboardHomeEnvironmentRingSvg(share(chance)), icon: dashboardHomeEnvironmentUmbrellaSvg(),
+      value: fuzzy ? dashboardHomeEnvironmentRainWords(chance, rain) : rainExact,
+      label: fuzzy ? "Rain" : "Rain, 6 h"
+    },
+    {
+      id: "air_quality", ring: dashboardHomeEnvironmentRingSvg(share(aqi, DASHBOARD_HOME_ENVIRONMENT_AQI_FULL)), icon: icon("leaf"),
+      value: !fuzzy ? dashboardHomeEnvironmentText(aqi) : aqi === null ? "—" : dashboardHomeEnvironmentAqiLabel(snapshot),
+      label: fuzzy ? "Air" : "AQI"
+    },
+    { id: "wind", icon: icon("wind"), value: dashboardHomeEnvironmentWindText(outdoor, fuzzy), label: "Wind" },
+    {
+      id: "moon", icon: dashboardHomeEnvironmentMoonSvg(moon),
+      value: fuzzy ? phase : `${Math.round(moon.lit * 100)}%`,
+      label: !fuzzy || phase === "New" || phase === "Full" ? "Moon" : moon.waxing ? "Waxing" : "Waning"
+    }
   ].map(dashboardHomeEnvironmentGaugeHtml).join("");
 }
 
