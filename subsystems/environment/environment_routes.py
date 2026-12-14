@@ -379,8 +379,8 @@ def register_environment_routes(app, context):
                 yield start, start + seconds, value
 
     def grid_readings(grid_url):
-        """Cloud cover now (%) and forecast rain over the next six hours (inches)."""
-        readings = {"cloud_cover_percent": None, "rain_next_6h_in": None}
+        """Cloud cover now (%), and the chance and amount of rain over the next six hours."""
+        readings = {"cloud_cover_percent": None, "rain_next_6h_in": None, "precip_chance_6h_percent": None}
 
         if not grid_url:
             return readings
@@ -405,6 +405,14 @@ def register_environment_routes(app, context):
 
         if total_mm is not None:
             readings["rain_next_6h_in"] = round(total_mm / 25.4, 2)
+
+        chances = [
+            value for start, end, value in grid_intervals(properties, "probabilityOfPrecipitation")
+            if min(end, now + RAIN_WINDOW_SECONDS) > max(start, now)
+        ]
+
+        if chances:
+            readings["precip_chance_6h_percent"] = max(0, min(100, round(max(chances))))
 
         return readings
 
@@ -522,6 +530,7 @@ def register_environment_routes(app, context):
             "dew_point_f": observation.get("dew_point_f"),
             "cloud_cover_percent": None,
             "rain_next_6h_in": None,
+            "precip_chance_6h_percent": None,
             "forecast_name": "",
             "forecast_text": "",
             "error": "",
@@ -1013,6 +1022,7 @@ def register_environment_routes(app, context):
                 "dew_point_f": safe_float(cache.get("dew_point_f")),
                 "cloud_cover_percent": safe_float(cache.get("cloud_cover_percent")),
                 "rain_next_6h_in": safe_float(cache.get("rain_next_6h_in")),
+                "precip_chance_6h_percent": safe_float(cache.get("precip_chance_6h_percent")),
                 "forecast_name": str(cache.get("forecast_name") or ""),
                 "forecast_text": str(cache.get("forecast_text") or ""),
                 "error": str(cache.get("error") or ""),

@@ -152,6 +152,10 @@ class WindPrecipTests(unittest.TestCase):
                 {"validTime": "2026-12-14T15:00:00+00:00/PT1H", "value": 90},
                 {"validTime": "2026-12-14T16:00:00+00:00/PT3H", "value": 41}]},
             # Half of the first block is already past; the last is half outside the window.
+            "probabilityOfPrecipitation": {"values": [
+                {"validTime": "2026-12-14T16:00:00+00:00/PT2H", "value": 20},
+                {"validTime": "2026-12-14T20:00:00+00:00/PT6H", "value": 60},
+                {"validTime": "2026-12-15T04:00:00+00:00/PT6H", "value": 90}]},
             "quantitativePrecipitation": {"values": [
                 {"validTime": "2026-12-14T16:00:00+00:00/PT2H", "value": 2.54},
                 {"validTime": "2026-12-14T20:00:00+00:00/PT6H", "value": 5.08}]}}}
@@ -162,6 +166,7 @@ class WindPrecipTests(unittest.TestCase):
         snapshot = handlers["snapshot"]()
         out = snapshot["outdoor"]
         self.assertEqual(out["dew_point_f"], 32.0)
+        self.assertEqual(out["precip_chance_6h_percent"], 60)
         self.assertEqual(out["cloud_cover_percent"], 41)
         self.assertEqual(out["rain_next_6h_in"], 0.15)
         self.assertEqual(out["forecast_name"], "This Afternoon")
@@ -171,6 +176,7 @@ class WindPrecipTests(unittest.TestCase):
     def test_missing_forecast_extras_leave_blanks(self):
         out = self.snapshot(base_responses({}, {"properties": {"periods": []}}))
         self.assertIsNone(out["dew_point_f"])
+        self.assertIsNone(out["precip_chance_6h_percent"])
         self.assertIsNone(out["cloud_cover_percent"])
         self.assertIsNone(out["rain_next_6h_in"])
         self.assertEqual(out["forecast_text"], "")
