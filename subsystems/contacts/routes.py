@@ -9,13 +9,15 @@ from urllib.parse import urlsplit
 
 from flask import Response, jsonify, redirect, request
 
-from . import carddav
+from . import carddav, vcard
 from .store import ContactStore, Full
 
 FAILURE_LIMIT = 20
 FAILURE_WINDOW_SECONDS = 15 * 60
 FAILURE_KEYS = 10_000
 CLOUDFLARE_HEADERS = ("Cf-Ray", "Cf-Connecting-Ip")
+SEARCH_LIMIT = 6
+QUERY_MAX = 100
 
 
 class Failures:
@@ -55,6 +57,25 @@ def local_request():
         return ipaddress.ip_address(host).is_private
     except ValueError:
         return False
+
+
+def search(cards, query):
+    """The first cards whose name, company, email or phone holds every word typed."""
+    words = str(query or "")[:QUERY_MAX].casefold().split()
+
+    if not words:
+        return []
+
+    found = []
+
+    for card in cards:
+        shown = vcard.summary(card["data"])
+        text = " ".join(shown.values()).casefold()
+
+        if shown["name"] and all(word in text for word in words):
+            found.append(shown)
+
+    return sorted(found, key=lambda item: item["name"].casefold())[:SEARCH_LIMIT]
 
 
 def register_contacts_routes(app, context):
@@ -154,6 +175,24 @@ def register_contacts_routes(app, context):
 
         email = str(security.dashboard_session_email() or "").strip().lower()
         return email, account(email)
+
+    @app.get("/api/contacts/search")
+    def contacts_search():
+        email, created = person()
+
+        if created is None:
+            return security.error("account_required", 403)
+
+        # Contacts stay on the home network, the same as syncing them.
+        if local_request():
+            payload = {"ok": True, "available": True,
+                       "items": search(store.cards(email), request.args.get("q", ""))}
+        else:
+            payload = {"ok": True, "available": False}
+
+        response = jsonify(payload)
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     @app.get("/api/contacts/devices")
     def contacts_devices():

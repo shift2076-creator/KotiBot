@@ -46,6 +46,28 @@ def values(text, name):
     return [value for found, _, value in properties(text) if found == name.upper()]
 
 
+def _plain(value):
+    """A property value with vCard escapes undone, on one line."""
+    return " ".join(re.sub(r"\\(.)", lambda m: " " if m[1] in "nN" else m[1], value).split())
+
+
+def summary(text):
+    """What a search shows for a card."""
+    found = {}
+
+    for name, _, value in properties(text):
+        if name in ("FN", "ORG", "EMAIL", "TEL") and name not in found:
+            if name == "ORG":
+                value = ", ".join(part for part in re.split(r"(?<!\\);", value) if part)
+            elif name == "TEL" and value.lower().startswith("tel:"):
+                value = value[4:]
+
+            found[name] = _plain(value)[:200]
+
+    return {key: found.get(name, "") for key, name in
+            (("name", "FN"), ("org", "ORG"), ("email", "EMAIL"), ("phone", "TEL"))}
+
+
 def check(text, versions=("3.0", "4.0")):
     """Return the card's UID, or raise CardError."""
     if len(text.encode("utf-8", "replace")) > CARD_LIMIT:

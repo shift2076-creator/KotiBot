@@ -302,5 +302,31 @@ class ImportTests(unittest.TestCase):
             self.assertTrue(all(vcard.values(item["data"], "UID") for item in cards))
 
 
+class SearchTests(Case):
+    def signed_in(self, email):
+        return DeviceApiTests.signed_in(self, email)
+
+    def found(self, query, base=BASE, **headers):
+        response = self.client.get("/api/contacts/search", query_string={"q": query}, base_url=base, headers=headers)
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+        return response.get_json()
+
+    def test_search_matches_every_word_in_the_persons_own_cards_only(self):
+        self.put("a.vcf", card(extra="ORG:Engines\\, Ltd;Research\r\nEMAIL:ada@engines.example\r\nTEL:tel:555-0100\r\n"))
+        self.put("b.vcf", card("u2", "Grace Hopper"))
+        self.put("c.vcf", card("u3", "Ada Byron"), self.bob)
+        self.client = self.signed_in(ADA)
+        self.assertEqual(self.found("LOVE engines")["items"], [{
+            "name": "Ada Lovelace", "org": "Engines, Ltd, Research",
+            "email": "ada@engines.example", "phone": "555-0100"}])
+        self.assertEqual([item["name"] for item in self.found("ada")["items"]], ["Ada Lovelace"])
+        self.assertEqual(self.found("  ")["items"], [])
+
+    def test_search_stays_on_the_home_network_and_needs_a_sign_in(self):
+        self.assertEqual(self.client.get("/api/contacts/search?q=a", base_url=BASE).status_code, 401)
+        self.client = self.signed_in(ADA)
+        self.assertEqual(self.found("ada", **{"Cf-Ray": "x"}), {"ok": True, "available": False})
+
+
 if __name__ == "__main__":
     unittest.main()
