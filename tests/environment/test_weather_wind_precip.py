@@ -131,6 +131,51 @@ class WindPrecipTests(unittest.TestCase):
             handlers["refresh_weather"]()
         self.assertEqual(handlers["sun_times"](), {"sunrise": "07:08", "sunset": "16:28"})
 
+    def test_dew_cloud_rain_forecast_and_sun_reach_the_snapshot(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(flush_json_writes)
+        root = Path(tmp.name)
+        now = 1797267600  # 2026-12-14T17:00:00Z
+        handlers = er.register_environment_routes(Flask(__name__), {
+            "state_file": root / "env.json", "matter_state_file": root / "matter.json",
+            "now_epoch": lambda: now})
+        er.write_json_atomic(root / "env.json", {"settings": {"zip_code": "12345"}})
+        grid = "https://api.weather.gov/gridpoints/TST/1,1"
+        daily = grid + "/forecast"
+        responses = base_responses({"dewpoint": {"value": 0}}, {"properties": {"periods": []}})
+        properties = responses["https://api.weather.gov/points/40.0000,-75.0000"]["properties"]
+        properties.update(forecastGridData=grid, forecast=daily, astronomicalData={
+            "sunrise": "2026-12-14T07:15:00-05:00", "sunset": "2026-12-14T16:40:00-05:00"})
+        responses[grid] = {"properties": {
+            "skyCover": {"values": [
+                {"validTime": "2026-12-14T15:00:00+00:00/PT1H", "value": 90},
+                {"validTime": "2026-12-14T16:00:00+00:00/PT3H", "value": 41}]},
+            # Half of the first block is already past; the last is half outside the window.
+            "quantitativePrecipitation": {"values": [
+                {"validTime": "2026-12-14T16:00:00+00:00/PT2H", "value": 2.54},
+                {"validTime": "2026-12-14T20:00:00+00:00/PT6H", "value": 5.08}]}}}
+        responses[daily] = {"properties": {"periods": [
+            {"name": "This Afternoon", "detailedForecast": "Mostly sunny, with a high near 46."}]}}
+        with patch.object(er.REMOTE_OPENER, "open", routes(responses)):
+            handlers["refresh_weather"]()
+        snapshot = handlers["snapshot"]()
+        out = snapshot["outdoor"]
+        self.assertEqual(out["dew_point_f"], 32.0)
+        self.assertEqual(out["cloud_cover_percent"], 41)
+        self.assertEqual(out["rain_next_6h_in"], 0.15)
+        self.assertEqual(out["forecast_name"], "This Afternoon")
+        self.assertEqual(out["forecast_text"], "Mostly sunny, with a high near 46.")
+        self.assertEqual(snapshot["sun"], {"sunrise": 1797250500, "sunset": 1797284400})
+
+    def test_missing_forecast_extras_leave_blanks(self):
+        out = self.snapshot(base_responses({}, {"properties": {"periods": []}}))
+        self.assertIsNone(out["dew_point_f"])
+        self.assertIsNone(out["cloud_cover_percent"])
+        self.assertIsNone(out["rain_next_6h_in"])
+        self.assertEqual(out["forecast_text"], "")
+        self.assertEqual(out["error"], "")
+
     def test_weather_cache_is_kept_in_memory_and_never_written(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

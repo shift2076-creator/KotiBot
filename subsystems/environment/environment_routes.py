@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 from datetime import datetime
 import urllib.request
 from pathlib import Path
@@ -27,6 +28,7 @@ ZIP_LOOKUP_LABEL = "Zippopotam.us ZIP lookup"
 NOAA_STATION_LABEL = "NOAA observation station"
 MATTER_LABEL = "Matter sensors"
 DEFAULT_REFRESH_SECONDS = 900
+RAIN_WINDOW_SECONDS = 6 * 3600
 
 ALLOWED_REMOTE_HOSTS = {
     "api.weather.gov",
@@ -130,6 +132,8 @@ def register_environment_routes(app, context):
     # Kept apart from the weather cache so one failed refresh keeps the last
     # known times. Sunrise and sunset move only a minute or two a day.
     sun_memory = {}
+    # The same moments as epoch seconds, so a browser can place them in its own day.
+    sun_epochs = {}
 
     def read_state_unlocked():
         state = default_state()
@@ -319,6 +323,7 @@ def register_environment_routes(app, context):
         icon = str(properties.get("icon") or "").strip()
         wind_mph = wind_speed_mph(properties.get("windSpeed"))
         wind_degrees = noaa_value(properties, "windDirection")
+        dew_point_f = c_to_f(noaa_value(properties, "dewpoint"))
 
         return {
             "temperature_f": temperature_f,
@@ -328,6 +333,7 @@ def register_environment_routes(app, context):
             "icon": icon,
             "wind_mph": wind_mph,
             "wind_direction": compass_point(wind_degrees),
+            "dew_point_f": dew_point_f,
         }
 
     def precip_chance_percent(forecast_url):
@@ -344,6 +350,82 @@ def register_environment_routes(app, context):
 
         value = noaa_value(periods[0], "probabilityOfPrecipitation")
         return None if value is None else max(0, min(100, round(value)))
+
+    def grid_intervals(properties, key):
+        """(start, end, value) in epoch seconds from one NWS forecast grid layer."""
+        layer = properties.get(key) if isinstance(properties, dict) else None
+        values = layer.get("values") if isinstance(layer, dict) else None
+
+        for item in values if isinstance(values, list) else []:
+            if not isinstance(item, dict):
+                continue
+
+            start_text, _, duration = str(item.get("validTime") or "").partition("/")
+            match = re.fullmatch(r"P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?", duration)
+            value = safe_float(item.get("value"))
+
+            try:
+                start = datetime.fromisoformat(start_text.replace("Z", "+00:00")).timestamp()
+            except ValueError:
+                continue
+
+            if not match or value is None:
+                continue
+
+            days, hours, minutes = (int(part or 0) for part in match.groups())
+            seconds = days * 86400 + hours * 3600 + minutes * 60
+
+            if seconds:
+                yield start, start + seconds, value
+
+    def grid_readings(grid_url):
+        """Cloud cover now (%) and forecast rain over the next six hours (inches)."""
+        readings = {"cloud_cover_percent": None, "rain_next_6h_in": None}
+
+        if not grid_url:
+            return readings
+
+        data = fetch_json(grid_url)
+        properties = data.get("properties") if isinstance(data, dict) else {}
+        now = float(now_epoch())
+
+        for start, end, value in grid_intervals(properties, "skyCover"):
+            if start <= now < end:
+                readings["cloud_cover_percent"] = max(0, min(100, round(value)))
+                break
+
+        # NWS gives rain in millimetres per block; count the share of each block inside the window.
+        total_mm = None
+
+        for start, end, value in grid_intervals(properties, "quantitativePrecipitation"):
+            overlap = min(end, now + RAIN_WINDOW_SECONDS) - max(start, now)
+
+            if overlap > 0:
+                total_mm = (total_mm or 0.0) + value * overlap / (end - start)
+
+        if total_mm is not None:
+            readings["rain_next_6h_in"] = round(total_mm / 25.4, 2)
+
+        return readings
+
+    def forecast_summary(forecast_url):
+        """The coming forecast period's name and paragraph, or blanks."""
+        blank = {"forecast_name": "", "forecast_text": ""}
+
+        if not forecast_url:
+            return blank
+
+        data = fetch_json(forecast_url)
+        properties = data.get("properties") if isinstance(data, dict) else {}
+        periods = properties.get("periods") if isinstance(properties, dict) else []
+
+        if not isinstance(periods, list) or not periods or not isinstance(periods[0], dict):
+            return blank
+
+        return {
+            "forecast_name": str(periods[0].get("name") or "").strip()[:40],
+            "forecast_text": str(periods[0].get("detailedForecast") or "").strip()[:400],
+        }
 
     def local_clock(value):
         """An NWS timestamp as this server's HH:MM, or "" when unreadable."""
@@ -364,6 +446,10 @@ def register_environment_routes(app, context):
 
         if all(times.values()):
             sun_memory.update(times, zip_code=zip_code)
+            sun_epochs.update({
+                key: int(datetime.fromisoformat(str(data[key]).replace("Z", "+00:00")).timestamp())
+                for key in ("sunrise", "sunset")
+            })
 
     def sun_times():
         with lock:
@@ -433,6 +519,11 @@ def register_environment_routes(app, context):
             "wind_mph": observation.get("wind_mph"),
             "wind_direction": observation.get("wind_direction") or "",
             "precip_chance_percent": None,
+            "dew_point_f": observation.get("dew_point_f"),
+            "cloud_cover_percent": None,
+            "rain_next_6h_in": None,
+            "forecast_name": "",
+            "forecast_text": "",
             "error": "",
         }
 
@@ -440,6 +531,13 @@ def register_environment_routes(app, context):
             weather_cache["precip_chance_percent"] = precip_chance_percent(properties.get("forecastHourly"))
         except Exception:
             weather_cache["precip_chance_percent"] = None
+
+        # Each extra is optional: one that fails leaves its blank and keeps the rest.
+        for reader, key in ((grid_readings, "forecastGridData"), (forecast_summary, "forecast")):
+            try:
+                weather_cache.update(reader(properties.get(key)))
+            except Exception:
+                app.logger.warning("Environment %s unavailable", key)
 
         if settings.get("air_quality_source") == AIRNOW_AQI_SOURCE:
             try:
@@ -857,8 +955,14 @@ def register_environment_routes(app, context):
                 "wind_mph": None if safe_float(cache.get("wind_mph")) is None else round(safe_float(cache.get("wind_mph"))),
                 "wind_direction": str(cache.get("wind_direction") or ""),
                 "precip_chance_percent": None if safe_float(cache.get("precip_chance_percent")) is None else round(safe_float(cache.get("precip_chance_percent"))),
+                "dew_point_f": safe_float(cache.get("dew_point_f")),
+                "cloud_cover_percent": safe_float(cache.get("cloud_cover_percent")),
+                "rain_next_6h_in": safe_float(cache.get("rain_next_6h_in")),
+                "forecast_name": str(cache.get("forecast_name") or ""),
+                "forecast_text": str(cache.get("forecast_text") or ""),
                 "error": str(cache.get("error") or ""),
             },
+            "sun": dict(sun_epochs) if sun_memory.get("zip_code") == settings.get("zip_code") else {},
         }
 
         snapshot["cards"] = [
