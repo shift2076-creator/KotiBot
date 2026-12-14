@@ -65,7 +65,8 @@ def normalize_access(values):
             result[key] = fixed
             continue
         if is_open(key):
-            if mode not in ('shared', 'none'):
+            # KotiBot makes each person's own Library account after they join; nothing to create here.
+            if mode not in (('shared', 'isolated', 'none') if key == 'books' else ('shared', 'none')):
                 raise ValidationError(f'{label}: {mode} is not available.')
             result[key] = mode
             continue

@@ -24,12 +24,13 @@ SERVICES = HOME_KEYS + (
 RETIRED_SERVICES = ("radicale",)
 
 # What each service can offer one person. The portal's adapters decide this
-# for the apps (Navidrome and Lychee shared or individual; Paperless
+# for the apps (Navidrome and Lychee shared or individual; KotiBot makes
+# each individual Library account itself; Paperless
 # and Vaultwarden individual only; the rest shared only).
 MODES = {
     "kotibot_controls": ("off", "on"),
     "kotibot_monitor": ("off", "on"),
-    "books": ("shared", "none"),
+    "books": ("shared", "isolated", "none"),
     "games": ("shared", "none"),
     "music": ("shared", "isolated", "none"),
     "videos": ("shared", "none"),

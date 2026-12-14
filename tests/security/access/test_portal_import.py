@@ -50,7 +50,7 @@ class ServiceAccessTests(unittest.TestCase):
         self.assertEqual(pa.normalize_access({"music": "isolated", "documents": "isolated",
                                               "passwords": "isolated"})["music"], "isolated")
         for key, mode in (("wiki", "isolated"), ("kotibot_monitor", "shared"), ("videos", "isolated"),
-                          ("documents", "shared"), ("passwords", "shared"), ("books", "isolated")):
+                          ("documents", "shared"), ("passwords", "shared"), ("games", "isolated")):
             with self.assertRaises(ValueError, msg=f"{key} {mode}"):
                 pa.normalize_access({key: mode})
 

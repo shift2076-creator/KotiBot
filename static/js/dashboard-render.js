@@ -5317,7 +5317,7 @@ function dashboardSessionText(value, fallback = "Unknown") {
 const DASHBOARD_SERVICE_CHOICES = [
   ["kotibot_controls", "KotiBot Smart Home Controls", ["off", "on"]],
   ["kotibot_monitor", "KotiBot Smart Home Monitor", ["off", "on"]],
-  ["books", "Books", ["shared", "none"]],
+  ["books", "Books", ["shared", "isolated", "none"]],
   ["games", "Games", ["shared", "none"]],
   ["music", "Music", ["shared", "isolated", "none"]],
   ["videos", "Videos", ["shared", "none"]],

@@ -10,6 +10,7 @@ from pathlib import Path
 from flask import request
 
 from server_core import app_sign_ins
+from subsystems.media import library_accounts
 
 LOGGER = logging.getLogger(__name__)
 NOTIFICATIONS_ENVIRONMENT = 'KOTIBOT_PIVAULT_NOTIFICATIONS'
@@ -51,3 +52,4 @@ def register_portal_handoff(app, security):
     def take_portal_handoffs():
         if request.path in PATHS:
             take(security)
+            library_accounts.ensure_later(security)
