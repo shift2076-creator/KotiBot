@@ -47,7 +47,7 @@ class AddUserWizardTests(TestCase):
     def test_phone_step_matches_the_current_setup(self):
         markup = self.client.post('/users/add', {'name': 'Sam Rivera', 'role': 'user'}, secure=True).content.decode()
         self.assertIn('Pair a phone', markup)
-        self.assertIn('Settings, Accounts, with the same email', markup)
+        self.assertIn('Nothing needs adding by hand', markup)
         # The USB helper run from the admin's computer is no longer how apps reach a phone.
         self.assertNotIn('sync helper', markup)
         self.assertNotIn('unrelenting', markup)
