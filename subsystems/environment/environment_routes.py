@@ -323,7 +323,6 @@ def register_environment_routes(app, context):
         icon = str(properties.get("icon") or "").strip()
         wind_mph = wind_speed_mph(properties.get("windSpeed"))
         wind_degrees = noaa_value(properties, "windDirection")
-        dew_point_f = c_to_f(noaa_value(properties, "dewpoint"))
 
         return {
             "temperature_f": temperature_f,
@@ -333,7 +332,6 @@ def register_environment_routes(app, context):
             "icon": icon,
             "wind_mph": wind_mph,
             "wind_direction": compass_point(wind_degrees),
-            "dew_point_f": dew_point_f,
         }
 
     def precip_chance_percent(forecast_url):
@@ -527,7 +525,6 @@ def register_environment_routes(app, context):
             "wind_mph": observation.get("wind_mph"),
             "wind_direction": observation.get("wind_direction") or "",
             "precip_chance_percent": None,
-            "dew_point_f": observation.get("dew_point_f"),
             "cloud_cover_percent": None,
             "rain_next_6h_in": None,
             "precip_chance_6h_percent": None,
@@ -1019,7 +1016,6 @@ def register_environment_routes(app, context):
                 "wind_mph": None if safe_float(cache.get("wind_mph")) is None else round(safe_float(cache.get("wind_mph"))),
                 "wind_direction": str(cache.get("wind_direction") or ""),
                 "precip_chance_percent": None if safe_float(cache.get("precip_chance_percent")) is None else round(safe_float(cache.get("precip_chance_percent"))),
-                "dew_point_f": safe_float(cache.get("dew_point_f")),
                 "cloud_cover_percent": safe_float(cache.get("cloud_cover_percent")),
                 "rain_next_6h_in": safe_float(cache.get("rain_next_6h_in")),
                 "precip_chance_6h_percent": safe_float(cache.get("precip_chance_6h_percent")),

@@ -165,7 +165,6 @@ class WindPrecipTests(unittest.TestCase):
             handlers["refresh_weather"]()
         snapshot = handlers["snapshot"]()
         out = snapshot["outdoor"]
-        self.assertEqual(out["dew_point_f"], 32.0)
         self.assertEqual(out["precip_chance_6h_percent"], 60)
         self.assertEqual(out["cloud_cover_percent"], 41)
         self.assertEqual(out["rain_next_6h_in"], 0.15)
@@ -175,7 +174,6 @@ class WindPrecipTests(unittest.TestCase):
 
     def test_missing_forecast_extras_leave_blanks(self):
         out = self.snapshot(base_responses({}, {"properties": {"periods": []}}))
-        self.assertIsNone(out["dew_point_f"])
         self.assertIsNone(out["precip_chance_6h_percent"])
         self.assertIsNone(out["cloud_cover_percent"])
         self.assertIsNone(out["rain_next_6h_in"])
