@@ -1,4 +1,4 @@
-"""Settings, App Sign-ins: a signed-in person connects their own app logins. No Pi scripts.
+"""Settings, Services: a signed-in person connects their own app logins. No Pi scripts.
 
 Each sign-in is checked against the app before it is saved. A person can only change their own. An Admin
 also saves each app's shared login once, and everyone with shared access uses it with nothing to do.

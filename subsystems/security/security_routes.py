@@ -42,6 +42,7 @@ DAV_DISCOVERY_PATHS = {'/dav', '/.well-known/carddav'}
 ADMIN_PREFIXES = (
     '/api/pivault/',
     '/api/jobs',
+    '/api/services/manage',
     '/api/bluetooth/',
     '/api/security/dashboard-users',
     '/api/security/device-key',

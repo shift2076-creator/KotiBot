@@ -122,6 +122,7 @@ def build_subsystem_runtime(ctx):
         from subsystems.network.pivault_certificate import register_pivault_certificate_routes
         from subsystems.network.site_settings import register_site_settings_routes
         from subsystems.jobs.jobs import register_jobs_routes
+        from subsystems.services.routes import register_services_routes
         from subsystems.pivault_admin.routes import register_pivault_admin_routes
         from subsystems.contacts.routes import register_contacts_routes
         from subsystems.matter.matter_routes import register_matter_routes
@@ -308,6 +309,8 @@ def build_subsystem_runtime(ctx):
         register_site_settings_routes(app)
 
         register_jobs_routes(app)
+
+        register_services_routes(app, ctx['security'])
 
         register_pivault_admin_routes(app, {'security': ctx['security']})
 

@@ -273,7 +273,7 @@ def main():
         missing = connect(web, entries, lambda user, password: photos_token(context, user, password))
     finally:
         web.json('/api/security/dashboard-logout', {})
-    print('\nAll connected.' if not missing else '\nStill to connect (KotiBot, Settings, App Sign-ins): '
+    print('\nAll connected.' if not missing else '\nStill to connect (KotiBot, Settings, Services): '
           + ', '.join(missing))
 
 

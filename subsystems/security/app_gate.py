@@ -5,7 +5,7 @@ For a signed-in person the answer names their user in that app, and Caddy passes
 only it and the app know. Anyone else is passed through unnamed, so the app's own password sign-in and the
 phone apps work as before.
 
-A person is only ever signed in as the user they connected under Settings, App Sign-ins (the app accepted
+A person is only ever signed in as the user they connected under Settings, Services (the app accepted
 their password for it then).
 """
 import html
@@ -141,7 +141,7 @@ class AppGate:
 
     def failed(self, key, app, reason):
         self.security.audit('app_gate_failed', status=401, app=key, reason=reason)
-        why = ('Connect your sign-in first: in KotiBot, open Settings, App Sign-ins.'
+        why = ('Connect your sign-in first: in KotiBot, open Settings, Services.'
                if reason == 'not_connected' else 'Pocket ID sign-in did not work.')
         page = ('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
                 f'<title>{html.escape(app["name"])}</title><p>{why}</p>'

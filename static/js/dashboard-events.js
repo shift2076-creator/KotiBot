@@ -148,7 +148,7 @@
       ["dashboardSessionsModal", "hideDashboardSessionsModal"],
       ["dashboardHomeCardsModal", "hideDashboardHomeCardsModal"],
       ["dashboardRssModal", "hideDashboardRssModal"],
-      ["dashboardAppSignInsModal", "hideDashboardAppSignInsModal"],
+      ["dashboardServicesModal", "hideDashboardServicesModal"],
       ["dashboardContactsModal", "hideDashboardContactsModal"],
       ["dashboardNotificationsModal", "hideDashboardNotificationsModal"],
       ["dashboardJobsModal", "hideDashboardJobsModal"],
@@ -592,20 +592,40 @@
       window.showVideosPage?.();
       return true;
     },
-    "show-app-sign-ins": async () => {
-      await window.showDashboardAppSignInsModal?.();
+    "show-services": async () => {
+      await window.showDashboardServicesModal?.();
       return true;
     },
-    "hide-app-sign-ins": () => {
-      window.hideDashboardAppSignInsModal?.();
+    "hide-services": () => {
+      window.hideDashboardServicesModal?.();
       return true;
     },
-    "app-sign-in-save": async (el) => {
-      await window.saveDashboardAppSignIn?.(el.dataset.appSignIn, false);
+    "service-expand": async (el) => {
+      await window.runDashboardServiceAction?.("service-expand", el.dataset.service);
       return true;
     },
-    "app-sign-in-remove": async (el) => {
-      await window.saveDashboardAppSignIn?.(el.dataset.appSignIn, true);
+    "service-sharing": async (el) => {
+      await window.runDashboardServiceAction?.("service-sharing", el.dataset.service);
+      return true;
+    },
+    "service-switch": async (el) => {
+      await window.runDashboardServiceAction?.("service-switch", el.dataset.service);
+      return true;
+    },
+    "service-save": async (el) => {
+      await window.runDashboardServiceAction?.("service-save", el.dataset.service);
+      return true;
+    },
+    "service-disconnect": async (el) => {
+      await window.runDashboardServiceAction?.("service-disconnect", el.dataset.service);
+      return true;
+    },
+    "service-shared-save": async (el) => {
+      await window.runDashboardServiceAction?.("service-shared-save", el.dataset.service);
+      return true;
+    },
+    "service-shared-remove": async (el) => {
+      await window.runDashboardServiceAction?.("service-shared-remove", el.dataset.service);
       return true;
     },
     "show-contacts": async () => {

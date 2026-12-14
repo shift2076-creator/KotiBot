@@ -72,7 +72,7 @@ class AppGateTests(unittest.TestCase):
         self.accounts.clear()
         reply = self.sign_in()
         self.assertEqual(reply.status_code, 401)
-        self.assertIn('App Sign-ins', reply.get_data(as_text=True))
+        self.assertIn('Settings, Services', reply.get_data(as_text=True))
         self.assertIsNotNone(self.client.get_cookie(PASSWORD_COOKIE, domain='music.kotibot.lan'))
         self.assertEqual(self.get('/auth/gate/music/check', headers=PAGE).status_code, 204)
 

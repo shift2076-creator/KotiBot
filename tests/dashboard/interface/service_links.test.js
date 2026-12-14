@@ -72,3 +72,14 @@ test('Add User has no subdomain: the Pi address on .lan, this host on .app', () 
 test('an unknown service gives no link', () => {
   assert.equal(on('kotibot.lan').dashboardServiceUrl('nope'), '');
 });
+
+test('a renamed or moved service is followed by its links', () => {
+  const lan = on('kotibot.lan');
+  lan.dashboardServiceAddresses([{ key: 'arcade', sub: 'games', port: 9000 }, { key: 'search', sub: 'find' }]);
+  assert.equal(lan.dashboardServiceUrl('arcade'), 'https://games.kotibot.lan/');
+  assert.equal(lan.dashboardServiceUrl('search'), 'https://find.kotibot.lan/');
+
+  const address = on('192.168.4.90');
+  address.dashboardServiceAddresses([{ key: 'arcade', sub: 'games', port: 9000 }]);
+  assert.equal(address.dashboardServiceUrl('arcade'), 'https://192.168.4.90:9000/');
+});

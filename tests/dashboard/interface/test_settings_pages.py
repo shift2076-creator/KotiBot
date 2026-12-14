@@ -19,7 +19,7 @@ class SettingsPagesTests(unittest.TestCase):
     def test_every_listed_page_is_a_real_window_with_a_real_hide_function(self):
         rows = re.findall(r'^    (\w+Modal): \[[^\]]*"(hide\w+)"\],?$', self.pages, re.M)
         self.assertEqual(len(rows), 21)
-        actions = read("static/js/dashboard-actions.js")
+        actions = read("static/js/dashboard-actions.js") + read("static/js/dashboard-services.js")
         for modal, hide in rows:
             self.assertIn(f'id="{modal}"', self.render)
             self.assertIn(f"window.{hide} = ", actions)

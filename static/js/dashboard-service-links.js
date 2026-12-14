@@ -19,6 +19,8 @@
     jukebox: { subdomain: "music", path: "/music/" },
     theater: { subdomain: "jellyfin", port: 8096 },
     wiki: { subdomain: "wiki", port: 8084 },
+    // SearXNG has only its .lan name for now (.app waits for sign-on).
+    search: { subdomain: "search", lanOnly: true },
     passwords: { subdomain: "vault", port: 8448 },
     addUser: { path: "/users/add", lanHost: PIVAULT_LAN_HOST }
   };
@@ -33,6 +35,24 @@
     return match ? match[1].toLowerCase() : "";
   }
 
+  // An Admin can rename or move a service on Settings, Services; the server says where each one is now.
+  window.dashboardServiceAddresses = function (rows) {
+    for (const row of rows) {
+      const service = SERVICES[row.key];
+
+      if (!service) continue;
+      if (row.sub) service.subdomain = row.sub;
+      if (row.port && service.port) service.port = row.port;
+    }
+
+    if (typeof document === "undefined" || !document.querySelectorAll) return;
+
+    for (const link of document.querySelectorAll(".aside-link[data-aside][href]")) {
+      const key = link.getAttribute("data-aside");
+      if (SERVICES[key]) link.setAttribute("href", window.dashboardServiceUrl(key));
+    }
+  };
+
   window.dashboardServiceOnKotibotDomain = function () {
     return domainOf(here().hostname) !== "";
   };
@@ -43,7 +63,7 @@
     if (!service) return "";
 
     const hostname = String(here().hostname || "");
-    const domain = domainOf(hostname);
+    const domain = service.lanOnly ? "kotibot.lan" : domainOf(hostname);
     const tail = path || service.path || "/";
 
     if (domain && service.subdomain) return `https://${service.subdomain}.${domain}${tail}`;

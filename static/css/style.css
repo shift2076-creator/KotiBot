@@ -7677,6 +7677,235 @@ select.dashboard-home-cards-select.is-off {
   color: var(--subdued-control);
 }
 
+/* Settings, Services: one list, each service opening in place. No borders; controls take the colours of the
+   window they are in. */
+/* The one-column width of KotiBot's windows, not the wider Settings column. */
+#sectionSettings.settings-pages #dashboardServicesModal :is(.modal-shell, .modal-body) {
+  max-inline-size: 36rem;
+}
+
+.services-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--inner-space);
+}
+
+.service-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--inner-space);
+  padding: var(--outer-space);
+  background: var(--dashboard-aside-bg);
+  border-radius: var(--outer-radius);
+}
+
+.service-card h2,
+.service-card h3 {
+  margin: 0;
+}
+
+.service-gap {
+  flex: 1;
+}
+
+.service-card h2 {
+  min-inline-size: 0;
+  font-size: var(--dashboard-title-size);
+}
+
+.service-card h3 {
+  font-size: var(--dashboard-text-size);
+}
+
+.service-row,
+.service-actions,
+.service-actions > span {
+  display: flex;
+  align-items: center;
+  gap: var(--inner-space);
+}
+
+.service-actions {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.service-actions > span:last-child {
+  margin-inline-start: auto;
+}
+
+.service-circle,
+.service-button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--control-size);
+  block-size: var(--control-size);
+  border: 0;
+  border-radius: 50%;
+}
+
+.service-circle .koti-icon,
+.service-button .koti-icon {
+  inline-size: var(--control-icon-size);
+  block-size: var(--control-icon-size);
+  --icon-size: var(--control-icon-size);
+}
+
+.service-button,
+.service-text-button {
+  background: var(--btn);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.service-button[aria-pressed="true"],
+.service-text-button.service-primary {
+  background: #0e7490;
+  color: #fff;
+}
+
+.service-text-button {
+  min-block-size: var(--control-size);
+  padding: 0 var(--outer-space);
+  border: 0;
+  border-radius: var(--outer-radius);
+  font: inherit;
+  font-weight: 700;
+}
+
+.service-switch {
+  position: relative;
+  flex: none;
+  inline-size: calc(var(--control-size) * 1.2);
+  block-size: calc(var(--control-size) * .7);
+  padding: 0;
+  background: #596262;
+  border: 0;
+  border-radius: var(--control-size);
+  cursor: pointer;
+}
+
+.service-switch span {
+  position: absolute;
+  inset-block: 12%;
+  inset-inline-start: 7%;
+  aspect-ratio: 1;
+  background: #fff;
+  border-radius: 50%;
+}
+
+.service-switch[aria-checked="true"] {
+  background: #0e7490;
+}
+
+.service-switch[aria-checked="true"] span {
+  inset-inline: auto 7%;
+}
+
+.service-switch:disabled,
+.service-button:disabled {
+  opacity: .5;
+  cursor: progress;
+}
+
+/* Web address and port share a line, then user name and password, when they fit. */
+.service-line {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: var(--inner-space);
+}
+
+/* A port is short, so it stays beside the address even on a phone. */
+.service-line.has-port {
+  grid-template-columns: minmax(0, 1fr) 7rem;
+}
+
+.service-field {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--inner-space) * .5);
+  min-inline-size: 0;
+}
+
+.service-box,
+.service-fixed {
+  display: flex;
+  align-items: center;
+  gap: var(--inner-space);
+  min-block-size: var(--control-size);
+  min-inline-size: 0;
+}
+
+.service-box {
+  padding: 0 var(--inner-space);
+  background: var(--background-input);
+  border-radius: var(--outer-radius);
+}
+
+.service-box:focus-within {
+  box-shadow: 0 0 0 1px #0e7490;
+}
+
+.service-box input {
+  flex: 1;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  color: var(--text);
+  font: inherit;
+}
+
+.service-suffix,
+.service-fixed {
+  color: var(--muted);
+}
+
+.service-fixed {
+  overflow-wrap: anywhere;
+}
+
+.service-fixed .koti-icon {
+  inline-size: 1em;
+  block-size: 1em;
+  --icon-size: 1em;
+}
+
+.service-warning {
+  position: absolute;
+  inset-block-start: -.2em;
+  inset-inline-end: -.2em;
+  display: grid;
+  place-items: center;
+  inline-size: 1.6em;
+  block-size: 1.6em;
+  background: #c2410c;
+  border-radius: 50%;
+}
+
+.service-circle .service-warning .koti-icon {
+  inline-size: 1em;
+  block-size: 1em;
+  --icon-size: 1em;
+  color: #fff;
+  --koti-icon-color: #fff;
+}
+
+.service-circle { background: var(--dashboard-footer-bg); color: #fff; --koti-icon-color: #fff; }
+.service-card[data-service="documents"] .service-circle { background: var(--paper, #f1f4f4); color: var(--paper-teal, #0e7490); --koti-icon-color: var(--paper-teal, #0e7490); }
+.service-card[data-service="photos"] .service-circle { background: var(--paper, #f1f4f4); color: var(--paper-purple, #6d4bd0); --koti-icon-color: var(--paper-purple, #6d4bd0); }
+.service-card[data-service="arcade"] .service-circle { background: var(--purple-5); }
+.service-card[data-service="library"] .service-circle { background: var(--green-5); }
+.service-card[data-service="jukebox"] .service-circle { background: var(--orange-5); }
+.service-card[data-service="theater"] .service-circle { background: var(--red-5); }
+.service-card[data-service="passwords"] .service-circle { background: #2f6fb3; }
+.service-card[data-service="search"] .service-circle { background: #46504f; }
+.service-card[data-service="wiki"] .service-circle { background: #f1f4f4; color: #2b3030; --koti-icon-color: #2b3030; }
+
 /* Smart Home, combined page (body[data-dashboard-page="smarthome"]). It borrows the Controls layout, so only
    what differs is here: every device row shows, each device type sits on its own solid vertical-stripe band,
    device boxes are a grey between the page and the cards, and nothing has a border, shadow or transparency. */
