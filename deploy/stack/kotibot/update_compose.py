@@ -44,6 +44,8 @@ ENVIRONMENT = [
     ('KOTIBOT_JUKEBOX_URL', 'http://172.18.0.1:4533'),
     # Home page Photo Album card.
     ('KOTIBOT_PHOTOS_URL', 'http://172.18.0.1:8002'),
+    # Search page Wiki results (Kiwix answers under its base path, /wiki).
+    ('KOTIBOT_WIKI_URL', 'http://172.18.0.1:8004'),
     # Videos page: each pair is "folder in KotiBot=the same folder in Jellyfin". New folders go under the second.
     ('KOTIBOT_VIDEO_ROOTS', '/library/videos=/media/videos,/library/folders=/media/folders'),
 ]
@@ -58,6 +60,7 @@ PUBLISHED = [
     ('arcade', '172.18.0.1:8001:8000'),
     ('navidrome', '172.18.0.1:4533:4533'),
     ('lychee', '172.18.0.1:8002:8000'),
+    ('kiwix', '172.18.0.1:8004:8080'),
 ]
 VOLUMES = [
     NEW_HOME + '/pki:/opt/kotibot-pki:ro',

@@ -114,6 +114,7 @@ def build_subsystem_runtime(ctx):
         from subsystems.media.video_library import register_video_library_routes
         from subsystems.rss.rss_feeds import register_rss_routes
         from subsystems.documents.paperless_shelf import register_paperless_routes
+        from subsystems.documents.wiki_search import register_wiki_search_routes
         from subsystems.network.pivault_certificate import register_pivault_certificate_routes
         from subsystems.network.site_settings import register_site_settings_routes
         from subsystems.jobs.jobs import register_jobs_routes
@@ -270,6 +271,8 @@ def build_subsystem_runtime(ctx):
         register_rss_routes(app, {'path': Path(ctx['rss_state_file']), 'security': ctx['security'], 'prefetch': True})
 
         register_paperless_routes(app, {'security': ctx['security']})
+
+        register_wiki_search_routes(app)
 
         register_calibre_shelf_routes(app, {'security': ctx['security']})
 

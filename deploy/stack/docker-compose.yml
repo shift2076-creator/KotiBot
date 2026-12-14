@@ -102,6 +102,9 @@ services:
     - docs.python.org_en_all_2026-08a.zim
     - gutenberg_en_all_2025-11.zim
     - wikipedia_en_all_maxi_2026-08.zim
+    # For KotiBot search only: the Compose bridge gateway, never the network.
+    ports:
+    - 172.18.0.1:8004:8080
     restart: on-failure:5
   paperless-db:
     image: postgres:18
@@ -291,6 +294,7 @@ services:
       KOTIBOT_ARCADE_URL: http://172.18.0.1:8001
       KOTIBOT_JUKEBOX_URL: http://172.18.0.1:4533
       KOTIBOT_PHOTOS_URL: http://172.18.0.1:8002
+      KOTIBOT_WIKI_URL: http://172.18.0.1:8004
       KOTIBOT_VIDEO_ROOTS: /library/videos=/media/videos,/library/folders=/media/folders
     volumes:
     - /srv/disk1/kotibot/data:/data
