@@ -103,13 +103,13 @@
           <section class="phone-steps" data-pane="5">
             <h3>Set up the new phone</h3>
             <ol>
-              <li>Admin, from unrelenting: connect the phone over USB and allow USB debugging. The phone must be listed as a device, not unauthorized.</li>
-              <li>Admin: install the approved apps with the sync helper. Only admin-approved releases, one phone per run.</li>
-              <li>New person: install kotibot-root.crt as a CA certificate. See PiVault Certificate in Settings.</li>
+              <li>New person: on the phone, on the same Wi-Fi as KotiBot, open Developer options, Wireless debugging, Pair device with pairing code.</li>
+              <li>Admin: in KotiBot, open Settings, Apps. Enter the six digits under Pair a phone, then choose each app and Sync it.</li>
+              <li>New person: install kotibot-root.crt as a CA certificate. Get it from KotiBot Settings, Certificate.</li>
               <li>New person, Firefox: open About Firefox, tap the logo five times, open Secret Settings, turn on "Use third party CA certificates", and restart Firefox. If the switch is missing, use Chrome.</li>
               <li>New person, Bitwarden app: choose the self-hosted region, enter https://192.168.4.90:8448 as the server, and sign in with the account created for them.</li>
             </ol>
-            <p class="secondary">Delete the sync helper after each run. It holds a sign-in token that expires in two hours.</p>
+            <p class="secondary">Once they have joined, the admin adds them in KotiBot under Settings, Accounts, with the same email. Joining creates the app logins, not the KotiBot account.</p>
           </section>
         </section>
         {% endif %}

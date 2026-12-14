@@ -44,6 +44,14 @@ class AddUserWizardTests(TestCase):
         # The Invitation heading belongs to the steps that show the invitation; it must never appear empty on Access.
         self.assertIn('<h2 data-pane="3 4 5">Invitation</h2>', markup)
 
+    def test_phone_step_matches_the_current_setup(self):
+        markup = self.client.post('/users/add', {'name': 'Sam Rivera', 'role': 'user'}, secure=True).content.decode()
+        self.assertIn('Pair a phone', markup)
+        self.assertIn('Settings, Accounts, with the same email', markup)
+        # The USB helper run from the admin's computer is no longer how apps reach a phone.
+        self.assertNotIn('sync helper', markup)
+        self.assertNotIn('unrelenting', markup)
+
     def test_shared_login_step_uses_the_lowercase_admin_email(self):
         # The vault key is derived from the email; Vaultwarden expects it lowercased, so a capital letter
         # would make a correct master password fail.

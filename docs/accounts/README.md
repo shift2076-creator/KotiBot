@@ -19,7 +19,7 @@ bash ~/Downloads/PiVault-Users-Install.sh
 
 ## Accounts and access
 
-- Admins assign name, role and service access in the six-step Add User wizard.
+- Admins assign name, role and service access in the five-step Add User wizard. Joining creates the app logins only; the Admin then adds the person in KotiBot (Settings, Accounts) with the same email.
 - Service access: Books, Games and Videos are Shared or No access. Music and Photos are Shared, Per user or No access. Contacts are KotiBot's own (CardDAV at `/dav/`), not a portal service. Documents is Per user or No access. Password Manager is always per person.
 - Shared logins are one entry per service, held in the Admin's own Vaultwarden. Joining copies the entry into the new vault through a sealed copy. The QR code carries the key, so the typed code alone cannot complete a join that needs shared logins. Details are in `docs/VAULT.md`.
 - Per-person Vaultwarden accounts use the same password as KotiBot. Key generation and encryption run in the browser. The server does not store the KotiBot password in plain text.
