@@ -23,6 +23,13 @@
   --dashboard-aside-bg: #2f3737;  /* cards and sections */
   --dashboard-footer-bg: #252c2c; /* footer */
 
+  /* Controls: none is darker than the footer. */
+  --background-input: var(--dashboard-footer-bg);
+  --background-2: var(--dashboard-footer-bg);
+  --btn: var(--dashboard-footer-bg);
+  --btn-hover-bg: var(--dashboard-footer-bg);
+  --item-bg: var(--dashboard-footer-bg);
+
   /* Text */
   --text: #d8dcdc;                /* titles and body text */
   --muted: #a0a9a9;               /* secondary text, such as dates */
