@@ -1851,11 +1851,23 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   background: radial-gradient(circle closest-side, #6FBF73 90%, transparent 93%);
 }
 
-.dashboard-home-environment-puffs {
+.dashboard-home-environment-drift {
   fill: #EBF1F5;
+  transform-origin: 22px 22px;
+  animation: dashboard-home-environment-drift 180s linear infinite;
 }
 
-[data-theme="light"] .dashboard-home-environment-puffs {
+@keyframes dashboard-home-environment-drift {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-home-environment-drift {
+    animation: none;
+  }
+}
+
+[data-theme="light"] .dashboard-home-environment-drift {
   fill: #8F9294;
 }
 

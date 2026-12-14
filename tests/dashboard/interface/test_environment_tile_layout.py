@@ -36,9 +36,11 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertIn("background: var(--dashboard-band-bg, var(--dashboard-footer-bg));", band)
         self.assertIn("margin-inline: calc(1px - var(--outer-space));", band)
 
-    def test_the_clouds_stand_still(self):
-        self.assertNotIn("dashboard-home-environment-drift", CSS + JS)
-        self.assertNotIn("animation", CSS[CSS.index("Home weather tile only"):CSS.index(".dashboard-home-environment-metric {")])
+    def test_the_clouds_turn_slowly_unless_motion_is_reduced(self):
+        self.assertIn("animation: dashboard-home-environment-drift 180s linear infinite;",
+                      rule(".dashboard-home-environment-drift"))
+        self.assertIn("@media (prefers-reduced-motion: reduce) {\n  .dashboard-home-environment-drift {\n"
+                      "    animation: none;", CSS)
 
     def test_the_parts_are_spaced_like_the_media_cards(self):
         self.assertIn("gap: var(--outer-space);", rule(".dashboard-home .dashboard-home-environment-section"))
