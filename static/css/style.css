@@ -7616,6 +7616,39 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   background: linear-gradient(transparent, rgb(0 0 0 / .65));
 }
 
+/* Settings, Dashboard: Exact or Fuzzy weather readings. */
+.dashboard-home-cards-readings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--inner-space);
+  margin-block-end: var(--outer-space);
+}
+
+.dashboard-home-cards-readings-choice {
+  display: flex;
+  padding: calc(var(--inner-space) * .375);
+  background: var(--dashboard-band-bg, var(--dashboard-footer-bg));
+  border-radius: var(--inner-radius);
+}
+
+.dashboard-home-cards-readings .dashboard-home-cards-readings-btn {
+  margin: 0;
+  padding: var(--inner-space) var(--outer-space);
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  border-radius: var(--inner-radius);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.dashboard-home-cards-readings .dashboard-home-cards-readings-btn[aria-pressed="true"] {
+  background: var(--primary-5);
+  color: #fff;
+}
+
 /* Settings, Dashboard: the row choices inside a tapped media card. */
 .dashboard-home-cards-options {
   --subdued-control: color-mix(in srgb, color-mix(in srgb, var(--text) 62%, var(--dashboard-aside-bg)) 82%, var(--teal-3));

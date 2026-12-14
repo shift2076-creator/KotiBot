@@ -36,6 +36,15 @@ class DashboardHomePrefsTests(unittest.TestCase):
             with self.subTest(part=part, value=value), self.assertRaises(ValueError):
                 changed_prefs(saved, "documents", part, value)
 
+    def test_weather_words_are_off_until_chosen(self):
+        self.assertFalse(public_prefs(None)["fuzzy"])
+        saved = stored_prefs(changed_prefs(None, "weather", "fuzzy", True))
+        self.assertEqual(saved, {"fuzzy": True})
+        self.assertEqual(stored_prefs(changed_prefs(saved, "weather", "fuzzy", False)), {})
+        for card, value in (("weather", "yes"), ("feed", True)):
+            with self.subTest(card=card), self.assertRaises(ValueError):
+                changed_prefs(None, card, "fuzzy", value)
+
     def test_only_real_settings_are_accepted(self):
         for card, part, value in (
             ("weather", "card", False), ("scenes", "now", False), ("arcade", "now_rows", 2), ("jukebox", "now_rows", 2),

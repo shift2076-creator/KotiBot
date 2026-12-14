@@ -132,3 +132,13 @@ test('the layout decides what is hidden once the shared script is there', () => 
   assert.equal(window.dashboardHomePrefs.shows('weather'), false);
   assert.equal(window.dashboardHomePrefs.shows('feed'), true);
 });
+
+test('weather words are off until chosen, then applied and sent', async () => {
+  const { prefs, sent } = load({}, [{ ok: true, prefs: { fuzzy: true } }]);
+
+  assert.equal(prefs.fuzzy(), false);
+  const saving = prefs.set('weather', 'fuzzy', true);
+  assert.equal(prefs.fuzzy(), true);
+  await saving;
+  assert.deepEqual(sent, [['/api/security/my-dashboard', { card: 'weather', part: 'fuzzy', value: true }]]);
+});

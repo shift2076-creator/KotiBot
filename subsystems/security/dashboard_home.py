@@ -1,4 +1,4 @@
-"""What each person shows on Home: which cards, which parts of the media cards, and how many rows.
+"""What each person shows on Home: which cards, which parts of the media cards, how many rows, and weather words.
 
 Only choices that differ from the default are stored, so an account that never opens the page keeps nothing.
 """
@@ -30,6 +30,9 @@ def public_prefs(saved):
     if type(rows.get("documents")) is int and 1 <= rows["documents"] <= MAX_ROWS:
         prefs["rows"]["documents"] = rows["documents"]
 
+    # The Weather card reads in exact figures unless this person chose words.
+    prefs["fuzzy"] = saved.get("fuzzy") is True
+
     return prefs
 
 
@@ -49,6 +52,11 @@ def changed_prefs(saved, card, part, value):
             raise ValueError("unknown dashboard setting")
 
         prefs["rows"]["documents"] = value
+    elif card == "weather" and part == "fuzzy":
+        if type(value) is not bool:
+            raise ValueError("unknown dashboard setting")
+
+        prefs["fuzzy"] = value
     elif part in SHOWN:
         key, cards = SHOWN[part]
 
@@ -79,5 +87,8 @@ def stored_prefs(prefs):
 
     if rows:
         saved["rows"] = rows
+
+    if prefs["fuzzy"]:
+        saved["fuzzy"] = True
 
     return saved

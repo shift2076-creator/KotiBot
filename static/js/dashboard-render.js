@@ -14,6 +14,7 @@ window.ensureDashboardAppearanceModalShells = function () {
             </button>
           </div>
           <div class="modal-body">
+            <div id="dashboardHomeCardsReadings" class="dashboard-home-cards-readings"></div>
             <div id="dashboardHomeCardsList" class="dashboard-layout"></div>
           </div>
         </div>
