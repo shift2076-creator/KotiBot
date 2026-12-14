@@ -1,9 +1,10 @@
-"""Set up Paperless sign-in through Pocket ID with no hand-made client and nothing to copy.
+"""Set up app sign-in through Pocket ID with no hand-made client and nothing to copy.
 
 Runs on the Pi as part of the installer. It uses Pocket ID's admin API with a key that exists only while this
 runs, unless pocket-id.env already holds one. Nothing secret is printed or passed on a command line.
 """
 import json
+from pathlib import Path
 import secrets
 import time
 from urllib import error as urlerror
@@ -13,7 +14,11 @@ from urllib import request as urlrequest
 CLIENT_ID = 'kotibot-paperless'
 CALLBACK = '/accounts/oidc/pocket-id/login/callback/'
 KEY_NAME = 'STATIC_API_KEY'
-DISCOVERY = 'https://id.kotibot.app/.well-known/openid-configuration'
+ISSUER = 'https://id.kotibot.app'
+DISCOVERY = ISSUER + '/.well-known/openid-configuration'
+HOST = 'id.kotibot.app:192.168.4.90'
+# The name the dashboard links to; the sign-in must start and end on the same one.
+LYCHEE_CALLBACK = 'https://photos.kotibot.lan/photos/auth/pocketid/redirect'
 
 
 class SetupError(Exception):
@@ -59,25 +64,25 @@ def callback_urls(service):
     return urls
 
 
-def ensure_client(api, callbacks):
+def ensure_client(api, callbacks, client_id=CLIENT_ID, name='Paperless'):
     """Create the client, or bring it back to these settings. Everyone with a Pocket ID account may sign in."""
-    wanted = {'name': 'Paperless', 'callbackURLs': callbacks, 'logoutCallbackURLs': [], 'isPublic': False,
+    wanted = {'name': name, 'callbackURLs': callbacks, 'logoutCallbackURLs': [], 'isPublic': False,
               'pkceEnabled': True, 'isGroupRestricted': False}
-    status, _ = api('GET', '/api/admin/clients/' + CLIENT_ID)
+    status, _ = api('GET', '/api/admin/clients/' + client_id)
     if status == 404:
-        status, _ = api('POST', '/api/admin/clients', dict(wanted, id=CLIENT_ID))
+        status, _ = api('POST', '/api/admin/clients', dict(wanted, id=client_id))
         expected = 201
     elif status == 200:
-        status, _ = api('PUT', '/api/admin/clients/' + CLIENT_ID, wanted)
+        status, _ = api('PUT', '/api/admin/clients/' + client_id, wanted)
         expected = 200
     else:
         expected = 200
     if status != expected:
-        raise SetupError('Pocket ID refused the Paperless client (HTTP ' + str(status) + ').')
+        raise SetupError('Pocket ID refused the ' + name + ' client (HTTP ' + str(status) + ').')
 
 
-def new_secret(api):
-    status, reply = api('POST', '/api/admin/clients/' + CLIENT_ID + '/secrets', {})
+def new_secret(api, client_id=CLIENT_ID):
+    status, reply = api('POST', '/api/admin/clients/' + client_id + '/secrets', {})
     if status != 201 or not reply.get('secret'):
         raise SetupError('Pocket ID did not make a client secret (HTTP ' + str(status) + ').')
     return reply['secret']
@@ -102,8 +107,32 @@ def wait_for(api, attempts=60, pause=2):
     raise SetupError('Pocket ID did not come back after its restart.')
 
 
-def register(pocket_env, callbacks, *, restart, connect, write, pause=2):
-    """Make the client and a secret for it. A key added for this run is removed again, whatever happens."""
+def mark_emails_verified(api):
+    """Vaultwarden links an existing vault to a Pocket ID account only when the email is marked verified.
+
+    An administrator made every account, so the address is vouched for. Pocket ID clears the mark again if the
+    person changes the address themselves.
+    """
+    page, total = 1, 1
+    while page <= total:
+        status, reply = api('GET', '/api/admin/users?pagination%5Blimit%5D=100&pagination%5Bpage%5D=' + str(page))
+        if status != 200:
+            raise SetupError('Pocket ID did not list its users (HTTP ' + str(status) + ').')
+        for user in reply.get('data') or []:
+            if user.get('email') and not user.get('emailVerified'):
+                status, _ = api('PATCH', '/api/admin/users/' + urlparse.quote(str(user['id']), safe=''),
+                                {'emailVerified': True})
+                if status != 200:
+                    raise SetupError('Pocket ID did not mark an email verified (HTTP ' + str(status) + ').')
+        total = (reply.get('pagination') or {}).get('totalPages', 1)
+        page += 1
+
+
+def register(pocket_env, wanted, *, restart, connect, write, verify_emails=False, pause=2):
+    """Make the clients and a secret for each. A key added for this run is removed again, whatever happens.
+
+    `wanted` is a list of (client ID, name, callback URLs). Returns {client ID: secret}.
+    """
     before = pocket_env.read_text()
     key = stored_key(before)
     temporary = not key
@@ -114,12 +143,149 @@ def register(pocket_env, callbacks, *, restart, connect, write, pause=2):
             restart('pocket-id')
         api = connect(key)
         wait_for(api, pause=pause)
-        ensure_client(api, callbacks)
-        return new_secret(api)
+        made = {}
+        for client_id, name, callbacks in wanted:
+            ensure_client(api, callbacks, client_id, name)
+            made[client_id] = new_secret(api, client_id)
+        if verify_emails:
+            mark_emails_verified(api)
+        return made
     finally:
         if temporary:
             write(pocket_env, before)
             restart('pocket-id')
+
+
+def add_to_service(text, service, env_path):
+    """Give one compose service its sign-in env file and the address of Pocket ID. Other lines stay as they are."""
+    lines = text.split('\n')
+    header = '  ' + service + ':'
+    if header not in lines:
+        raise SetupError('No ' + service + ' service found in the compose file.')
+    start = lines.index(header) + 1
+    end = start
+    while end < len(lines) and (not lines[end].strip() or lines[end].startswith('   ')):
+        end += 1
+    block = lines[start:end]
+    tail = []
+    while block and not block[-1].strip():
+        tail.insert(0, block.pop())
+    item = ['    - path: ' + env_path, '      required: false']
+    if item[0] not in block:
+        if '    env_file:' not in block:
+            if any(line.startswith('    env_file:') for line in block):
+                raise SetupError('The env_file of ' + service + ' is not a list.')
+            block.append('    env_file:')
+        at = block.index('    env_file:') + 1
+        while at < len(block) and block[at].startswith(('    - ', '      ')):
+            at += 1
+        block[at:at] = item
+    if '    - ' + HOST not in block:
+        if '    extra_hosts:' in block:
+            block.insert(block.index('    extra_hosts:') + 1, '    - ' + HOST)
+        else:
+            block += ['    extra_hosts:', '    - ' + HOST]
+    lines[start:end] = block + tail
+    return '\n'.join(lines)
+
+
+def env_lines(values):
+    for value in values.values():
+        if not value or any(c.isspace() or c in '\'"\\$#' for c in value):
+            raise SetupError('A sign-in value is empty or holds characters an env file would change.')
+    return ''.join(name + '=' + value + '\n' for name, value in values.items())
+
+
+def vaultwarden_env(secret):
+    """Only existing vaults can sign in this way; the master password still opens the vault."""
+    return env_lines({'SSO_ENABLED': 'true', 'SSO_ONLY': 'false', 'SSO_AUTHORITY': ISSUER,
+                      'SSO_CLIENT_ID': 'kotibot-vaultwarden', 'SSO_CLIENT_SECRET': secret, 'SSO_PKCE': 'true',
+                      'SSO_SIGNUPS_ALLOWED': 'false', 'SSO_SIGNUPS_MATCH_EMAIL': 'true',
+                      'SSO_AUTH_ONLY_NOT_SESSION': 'true'})
+
+
+def lychee_env(secret):
+    return env_lines({'POCKETID_CLIENT_ID': 'kotibot-lychee', 'POCKETID_CLIENT_SECRET': secret,
+                      'POCKETID_BASE_URL': ISSUER, 'POCKETID_REDIRECT_URI': LYCHEE_CALLBACK})
+
+
+APPS = (
+    {'service': 'vaultwarden', 'name': 'Vaultwarden', 'client_id': 'kotibot-vaultwarden',
+     'callbacks': ['https://vault.kotibot.lan/identity/connect/oidc-signin'],
+     'env_path': '/srv/pi-server/config/users/vaultwarden-sso.env', 'env_text': vaultwarden_env,
+     'verified_email': True,
+     # Settings saved from Vaultwarden's admin page replace the env file, so its sign-in keys are taken out.
+     'saved_settings': '/srv/pi-server/config/vaultwarden/config.json'},
+    {'service': 'lychee', 'name': 'Lychee', 'client_id': 'kotibot-lychee', 'callbacks': [LYCHEE_CALLBACK],
+     'env_path': '/srv/pi-server/config/lychee/sso.env', 'env_text': lychee_env, 'verified_email': False},
+)
+
+
+def without_sso_keys(text):
+    """Vaultwarden's saved settings without the sign-in ones, or None when it holds none."""
+    settings = json.loads(text)
+    kept = {key: value for key, value in settings.items() if not key.startswith('sso_')}
+    return None if len(kept) == len(settings) else json.dumps(kept, indent=2) + '\n'
+
+
+def setup_apps(compose, pocket_env, apps, *, parse, restart, connect, check, write, say, pause=2):
+    """Set up each app that is installed and not yet set up. One app failing leaves the others in place.
+
+    `check(service)` proves the running app can reach Pocket ID. Returns the names of apps that failed.
+    """
+    services = parse(compose.read_text()).get('services', {})
+    if 'pocket-id' not in services or not pocket_env.is_file():
+        say('Single sign-on: skipped, this system does not run Pocket ID.')
+        return []
+    pending = []
+    for app in apps:
+        if app['service'] not in services:
+            continue
+        env = Path(app['env_path'])
+        text = compose.read_text()
+        if (env.is_file() and app['client_id'] in env.read_text()
+                and add_to_service(text, app['service'], app['env_path']) == text):
+            say('Single sign-on: ' + app['name'] + ' is already set up.')
+            continue
+        pending.append(app)
+    if not pending:
+        return []
+    say('Single sign-on: registering ' + ', '.join(app['name'] for app in pending) + ' with Pocket ID…')
+    made = register(pocket_env, [(app['client_id'], app['name'], app['callbacks']) for app in pending],
+                    restart=restart, connect=connect, write=write, pause=pause,
+                    verify_emails=any(app['verified_email'] for app in pending))
+    failed = []
+    for app in pending:
+        env = Path(app['env_path'])
+        original = compose.read_text()
+        previous = env.read_text() if env.is_file() else None
+        saved = Path(app['saved_settings']) if app.get('saved_settings') else None
+        saved_before = saved.read_text() if saved and saved.is_file() else None
+        try:
+            if saved_before is not None:
+                cleaned = without_sso_keys(saved_before)
+                if cleaned is not None:
+                    write(saved, cleaned)
+            write(env, app['env_text'](made[app['client_id']]))
+            changed = add_to_service(original, app['service'], app['env_path'])
+            if changed != original:
+                write(compose, changed)
+            restart(app['service'])
+            check(app['service'])
+        except (Exception, SystemExit) as error:
+            write(compose, original)
+            if saved_before is not None:
+                write(saved, saved_before)
+            if previous is None:
+                env.unlink(missing_ok=True)
+            else:
+                write(env, previous)
+            restart(app['service'])
+            failed.append(app['name'])
+            say('ERROR: ' + app['name'] + ' sign-in FAILED and was put back as it was. ' + str(error))
+            continue
+        say('Single sign-on: ' + app['name'] + ' is ready.')
+    return failed
 
 
 def setup_paperless(compose, sso_env, pocket_env, paperless, *, parse, restart, connect, check, write, say, pause=2):
@@ -135,8 +301,8 @@ def setup_paperless(compose, sso_env, pocket_env, paperless, *, parse, restart, 
         say('Single sign-on: Paperless is already set up.')
         return False
     say('Single sign-on: registering Paperless with Pocket ID…')
-    secret = register(pocket_env, callback_urls(services['paperless']), restart=restart, connect=connect,
-                      write=write, pause=pause)
+    secret = register(pocket_env, [(CLIENT_ID, 'Paperless', callback_urls(services['paperless']))],
+                      restart=restart, connect=connect, write=write, pause=pause)[CLIENT_ID]
     try:
         write(sso_env, paperless.env_text(CLIENT_ID, secret))
         if changed != original:

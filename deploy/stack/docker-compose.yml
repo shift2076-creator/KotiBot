@@ -161,6 +161,10 @@ services:
     restart: unless-stopped
     env_file:
     - /srv/pi-server/config/users/vaultwarden.env
+    - path: /srv/pi-server/config/users/vaultwarden-sso.env
+      required: false
+    extra_hosts:
+    - id.kotibot.app:192.168.4.90
   caddy:
     image: kotibot-caddy:2.11.9-cf0.2.4
     env_file:
@@ -219,6 +223,8 @@ services:
     - 172.18.0.1:8002:8000
     env_file:
     - /srv/pi-server/config/lychee/lychee.env
+    - path: /srv/pi-server/config/lychee/sso.env
+      required: false
     environment:
       APP_ENV: production
       APP_DEBUG: 'false'
@@ -247,6 +253,8 @@ services:
     - /srv/photos/lychee/logs:/app/storage/logs
     depends_on:
     - lychee-db
+    extra_hosts:
+    - id.kotibot.app:192.168.4.90
   lychee-db:
     image: mariadb:11.8.9
     container_name: lychee-db

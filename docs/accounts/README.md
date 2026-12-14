@@ -19,7 +19,11 @@ bash ~/Downloads/PiVault-Users-Install.sh
 
 ## Accounts and access
 
-- Single sign-on: where the compose file runs both Pocket ID and Paperless, the installer registers Paperless with Pocket ID and writes its settings (`deploy/installer/sso.py`). Nothing is copied by hand. The admin key it uses exists only while it runs. Each person still connects their Paperless account once, under My Profile.
+- Single sign-on: where the compose file runs Pocket ID, the installer registers Paperless, Vaultwarden and Lychee with it and writes their settings (`deploy/installer/sso.py`). Nothing is copied by hand. The admin key it uses exists only while it runs. Local passwords keep working.
+  - Paperless: each person connects their account once, under My Profile.
+  - Lychee: each person links Pocket ID once, on their profile page; sign-in works from `https://photos.kotibot.lan`.
+  - Vaultwarden: choose "Use single sign-on" (any organization identifier). Only existing vaults can sign in, and the master password still opens the vault. Its Pocket ID email must match, so the installer marks Pocket ID emails verified.
+  - Navidrome, Calibre-Web, Jellyfin, RetroAssembly and KotiBot keep their own passwords.
 - Admins assign name, role and service access in the five-step Add User wizard. Joining creates the app logins only; the Admin then adds the person in KotiBot (Settings, Accounts) with the same email.
 - Service access: Books, Games and Videos are Shared or No access. Music and Photos are Shared, Per user or No access. Contacts are KotiBot's own (CardDAV at `/dav/`), not a portal service. Documents is Per user or No access. Password Manager is always per person.
 - Shared logins are one entry per service, held in the Admin's own Vaultwarden. Joining copies the entry into the new vault through a sealed copy. The QR code carries the key, so the typed code alone cannot complete a join that needs shared logins. Details are in `docs/VAULT.md`.

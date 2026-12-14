@@ -39,6 +39,81 @@ class FakePocketId:
         return (201 if method == "POST" else 200), body
 
 
+APPS_COMPOSE = ("services:\n  pocket-id:\n    image: i\n  vaultwarden:\n    image: v\n    restart: unless-stopped\n"
+                "  lychee:\n    image: l\n    env_file:\n    - /a/lychee.env\n    depends_on:\n    - db\n\nnetworks: {}\n")
+
+
+class AppPocketId(FakePocketId):
+    def __init__(self):
+        super().__init__()
+        self.clients, self.patched = {}, []
+
+    def __call__(self, method, path, body=None):
+        if path.startswith("/api/admin/users?"):
+            return 200, {"data": [{"id": "u1", "email": "a@example.com", "emailVerified": False},
+                                  {"id": "u2", "email": None}], "pagination": {"totalPages": 1}}
+        if path.startswith("/api/admin/users/"):
+            self.patched.append((method, path, body))
+            return 200, {}
+        if path == "/healthz":
+            return 204, {}
+        if path.endswith("/secrets"):
+            return 201, {"secret": "secret-" + path.split("/")[-2]}
+        if method == "GET":
+            return 404, {}
+        self.clients[body["id"]] = body
+        return 201, body
+
+
+class AppSsoTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name)
+        self.compose, self.pocket, self.saved = root / "c.yml", root / "pocket-id.env", root / "config.json"
+        self.compose.write_text(APPS_COMPOSE)
+        self.pocket.write_text("ENCRYPTION_KEY=abc\n")
+        self.saved.write_text('{"admin_token": "x", "sso_enabled": false}')
+        self.apps = [dict(app, env_path=str(root / (app["service"] + ".env"))) for app in sso.APPS]
+        self.apps[0]["saved_settings"] = str(self.saved)
+        self.said, self.restarts, self.api = [], [], AppPocketId()
+
+    def run_setup(self, check=lambda service: None):
+        return sso.setup_apps(self.compose, self.pocket, self.apps, parse=yaml.safe_load,
+                              restart=self.restarts.append, connect=lambda key: self.api, check=check,
+                              write=lambda path, text: path.write_text(text), say=self.said.append, pause=0)
+
+    def test_sets_up_both_apps_once(self):
+        self.assertEqual(self.run_setup(), [])
+        services = yaml.safe_load(self.compose.read_text())["services"]
+        for app in self.apps:
+            service = services[app["service"]]
+            self.assertIn({"path": app["env_path"], "required": False}, service["env_file"])
+            self.assertEqual(service["extra_hosts"], [sso.HOST])
+            self.assertIn("secret-" + app["client_id"], Path(app["env_path"]).read_text())
+        self.assertEqual(services["lychee"]["env_file"][0], "/a/lychee.env")
+        self.assertIn("SSO_SIGNUPS_ALLOWED=false", Path(self.apps[0]["env_path"]).read_text())
+        self.assertNotIn("sso_", self.saved.read_text())
+        self.assertEqual(self.api.patched, [("PATCH", "/api/admin/users/u1", {"emailVerified": True})])
+        self.assertEqual(self.api.clients["kotibot-lychee"]["callbackURLs"], [sso.LYCHEE_CALLBACK])
+        self.assertEqual(self.pocket.read_text(), "ENCRYPTION_KEY=abc\n")
+        self.assertNotIn("secret-", "".join(self.said) + self.compose.read_text())
+        restarted = len(self.restarts)
+        self.assertEqual(self.run_setup(), [])
+        self.assertEqual(len(self.restarts), restarted)
+
+    def test_one_failing_app_is_put_back_and_the_other_stays(self):
+        def check(service):
+            if service == "vaultwarden":
+                raise RuntimeError("unreachable")
+        self.assertEqual(self.run_setup(check), ["Vaultwarden"])
+        services = yaml.safe_load(self.compose.read_text())["services"]
+        self.assertNotIn("env_file", services["vaultwarden"])
+        self.assertIn("extra_hosts", services["lychee"])
+        self.assertFalse(Path(self.apps[0]["env_path"]).exists())
+        self.assertIn("sso_enabled", self.saved.read_text())
+
+
 class InstallerSsoTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()

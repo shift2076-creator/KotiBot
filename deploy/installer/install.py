@@ -475,7 +475,7 @@ def wait_listening(port, timeout=60):
 
 
 def single_sign_on(project):
-    """Paperless sign-in through Pocket ID. A problem here is reported and leaves the rest of the install in place."""
+    """App sign-in through Pocket ID. A problem here is reported and leaves the rest of the install in place."""
     compose = ['docker', 'compose', '--project-directory', str(COMPOSE.parent), '-p', project, '-f', str(COMPOSE)]
 
     def restart(name):
@@ -491,11 +491,11 @@ def single_sign_on(project):
             return sso.PocketId('http://' + address + ':1411', key)(method, path, body)
         return call
 
-    def check():
-        # Paperless itself must reach Pocket ID by name, with a certificate it trusts.
+    def check(service='paperless'):
+        # The app itself must reach Pocket ID by name, with a certificate it trusts.
         for attempt in range(12):
             try:
-                run(['docker', 'exec', 'paperless', 'curl', '-fsS', '-m', '15', '-o', '/dev/null', sso.DISCOVERY])
+                run(['docker', 'exec', service, 'curl', '-fsS', '-m', '15', '-o', '/dev/null', sso.DISCOVERY])
                 return
             except InstallError:
                 if attempt == 11:
@@ -509,6 +509,11 @@ def single_sign_on(project):
         sso.setup_paperless(COMPOSE, Path(paperless.ENV_PATH), CONFIG / 'pocket-id/pocket-id.env', paperless,
                             parse=yaml.safe_load, restart=restart, connect=connect, check=check,
                             write=write_file, say=say)
+    except (Exception, SystemExit) as error:
+        say('ERROR: Paperless sign-in setup FAILED, everything else is installed. ' + str(error))
+    try:
+        sso.setup_apps(COMPOSE, CONFIG / 'pocket-id/pocket-id.env', sso.APPS, parse=yaml.safe_load,
+                       restart=restart, connect=connect, check=check, write=write_file, say=say)
     except (Exception, SystemExit) as error:
         say('ERROR: single sign-on setup FAILED, everything else is installed. ' + str(error))
 
@@ -825,7 +830,7 @@ def install_portal():
             say(f'Older installer backups could not be removed ({type(error).__name__}); the installation is not affected.')
         say('Consolidated maintenance: 2:00 AM America/New_York. Client downloads are automatic; installing on devices stays manual.')
         say('One nightly job runs every enabled job in ' + str(JOBS_DIR) + ', one at a time. Video is ' + ('on.' if cinema_enabled else 'off, as it was before this installation.'))
-        say('Other service-wide SSO and unfinished native adapters are not enabled; only Paperless is set up.')
+        say('Other service-wide SSO and unfinished native adapters are not enabled; Pocket ID covers Paperless, Vaultwarden and Lychee.')
         say('HTTPS uses the existing Caddy certificates.')
         say(bootstrap.strip())
 
