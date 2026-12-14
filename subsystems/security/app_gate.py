@@ -33,9 +33,10 @@ SESSION_LIMIT = 200
 # entry: opening one of these pages in a browser starts the sign-in.
 APPS = {
     'music': {'name': 'Music', 'host': 'music.kotibot.lan', 'credential': 'jukebox-accounts',
-              'service': 'music', 'home': '/music/', 'entry': ('/music', '/music/', '/music/app', '/music/app/')},
+              'shared_sign_in': True, 'service': 'music', 'home': '/music/', 'entry': ('/music', '/music/', '/music/app', '/music/app/')},
     'library': {'name': 'Library', 'host': 'library.kotibot.lan', 'credential': 'calibre-accounts',
-                'service': 'books', 'home': '/', 'entry': ('/', '/login')},
+                # A shared Library login can be an administrator, so it never signs a browser in.
+                'shared_sign_in': False, 'service': 'books', 'home': '/', 'entry': ('/', '/login')},
 }
 
 
@@ -56,7 +57,7 @@ class AppGate:
         if record is None or saved_access(record.get('service_access')).get(app['service']) == 'none':
             return ''
         try:
-            entry = parse_accounts(self.read(app['credential'])).get(email)
+            entry = parse_accounts(self.read(app['credential'], with_shared=app['shared_sign_in'])).get(email)
         except (CredentialMissingError, RuntimeError, OSError):
             return ''
         name = entry[0] if entry else ''

@@ -48,13 +48,13 @@ def _save(data):
             os.unlink(temporary)
 
 
-def read(credential):
+def read(credential, *, with_shared=True):
     """The text of an accounts credential with the connected sign-ins laid over it."""
     with _lock:
         data = _load()
     own = data.get(credential) or {}
     common = (data.get(SHARED) or {}).get(credential)
-    given = {email: common for email in _sharers(credential)} if common and _sharers else {}
+    given = {email: common for email in _sharers(credential)} if with_shared and common and _sharers else {}
     text = read_text_credential(credential)
     if not own and not given:
         return text

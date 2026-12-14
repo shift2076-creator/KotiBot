@@ -19,12 +19,17 @@ class AppGateTests(unittest.TestCase):
     def setUp(self):
         self.security = FakeSecurity()
         self.record = {}
+        self.shared_reads = []
         self.security.dashboard_users = lambda: {EMAIL: self.record}
         self.accounts = {EMAIL: {'username': 'alex', 'password': 'made-up'}}
         app = Flask(__name__)
         login = PocketIdLogin(self.security, read=lambda name: CLIENT, fetch=self.fetch, clock=lambda: 1000)
-        register_app_gate(app, self.security, login, read=lambda name: json.dumps(self.accounts))
+        register_app_gate(app, self.security, login, read=self.read)
         self.client = app.test_client()
+
+    def read(self, name, *, with_shared=True):
+        self.shared_reads.append((name, with_shared))
+        return json.dumps(self.accounts)
 
     def fetch(self, url, form=None):
         if form is None:
@@ -44,6 +49,13 @@ class AppGateTests(unittest.TestCase):
         self.assertEqual(query['redirect_uri'], MUSIC + '/auth/gate/music/callback')
         self.nonce = query['nonce']
         return self.get('/auth/gate/music/callback?code=c&state=' + query['state'])
+
+    def test_a_shared_library_login_never_signs_a_browser_in(self):
+        from subsystems.security.app_gate import APPS, AppGate
+        gate = AppGate(self.security, None, read=self.read)
+        gate.app_user(APPS['library'], EMAIL)
+        gate.app_user(APPS['music'], EMAIL)
+        self.assertEqual(self.shared_reads, [('calibre-accounts', False), ('jukebox-accounts', True)])
 
     def test_opening_the_page_signs_in_and_then_names_the_app_user(self):
         self.assertEqual(self.get('/auth/gate/music/check', headers=PAGE).location, '/auth/gate/music/start')

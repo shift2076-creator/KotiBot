@@ -119,6 +119,11 @@ class AppSignInTests(unittest.TestCase):
         self.assertEqual((row['connected'], row['given'], reply.json['shared']), (False, True, []))
         self.assertNotIn('made-up', reply.get_data(as_text=True))
 
+    def test_the_shared_login_can_be_left_out(self):
+        app_sign_ins.store_shared('jukebox-accounts', {'username': 'ear', 'password': 'x'})
+        self.assertIn('new@example.com', json.loads(app_sign_ins.read('jukebox-accounts')))
+        self.assertEqual(app_sign_ins.read('jukebox-accounts', with_shared=False) or '', '')
+
     def test_their_own_sign_in_wins_over_the_shared_one(self):
         self.save('jukebox', username='family', secret='made-up', shared=True)
         self.security.email = 'new@example.com'
