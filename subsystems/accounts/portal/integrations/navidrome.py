@@ -198,4 +198,5 @@ class NavidromeAdapter:
                 raise NavidromeCleanupRequired(
                     native_id if native_id is not None else 'library:' + str(created_library)) from None
             raise
-        return CreatedAccount('music', native_id, lambda: self._rollback(native_id, created_library))
+        return CreatedAccount('music', native_id, lambda: self._rollback(native_id, created_library),
+                              sign_in=('jukebox-accounts', {'username': name, 'password': password}))

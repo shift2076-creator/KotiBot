@@ -58,3 +58,5 @@ class CreatedAccount:
     service: str
     native_id: str
     rollback: object
+    # (KotiBot credential name, entry) for the person's Home page card, when this account gives one.
+    sign_in: object = None

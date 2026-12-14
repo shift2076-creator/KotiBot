@@ -104,4 +104,5 @@ class PaperlessAdapter:
                 except Exception:
                     raise PaperlessCleanupRequired(native_id) from None
             raise
-        return CreatedAccount('documents', native_id, lambda: self._delete(native_id))
+        return CreatedAccount('documents', native_id, lambda: self._delete(native_id),
+                              sign_in=('paperless-tokens', token['token']))

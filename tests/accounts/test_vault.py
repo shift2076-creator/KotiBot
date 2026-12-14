@@ -1,11 +1,12 @@
 """Dummy browser-generated fixture; no live credentials or native vault used."""
 import copy
 import json
+import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from portal.invitations import issue
 from portal.models import Notification, User
 from portal.integrations.native_http import CreatedAccount, NativeError
@@ -148,6 +149,16 @@ class VaultEnrollmentTests(TestCase):
         self.assertNotIn('masterPasswordHash', json.dumps(user.vault_items))
         self.invitation.refresh_from_db(); self.assertIsNotNone(self.invitation.used_at)
         self.assertEqual(self.adapter.provision.call_args.kwargs['bundle'], fixture())
+
+    def test_join_hands_the_new_person_to_kotibot(self):
+        with tempfile.TemporaryDirectory() as folder, override_settings(PIVAULT_NOTIFICATION_ROOT=folder):
+            self.join()
+            files = list(Path(folder, 'handoff').glob('*.json'))
+            self.assertEqual(len(files), 1)
+            text = files[0].read_text()
+            self.assertEqual(files[0].stat().st_mode & 0o777, 0o600)
+            self.assertEqual(json.loads(text)['account']['email'], EMAIL)
+            self.assertNotIn(PASSWORD, text)
 
     def test_signed_manifest_cannot_be_reused_for_different_identity(self):
         token = self.plan(email='other@example.com').json()['token']

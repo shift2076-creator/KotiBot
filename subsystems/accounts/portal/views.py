@@ -17,7 +17,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from django.views.decorators.debug import sensitive_post_parameters
 from .invitations import find_valid, issue, rate_limit
-from . import network_requests, network_roles
+from . import handoff, network_requests, network_roles
 from .models import Invitation, SiteSettings, User
 from .services import CATEGORY_ORDER, SERVICE_DETAILS, SERVICES, SHARED_LOGIN, ADAPTERS, fixed_mode, is_open, provision, rollback_accounts
 from .enrollment import enrollment_user, invitation_default, SetupConfigurationError
@@ -114,6 +114,7 @@ def join(request):
         stage = 'commit'
         committed = True
         event('account_committed', stage=stage)
+        handoff.publish(user, created)
         stage = 'session'
         login(request, user)
         event('request_succeeded', stage=stage, status=302)
