@@ -771,12 +771,10 @@ fun SetupScreen(
 
 /** The dashboard's WebView. It takes focus on touch so the keyboard and autofill work; the touch itself is left to WebView. */
 private class FocusingWebView(context: Context) : WebView(context) {
-    override fun onTouchEvent(event: MotionEvent): Boolean {
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_DOWN) requestFocus()
-        return super.onTouchEvent(event)
+        return super.dispatchTouchEvent(event)
     }
-
-    override fun performClick(): Boolean = super.performClick()
 }
 
 @Composable
