@@ -289,12 +289,15 @@ def register_server_routes(app, ctx):
                 'bad': 'Email or password was not accepted.',
                 'rate': 'Too many login attempts. Please wait and try again.',
                 'setup': 'No dashboard login is configured.',
+                'sso': 'Pocket ID sign-in did not work. Use email and password.',
             }
+            pocket_id = app.extensions.get('kotibot_pocket_id')
 
             return render_template(
                 'login.html',
                 static_version=ctx['static_version'],
                 login_configured=security.dashboard_login_configured(),
+                pocket_id_login=bool(pocket_id and pocket_id.client()),
                 login_error=errors.get(
                     str(request.args.get('login_error') or ''),
                     '',

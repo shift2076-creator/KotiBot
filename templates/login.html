@@ -138,6 +138,22 @@
                   Login
                 </button>
               </div>
+
+              {% if pocket_id_login %}
+                <div class="client-menu-inline-field">
+                  <span
+                    class="client-menu-label"
+                    aria-hidden="true"
+                  ></span>
+
+                  <a
+                    class="settings-item client-menu-input"
+                    href="/auth/pocket-id/start"
+                  >
+                    Sign in with Pocket ID
+                  </a>
+                </div>
+              {% endif %}
             </form>
           {% else %}
             <section class="dashboard-home-card">

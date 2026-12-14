@@ -125,6 +125,10 @@ def request_policy(method, path):
     if method == 'POST' and path == '/login':
         return 'public'
 
+    # Sign in with Pocket ID: the handlers check the state, nonce and account themselves.
+    if method == 'GET' and path in ('/auth/pocket-id/start', '/auth/pocket-id/callback'):
+        return 'public'
+
     if method == 'GET' and (
         path in PUBLIC_LOGIN_ASSETS
         or any(path.startswith(prefix) for prefix in PUBLIC_LOGIN_ASSET_PREFIXES)

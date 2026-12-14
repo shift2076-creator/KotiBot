@@ -95,6 +95,7 @@ def build_subsystem_runtime(ctx):
         return func(*args, **kwargs)
 
     def register_core_subsystems():
+        from subsystems.security.pocket_id_login import register_pocket_id_login
         from subsystems.security.security_routes import register_security_routes
         from subsystems.video.video_routes import register_video_routes
         from subsystems.automations.automations_routes import register_automation_routes
@@ -170,6 +171,7 @@ def build_subsystem_runtime(ctx):
         register_security_routes(app, {
             'security': ctx['security'],
         })
+        register_pocket_id_login(app, ctx['security'])
 
         register_matter_routes(app, {
             'base_dir': base_dir,
