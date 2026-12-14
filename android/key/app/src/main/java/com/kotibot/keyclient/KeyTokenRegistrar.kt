@@ -3,7 +3,6 @@ package com.kotibot.keyclient
 import android.annotation.SuppressLint
 import android.content.Context
 import android.provider.Settings
-import androidx.core.content.edit
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -11,24 +10,17 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Tells the server this key's Firebase token so alerts reach it. It runs once when the key starts or the token
+ * Tells the server this key's Firebase installation ID so alerts reach it. It runs when the key starts or the ID
  * changes. The phone no longer reports on a timer, so the server learns nothing about where it is.
  */
 object KeyTokenRegistrar {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun register(context: Context) {
-        val app = context.applicationContext
-
-        FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
-            if (token.isBlank()) return@addOnSuccessListener
-
-            app.getSharedPreferences(KeyClientConstants.PREFS_NAME, Context.MODE_PRIVATE).edit {
-                putString("fcmToken", token)
-            }
-
-            send(app)
-        }
+        // The installation ID arrives in KotiBotFirebaseMessagingService.onRegistered, which saves and sends it.
+        // If an earlier one is already saved, send that now.
+        send(context)
+        FirebaseMessaging.getInstance().register()
     }
 
     @SuppressLint("HardwareIds")

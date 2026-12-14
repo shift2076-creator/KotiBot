@@ -14,13 +14,13 @@ import com.google.firebase.messaging.RemoteMessage
 class KotiBotFirebaseMessagingService : FirebaseMessagingService() {
     private val alertChannelId = "key_client_alerts_v3"
 
-    override fun onNewToken(token: String) {
-        super.onNewToken(token)
+    override fun onRegistered(installationId: String) {
+        super.onRegistered(installationId)
 
-        if (token.isBlank()) return
+        if (installationId.isBlank()) return
 
         getSharedPreferences("system_prefs", MODE_PRIVATE).edit {
-            putString("fcmToken", token)
+            putString("fcmToken", installationId)
         }
 
         KeyTokenRegistrar.send(applicationContext)
