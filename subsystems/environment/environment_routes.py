@@ -810,27 +810,82 @@ def register_environment_routes(app, context):
 
         return " + ".join(sources)
 
+    def matter_endpoint_number(client):
+        try:
+            return int(str(client.get("matter_endpoint") or "").strip())
+        except ValueError:
+            return None
+
+    def same_matter_sensor(first, second):
+        """Whether two endpoints are the temperature and humidity halves of one sensor."""
+        node = str(first.get("matter_node_id") or "").strip()
+
+        if not node or node != str(second.get("matter_node_id") or "").strip():
+            return False
+
+        serials = [str(client.get("matter_serial_number") or "").strip() for client in (first, second)]
+
+        if all(serials):
+            return serials[0] == serials[1]
+
+        # A hub reports no serials: its sensors use neighbouring endpoints of one product.
+        products = [
+            str(client.get("matter_product_name") or client.get("matter_node_label") or client.get("model") or "").strip().lower()
+            for client in (first, second)
+        ]
+        endpoints = [matter_endpoint_number(client) for client in (first, second)]
+
+        if all(products) and products[0] != products[1]:
+            return False
+
+        return None not in endpoints and abs(endpoints[0] - endpoints[1]) == 1
+
     def indoor_environment_devices(client_snapshots=None):
         devices = []
+        halves = []
+        clients = sorted(
+            client_snapshot_list(client_snapshots),
+            key=lambda client: (str(client.get("matter_node_id") or ""), matter_endpoint_number(client) or 0),
+        )
 
-        for client in client_snapshot_list(client_snapshots):
+        for client in clients:
             temperature_f = client_temperature_f(client)
             humidity = client_humidity_percent(client)
 
             if temperature_f is None and humidity is None:
                 continue
 
+            zone = str(client.get("zone_name") or client.get("zoneName") or "").strip()
+            only_one = (temperature_f is None) != (humidity is None)
+            match = next((
+                entry for entry in halves
+                if only_one
+                and (entry[1]["temperature_f"] is None) != (temperature_f is None)
+                and same_matter_sensor(entry[0], client)
+            ), None)
+
+            if match:
+                halves.remove(match)
+                device = match[1]
+                device["temperature_f"] = temperature_f if device["temperature_f"] is None else device["temperature_f"]
+                device["humidity_percent"] = humidity if device["humidity_percent"] is None else device["humidity_percent"]
+                device["zone_name"] = device["zone_name"] or zone
+                continue
+
             devices.append({
                 "deviceID": client.get("deviceID", ""),
                 "name": client.get("clientName") or client.get("matter_node_label") or client.get("model") or "Environment sensor",
-                "zone_name": client.get("zone_name") or client.get("zoneName") or "",
+                "zone_name": zone,
                 "temperature_f": temperature_f,
                 "humidity_percent": humidity,
                 "source": indoor_client_source(client),
                 "updated_at": client.get("matter_last_sync_at") or client.get("last_seen") or 0,
             })
 
-        return devices
+            if only_one and indoor_client_source(client) == MATTER_LABEL:
+                halves.append((client, devices[-1]))
+
+        return sorted(devices, key=lambda device: (str(device["zone_name"]), str(device["name"])))
 
     def configured_aqi(settings, cache, client_snapshots=None):
         source = str(settings.get("air_quality_source") or "none").strip().lower()

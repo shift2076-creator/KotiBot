@@ -97,3 +97,12 @@ test('a rebuilt tile takes the cloud turn up where the clock has it', () => {
   load().dashboardHomeEnvironmentResumeDrift({ querySelector: () => drift }, 400);
   assert.equal(drift.style.animationDelay, '-40s');
 });
+
+test('a room is named by its zone, even when two sensors share it', () => {
+  const room = (name, zone_name) => ({ name, zone_name, temperature_f: 70, humidity_percent: 40 });
+  const html = load({ indoor: { devices: [
+    room('T310 A', 'Living Room'), room('T310 B', 'Living Room'), room('T310 C', 'Unassigned')
+  ] } }).dashboardHomeEnvironmentLoadingSection();
+  const names = [...html.matchAll(/environment-room-name">([^<]*)</g)].map(m => m[1]);
+  assert.deepEqual(names, ['Living Room', 'Living Room', 'T310 C']);
+});

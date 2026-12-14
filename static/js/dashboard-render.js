@@ -2540,11 +2540,8 @@ function dashboardHomeEnvironmentRoomsHtml(snapshot) {
   };
 
   const rows = devices.map((device) => {
-    const zone = zoneOf(device);
-    // Two sensors in one room are told apart by their own names.
-    const shared = zone && devices.filter((other) => zoneOf(other) === zone).length > 1;
-    const name = zone && !shared ? zone : String(device.name || zone || "Sensor");
-    const match = DASHBOARD_HOME_ENVIRONMENT_ROOM_ICONS.find(([pattern]) => pattern.test(zone || name));
+    const name = zoneOf(device) || String(device.name || "Sensor");
+    const match = DASHBOARD_HOME_ENVIRONMENT_ROOM_ICONS.find(([pattern]) => pattern.test(name));
 
     return `
       <span class="dashboard-home-environment-room">
