@@ -19,6 +19,7 @@ bash ~/Downloads/PiVault-Users-Install.sh
 
 ## Accounts and access
 
+- Single sign-on: where the compose file runs both Pocket ID and Paperless, the installer registers Paperless with Pocket ID and writes its settings (`deploy/installer/sso.py`). Nothing is copied by hand. The admin key it uses exists only while it runs. Each person still connects their Paperless account once, under My Profile.
 - Admins assign name, role and service access in the five-step Add User wizard. Joining creates the app logins only; the Admin then adds the person in KotiBot (Settings, Accounts) with the same email.
 - Service access: Books, Games and Videos are Shared or No access. Music and Photos are Shared, Per user or No access. Contacts are KotiBot's own (CardDAV at `/dav/`), not a portal service. Documents is Per user or No access. Password Manager is always per person.
 - Shared logins are one entry per service, held in the Admin's own Vaultwarden. Joining copies the entry into the new vault through a sealed copy. The QR code carries the key, so the typed code alone cannot complete a join that needs shared logins. Details are in `docs/VAULT.md`.

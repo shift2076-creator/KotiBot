@@ -6,6 +6,7 @@ Other native tool integrations and all-service SSO remain separate work.
 import contextlib
 import fcntl
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -30,6 +31,7 @@ except ImportError:
 from configuration import (PORTAL_HOST, PORTAL_PORT, PORTAL_SITE, SERVICE, VAULT_PORT, compose_configuration, publish_vault_port, retire_radicale,
                            apps_caddyfile, portal_caddyfile, private_vault_admin, verify_routes)
 from native import vault_configuration, maintenance_units
+import sso
 
 ROOT = Path('/srv/pi-server')
 CONFIG = ROOT / 'config'
@@ -472,6 +474,45 @@ def wait_listening(port, timeout=60):
             time.sleep(1)
 
 
+def single_sign_on(project):
+    """Paperless sign-in through Pocket ID. A problem here is reported and leaves the rest of the install in place."""
+    compose = ['docker', 'compose', '--project-directory', str(COMPOSE.parent), '-p', project, '-f', str(COMPOSE)]
+
+    def restart(name):
+        run(compose + ['up', '-d', '--no-deps', '--force-recreate', name], stage='Restart ' + name, timeout=300)
+
+    def connect(key):
+        def call(method, path, body=None):
+            # Looked up each time: a recreated container can get another address.
+            networks = inspect('pocket-id')['NetworkSettings']['Networks'].values()
+            address = next((item['IPAddress'] for item in networks if item.get('IPAddress')), '')
+            if not address:
+                raise sso.SetupError('Pocket ID has no network address yet.')
+            return sso.PocketId('http://' + address + ':1411', key)(method, path, body)
+        return call
+
+    def check():
+        # Paperless itself must reach Pocket ID by name, with a certificate it trusts.
+        for attempt in range(12):
+            try:
+                run(['docker', 'exec', 'paperless', 'curl', '-fsS', '-m', '15', '-o', '/dev/null', sso.DISCOVERY])
+                return
+            except InstallError:
+                if attempt == 11:
+                    raise
+                time.sleep(5)
+
+    try:
+        spec = importlib.util.spec_from_file_location('add_paperless_sso', SOURCE / 'deploy/stack/paperless/add_paperless_sso.py')
+        paperless = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(paperless)
+        sso.setup_paperless(COMPOSE, Path(paperless.ENV_PATH), CONFIG / 'pocket-id/pocket-id.env', paperless,
+                            parse=yaml.safe_load, restart=restart, connect=connect, check=check,
+                            write=write_file, say=say)
+    except (Exception, SystemExit) as error:
+        say('ERROR: single sign-on setup FAILED, everything else is installed. ' + str(error))
+
+
 def portal_probe():
     # Resolve the actual mounted Caddy CA. Verify TLS; never use -k or replace CA.
     ca = caddy_root_certificate()
@@ -774,6 +815,7 @@ def install_portal():
                 say('Restoration needs review: ' + ', '.join(recovery_errors))
                 say('Configuration/database backup: ' + str(backup))
             raise
+        single_sign_on(project)
         say('Installed: per-user vault enrollment, encrypted login saving, client download links and approval notifications.')
         try:
             removed = prune_old_backups(ROOT / 'backups/users')
@@ -783,7 +825,7 @@ def install_portal():
             say(f'Older installer backups could not be removed ({type(error).__name__}); the installation is not affected.')
         say('Consolidated maintenance: 2:00 AM America/New_York. Client downloads are automatic; installing on devices stays manual.')
         say('One nightly job runs every enabled job in ' + str(JOBS_DIR) + ', one at a time. Video is ' + ('on.' if cinema_enabled else 'off, as it was before this installation.'))
-        say('Other service-wide SSO and unfinished native adapters are not enabled by this update.')
+        say('Other service-wide SSO and unfinished native adapters are not enabled; only Paperless is set up.')
         say('HTTPS uses the existing Caddy certificates.')
         say(bootstrap.strip())
 
