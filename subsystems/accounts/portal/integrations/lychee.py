@@ -8,9 +8,15 @@ Lychee administrator and is held only in private server configuration.
 
 API as in Lychee v7.12.0 (MIT): routes/api_v2.php and Admin/UserManagementController.
 """
+from http.cookies import CookieError, SimpleCookie
+import json
+from urllib.parse import unquote
+from urllib.request import ProxyHandler, Request, build_opener
+
 from django.core.exceptions import ValidationError
 
-from .native_http import CreatedAccount, JSONClient, NativeError
+from ..setup_logging import event
+from .native_http import CreatedAccount, JSONClient, NativeError, NoRedirect
 
 
 def _rows(result):
@@ -20,10 +26,44 @@ def _rows(result):
     return rows
 
 
+def api_token(base_url, username, password, *, opener=None):
+    """This person's own Photos API token, for their KotiBot card.
+
+    Lychee makes one only inside a signed-in browser session, so this signs in the way the page does.
+    The cookies are carried by hand: they can be marked for HTTPS and this call stays on the private network.
+    """
+    opener = opener or build_opener(ProxyHandler({}), NoRedirect())
+    cookies = {}
+
+    def call(path, body=None):
+        headers = {'Accept': 'application/json' if body is not None else 'text/html'}
+        if cookies:
+            headers['Cookie'] = '; '.join(f'{name}={value}' for name, value in cookies.items())
+        if body is not None:
+            headers['Content-Type'] = 'application/json'
+            headers['X-XSRF-TOKEN'] = unquote(cookies.get('XSRF-TOKEN', ''))
+        data = json.dumps(body).encode() if body is not None else None
+        request = Request(base_url.rstrip('/') + path, data=data, headers=headers)
+        with opener.open(request, timeout=15) as response:
+            for line in response.headers.get_all('Set-Cookie') or []:
+                jar = SimpleCookie()
+                jar.load(line)
+                cookies.update({name: item.coded_value for name, item in jar.items()})
+            return response.read(256 * 1024)
+
+    call('/')
+    call('/api/v2/Auth::login', {'username': username, 'password': password})
+    token = json.loads(call('/api/v2/Profile::resetToken', {}))['token']
+    if not isinstance(token, str) or not token:
+        raise ValueError('no token')
+    return token
+
+
 class LycheeAdapter:
     modes = ('shared', 'isolated')
 
-    def __init__(self, base_url, admin_token, *, client_factory=JSONClient):
+    def __init__(self, base_url, admin_token, *, client_factory=JSONClient, token_for=api_token):
+        self.token_for = token_for
         if not isinstance(admin_token, str) or not admin_token.strip():
             raise ValueError('A Photos provisioning token is required.')
         self.base_url = base_url
@@ -67,7 +107,15 @@ class LycheeAdapter:
             raise LycheeCleanupRequired('name:' + name)
         native_id = value['id']
         return CreatedAccount('photos', str(native_id), lambda: client.request(
-            'DELETE', '/api/v2/UserManagement', {'id': native_id}))
+            'DELETE', '/api/v2/UserManagement', {'id': native_id}), sign_in=self._sign_in(name, password))
+
+    def _sign_in(self, name, password):
+        # The account works without the card, so a failure here never fails the join.
+        try:
+            return ('photos-accounts', {'token': self.token_for(self.base_url, name, password)})
+        except (OSError, ValueError, KeyError, TypeError, CookieError) as error:
+            event('photos_card_not_connected', service='photos', error=error)
+            return None
 
 
 class LycheeCleanupRequired(ValidationError):

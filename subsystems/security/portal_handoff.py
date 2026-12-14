@@ -14,7 +14,7 @@ from server_core import app_sign_ins
 LOGGER = logging.getLogger(__name__)
 NOTIFICATIONS_ENVIRONMENT = 'KOTIBOT_PIVAULT_NOTIFICATIONS'
 MAX_BYTES = 64 * 1024
-CREDENTIALS = ('jukebox-accounts', 'paperless-tokens')
+CREDENTIALS = ('jukebox-accounts', 'paperless-tokens', 'photos-accounts')
 # The places a newly joined person, or the Admin looking for them, arrives first.
 PATHS = ('/login', '/auth/pocket-id/callback', '/api/security/dashboard-users')
 

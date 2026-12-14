@@ -54,6 +54,11 @@ class PortalHandoffTests(unittest.TestCase):
         self.assertEqual(app_sign_ins.connected('paperless-tokens', 'a@example.com'), 'token-one')
         self.assertIsNone(app_sign_ins.connected('tapo-password', 'a@example.com'))
 
+    def test_takes_a_photos_token(self):
+        self.drop({'photos-accounts': {'token': 'own-token'}})
+        take(self.security)
+        self.assertEqual(app_sign_ins.connected('photos-accounts', 'a@example.com'), {'token': 'own-token'})
+
     def test_a_sign_in_the_person_already_has_is_kept(self):
         app_sign_ins.store('paperless-tokens', 'a@example.com', 'mine')
         self.drop({'paperless-tokens': 'other'})

@@ -4,7 +4,7 @@ from unittest.mock import patch
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 
-from portal.integrations.lychee import LycheeAdapter
+from portal.integrations.lychee import LycheeAdapter, api_token
 from portal.integrations.native_http import NativeError
 from portal.models import User
 
@@ -45,7 +45,8 @@ class LycheeAdapterTests(TestCase):
 
     def setUp(self):
         self.fake = FakeLychee(rows=[{'id': 1, 'username': 'shared-photos@example.com', 'may_administrate': False}])
-        self.adapter = LycheeAdapter('https://photos.example', TOKEN, client_factory=self.fake.factory())
+        self.adapter = LycheeAdapter('https://photos.example', TOKEN, client_factory=self.fake.factory(),
+                                     token_for=lambda base, name, password: 'own-token')
         self.user = SimpleNamespace(email='Sam@Example.com', display_name='Sam', role='user')
 
     def test_list_accounts_uses_the_admin_token_and_returns_usernames(self):
@@ -63,6 +64,47 @@ class LycheeAdapterTests(TestCase):
         receipt.rollback()
         self.assertEqual(self.fake.calls[-1][:2], ('DELETE', '/api/v2/UserManagement'))
         self.assertEqual(self.fake.sent[-1], {'id': 7})
+
+    def test_their_card_gets_their_own_token(self):
+        receipt = self.adapter.provision(user=self.user, password='Sam-passphrase-42', mode='isolated')
+        self.assertEqual(receipt.sign_in, ('photos-accounts', {'token': 'own-token'}))
+
+    def test_a_token_failure_never_fails_the_join(self):
+        def refuse(*args):
+            raise OSError('down')
+        self.adapter.token_for = refuse
+        receipt = self.adapter.provision(user=self.user, password='Sam-passphrase-42', mode='isolated')
+        self.assertIsNone(receipt.sign_in)
+
+    def test_the_token_is_made_inside_a_signed_in_session(self):
+        seen = []
+
+        class Reply:
+            def __init__(self, cookies, body):
+                self.headers = SimpleNamespace(get_all=lambda name: cookies)
+                self.body = body
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self, size):
+                return self.body
+
+        replies = iter([Reply(['XSRF-TOKEN=a%3D; Secure', 'lychee_session=one; Secure'], b''),
+                        Reply(['lychee_session=two; Secure'], b''), Reply([], b'{"token": "own-token"}')])
+
+        def open_(request, timeout):
+            seen.append((request.full_url, dict(request.header_items())))
+            return next(replies)
+
+        opener = SimpleNamespace(open=open_)
+        self.assertEqual(api_token('http://lychee:8000', 'sam@example.com', 'pw', opener=opener), 'own-token')
+        self.assertEqual([url.rsplit('/', 1)[1] for url, _ in seen], ['', 'Auth::login', 'Profile::resetToken'])
+        self.assertEqual(seen[1][1]['X-xsrf-token'], 'a=')
+        self.assertIn('lychee_session=two', seen[2][1]['Cookie'])
 
     def test_an_existing_account_is_never_adopted(self):
         self.fake.rows.append({'id': 2, 'username': 'Sam@Example.com'})
