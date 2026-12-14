@@ -2282,11 +2282,6 @@ function dashboardHomeEnvironmentValueSlotHtml(options = {}) {
   return `<span class="${dashboardHomeEnvironmentEscAttr(options.contentClass || "")}">${dashboardHomeEnvironmentEsc(value)}</span>`;
 }
 
-function dashboardHomeEnvironmentAqiValue(snapshot = dashboardHomeEnvironmentSnapshot()) {
-  const aqi = dashboardHomeEnvironmentNumber(snapshot.air_quality?.aqi);
-  return aqi === null ? "" : `AQI ${Math.round(aqi)}`;
-}
-
 function dashboardHomeEnvironmentAqiLabel(snapshot = dashboardHomeEnvironmentSnapshot()) {
   const aqi = dashboardHomeEnvironmentNumber(snapshot.air_quality?.aqi);
   const category = String(snapshot.air_quality?.label || "Unavailable").trim() || "Unavailable";
@@ -2340,135 +2335,262 @@ function dashboardHomeEnvironmentMetricHtml(metric = {}) {
   `;
 }
 
-// Outdoor readings that can take the second hero slot when they get pressing.
-// A reading is pressing once it reaches its line; the one furthest past its
-// line wins, and air quality is the default when nothing is pressing.
-const DASHBOARD_HOME_ENVIRONMENT_FOCUS = [
-  { id: "air_quality", line: 101, read: (s) => s.air_quality?.aqi },
-  { id: "outdoor_humidity", line: 90, read: (s) => s.outdoor?.humidity_percent },
-  { id: "wind", line: 20, read: (s) => s.outdoor?.wind_mph },
-  { id: "precip", line: 50, read: (s) => s.outdoor?.precip_chance_percent }
+// The Home weather tile: hero, forecast paragraph, gauges, the sun or moon arc, then the rooms.
+const DASHBOARD_HOME_ENVIRONMENT_DAY = 86400;
+const DASHBOARD_HOME_ENVIRONMENT_ARC_STEP = 300;
+const DASHBOARD_HOME_ENVIRONMENT_DRIFT_SECONDS = 180;
+const DASHBOARD_HOME_ENVIRONMENT_RING = 2 * Math.PI * 20;
+// Air quality fills its ring against the top of "Very Unhealthy".
+const DASHBOARD_HOME_ENVIRONMENT_AQI_FULL = 300;
+const DASHBOARD_HOME_ENVIRONMENT_ROOM_ICONS = [
+  [/living|lounge|family|den/i, "koti-fa-couch"],
+  [/bed/i, "koti-fa-bed"],
+  [/office|study|desk/i, "koti-fa-laptop"],
+  [/kitchen|dining/i, "koti-fa-kitchen-set"],
+  [/bath/i, "koti-fa-bath"]
 ];
-const DASHBOARD_HOME_ENVIRONMENT_HOLD = 0.9;
-let dashboardHomeEnvironmentFocusHeld = "";
 
-function dashboardHomeEnvironmentFocusRatios(snapshot = {}) {
-  const raining = /rain|drizzle|shower|thunder/i.test(String(snapshot.outdoor?.condition || ""));
-  const ratios = {};
-
-  DASHBOARD_HOME_ENVIRONMENT_FOCUS.forEach(({ id, line, read }) => {
-    const value = Number(read(snapshot));
-    let ratio = read(snapshot) == null || !Number.isFinite(value) ? 0 : value / line;
-    if (id === "precip" && raining) ratio = Math.max(ratio, 1);
-    ratios[id] = ratio;
-  });
-
-  return ratios;
+function dashboardHomeEnvironmentText(value, suffix = "") {
+  const number = dashboardHomeEnvironmentNumber(value);
+  return number === null ? "—" : `${Math.round(number)}${suffix}`;
 }
 
-function dashboardHomeEnvironmentFocusId(snapshot = {}) {
-  const ratios = dashboardHomeEnvironmentFocusRatios(snapshot);
-  let best = "";
+// The share of the moon that is lit, from its mean cycle; good to a few percent.
+function dashboardHomeEnvironmentMoon(nowSeconds) {
+  const synodic = 29.530588853 * DASHBOARD_HOME_ENVIRONMENT_DAY;
+  const newMoon = 947182440; // 2000-01-06 18:14 UTC
+  const age = ((((nowSeconds - newMoon) % synodic) + synodic) % synodic) / synodic;
+  const lit = (1 - Math.cos(2 * Math.PI * age)) / 2;
+  const waxing = age < 0.5;
+  const label = lit < 0.02 ? "New moon" : lit > 0.98 ? "Full moon" : waxing ? "Waxing" : "Waning";
 
-  DASHBOARD_HOME_ENVIRONMENT_FOCUS.forEach(({ id }) => {
-    if (ratios[id] >= 1 && (!best || ratios[id] > ratios[best])) best = id;
-  });
+  return { lit, waxing, label };
+}
 
-  // Hold a promoted reading until it falls well below its line, so a value
-  // hovering at the line does not flip the tile on every refresh.
-  const held = dashboardHomeEnvironmentFocusHeld;
-  if (held && held !== "air_quality" && ratios[held] >= DASHBOARD_HOME_ENVIRONMENT_HOLD && (!best || best === held)) {
-    return held;
+function dashboardHomeEnvironmentMoonSvg(moon) {
+  const rx = (Math.abs(1 - 2 * moon.lit) * 10).toFixed(1);
+  const sweep = moon.lit < 0.5 ? 0 : 1;
+  const mirror = moon.waxing ? "" : ' transform="matrix(-1 0 0 1 24 0)"';
+
+  return `<svg class="dashboard-home-environment-moon" viewBox="0 0 24 24" aria-hidden="true">
+    <circle class="dashboard-home-environment-moon-dark" cx="12" cy="12" r="10"/>
+    <path class="dashboard-home-environment-moon-lit"${mirror} d="M12 2A10 10 0 0 1 12 22A${rx} 10 0 0 ${sweep} 12 2Z"/>
+  </svg>`;
+}
+
+// Where today stands: daytime runs sunrise to sunset, night the rest of the day. The position moves in
+// five-minute steps so the tile is not rebuilt on every status update.
+function dashboardHomeEnvironmentSky(sun, nowSeconds) {
+  const rise = dashboardHomeEnvironmentNumber(sun?.sunrise);
+  const set = dashboardHomeEnvironmentNumber(sun?.sunset);
+  const day = DASHBOARD_HOME_ENVIRONMENT_DAY;
+
+  if (rise === null || set === null || set <= rise || set - rise >= day) return null;
+
+  const now = Math.floor(nowSeconds / DASHBOARD_HOME_ENVIRONMENT_ARC_STEP) * DASHBOARD_HOME_ENVIRONMENT_ARC_STEP;
+  const since = (((now - rise) % day) + day) % day;
+  const length = set - rise;
+  const night = since >= length;
+  const t = night ? (since - length) / (day - length) : since / length;
+
+  return { night, t, rise, set };
+}
+
+function dashboardHomeEnvironmentClock(seconds) {
+  return new Date(seconds * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+function dashboardHomeEnvironmentSkyHtml(sun, nowSeconds) {
+  const sky = dashboardHomeEnvironmentSky(sun, nowSeconds);
+  let body = "";
+  let first = "—";
+  let next = "—";
+
+  if (sky) {
+    const rise = `${dashboardHomeEnvironmentClock(sky.rise)} rise`;
+    const set = `${dashboardHomeEnvironmentClock(sky.set)} set`;
+    [first, next] = sky.night ? [set, rise] : [rise, set];
+    // The curve below, as percentages of its box: x is linear and y is the quadratic.
+    const left = (5 + 90 * sky.t).toFixed(1);
+    const top = (96 - 328 * sky.t * (1 - sky.t)).toFixed(1);
+    const shape = sky.night
+      ? dashboardHomeEnvironmentMoonSvg(dashboardHomeEnvironmentMoon(nowSeconds))
+      : '<span class="dashboard-home-environment-sun"></span>';
+    body = `<span class="dashboard-home-environment-sky-body" data-sky="${sky.night ? "night" : "day"}" style="left: ${left}%; top: ${top}%">${shape}</span>`;
   }
 
-  dashboardHomeEnvironmentFocusHeld = best || "air_quality";
-  return dashboardHomeEnvironmentFocusHeld;
+  return `
+    <span class="dashboard-home-environment-sky">
+      <span class="dashboard-home-environment-arc" aria-hidden="true">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M5 96 Q50 -68 95 96"/></svg>
+        ${body}
+      </span>
+      <span class="dashboard-home-environment-sky-times">
+        <span>${dashboardHomeEnvironmentEsc(first)}</span>
+        <span class="dashboard-home-environment-sky-next">${dashboardHomeEnvironmentEsc(next)}</span>
+      </span>
+    </span>
+  `;
+}
+
+// Patches of cloud round the ring, covering the same share of it as the sky.
+function dashboardHomeEnvironmentCloudSvg(percent) {
+  const frac = Math.min(100, Math.max(0, dashboardHomeEnvironmentNumber(percent) ?? 0)) / 100;
+  const weights = [0.46, 0.32, 0.22];
+  const gap = 360 * (1 - frac) / weights.length;
+  const circle = (degrees, radius, r) => {
+    const angle = (degrees - 90) * Math.PI / 180;
+    return `<circle cx="${(22 + radius * Math.cos(angle)).toFixed(1)}" cy="${(22 + radius * Math.sin(angle)).toFixed(1)}" r="${r}"/>`;
+  };
+  let puffs = "";
+  let at = 0;
+
+  if (frac > 0) {
+    weights.forEach((weight) => {
+      const span = 360 * frac * weight;
+      const count = Math.max(2, Math.round(span * Math.PI / 180 * 19 / 4.5) + 1);
+
+      for (let i = 0; i < count; i += 1) {
+        const degrees = at + span * i / (count - 1);
+        const end = i === 0 || i === count - 1;
+        const [r, out] = end ? [2.2, 0] : i % 2 ? [3.8, 0.8] : [3, 0.2];
+        puffs += circle(degrees, 18.5 + out, r) + circle(degrees, 17.8, 2);
+      }
+
+      at += span + gap;
+    });
+  }
+
+  return `<svg viewBox="0 0 44 44" aria-hidden="true">
+    <circle class="dashboard-home-environment-track" cx="22" cy="22" r="19"/>
+    <g class="dashboard-home-environment-drift">${puffs}</g>
+  </svg>`;
+}
+
+function dashboardHomeEnvironmentRingSvg(frac) {
+  const share = Math.min(1, Math.max(0, Number(frac) || 0));
+  const length = DASHBOARD_HOME_ENVIRONMENT_RING;
+  const fill = share
+    ? `<circle class="dashboard-home-environment-fill" cx="22" cy="22" r="20" stroke-dasharray="${(length * share).toFixed(1)} ${length.toFixed(1)}"/>`
+    : "";
+
+  return `<svg viewBox="0 0 44 44" aria-hidden="true">
+    <circle class="dashboard-home-environment-track" cx="22" cy="22" r="20"/>
+    <g transform="rotate(-90 22 22)">${fill}</g>
+  </svg>`;
+}
+
+// One reading: a gauge (ring) or a plain circle, its value and what it is.
+function dashboardHomeEnvironmentGaugeHtml({ id, ring = "", icon, value, label }) {
+  const circle = ring
+    ? `<span class="dashboard-home-environment-ring">${ring}${icon}</span>`
+    : `<span class="ui-icon-circle dashboard-home-mode-circle dashboard-home-environment-circle">${icon}</span>`;
+
+  return `
+    <span class="dashboard-home-environment-gauge" data-environment-gauge="${id}">
+      ${circle}
+      ${dashboardHomeEnvironmentValueSlotHtml({
+        key: `home-environment:${id}:value`,
+        value,
+        placeholder: "—",
+        slotClass: "dashboard-home-environment-gauge-value",
+        ready: value !== "—"
+      })}
+      <span class="dashboard-home-environment-gauge-label">${dashboardHomeEnvironmentEsc(label)}</span>
+    </span>
+  `;
+}
+
+function dashboardHomeEnvironmentGaugesHtml(snapshot, nowSeconds) {
+  const outdoor = snapshot.outdoor || {};
+  const icon = (name) => `<span class="koti-icon koti-fa-${name} dashboard-home-environment-glyph" aria-hidden="true"></span>`;
+  const share = (value, full = 100) => (dashboardHomeEnvironmentNumber(value) ?? 0) / full;
+  const moon = dashboardHomeEnvironmentMoon(nowSeconds);
+  const rain = dashboardHomeEnvironmentNumber(outdoor.rain_next_6h_in);
+  const wind = dashboardHomeEnvironmentText(outdoor.wind_mph);
+  const aqi = dashboardHomeEnvironmentNumber(snapshot.air_quality?.aqi);
+  const category = dashboardHomeEnvironmentAqiLabel(snapshot);
+
+  // Columns, two rows of four: humidity over dew point, cloud over wind,
+  // rain chance over rain amount, air quality over the moon.
+  return [
+    { id: "outdoor_humidity", ring: dashboardHomeEnvironmentRingSvg(share(outdoor.humidity_percent)), icon: icon("droplet"), value: dashboardHomeEnvironmentText(outdoor.humidity_percent, "%"), label: "Humidity" },
+    { id: "cloud", ring: dashboardHomeEnvironmentCloudSvg(outdoor.cloud_cover_percent), icon: icon("earth-americas"), value: dashboardHomeEnvironmentText(outdoor.cloud_cover_percent, "%"), label: "Cloud" },
+    { id: "precip", ring: dashboardHomeEnvironmentRingSvg(share(outdoor.precip_chance_percent)), icon: icon("umbrella"), value: dashboardHomeEnvironmentText(outdoor.precip_chance_percent, "%"), label: "Rain chance" },
+    { id: "air_quality", ring: dashboardHomeEnvironmentRingSvg(share(aqi, DASHBOARD_HOME_ENVIRONMENT_AQI_FULL)), icon: icon("leaf"), value: dashboardHomeEnvironmentText(aqi), label: aqi === null ? "Air quality" : `AQI ${category.toLowerCase()}` },
+    { id: "dew_point", icon: icon("temperature-half"), value: dashboardHomeEnvironmentText(outdoor.dew_point_f, "°F"), label: "Dew point" },
+    { id: "wind", icon: icon("wind"), value: wind === "—" ? wind : `${wind} ${outdoor.wind_direction || ""}`.trim(), label: "Wind" },
+    { id: "rain_amount", icon: icon("cloud-rain"), value: rain === null ? "—" : `${rain} in`, label: "Next 6 h" },
+    { id: "moon", icon: dashboardHomeEnvironmentMoonSvg(moon), value: `${Math.round(moon.lit * 100)}%`, label: moon.label }
+  ].map(dashboardHomeEnvironmentGaugeHtml).join("");
+}
+
+function dashboardHomeEnvironmentRoomsHtml(snapshot) {
+  const devices = (typeof window.dashboardEnvironmentIndoorDevices === "function"
+    ? window.dashboardEnvironmentIndoorDevices(snapshot)
+    : snapshot.indoor?.devices || [])
+    .filter((device) => dashboardHomeEnvironmentNumber(device.temperature_f) !== null
+      || dashboardHomeEnvironmentNumber(device.humidity_percent) !== null);
+
+  if (!devices.length) return "";
+
+  const zoneOf = (device) => {
+    const zone = String(device.zone_name || "").trim();
+    return zone === "Unassigned" ? "" : zone;
+  };
+
+  const rows = devices.map((device) => {
+    const zone = zoneOf(device);
+    // Two sensors in one room are told apart by their own names.
+    const shared = zone && devices.filter((other) => zoneOf(other) === zone).length > 1;
+    const name = zone && !shared ? zone : String(device.name || zone || "Sensor");
+    const match = DASHBOARD_HOME_ENVIRONMENT_ROOM_ICONS.find(([pattern]) => pattern.test(zone || name));
+
+    return `
+      <span class="dashboard-home-environment-room">
+        <span class="koti-icon ${match ? match[1] : "koti-fa-temperature-half"} dashboard-home-environment-room-icon" aria-hidden="true"></span>
+        <span class="dashboard-home-environment-room-name">${dashboardHomeEnvironmentEsc(name)}</span>
+        <span class="dashboard-home-environment-room-temp">${dashboardHomeEnvironmentText(device.temperature_f, "°")}</span>
+        <span class="dashboard-home-environment-room-humidity"><span class="koti-icon koti-fa-droplet" aria-hidden="true"></span>${dashboardHomeEnvironmentText(device.humidity_percent, "%")}</span>
+      </span>
+    `;
+  }).join("");
+
+  return `<span class="dashboard-home-environment-rooms">${rows}</span>`;
+}
+
+// A rebuilt tile takes up the clouds' turn where the clock has it, so they do not jump back.
+function dashboardHomeEnvironmentResumeDrift(slot, nowSeconds = Date.now() / 1000) {
+  const drift = slot?.querySelector?.(".dashboard-home-environment-drift");
+  if (drift) drift.style.animationDelay = `-${Math.floor(nowSeconds % DASHBOARD_HOME_ENVIRONMENT_DRIFT_SECONDS)}s`;
 }
 
 function dashboardHomeEnvironmentLoadingSection() {
   const snapshot = dashboardHomeEnvironmentSnapshot();
+  const nowSeconds = Date.now() / 1000;
   const aqiColor = String(snapshot.air_quality?.color || "").trim();
   const aqiStyle = aqiColor ? ` style="--environment-aqi-color: ${dashboardHomeEnvironmentEscAttr(aqiColor)}"` : "";
-  const airQualityReady = !!(snapshot.air_quality && typeof snapshot.air_quality === "object" && Object.keys(snapshot.air_quality).length);
-  const outdoorReady = !!String(snapshot.outdoor?.condition || snapshot.outdoor?.icon || snapshot.outdoor?.temperature_text || snapshot.outdoor?.updated_at || "").trim();
   const outdoor = snapshot.outdoor || {};
-  const numberText = (value, suffix) => (value == null || !Number.isFinite(Number(value)) ? "—" : `${Math.round(Number(value))}${suffix}`);
-
-  const focusId = dashboardHomeEnvironmentFocusId(snapshot);
-  const readings = {
-    air_quality: {
-      id: "air_quality",
-      icon: "eco",
-      value: dashboardHomeEnvironmentAqiValue(snapshot),
-      label: dashboardHomeEnvironmentAqiLabel(snapshot),
-      valueReady: airQualityReady,
-      labelReady: airQualityReady,
-      labelFades: true
-    },
-    outdoor_humidity: {
-      id: "outdoor_humidity",
-      icon: "water_drop",
-      value: numberText(outdoor.humidity_percent, "%"),
-      label: "Humidity",
-      valueReady: outdoorReady
-    },
-    wind: {
-      id: "wind",
-      icon: "air",
-      value: [numberText(outdoor.wind_mph, ""), outdoor.wind_direction].filter((part) => part && part !== "—").join(" ") || "—",
-      label: "Wind",
-      valueReady: outdoorReady
-    },
-    precip: {
-      id: "precip",
-      icon: "rainy",
-      value: numberText(outdoor.precip_chance_percent, "%"),
-      label: focusId === "precip" ? "Chance of rain" : "Precip",
-      valueReady: outdoorReady
-    }
-  };
-  const lowerIds = DASHBOARD_HOME_ENVIRONMENT_FOCUS.map((entry) => entry.id).filter((id) => id !== focusId);
+  const outdoorReady = !!String(outdoor.condition || outdoor.icon || outdoor.temperature_text || outdoor.updated_at || "").trim();
+  const forecast = String(outdoor.forecast_text || "").trim();
+  const forecastName = String(outdoor.forecast_name || "").trim();
 
   return `
     <button class="dashboard-home-card dashboard-home-environment-section" type="button" data-dashboard-action="show-environment-modal" aria-label="Open weather and conditions"${aqiStyle}>
-      <div class="dashboard-home-environment-grid">
-        <section class="dashboard-home-environment-group dashboard-home-environment-group-outdoor" data-environment-focus="${dashboardHomeEnvironmentEscAttr(focusId)}">
-          <div class="dashboard-home-environment-hero">
-            ${dashboardHomeEnvironmentMetricHtml({
-              id: "outdoor",
-              icon: dashboardHomeEnvironmentIconName("", "outdoor"),
-              value: snapshot.outdoor?.temperature_text || "",
-              label: String(outdoor.condition || "Outdoor"),
-              valueReady: outdoorReady,
-              hero: true
-            })}
-            ${dashboardHomeEnvironmentMetricHtml({ ...readings[focusId], hero: true })}
-          </div>
-          <div class="dashboard-home-environment-group-metrics dashboard-home-environment-lower">
-            ${lowerIds.map((id) => dashboardHomeEnvironmentMetricHtml({ ...readings[id], noLabel: true })).join("")}
-          </div>
-        </section>
-
-        <span class="dashboard-home-environment-house" aria-hidden="true"></span>
-        <section class="dashboard-home-environment-group dashboard-home-environment-group-indoor">
-          <div class="dashboard-home-environment-group-metrics">
-            ${dashboardHomeEnvironmentMetricHtml({
-              id: "indoor_temp",
-              icon: "device_thermostat",
-              value: snapshot.indoor?.temperature_text || "",
-              label: "Indoor",
-              noLabel: true
-            })}
-            ${dashboardHomeEnvironmentMetricHtml({
-              id: "humidity",
-              icon: "water_drop",
-              value: snapshot.indoor?.humidity_text || "",
-              label: "Indoor humidity",
-              noLabel: true
-            })}
-          </div>
-        </section>
-      </div>
+      ${dashboardHomeEnvironmentMetricHtml({
+        id: "outdoor",
+        icon: dashboardHomeEnvironmentIconName("", "outdoor"),
+        value: outdoor.temperature_text || "",
+        label: String(outdoor.condition || "Outdoor"),
+        valueReady: outdoorReady,
+        hero: true
+      })}
+      <span class="dashboard-home-environment-forecast">${forecast
+        ? dashboardHomeEnvironmentEsc(forecastName ? `${forecastName}: ${forecast}` : forecast)
+        : ""}</span>
+      <span class="dashboard-home-environment-gauges">${dashboardHomeEnvironmentGaugesHtml(snapshot, nowSeconds)}</span>
+      ${dashboardHomeEnvironmentSkyHtml(snapshot.sun, nowSeconds)}
+      ${dashboardHomeEnvironmentRoomsHtml(snapshot)}
     </button>
   `;
 }
@@ -2703,6 +2825,7 @@ window.renderDashboardHome = function () {
   if (weatherSlot && weatherSlot.__dashboardHomeWeatherMarkup !== weatherMarkup) {
     weatherSlot.innerHTML = weatherMarkup;
     weatherSlot.__dashboardHomeWeatherMarkup = weatherMarkup;
+    dashboardHomeEnvironmentResumeDrift(weatherSlot);
   }
 
   if (!syncDashboardHomeFoundSection(homeControls, S.currentClients || [])) {

@@ -454,6 +454,9 @@
     ));
   }
 
+  // The Home tile lists the same one-entry-per-sensor rooms.
+  window.dashboardEnvironmentIndoorDevices = environmentIndoorDevices;
+
   function environmentIndoorDeviceHtml(device = {}, showName = false) {
     return `
       <div class="matter-environment-device">

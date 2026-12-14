@@ -1705,94 +1705,13 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 /*
  * Home weather tile only (every rule below is scoped to the Home card; the
  * Environment window reuses the generic classes above and keeps its own look).
- * One five-column grid: the hero row (outdoor temperature, then the promoted
- * reading) on top, and the five readings on the bottom row, one per column,
- * outdoor on the left and the two indoor ones on the right over the house.
- * The card has no bottom padding, so the house is planted in the ground.
+ * Top to bottom: hero, forecast paragraph, two rows of four readings, the sun
+ * or moon arc, and the rooms in a band that runs to the card's foot.
  */
 .dashboard-home .dashboard-home-environment-section {
   padding-block-end: 0;
 }
 
-.dashboard-home-environment-section .dashboard-home-environment-grid {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  grid-template-rows: auto auto;
-  align-items: end;
-  gap: 0;
-  position: relative;
-}
-
-.dashboard-home-environment-section .dashboard-home-environment-group {
-  padding: 0;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-}
-
-/* The groups only carry meaning; their children are the grid items. */
-.dashboard-home-environment-section :is(.dashboard-home-environment-group, .dashboard-home-environment-group-metrics) {
-  display: contents;
-}
-
-.dashboard-home-environment-section .dashboard-home-environment-metric:not(.dashboard-home-environment-metric-hero) {
-  grid-row: 2;
-  padding-block-end: var(--outer-space);
-}
-
-.dashboard-home-environment-section .dashboard-home-environment-metric-indoor_temp {
-  grid-column: 4;
-}
-
-.dashboard-home-environment-section .dashboard-home-environment-metric-humidity {
-  grid-column: 5;
-}
-
-/* Solid house: a roof-peaked silhouette behind the two indoor readings, resting on the card's bottom edge. */
-.dashboard-home-environment-section .dashboard-home-environment-house {
-  /* The owner's slider numbers (2026-12-12): 85% of the tile's height, hanging 2% of itself off the bottom. */
-  position: absolute;
-  grid-column: 4 / 6;
-  grid-row: 1 / 3;
-  inset-inline: 0;
-  inset-block-end: 0;
-  block-size: 85%;
-  translate: 0 2%;
-  z-index: -1;
-  background: hsl(from var(--teal-4) h var(--watermark-teal-s, var(--watermark-s)) var(--watermark-teal-l, var(--watermark-l)));
-  /* A peaked silhouette whose corners are rounded like the Library's icon: a filled path with a round-joined
-     stroke that keeps its pixel width however the house stretches. */
-  -webkit-mask: var(--house-shape) no-repeat 0 0 / 100% 100%;
-  mask: var(--house-shape) no-repeat 0 0 / 100% 100%;
-  --house-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M50 7 L94 31 V130 H6 V31 Z' fill='%23000' stroke='%23000' stroke-width='12' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
-}
-
-/* The hero spans the three outdoor columns and stops one outer-space short of the house. */
-.dashboard-home-environment-section .dashboard-home-environment-hero {
-  display: grid;
-  grid-column: 1 / 4;
-  grid-row: 1;
-  grid-template-columns: repeat(2, auto);
-  justify-content: space-between;
-  gap: var(--inner-space);
-  padding-inline-end: var(--outer-space);
-  align-items: start;
-  margin-block-end: var(--outer-space);
-}
-
-/* Phone-width columns: tighten the hero so the tile fits without clipping. */
-@container home-column (max-width: 23.25rem) {
-  .dashboard-home-environment-section .dashboard-home-environment-hero {
-    gap: calc(var(--inner-space) * .5);
-  }
-
-  /* Only the first icon has to line up with the other cards; the second gives its box up to fit the value. */
-  .dashboard-home-environment-section .dashboard-home-environment-metric-hero + .dashboard-home-environment-metric-hero .dashboard-home-environment-icon-wrap {
-    inline-size: auto;
-  }
-
-}
-
-/* Hero metrics: icon at the left, a bigger value with its label beside it. */
 .dashboard-home-environment-section .dashboard-home-environment-metric.dashboard-home-environment-metric-hero {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -1822,6 +1741,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 
 /* The hero values use the card title font (.dashboard-home-nowplaying-title). */
 .dashboard-home-environment-section .dashboard-home-environment-metric-hero .dashboard-home-environment-value-slot {
+  justify-items: start;
   font-size: var(--dashboard-title-size);
   font-weight: 700;
   line-height: 1.15;
@@ -1832,8 +1752,248 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   white-space: nowrap;
 }
 
-.dashboard-home-environment-section .dashboard-home-environment-metric-hero .dashboard-home-environment-value-slot {
-  justify-items: start;
+/* Two lines are held before the forecast arrives, so nothing below is pushed down. */
+.dashboard-home-environment-forecast {
+  display: block;
+  min-block-size: 2.6em;
+}
+
+.dashboard-home-environment-gauges {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--outer-space) calc(var(--inner-space) * .5);
+}
+
+.dashboard-home-environment-gauge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-inline-size: 0;
+  text-align: center;
+}
+
+.dashboard-home-environment-ring,
+.dashboard-home-environment-circle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: var(--control-size);
+  block-size: var(--control-size);
+  margin-block-end: calc(var(--inner-space) * .5);
+}
+
+.dashboard-home .dashboard-home-environment-circle {
+  --ui-icon-circle-bg: var(--mode-circle-idle);
+  --ui-icon-circle-border-color: transparent;
+}
+
+.dashboard-home-environment-ring > svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+.dashboard-home-environment-track,
+.dashboard-home-environment-fill {
+  fill: none;
+  stroke-width: 4;
+}
+
+.dashboard-home-environment-track {
+  stroke: var(--mode-circle-idle);
+}
+
+.dashboard-home-environment-fill {
+  stroke: currentColor;
+  stroke-linecap: round;
+}
+
+.dashboard-home-environment-section .dashboard-home-environment-glyph,
+.dashboard-home-environment-section .dashboard-home-environment-moon {
+  --icon-size: calc(var(--control-size) * .48);
+  inline-size: var(--icon-size);
+  block-size: var(--icon-size);
+}
+
+[data-environment-gauge="outdoor_humidity"] .dashboard-home-environment-ring,
+[data-environment-gauge="dew_point"] .dashboard-home-environment-circle {
+  color: #A9DCF4;
+  --ui-icon-circle-color: #A9DCF4;
+}
+
+[data-environment-gauge="precip"] .dashboard-home-environment-ring,
+[data-environment-gauge="rain_amount"] .dashboard-home-environment-circle {
+  color: #9FC4E8;
+  --ui-icon-circle-color: #9FC4E8;
+  --environment-weather-cloud: #9FC4E8;
+}
+
+[data-environment-gauge="air_quality"] .dashboard-home-environment-ring {
+  color: var(--environment-aqi-color, var(--normal));
+}
+
+[data-environment-gauge="wind"] .dashboard-home-environment-circle {
+  --ui-icon-circle-color: #EFF3F0;
+}
+
+/* One colour for the dew point, not the room thermometer's red liquid. */
+.dashboard-home-environment-section [data-environment-gauge="dew_point"] .dashboard-home-environment-glyph {
+  --koti-icon-color: #A9DCF4;
+  --koti-thermometer-liquid-color: #A9DCF4;
+}
+
+/* The globe is two colours: blue sea, with green showing through where the glyph leaves the land open. */
+.dashboard-home-environment-section [data-environment-gauge="cloud"] .dashboard-home-environment-glyph {
+  color: #6FAFE0;
+  background: radial-gradient(circle closest-side, #6FBF73 90%, transparent 93%);
+}
+
+.dashboard-home-environment-drift {
+  fill: #EBF1F5;
+  transform-origin: 22px 22px;
+  animation: dashboard-home-environment-drift 180s linear infinite;
+}
+
+@keyframes dashboard-home-environment-drift {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-home-environment-drift {
+    animation: none;
+  }
+}
+
+[data-theme="light"] .dashboard-home-environment-drift {
+  fill: #8F9294;
+}
+
+[data-theme="light"] [data-environment-gauge="wind"] .dashboard-home-environment-circle {
+  --ui-icon-circle-color: var(--text);
+}
+
+.dashboard-home-environment-sky,
+.dashboard-home-environment-arc {
+  display: block;
+}
+
+.dashboard-home-environment-arc {
+  position: relative;
+  block-size: 5.25rem;
+  border-block-end: 3px solid var(--mode-circle-idle);
+}
+
+.dashboard-home-environment-arc > svg {
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-dasharray: 3 6;
+  stroke-linecap: round;
+}
+
+.dashboard-home-environment-arc > svg path {
+  vector-effect: non-scaling-stroke;
+}
+
+.dashboard-home-environment-sky-body {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  translate: -50% -50%;
+}
+
+.dashboard-home-environment-sun {
+  inline-size: 1rem;
+  block-size: 1rem;
+  border-radius: 50%;
+  background: #FFD900;
+  box-shadow: 0 0 .5rem #FFD90073;
+}
+
+.dashboard-home-environment-sky-body .dashboard-home-environment-moon {
+  inline-size: 1.4rem;
+  block-size: 1.4rem;
+}
+
+.dashboard-home-environment-moon-dark {
+  fill: #2c3636;
+}
+
+.dashboard-home-environment-moon-lit {
+  fill: #E8E9E3;
+}
+
+.dashboard-home-environment-sky-times {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--inner-space);
+  padding-block-start: calc(var(--inner-space) * .5);
+}
+
+.dashboard-home-environment-rooms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--outer-space) calc(var(--outer-space) * 2);
+  margin-inline: calc(1px - var(--outer-space));
+  padding: var(--outer-space);
+  /* The media cards' "Recently added" band colour: the footer colour, or a theme's own band colour. */
+  background: var(--dashboard-band-bg, var(--dashboard-footer-bg));
+}
+
+/* Without rooms the card keeps its normal foot. */
+.dashboard-home-environment-section > .dashboard-home-environment-sky:last-child {
+  padding-block-end: var(--outer-space);
+}
+
+.dashboard-home-environment-room {
+  display: flex;
+  align-items: center;
+  gap: var(--inner-space);
+  min-inline-size: 0;
+}
+
+.dashboard-home-environment-room-icon {
+  --icon-size: 1.15rem;
+}
+
+.dashboard-home-environment-room-name {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-home-environment-room-temp,
+.dashboard-home-environment-sky-next {
+  font-size: var(--dashboard-title-size);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.dashboard-home-environment-room-humidity {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(var(--inner-space) * .4);
+  min-inline-size: 3.2em;
+}
+
+.dashboard-home-environment-room-humidity .koti-icon {
+  --icon-size: .65rem;
+  color: #A9DCF4;
+}
+
+@container home-column (max-width: 30rem) {
+  .dashboard-home-environment-rooms {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .dashboard-home-environment-metric {
@@ -7137,7 +7297,12 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   .dashboard-home-jukebox-name,
   .dashboard-home-jukebox-by,
   .dashboard-home-environment-section .dashboard-home-environment-label,
-  .dashboard-home-environment-section .dashboard-home-environment-metric:not(.dashboard-home-environment-metric-hero) .dashboard-home-environment-value
+  .dashboard-home-environment-forecast,
+  .dashboard-home-environment-gauge-value,
+  .dashboard-home-environment-gauge-label,
+  .dashboard-home-environment-sky-times > span:not(.dashboard-home-environment-sky-next),
+  .dashboard-home-environment-room-name,
+  .dashboard-home-environment-room-humidity
 ) {
   font-weight: var(--dashboard-home-text-weight);
   line-height: var(--dashboard-home-text-line);

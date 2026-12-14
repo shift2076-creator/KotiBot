@@ -88,7 +88,6 @@ class WatermarkColourAndTitleSpaceTests(unittest.TestCase):
         for base, light in (("dark", "25%"), ("light", "75%")):
             css = (ROOT / f"static/css/theme-{base}.css").read_text(encoding="utf-8")
             self.assertIn(f"--watermark-s: 20%;\n  --watermark-l: {light};", css)
-        self.assertIn("var(--teal-4)", self.rule(".dashboard-home-environment-section .dashboard-home-environment-house"))
 
     def test_each_theme_carries_the_owners_watermark_numbers(self):
         for theme, lines in (
