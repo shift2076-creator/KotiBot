@@ -2660,8 +2660,8 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   text-align: center;
 }
 
-/* The Dashboard's search, between the title and the header buttons: a card-coloured bar with a bare icon for
-   each place to search. On is the secondary green, off the subdued grey. */
+/* The Dashboard's search, between the title and the header buttons: a card-coloured bar with bare buttons to
+   search the web or KotiBot. Also on the results page. */
 .dashboard-header-search {
   display: none;
   flex: 1 1 0;
@@ -2677,7 +2677,8 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   border-radius: calc(var(--control-size) / 2 + .375rem);
 }
 
-body:not([data-settings-page], [data-videos-open]) #dashboardHeader[data-dashboard-page="home"] .dashboard-header-search {
+body:not([data-settings-page], [data-videos-open]) #dashboardHeader[data-dashboard-page="home"] .dashboard-header-search,
+body[data-search-open] .dashboard-header-search {
   display: flex;
 }
 
@@ -2709,13 +2710,6 @@ body:not([data-settings-page], [data-videos-open]) #dashboardHeader[data-dashboa
   opacity: .7;
 }
 
-.dashboard-header-scopes {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: calc(var(--inner-space) * .5);
-}
-
 .dashboard-header-scope {
   display: flex;
   align-items: center;
@@ -2727,21 +2721,19 @@ body:not([data-settings-page], [data-videos-open]) #dashboardHeader[data-dashboa
   border: 0;
   border-radius: 50%;
   cursor: pointer;
-  --koti-icon-color: color-mix(in srgb, color-mix(in srgb, var(--text) 62%, var(--dashboard-aside-bg)) 82%, var(--teal-3));
-}
-
-.dashboard-header-scope[aria-pressed="true"] {
   --koti-icon-color: var(--crumb);
 }
 
-/* No circle behind a place, hovered or just tapped. */
+.dashboard-header-kotibot {
+  inline-size: var(--circle-glyph-size);
+  aspect-ratio: 1 / 1;
+  background: url("/static/img/favicons/favicon.svg") center / contain no-repeat;
+}
+
+/* No circle behind a button, hovered or just tapped. */
 .dashboard-header-search .dashboard-header-scope:is(:hover, :focus, :active) {
   background: none;
   box-shadow: none;
-}
-
-.dashboard-header-scope-all {
-  margin-inline-start: var(--outer-space);
 }
 
 .dashboard-header-search :is(.dashboard-header-search-input, .dashboard-header-scope, .dashboard-header-search-mark):focus-visible {
@@ -6010,6 +6002,355 @@ button:hover,
   background: transparent;
   border: 0;
   box-shadow: none;
+}
+
+/* KotiBot search results (static/js/dashboard-search-page.js). While they show, the other page sections stay
+   hidden. A wider main column and a side column for the person's own things; one column when either is empty. */
+body[data-search-open] .app-main > section:not(#sectionSearch) {
+  display: none !important;
+}
+
+.search-page {
+  container: search-page / inline-size;
+  padding-block-start: 0;
+  color: var(--text);
+}
+
+.search-page[hidden] {
+  display: none;
+}
+
+.search-message {
+  margin: 0;
+  padding: var(--outer-space);
+}
+
+.search-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: start;
+  gap: calc(var(--outer-space) * 2);
+}
+
+.search-columns.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.search-main,
+.search-side,
+.search-section,
+.search-contacts {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  gap: var(--outer-space);
+}
+
+.search-side {
+  gap: calc(var(--outer-space) * 2);
+}
+
+.search-panel,
+.search-card {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  gap: var(--outer-space);
+  padding: var(--outer-space);
+  background: var(--dashboard-aside-bg);
+  border-radius: var(--outer-radius);
+}
+
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: var(--outer-space);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.search-row-body {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.search-row-title,
+.search-card-title,
+.search-contact-body strong {
+  font-size: var(--dashboard-title-size);
+  font-weight: 700;
+}
+
+.search-row-source,
+.search-card-meta {
+  color: var(--muted);
+}
+
+.search-dot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--control-size);
+  block-size: var(--control-size);
+  border-radius: 50%;
+  background: var(--paper-teal);
+  --koti-icon-color: #fff;
+}
+
+.search-dot .koti-icon,
+.search-head .koti-icon {
+  --icon-size: var(--circle-glyph-size);
+}
+
+.search-dot[data-service="feed"] { background: var(--paper-orange); }
+.search-dot[data-service="theater"],
+.search-dot[data-service="jukebox"] { background: var(--paper-red); }
+.search-dot[data-service="library"] { background: var(--paper-green); }
+.search-dot[data-service="arcade"] { background: var(--paper-purple); }
+
+.search-row.is-featured .search-row-body {
+  gap: calc(var(--inner-space) * .5);
+}
+
+.search-media {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--outer-space);
+}
+
+.search-card {
+  text-align: start;
+}
+
+.search-head {
+  display: flex;
+  align-items: center;
+  gap: var(--outer-space);
+  min-block-size: var(--control-size);
+  --koti-icon-color: var(--text);
+}
+
+.search-head-mark {
+  display: flex;
+  justify-content: center;
+  inline-size: var(--control-size);
+}
+
+.search-head h2 {
+  margin: 0;
+  font-size: var(--dashboard-title-size);
+}
+
+.search-cover,
+.search-shot,
+.search-thumb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 0;
+  background: color-mix(in srgb, var(--text) 10%, var(--dashboard-aside-bg));
+  border: 0;
+  border-radius: var(--inner-radius);
+  color: #fff;
+}
+
+.search-cover {
+  align-self: center;
+  inline-size: 100%;
+  max-inline-size: 15rem;
+  aspect-ratio: 2 / 3;
+}
+
+:is(.search-cover, .search-shot, .search-thumb) img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.search-cover img {
+  object-fit: contain;
+}
+
+.search-initial {
+  font-size: var(--dashboard-title-size);
+}
+
+.search-card-title,
+.search-card-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-card .dashboard-home-nowplaying-controls {
+  margin-block-start: auto;
+}
+
+.search-card[data-service="arcade"] .dashboard-home-nowplaying-controls .dashboard-home-light-btn.is-primary .dashboard-home-mode-circle {
+  --ui-icon-circle-bg: var(--purple-5);
+}
+
+.search-card[data-service="library"] .dashboard-home-nowplaying-controls .dashboard-home-light-btn.is-primary .dashboard-home-mode-circle {
+  --ui-icon-circle-bg: var(--green-5);
+}
+
+.search-flow {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  perspective: 1100px;
+}
+
+.search-shot {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 22%;
+  inline-size: 56%;
+  block-size: 100%;
+  z-index: 3;
+  cursor: pointer;
+}
+
+.search-shot:not([data-slot="0"]) {
+  inset-block-start: 13%;
+  inline-size: 40%;
+  block-size: 74%;
+  z-index: 2;
+  filter: brightness(.75);
+}
+
+.search-shot[data-slot="-1"] { inset-inline-start: 9%; transform: rotateY(38deg); }
+.search-shot[data-slot="1"] { inset-inline-start: 51%; transform: rotateY(-38deg); }
+.search-shot[data-slot="-2"] { inset-inline-start: 0; z-index: 1; transform: rotateY(48deg); filter: brightness(.55); }
+.search-shot[data-slot="2"] { inset-inline-start: 60%; z-index: 1; transform: rotateY(-48deg); filter: brightness(.55); }
+
+.search-shot-name {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  padding: var(--inner-space);
+  background: linear-gradient(transparent, rgb(0 0 0 / .7));
+  font-size: var(--dashboard-title-size);
+  font-weight: 700;
+}
+
+.search-strip {
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--inner-space) * .5);
+}
+
+.search-thumb {
+  flex: 0 1 4.75rem;
+  aspect-ratio: 4 / 3;
+  opacity: .5;
+  cursor: pointer;
+}
+
+.search-thumb[aria-pressed="true"] {
+  opacity: 1;
+}
+
+.search-contact {
+  display: flex;
+  overflow: hidden;
+  background: var(--paper);
+  border-radius: var(--outer-radius);
+  color: #2b3030;
+}
+
+.search-contact-initials {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 6rem;
+  background: var(--paper-teal);
+  color: #fff;
+  font-size: var(--dashboard-title-size);
+  font-weight: 700;
+}
+
+.search-contact-body {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  gap: calc(var(--inner-space) * .5);
+  padding: var(--outer-space);
+  overflow-wrap: anywhere;
+}
+
+.search-contact-body a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.search-papers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--outer-space);
+}
+
+.search-paper {
+  --paper-kind: var(--paper-grey);
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow: hidden;
+  background: var(--paper);
+  border-radius: var(--inner-radius);
+  color: #2b3030;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.search-paper[data-kind="pdf"] { --paper-kind: var(--paper-red); }
+.search-paper[data-kind="word"] { --paper-kind: var(--paper-orange); }
+.search-paper[data-kind="sheet"] { --paper-kind: var(--paper-green); }
+
+.search-paper-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--inner-space);
+  min-block-size: 8rem;
+  padding: var(--outer-space);
+  background: linear-gradient(var(--paper-kind) .5rem, transparent .5rem);
+  text-align: center;
+  --koti-icon-color: var(--paper-kind);
+}
+
+.search-paper-page .koti-icon {
+  --icon-size: var(--control-size);
+}
+
+.search-paper-foot {
+  display: flex;
+  flex-direction: column;
+  padding: var(--inner-space);
+  background: color-mix(in srgb, var(--paper) 90%, #2b3030);
+}
+
+/* A portrait or small window: one column, and the cards two to a row. */
+@container search-page (max-width: 60rem) {
+  .search-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container search-page (max-width: 40rem) {
+  .search-media {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* Videos page (static/js/dashboard-videos.js). While it is open the other page sections stay hidden. */

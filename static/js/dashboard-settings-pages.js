@@ -93,6 +93,7 @@
       return;
     }
 
+    window.hideSearchPage?.();
     window.hideVideosPage?.();
     document.body.dataset.settingsPage = id;
     writeCrumbs(id);

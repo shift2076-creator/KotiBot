@@ -65,17 +65,9 @@
         </div>
         <form id="headerSearch" class="dashboard-header-search" role="search">
           <a class="dashboard-header-search-mark" href="https://search.kotibot.lan/" target="_blank" rel="noopener" aria-label="Open SearXNG" title="Open SearXNG"><span class="koti-icon koti-fa-magnifying-glass" aria-hidden="true"></span></a>
-          <input class="dashboard-header-search-input" type="search" autocomplete="off" aria-label="Search" placeholder="Search everything">
-          <div class="dashboard-header-scopes" role="group" aria-label="Where to search">
-            {% for scope, label, glyph in [
-              ("web", "Web", "globe"), ("feed", "Feed", "rss"), ("documents", "Documents", "file-lines"),
-              ("photos", "Photos", "image"), ("contacts", "Contacts", "id-badge"), ("library", "Library", "landmark"),
-              ("arcade", "Arcade", ""), ("jukebox", "Jukebox", "itunes-note"), ("theater", "Theater", "clapperboard"),
-              ("wiki", "Wiki", "")] %}
-            <button class="dashboard-header-scope" type="button" data-search-scope="{{ scope }}" data-search-label="{{ label }}" aria-label="Search {{ label }}" title="{{ label }}" aria-pressed="true"><span class="koti-icon {{ 'koti-icon-joystick' if scope == 'arcade' else 'koti-icon-wiki-w' if scope == 'wiki' else 'koti-fa-' ~ glyph }}" aria-hidden="true"></span></button>
-            {% endfor %}
-            <button class="dashboard-header-scope dashboard-header-scope-all" type="button" data-search-all aria-label="Deselect all" title="Deselect all" aria-pressed="true"><span class="koti-icon koti-fa-check-double" aria-hidden="true"></span></button>
-          </div>
+          <input class="dashboard-header-search-input" type="search" autocomplete="off" aria-label="Search" placeholder="Search">
+          <button class="dashboard-header-scope" type="button" data-search-web aria-label="Search the web" title="Search the web"><span class="koti-icon koti-fa-globe" aria-hidden="true"></span></button>
+          <button class="dashboard-header-scope" type="submit" aria-label="Search KotiBot" title="Search KotiBot"><span class="dashboard-header-kotibot" aria-hidden="true"></span></button>
         </form>
         <div class="dashboard-header-nav" data-dashboard-header-nav>
           <div class="dashboard-header-tools smart-home-filter">
@@ -104,6 +96,7 @@
       </section>
 
       <section id="sectionVideos" class="section videos-page" aria-label="Videos" hidden></section>
+      <section id="sectionSearch" class="section search-page" aria-label="Search results" hidden></section>
       <div id="sectionSettings" class="settings-pages"></div>
 
       <section class="section" id="sectionLog" style="display:none;">
@@ -167,6 +160,7 @@
   <script src="{{ url_for('static', filename='js/dashboard-news-shelf.js') }}?v={{ static_version }}"></script>
   <script src="{{ url_for('static', filename='js/dashboard-documents-shelf.js') }}?v={{ static_version }}"></script>
   <script src="{{ url_for('static', filename='js/dashboard-videos.js') }}?v={{ static_version }}"></script>
+  <script src="{{ url_for('static', filename='js/dashboard-search-page.js') }}?v={{ static_version }}"></script>
   <script src="{{ url_for('static', filename='js/dashboard-android-sync.js') }}?v={{ static_version }}"></script>
   <script src="{{ url_for('static', filename='js/dashboard-settings-pages.js') }}?v={{ static_version }}"></script>
   <script src="{{ url_for('static', filename='js/dashboard-scene-switch.js') }}?v={{ static_version }}"></script>

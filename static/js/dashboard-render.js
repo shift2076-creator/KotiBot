@@ -2478,7 +2478,7 @@ window.dashboardHomeEnvironmentTileHtml = dashboardHomeEnvironmentLoadingSection
 function syncDashboardPageHeader() {
   const header = document.getElementById("dashboardHeader");
   if (!header) return null;
-  if (document.body.dataset.videosOpen || document.body.dataset.settingsPage) return header;
+  if (document.body.dataset.videosOpen || document.body.dataset.settingsPage || document.body.dataset.searchOpen) return header;
 
   const mode = dashboardPageHeaderMode();
 

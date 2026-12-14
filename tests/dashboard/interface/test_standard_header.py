@@ -85,8 +85,9 @@ class StandardHeaderTests(unittest.TestCase):
         brand, search, nav = (template.index(mark) for mark in
                               ('class="dashboard-header-brand"', 'id="headerSearch"', 'class="dashboard-header-nav"'))
         self.assertTrue(brand < search < nav)
-        for scope in ("web", "feed", "documents", "photos", "contacts", "library", "arcade", "jukebox", "theater", "wiki"):
-            self.assertIn(f'("{scope}", ', template)
+        for button in ('data-search-web aria-label="Search the web"', 'type="submit" aria-label="Search KotiBot"'):
+            self.assertIn(button, template)
+        self.assertNotIn("data-search-scope", template)
         self.assertIn('#dashboardHeader[data-dashboard-page="home"] .dashboard-header-search', self.css)
         self.assertNotIn("data-home-search", self.render)
 
