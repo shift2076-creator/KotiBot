@@ -609,6 +609,8 @@ class InstallationTransactionTests(unittest.TestCase):
             source.joinpath('tests/accounts/__init__.py').write_text('')
             source.joinpath('subsystems/jobs').mkdir(parents=True)
             source.joinpath('subsystems/jobs/maintenance.py').write_text('# runtime fixture\n')
+            source.joinpath('subsystems/services').mkdir(parents=True)
+            source.joinpath('subsystems/services/services_host.py').write_text('# helper fixture\n')
             source.joinpath('subsystems/jobs/builtin/music').mkdir(parents=True)
             source.joinpath('subsystems/jobs/builtin/music/job.json').write_text('{"name": "Music"}')
             source.joinpath('subsystems/jobs/builtin/music/run').write_text('#!/bin/sh\n')
@@ -882,7 +884,7 @@ class PackageTests(unittest.TestCase):
         for required in ('deploy/installer/install.py', 'deploy/installer/configuration.py', 'deploy/installer/native.py',
                          'subsystems/accounts/Dockerfile', 'subsystems/accounts/manage.py',
                          'subsystems/accounts/healthcheck.py', 'tests/accounts/__init__.py',
-                         'subsystems/jobs/maintenance.py'):
+                         'subsystems/jobs/maintenance.py', 'subsystems/services/services_host.py'):
             self.assertIn(required, names)
         self.assertFalse([n for n in names if n.startswith(('subsystems/jobs/cinema/', 'tools/', 'deploy/stack/docker-compose'))])
 

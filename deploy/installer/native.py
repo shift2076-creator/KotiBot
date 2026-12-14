@@ -83,6 +83,34 @@ def vault_configuration(document, container, config_root, mounted_data):
             'protect_admin': protect}
 
 
+def services_units(helper, jobs_dir, overrides):
+    """The Services page: KotiBot leaves a request in the Jobs folder, and only this root helper acts on it."""
+    jobs = str(jobs_dir)
+    return {
+        'kotibot-services.service': '''[Unit]
+Description=KotiBot change asked for from the Services page
+After=docker.service
+Requires=docker.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 ''' + str(helper) + ''' --jobs ''' + jobs + ''' --config ''' + str(overrides) + '''
+TimeoutStartSec=900
+''',
+        'kotibot-services.path': '''[Unit]
+Description=KotiBot watches for changes asked for from the Services page
+RequiresMountsFor=''' + jobs + '''
+
+[Path]
+PathExists=''' + jobs + '''/.state/services.request
+Unit=kotibot-services.service
+
+[Install]
+WantedBy=paths.target
+'''}
+
+
 def maintenance_units(runtime_path, jobs_dir):
     return {
         'kotibot-maintenance.service': '''[Unit]

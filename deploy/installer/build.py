@@ -11,7 +11,8 @@ import tarfile
 ROOT = Path(__file__).resolve().parents[2]
 # Repository paths the Pi-side installer needs; nothing else is shipped.
 PAYLOAD = ('subsystems/accounts', 'tests/accounts', 'deploy/installer', 'subsystems/jobs/maintenance.py',
-           'subsystems/jobs/builtin', 'deploy/stack/paperless/add_paperless_sso.py')
+           'subsystems/jobs/builtin', 'deploy/stack/paperless/add_paperless_sso.py',
+           'subsystems/services/services_host.py')
 
 
 def payload_files():

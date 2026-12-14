@@ -30,9 +30,12 @@ except ImportError:
 
 from configuration import (PORTAL_HOST, PORTAL_PORT, PORTAL_SITE, SERVICE, VAULT_PORT, compose_configuration, publish_vault_port, retire_radicale,
                            apps_caddyfile, portal_caddyfile, private_vault_admin, verify_routes)
-from native import vault_configuration, maintenance_units
+from native import vault_configuration, maintenance_units, services_units
 import gate
 import sso
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'subsystems/services'))
+import services_host
 
 ROOT = Path('/srv/pi-server')
 CONFIG = ROOT / 'config'
@@ -48,6 +51,7 @@ LEGACY_TIMERS = ('pivault-maintenance.timer', 'pivault-cinema.timer', 'pivault-m
                  'kotibot-music.timer', 'pivault-nightly-chain.timer', 'pivault-nightly-batch.timer')
 MAINTENANCE_TIMER = 'kotibot-maintenance.timer'
 RUN_NOW_PATH = 'kotibot-run-now.path'
+SERVICES_PATH = 'kotibot-services.path'
 # Tells the Jobs window that the host watches for Run now requests.
 RUN_NOW_MARKER = '.runs/run-now-ready'
 # Units under the old product name. The maintenance pair and the old timers are removed; the Music and Video
@@ -616,7 +620,10 @@ def install_portal():
     if '/etc/caddy/Caddyfile' not in command:
         raise InstallError('The active Caddy process is not configured from its mounted Caddyfile.')
     before = {p: snapshot(p) for p in (COMPOSE, caddyfile)}
-    caddy_candidate = apps_caddyfile(portal_caddyfile(caddyfile.read_text()))
+    # Names and ports chosen on KotiBot's Services page survive the rebuild.
+    overrides_path = CONFIG / 'users/services.json'
+    caddy_candidate = services_host.apply_overrides(
+        apps_caddyfile(portal_caddyfile(caddyfile.read_text())), services_host.load(overrides_path))
     old_container = inspect(SERVICE, missing=True)
     if old_container and (old_container.get('Config', {}).get('Labels', {}) or {}).get('org.pivault.managed') != LABEL:
         raise InstallError('An unmanaged kotibot-users container already exists.')
@@ -635,13 +642,15 @@ def install_portal():
                            != original_compose['services'][caddy_name].get('ports'))
     runtime_path = ROOT / 'users/maintenance.py'
     maintenance_config = CONFIG / 'users/maintenance.json'
-    units = maintenance_units(runtime_path, JOBS_DIR)
-    for path in [*vault_plan['files'], runtime_path, maintenance_config, JOBS_DIR / RUN_NOW_MARKER,
+    services_helper = ROOT / 'users/services_host.py'
+    units = {**maintenance_units(runtime_path, JOBS_DIR),
+             **services_units(services_helper, JOBS_DIR, overrides_path)}
+    for path in [*vault_plan['files'], runtime_path, maintenance_config, JOBS_DIR / RUN_NOW_MARKER, services_helper,
                  *(SYSTEMD_DIR / name for name in (*units, *RETIRED_UNITS,
                                                    *(name for pair in RENAMED_SERVICES for name in pair)))]:
         before[path] = snapshot(path)
     timer_before = {name: {'enabled': unit_flag('is-enabled', name), 'active': unit_flag('is-active', name)}
-                   for name in (*LEGACY_TIMERS, MAINTENANCE_TIMER, RUN_NOW_PATH)}
+                   for name in (*LEGACY_TIMERS, MAINTENANCE_TIMER, RUN_NOW_PATH, SERVICES_PATH)}
     old_maintenance = json.loads(maintenance_config.read_text()) if maintenance_config.is_file() else {}
     cinema_enabled = (any(flag for name in ('pivault-cinema.timer', 'kotibot-cinema.timer')
                           for flag in timer_before[name].values()) or old_maintenance.get('cinema_enabled', False))
@@ -809,6 +818,10 @@ def install_portal():
             run(['systemctl', 'enable', '--now', MAINTENANCE_TIMER])
             run(['systemctl', 'enable', '--now', RUN_NOW_PATH])
             write_file(JOBS_DIR / RUN_NOW_MARKER, '', mode=0o644)
+            write_file(services_helper, (SOURCE / 'subsystems/services/services_host.py').read_text(), mode=0o700)
+            run(['systemctl', 'enable', '--now', SERVICES_PATH])
+            # Publishes what is running, which is also how KotiBot knows the helper is there.
+            run(['python3', str(services_helper), '--jobs', str(JOBS_DIR), '--config', str(overrides_path)])
             try:
                 run(['docker', 'exec', SERVICE, 'python', 'manage.py', 'maintain_clients', '--check-only'], timeout=180)
             except InstallError:
@@ -833,7 +846,7 @@ def install_portal():
                                 os.chown(path, uid, gid)
                 except Exception:
                     recovery_errors.append('Users database')
-            for name in (MAINTENANCE_TIMER, RUN_NOW_PATH):
+            for name in (MAINTENANCE_TIMER, RUN_NOW_PATH, SERVICES_PATH):
                 if timers_changed and not before[SYSTEMD_DIR / name]:
                     # Disabled while its unit file still exists.
                     with contextlib.suppress(Exception):
