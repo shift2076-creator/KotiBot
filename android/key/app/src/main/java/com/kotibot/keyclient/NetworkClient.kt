@@ -139,9 +139,7 @@ object NetworkClient {
                     state.optString(KEY_SECRET, "").isNotBlank()
             )
 
-            if (!hasToken && !hasCredentials) return@synchronized false
-
-            return@synchronized try {
+            return@synchronized (hasToken || hasCredentials) && try {
                 context.applicationContext.deleteSharedPreferences(
                     LEGACY_PREFS_NAME
                 )
