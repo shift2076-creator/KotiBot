@@ -498,7 +498,7 @@ object NetworkClient {
                 setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("Connection", "keep-alive")
                 setRequestProperty("Accept-Charset", "UTF-8")
-                headers.forEach { (k, v) -> setRequestProperty(k, v) }
+                headers.forEach { header -> setRequestProperty(header.key, header.value) }
                 addkotiSignatureHeaders(context, this, path, body, headers)
             }
 
@@ -625,7 +625,7 @@ object NetworkClient {
                 if (enrollmentRequest) {
                     instanceFollowRedirects = false
                 }
-                headers.forEach { (k, v) -> setRequestProperty(k, v) }
+                headers.forEach { header -> setRequestProperty(header.key, header.value) }
                 if (enrollmentRequest) {
                     addEnrollmentHeader(this, enrollmentToken)
                 }
