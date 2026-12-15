@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{% if mode == 'admin' %}Add user{% elif mode == 'sign-in' %}Sign in{% else %}Create account{% endif %} · KotiBot{% endblock %}
 {% block body_attrs %} data-mode="{{ mode }}"{% endblock %}
-{% block heading %}<h1 id="page-title">{% if mode == 'admin' %}Add user{% elif mode == 'sign-in' %}Sign in{% else %}Create account{% endif %}</h1>{% endblock %}
+{% block heading %}<h1 id="page-title">{% if mode == 'admin' %}Add user{% elif mode == 'sign-in' %}Sign in{% else %}Join KotiBot{% endif %}</h1>{% endblock %}
 {% block content %}
   {% if mode == 'admin' %}
   <nav class="wizard-steps" aria-label="New user steps" hidden><ol>

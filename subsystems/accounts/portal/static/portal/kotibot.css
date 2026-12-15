@@ -208,3 +208,19 @@ body[data-mode="welcome"] .btn:hover, body[data-mode="welcome"] button:hover {ba
 body[data-mode="welcome"] input {border:0;border-radius:999px;background:#0e1212}
 body[data-mode="welcome"] .clients {grid-template-columns:1fr}
 body[data-mode="welcome"] summary {color:#fff}
+
+/* Join form: the same phone layout and KotiBot Dark as the Welcome page. */
+body[data-mode="join"] {background:#060606;color:#d8dcdc;font:1rem/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body[data-mode="join"] main {max-width:36rem;padding:24px 24px 64px}
+body[data-mode="join"] .pv-brand {margin:0 0 16px;color:#4BC6C6;font-size:1rem;font-weight:700;letter-spacing:0}
+body[data-mode="join"] .pv-mark {display:none}
+body[data-mode="join"] h1 {color:#fff;font-size:1.5rem;margin:0 0 16px}
+body[data-mode="join"] .secondary, body[data-mode="join"] label {color:#9fabab}
+body[data-mode="join"] .account {display:flex;flex-direction:column;gap:16px;padding:20px;border-radius:16px;background:#181e1e}
+body[data-mode="join"] .field {margin:0}
+body[data-mode="join"] input {border:0;border-radius:999px;background:#0e1212;color:#fff;padding:10px 20px}
+body[data-mode="join"] .password-eye {right:4px;top:0}
+body[data-mode="join"] .field-error, body[data-mode="join"] .error {color:#ff8a80}
+body[data-mode="join"] button.submit, body[data-mode="join"] .btn {border-radius:999px;background:#007D7D;color:#fff;font-weight:700;width:100%}
+body[data-mode="join"] button.submit:hover {background:#0a9090}
+body[data-mode="join"] .actions {margin-top:16px}
