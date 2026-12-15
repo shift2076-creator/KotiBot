@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import json
 import os
@@ -279,6 +280,30 @@ class PhoneSyncTests(ApprovedApp):
         self.assertEqual(phone_sync.pair("123456"), {"paired": True, "need": ""})
         self.assertIn(("pair", "192.168.4.20:37123", "123456"), calls)
         self.assertEqual(len(devices.overview()["devices"]), 1)
+
+    def test_qr_pairs_the_phone_that_scanned_it_and_only_it(self):
+        self.adb()
+        made = phone_sync.pair_qr_start()
+        self.assertTrue(base64.b64decode(made["qr"]).startswith(b"<?xml"))
+        name, password = phone_sync._QR["name"], phone_sync._QR["password"]
+        self.assertRegex(name, r"^kotibot-[0-9a-f]{8}$")
+        self.assertRegex(password, r"^[0-9]{6}$")
+        # Another phone's pairing service is ignored; nothing is paired until the QR's own name shows up.
+        calls = self.adb("studio-other\t_adb-tls-pairing._tcp.\t192.168.4.99:40001\n")
+        self.assertEqual(phone_sync.pair_qr_check(), {"paired": False})
+        self.assertFalse(any(call[0] == "pair" for call in calls))
+        calls = self.adb("%s\t_adb-tls-pairing._tcp.\t192.168.4.20:37123\n" % name)
+        self.assertEqual(phone_sync.pair_qr_check(), {"paired": True, "need": ""})
+        self.assertIn(("pair", "192.168.4.20:37123", password), calls)
+        with self.assertRaises(devices.DeviceError):
+            phone_sync.pair_qr_check()
+
+    def test_an_expired_qr_cannot_pair(self):
+        self.adb("x\t_adb-tls-pairing._tcp.\t192.168.4.20:37123\n")
+        phone_sync.pair_qr_start()
+        phone_sync._QR["until"] = 0
+        with self.assertRaises(devices.DeviceError):
+            phone_sync.pair_qr_check()
 
     def test_asks_for_an_address_only_when_the_search_fails(self):
         self.adb()

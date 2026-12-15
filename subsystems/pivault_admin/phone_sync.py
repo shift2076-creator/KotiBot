@@ -9,8 +9,11 @@ key controls the paired phones.
 
 from __future__ import annotations
 
+import base64
 import hashlib
+import io
 import ipaddress
+import secrets
 import os
 import re
 import shutil
@@ -128,6 +131,47 @@ def pair(code, address='', connect_address=''):
             raise SyncError('Enter the six-digit pairing code.')
         if connect_address:
             run('connect', _address(connect_address))
+        count = len(_connected())
+        return {'paired': True, 'need': '' if count else 'connect_address'}
+    finally:
+        _LOCK.release()
+
+
+QR_MINUTES = 10
+_QR = {}
+
+
+def pair_qr_start():
+    """A pairing QR for Wireless debugging > Pair device with QR code. Android shows the pairing service under the
+    name in the QR and takes the password in it as the pairing code, so nobody types six digits."""
+    import qrcode
+    import qrcode.image.svg
+    name = 'kotibot-' + secrets.token_hex(4)
+    password = '%06d' % secrets.randbelow(1000000)
+    _QR.clear()
+    _QR.update({'name': name, 'password': password, 'until': time.monotonic() + QR_MINUTES * 60})
+    stream = io.BytesIO()
+    qrcode.make('WIFI:T:ADB;S:%s;P:%s;;' % (name, password), image_factory=qrcode.image.svg.SvgPathImage,
+                box_size=6, border=4).save(stream)
+    return {'qr': base64.b64encode(stream.getvalue()).decode(), 'minutes': QR_MINUTES}
+
+
+def pair_qr_check():
+    """Look once for the phone that scanned the QR. {'paired': False} until it is found; then pairs it."""
+    if not _QR or time.monotonic() > _QR['until']:
+        _QR.clear()
+        raise SyncError('That QR code has expired. Make a new one.')
+    if not _LOCK.acquire(blocking=False):
+        raise SyncError('A sync is already running.')
+    try:
+        found = re.search(r'^%s\s+_adb-tls-pairing\._tcp\.?\s+(\S+:\d+)' % re.escape(_QR['name']),
+                          run('mdns', 'services'), re.M)
+        if not found:
+            return {'paired': False}
+        target = _address(found.group(1))
+        if 'Successfully paired' not in run('pair', target, _QR['password']):
+            raise SyncError('Pairing failed. Make a new QR code and scan it again.')
+        _QR.clear()
         count = len(_connected())
         return {'paired': True, 'need': '' if count else 'connect_address'}
     finally:

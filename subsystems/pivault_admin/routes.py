@@ -97,6 +97,16 @@ def register_pivault_admin_routes(app, context=None):
         found = phone_sync.pair(body.get("code"), body.get("address"), body.get("connect_address"))
         return jsonify({"ok": True, **found})
 
+    @app.post(PREFIX + "/devices/pair-qr")
+    @guarded
+    def pivault_device_pair_qr():
+        return jsonify({"ok": True, **phone_sync.pair_qr_start()})
+
+    @app.post(PREFIX + "/devices/pair-qr/check")
+    @guarded
+    def pivault_device_pair_qr_check():
+        return jsonify({"ok": True, **phone_sync.pair_qr_check()})
+
     @app.post(PREFIX + "/devices/<device_id>/sync/<client>")
     @guarded
     def pivault_device_sync(device_id, client):
