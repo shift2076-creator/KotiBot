@@ -212,6 +212,24 @@ private fun performNativePowerToggleHaptic(context: Context, pattern: String) {
 
 class MainActivity : ComponentActivity() {
 
+    // An invitation link ends in "#c=ABC123&...". The next handshake carries the code once, so the server can
+    // approve this phone without anyone doing it by hand.
+    private fun rememberInvitation(intent: Intent?) {
+        val code = intent?.data?.fragment
+            ?.split("&")
+            ?.firstOrNull { it.startsWith("c=") }
+            ?.removePrefix("c=")
+            ?.filter { it.isLetterOrDigit() }
+            ?.uppercase()
+            ?: return
+
+        if (code.length != 6) return
+
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit {
+            putString("inviteCode", code)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         (getSystemService(NOTIFICATION_SERVICE) as? android.app.NotificationManager)?.cancelAll()
@@ -222,6 +240,8 @@ class MainActivity : ComponentActivity() {
                 putString("clientRole", "waiting")
             }
         }
+
+        rememberInvitation(intent)
 
         KeyNotificationHelper(this).createChannels()
 

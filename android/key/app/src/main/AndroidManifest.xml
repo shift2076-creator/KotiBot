@@ -97,6 +97,23 @@
                     android:scheme="https"
                     android:host="kotibot.app" />
             </intent-filter>
+
+            <!-- The invitation QR on the home network: opening it here hands the invitation code to the server -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:scheme="https"
+                    android:host="192.168.4.90"
+                    android:path="/join" />
+                <data
+                    android:scheme="https"
+                    android:host="kotibot.lan"
+                    android:path="/join" />
+            </intent-filter>
         </activity>
     </application>
 

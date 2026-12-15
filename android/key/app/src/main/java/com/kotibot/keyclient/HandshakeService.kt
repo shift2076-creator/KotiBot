@@ -110,6 +110,9 @@ class HandshakeService : Service() {
             put("brand", Build.BRAND)
             put("androidVersion", Build.VERSION.RELEASE)
             put("hasDSSHW", hasDSSHW)
+
+            val inviteCode = prefs.getString("inviteCode", "").orEmpty()
+            if (inviteCode.isNotEmpty()) put("inviteCode", inviteCode)
         }
 
         val headers = mapOf(
@@ -118,6 +121,11 @@ class HandshakeService : Service() {
         )
 
         val responseBody = NetworkClient.performRequest(this, "handshake", data, headers = headers)
+
+        // The invitation code is offered once, after the server has answered.
+        if (responseBody != null) {
+            prefs.edit { remove("inviteCode") }
+        }
 
         if (responseBody != null && responseBody.trim().startsWith("{")) {
             try {
