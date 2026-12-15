@@ -63,7 +63,9 @@ class JoinRouteTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
         environment = mock.patch.dict(os.environ, {'KOTIBOT_PEOPLE_FOLDER': str(self.folder / 'people'),
-                                                   'KOTIBOT_JOIN_ORIGIN': 'https://join.test'})
+                                                   'KOTIBOT_JOIN_ORIGIN': 'https://join.test',
+                                                   'KOTIBOT_PIVAULT_ADMIN_DIR': str(self.folder / 'admin'),
+                                                   'KOTIBOT_PIVAULT_CLIENTS': str(self.folder / 'clients')})
         environment.start()
         self.addCleanup(environment.stop)
         app_sign_ins.configure(self.folder / 'sign-ins.json')
@@ -143,6 +145,33 @@ class JoinRouteTests(unittest.TestCase):
         self.assertEqual(self.client.get('/users/complete').status_code, 403)
         self.assertEqual(self.client.get('/users/vault-proxy/sync').status_code, 403)
         self.assertEqual(self.client.get('/users/clients/android').status_code, 403)
+
+    def test_a_person_with_a_vault_downloads_only_the_approved_copy(self):
+        import hashlib
+        from subsystems.pivault_admin import client_packages
+        data = b'apk bytes'
+        meta = {'version': '2026.10.0', 'sha256': hashlib.sha256(data).hexdigest(), 'size': len(data),
+                'url': 'https://github.com/bitwarden/android/releases/download/v1/app.apk',
+                'release_url': 'https://github.com/bitwarden/android/releases/tag/v1'}
+        with mock.patch.object(client_packages, 'validate_release', side_effect=lambda client, data: data):
+            client_packages.record_release('android', meta)
+        self.security.users['pat@example.com'] = {'role': 'user', 'vault_user_id': 'v1',
+                                                  'service_access': {'passwords': 'isolated'}}
+        self.security.session = 'pat@example.com'
+        self.assertEqual(self.client.get('/users/clients/android').status_code, 404)
+        with mock.patch.object(client_packages, '_publish', wraps=client_packages._publish):
+            release = client_packages._releases(None, 'latest_id')
+        release = next(iter(release.values()))
+        with client_packages.store.connect() as db:
+            db.execute('UPDATE client_packages SET current_id = latest_id WHERE client = ?', ('android',))
+        path = client_packages.release_path(release)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        answer = self.client.get('/users/clients/android')
+        self.assertEqual(answer.status_code, 200)
+        self.assertEqual(answer.data, data)
+        self.assertIn('Bitwarden-2026.10.0.apk', answer.headers['Content-Disposition'])
+        self.assertEqual(self.client.get('/users/clients/nothing').status_code, 404)
 
     def test_off_without_the_people_folder(self):
         with mock.patch.dict(os.environ, {'KOTIBOT_PEOPLE_FOLDER': ''}):

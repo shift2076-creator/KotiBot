@@ -288,6 +288,14 @@ def _releases(path, *columns):
                 for identity in wanted}
 
 
+def current_release(client, path=None):
+    """The release phones are offered for this client, or None."""
+    with store.connect(path) as db:
+        row = db.execute('SELECT current_id FROM client_packages WHERE client = ?', (client,)).fetchone()
+        found = db.execute('SELECT * FROM client_releases WHERE id = ?', (row['current_id'],)).fetchone() if row and row['current_id'] else None
+    return dict(found) if found else None
+
+
 def prune_cache(path=None):
     # Keep the in-use copies and the newest discovered copy; remove only this cache's other blobs.
     releases = _releases(path, 'current_id', 'previous_id', 'latest_id')

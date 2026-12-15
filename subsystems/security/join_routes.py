@@ -22,7 +22,8 @@ from flask import abort, jsonify, make_response, redirect, render_template, requ
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
 from server_core import app_sign_ins
-from subsystems.people import clients, invitations
+from subsystems.people import invitations
+from subsystems.pivault_admin import client_packages as clients
 from subsystems.people import join as joining
 from subsystems.people.errors import AccountError
 from subsystems.people.integrations.native_http import NativeError
@@ -244,7 +245,7 @@ def register_join_routes(app, security, *, notify=None, now=None):
         if not path or not path.is_file() or path.is_symlink():
             abort(404)
         return send_file(path, as_attachment=client != 'firefox',
-                         download_name=clients.download_filename(client, release.version),
+                         download_name=clients.download_filename(client, release['version']),
                          mimetype=clients.CLIENTS[client][2])
 
     @app.route('/users/vault-proxy/<action>', methods=['GET', 'POST'])
