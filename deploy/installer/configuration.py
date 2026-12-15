@@ -30,13 +30,16 @@ SITE_SETTINGS_FILE = '/site/site-settings.json'
 # catch-all `handle` that would answer first. Each block sits ahead of it because the managed block opens the site.
 PORTAL = '''
     # BEGIN PIVAULT USERS INSTALLER
-    handle /internal /internal/* {
+    @pivault_users_internal path /internal /internal/*
+    handle @pivault_users_internal {
         respond 404
     }
-    handle /certificate/ca.crt /devices/ca.crt {
+    @pivault_users_certificate path /certificate/ca.crt /devices/ca.crt
+    handle @pivault_users_certificate {
         redir https://192.168.4.90:8449/api/pivault/certificate/ca.crt 308
     }
-    handle /join /join/* /users /users/* /notifications /notifications/* /certificate /certificate/* /network /devices /devices/* {
+    @pivault_users_moved path /join /join/* /users /users/* /notifications /notifications/* /certificate /certificate/* /network /devices /devices/*
+    handle @pivault_users_moved {
         redir https://192.168.4.90:8449{uri} 308
     }
     handle / {
@@ -92,7 +95,7 @@ APP_EXTRA_NAMES = {
 
 # Sites that Caddy serves by name on the root HTTPS port (443), alongside the IP-address sites. Caddy chooses the
 # site from the name the browser asks for, so the port stays 443. The name must resolve to the Pi on the LAN
-# (router or Pi-hole), and a device that trusts the PiVault certificate trusts these names too.
+# (router or Pi-hole), and a device that trusts the KotiBot certificate trusts these names too.
 # kotibot.lan is the machine's own front door: one name, one path per role (/wiki, /library, ...). A path names a
 # role, not a product, so the app behind it can be replaced without changing the address. Each app is told its own
 # prefix (see deploy/stack/kotibot/PATHS.md); paths not listed here yet are added one app at a time.

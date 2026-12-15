@@ -51,7 +51,7 @@ payload=base64.b64decode(encoded.strip(),validate=True)
 if hashlib.sha256(payload).hexdigest()!=''' + repr(digest) + ''':
     raise SystemExit('Installer payload checksum failed.')
 if os.geteuid()!=0:
-    raise SystemExit('The installer needs authenticated sudo on PiVault.')
+    raise SystemExit('The installer needs authenticated sudo on KotiBot.')
 with tempfile.TemporaryDirectory(prefix='pivault-users-install-') as folder:
     root=pathlib.Path(folder)
     with tarfile.open(fileobj=io.BytesIO(payload),mode='r:gz') as archive:
@@ -79,7 +79,7 @@ def build(destination):
     relay = relay.replace("'__REMOTE_COMMAND__'", repr(command))
     relay = relay.replace("'__PAYLOAD_B64__'", repr(base64.b64encode(payload).decode()))
     content = '''#!/usr/bin/env bash
-# PiVault account portal installer. Run on the deploy machine.
+# KotiBot installer. Run on the deploy machine.
 # One SSH connection; at most one password prompt for both SSH and sudo.
 # Includes the application source; no separate download/unzip step.
 # Includes personal vault enrollment and approved local client downloads.

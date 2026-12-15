@@ -85,8 +85,8 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(output.count('tls internal'), 2)
         self.assertIn('redir https://192.168.4.90:8449{uri} 308', output)
         self.assertNotIn('route {', config.PORTAL)  # Caddy runs every handle before a route, so a route would never be reached
-        self.assertLess(output.index('handle /join'), output.index('    handle {\n'))
-        self.assertIn('handle /internal /internal/* {\n        respond 404', output)
+        self.assertLess(output.index('handle @pivault_users_moved'), output.index('    handle {\n'))
+        self.assertIn('handle @pivault_users_internal {\n        respond 404', output)
         self.assertEqual(output.count('https://192.168.4.90:8448, https://vault.kotibot.lan {'), 1)
 
     def test_live_vault_site_with_both_names_is_left_as_it_is(self):
@@ -145,7 +145,7 @@ class ConfigurationTests(unittest.TestCase):
         output = config.portal_caddyfile(first)
         self.assertEqual(first, output)
         self.assertEqual(output.count(config.BEGIN), 1)
-        self.assertEqual(output.count('handle /join'), 1)
+        self.assertEqual(output.count('handle @pivault_users_moved'), 1)
 
     def test_braces_in_comments_and_placeholders_are_not_blocks(self):
         original = CADDYFILE.replace('tls internal', '# } fake {\n    tls internal', 1)
@@ -227,6 +227,14 @@ class ConfigurationTests(unittest.TestCase):
 
     def test_managed_route_includes_network_page(self):
         self.assertIn(' /network /devices /devices/*', config.portal_caddyfile(CADDYFILE))
+
+    def test_every_handle_in_the_managed_block_has_one_matcher(self):
+        # Caddy's handle takes a single matcher, so several paths need a named matcher (an `@name path ...` line).
+        for line in config.PORTAL.splitlines():
+            words = line.split()
+            if words[:1] == ['handle']:
+                self.assertEqual(words[-1], '{')
+                self.assertLessEqual(len(words), 3, line)
 
     def test_root_goes_to_kotibot(self):
         output = config.portal_caddyfile(CADDYFILE)
@@ -803,7 +811,7 @@ class KotiBotStackTests(unittest.TestCase):
 class PackageTests(unittest.TestCase):
     def test_complete_payload_and_embedded_python_compile(self):
         with tempfile.TemporaryDirectory() as folder:
-            destination = Path(folder) / 'PiVault-Users-Install.sh'
+            destination = Path(folder) / 'KotiBot-Install.sh'
             result = build.build(destination)
             content = destination.read_text()
         self.assertGreater(result['bytes'], 20000)

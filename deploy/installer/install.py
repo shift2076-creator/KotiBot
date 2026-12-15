@@ -1,4 +1,4 @@
-"""Install the current PiVault Users portal on the existing PiVault host.
+"""Install KotiBot's account setup on the existing KotiBot host (retire the old Users portal).
 
 Installs enrollment, personal vaults and approval-based local client downloads.
 Other native tool integrations and all-service SSO remain separate work.
@@ -105,7 +105,7 @@ def open_install_log():
     owner = pwd.getpwnam('snx')
     LOG_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.chown(LOG_DIR, owner.pw_uid, owner.pw_gid)
-    path = LOG_DIR / ('pivault-install-' + datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S') + '.log')
+    path = LOG_DIR / ('kotibot-install-' + datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S') + '.log')
     STAGE_LOG = open(path, 'x', encoding='utf-8')
     os.chmod(path, 0o600)
     os.chown(path, owner.pw_uid, owner.pw_gid)
@@ -234,7 +234,8 @@ def run(args, *, cwd=None, data=None, stage=None, timeout=180):
         raise InstallError(f'{args[0]} could not complete ({type(error).__name__}).') from None
     if value.returncode:
         # Do not echo raw app/configuration output; it can contain credentials.
-        raise InstallError(f'{args[0]} failed during installation (exit {value.returncode}).')
+        step = ' '.join([word for word in args if not word.startswith('-') and '/' not in word][:5])
+        raise InstallError(f'{step} failed during installation (exit {value.returncode}).')
     return value.stdout or ''
 
 
@@ -535,7 +536,7 @@ def install_portal():
     uid, gid = owner.pw_uid, owner.pw_gid
     for command in ('docker', 'curl', 'systemctl', 'systemd-analyze'):
         if not shutil.which(command):
-            raise InstallError(command + ' is required on PiVault. Nothing was installed.')
+            raise InstallError(command + ' is required on KotiBot. Nothing was installed.')
     if not COMPOSE.is_file():
         raise InstallError('The expected pi-services Compose file does not exist.')
 
@@ -737,12 +738,12 @@ def install_portal():
 
 def main():
     if os.geteuid() != 0:
-        raise InstallError('Run this through the PiVault installer, which authenticates sudo once.')
+        raise InstallError('Run this through the KotiBot installer, which authenticates sudo once.')
     with open(LOCK_FILE, 'w') as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise InstallError('Another PiVault Users installation is running.') from None
+            raise InstallError('Another KotiBot installation is running.') from None
         open_install_log()
         try:
             install_portal()
@@ -754,5 +755,5 @@ if __name__ == '__main__':
     try:
         main()
     except (InstallError, ValueError, KeyError, OSError) as error:
-        print('PiVault Users installation stopped: ' + str(error), file=sys.stderr)
+        print('KotiBot installation stopped: ' + str(error), file=sys.stderr)
         raise SystemExit(1)
