@@ -18,7 +18,7 @@
   // One column for each choice, so the same choice always sits in the same place.
   const CHOICE_ICONS = { shared: "koti-fa-users", isolated: "koti-fa-user", none: "koti-fa-ban" };
   // Media, then Office, then the rest; a gap opens where a group starts.
-  const GROUPS = { games: "media", music: "media", books: "media", videos: "media", contacts: "office", documents: "office", photos: "office", wiki: "office" };
+  const GROUPS = { games: "media", music: "media", books: "media", videos: "media", contacts: "office", documents: "office", passwords: "office", photos: "office", wiki: "office" };
   const COLOURS = { games: "arcade", music: "jukebox", books: "library", videos: "theater", documents: "documents", photos: "photos", wiki: "wiki", passwords: "passwords", contacts: "contacts" };
 
   let services = [];

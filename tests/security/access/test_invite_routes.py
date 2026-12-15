@@ -69,6 +69,10 @@ class InviteRouteTests(unittest.TestCase):
         return self.client.post('/api/invite', json={'name': 'Alex', 'email': 'Alex@Example.com',
                                                     'access': access, **extra})
 
+    def test_rows_are_grouped_media_then_office_and_alphabetical(self):
+        keys = [row[0] for row in invite_routes.ROWS]
+        self.assertEqual(keys, ['games', 'music', 'books', 'videos', 'contacts', 'documents', 'passwords', 'photos', 'wiki'])
+
     def test_adding_people_is_for_admins(self):
         self.assertEqual(request_policy('POST', '/api/invite'), 'admin')
         self.security.role = 'user'

@@ -42,7 +42,7 @@ OWN = {'contacts': 'Contacts'}
 # The Add User list: key, title, and the app behind it, in the order the page shows them.
 ROWS = (('games', 'Arcade', 'RetroAssembly'), ('music', 'Jukebox', 'Navidrome'), ('books', 'Library', 'Calibre-Web'),
         ('videos', 'Theater', 'Jellyfin'), ('contacts', 'Contacts', 'KotiBot'), ('documents', 'Documents', 'Paperless'),
-        ('photos', 'Photos', 'Lychee'), ('wiki', 'Wiki', 'Kiwix'), ('passwords', 'Password Manager', 'Vaultwarden'))
+        ('passwords', 'Password Manager', 'Vaultwarden'), ('photos', 'Photos', 'Lychee'), ('wiki', 'Wiki', 'Kiwix'))
 
 
 class PortalError(Exception):
