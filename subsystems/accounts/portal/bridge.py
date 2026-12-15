@@ -71,11 +71,12 @@ def create(body):
     # Only the logins KotiBot sealed are copied; a shared service it holds no login for is left out.
     invitation.shared_keys = [key for key in keys if access.get(key) == 'shared']
     invitation.shared_sealed = sealed if invitation.shared_keys else ''
-    invitation.save(update_fields=['shared_keys', 'shared_sealed'])
+    # The key stays with the invitation until the person joins or it runs out: the code opens the shared logins
+    # exactly as the QR code does.
+    invitation.shared_secret = secret if invitation.shared_keys else ''
+    invitation.save(update_fields=['shared_keys', 'shared_sealed', 'shared_secret'])
     # Everything after "#" stays in the new person's browser and is never sent back to this server.
     link = settings.JOIN_URL + '#c=' + code + '&n=' + quote(invitation.name, safe='')
-    if invitation.shared_keys:
-        link += '&k=' + secret
     output = io.BytesIO()
     qrcode.make(link, image_factory=qrcode.image.svg.SvgPathImage, box_size=5, border=4).save(output)
     return {'code': code, 'join_url': settings.JOIN_URL, 'qr': base64.b64encode(output.getvalue()).decode(),

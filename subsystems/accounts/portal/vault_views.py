@@ -63,7 +63,8 @@ def plan(request):
         token = signing.dumps(plan_identity(invitation, user, manifest), salt='vault-plan')
         event('plan_ready', stage='with_vault', status=200)
         return JsonResponse({'vault_required': True, 'items': manifest, 'token': token,
-                             'shared': invitation.shared_sealed if shared else ''})
+                             'shared': invitation.shared_sealed if shared else '',
+                             'key': invitation.shared_secret if shared else ''})
     except Exception as error:
         status = 503 if isinstance(error, (SetupConfigurationError, DatabaseError)) else 400 if isinstance(error, ValidationError) else 500
         message = ' '.join(error.messages) if isinstance(error, ValidationError) else 'Could not prepare account setup.'

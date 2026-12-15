@@ -46,7 +46,7 @@
         {% if mode == 'join' %}
         <div class="field" {% if mode != 'join' %}hidden{% endif %}>
           <label for="code">Invitation code</label>
-          <input id="code" name="code" placeholder="Enter your code" maxlength="4" minlength="4" pattern="[A-Za-z0-9]{4}" autocomplete="off" autocapitalize="characters" spellcheck="false" {% if mode == 'join' %}required{% else %}disabled{% endif %}>
+          <input id="code" name="code" placeholder="Enter your code" maxlength="8" minlength="6" pattern="[A-Za-z0-9 \-]{6,8}" autocomplete="off" autocapitalize="characters" spellcheck="false" {% if mode == 'join' %}required{% else %}disabled{% endif %}>
         </div>
         {% endif %}
         <div class="field" {% if mode == 'admin' %}hidden{% endif %}>

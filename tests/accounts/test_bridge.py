@@ -74,6 +74,20 @@ class BridgeTests(TestCase):
         link = made.call_args.args[0]
         self.assertTrue(link.endswith('/join#c=' + code + '&n=Alex%20B'), link)
 
+    def test_the_qr_link_no_longer_carries_the_key_and_the_invitation_keeps_it(self):
+        with patch.dict(ADAPTERS, {'music': _Music()}, clear=True), \
+                patch.object(bridge.qrcode, 'make', wraps=bridge.qrcode.make) as made:
+            response = self.send({'name': 'Alex', 'services': {'games': 'shared'}, 'sealed': SEALED,
+                                  'key': 's' * 43, 'shared_keys': ['games']})
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertNotIn('s' * 43, made.call_args.args[0])
+        self.assertEqual(Invitation.objects.get().shared_secret, 's' * 43)
+        self.assertEqual(len(response.json()['code']), 6)
+
+    def test_an_invitation_without_shared_logins_keeps_no_key(self):
+        self.send({'name': 'Alex', 'services': {}, 'sealed': '', 'key': '', 'shared_keys': []})
+        self.assertEqual(Invitation.objects.get().shared_secret, '')
+
     def test_bad_shared_logins_are_refused(self):
         for extra in ({'shared_keys': ['games']}, {'shared_keys': ['nope'], 'sealed': SEALED},
                       {'shared_keys': ['games'], 'sealed': SEALED, 'key': 'short'}):

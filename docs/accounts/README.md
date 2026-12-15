@@ -32,10 +32,10 @@ bash ~/Downloads/PiVault-Users-Install.sh
   - An account that existed before this is connected from unrelenting with `python3 deploy/connect/connect_app_logins.py`: it reads the logins from Password Manager with `bw` (the master password goes only to `bw`) and saves them in KotiBot.
 - Admins assign name, role and service access in the five-step Add User wizard. When someone joins, the portal hands the account to KotiBot (one private file in the shared notifications folder, which KotiBot deletes once taken), so they can sign in there at once, with their individual Music and Documents cards connected. The hand-off holds the portal's password hash and, for an individual Music account, that app's password. An existing KotiBot account is not changed; it only gains sign-ins it lacks.
 - Service access: Books, Games and Videos are Shared or No access. Music and Photos are Shared, Per user or No access. Contacts are KotiBot's own (CardDAV at `/dav/`), not a portal service. Documents is Per user or No access. Password Manager is always per person.
-- Shared logins are one entry per service, held in the Admin's own Vaultwarden. Joining copies the entry into the new vault through a sealed copy. The QR code carries the key, so the typed code alone cannot complete a join that needs shared logins. Details are in `docs/VAULT.md`.
+- Shared logins are one entry per service, held in the Admin's own Vaultwarden. Joining copies the entry into the new vault through a sealed copy. The scanned QR code and the typed code work the same: the portal gives the key for the shared logins with a valid code. Details are in `docs/VAULT.md`.
 - Per-person Vaultwarden accounts use the same password as KotiBot. Key generation and encryption run in the browser. The server does not store the KotiBot password in plain text.
 - Only the main KotiBot account is an administrator. Jellyfin, Navidrome and Paperless sub-accounts are never administrators.
-- Invitation codes are four characters, case-insensitive, single-use, and expire after 30 minutes. They are stored as keyed digests.
+- Invitation codes are six characters, case-insensitive, single-use, and expire after 30 minutes. They are stored as keyed digests.
 - `python manage.py list_accounts` prints account names only, for each service.
 
 ## Client apps

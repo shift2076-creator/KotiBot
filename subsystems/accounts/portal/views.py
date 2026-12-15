@@ -139,6 +139,8 @@ def join(request):
         stage = 'commit'
         committed = True
         event('account_committed', stage=stage)
+        # The shared logins have been copied; the invitation no longer needs their key.
+        Invitation.objects.filter(pk=invitation.pk).update(shared_sealed='', shared_secret='')
         handoff.publish(user, created)
         stage = 'session'
         login(request, user)

@@ -5,11 +5,13 @@ The server never receives the key that opens the copy; these tests pin the serve
 import json
 from types import SimpleNamespace
 from unittest.mock import patch
+from datetime import timedelta
 from urllib.error import HTTPError
 import io
 
 from django.core.exceptions import ValidationError
 from django.test import TestCase
+from django.utils import timezone
 
 from portal.invitations import attach_shared, issue
 from portal.models import Invitation, User
@@ -148,6 +150,32 @@ class PlanRequiresSharedCopyTests(TestCase):
         self.assertEqual(body['shared'], SEALED)
         self.assertEqual(body['items']['music'], {'name': 'PiVault Music', 'shared': True})
         self.assertIn('token', body)
+
+    def test_plan_gives_the_key_with_a_typed_code_and_it_works_with_spaces_and_hyphens(self):
+        attach_shared(self.code, self.admin, SEALED)
+        Invitation.objects.filter(pk=self.invitation.pk).update(shared_secret='s' * 43)
+        for typed in (self.code, self.code.lower(), self.code[:3] + ' ' + self.code[3:], self.code[:3] + '-' + self.code[3:]):
+            with self.subTest(typed=typed):
+                body = self.client.post('/join/plan', {'code': typed, 'email': 'alex@example.com'}, secure=True).json()
+                self.assertEqual(body['key'], 's' * 43)
+
+    def test_plan_gives_no_key_for_a_wrong_code(self):
+        attach_shared(self.code, self.admin, SEALED)
+        Invitation.objects.filter(pk=self.invitation.pk).update(shared_secret='s' * 43)
+        wrong = ('A' if self.code[0] != 'A' else 'B') + self.code[1:]
+        response = self.client.post('/join/plan', {'code': wrong, 'email': 'alex@example.com'}, secure=True)
+        self.assertEqual(response.status_code, 400)
+        self.assertNotIn('s' * 43, response.content.decode())
+
+    def test_codes_are_six_characters(self):
+        self.assertRegex(self.code, r'^[A-Z0-9]{6}$')
+
+    def test_an_expired_invitation_loses_its_key_when_the_next_one_is_issued(self):
+        Invitation.objects.filter(pk=self.invitation.pk).update(
+            shared_secret='s' * 43, shared_sealed=SEALED, expires_at=timezone.now() - timedelta(minutes=1))
+        issue('Sam', 'user', {'passwords': 'isolated'}, self.admin)
+        self.invitation.refresh_from_db()
+        self.assertEqual((self.invitation.shared_secret, self.invitation.shared_sealed), ('', ''))
 
     def test_plan_without_shared_logins_has_no_copy_attached(self):
         self.invitation.services = {'passwords': 'isolated', 'music': 'none', 'books': 'none', 'games': 'none'}

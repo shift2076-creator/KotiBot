@@ -13,7 +13,7 @@ class EntryFlowTests(TestCase):
   self.assertEqual(self.client.get('/users/add',secure=True).status_code,200)
  def test_first_admin_join_goes_to_dashboard(self):
   output=StringIO();call_command('first_admin','Owner',stdout=output)
-  code=re.search(r'Code: ([A-Z0-9]{4})',output.getvalue()).group(1)
+  code=re.search(r'Code: ([A-Z0-9]{6})',output.getvalue()).group(1)
   result=self.client.post('/join',{'code':code,'email':'owner@example.com','password':'Local-only-passphrase-849!','password_confirm':'Local-only-passphrase-849!'},secure=True)
   self.assertRedirects(result,'/',fetch_redirect_response=False)
   self.assertEqual(User.objects.get().role,'admin')

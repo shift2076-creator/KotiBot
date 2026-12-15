@@ -140,7 +140,7 @@ class EnrollmentTests(TestCase):
     def test_invitation_lifetime_and_code_format(self):
         before=timezone.now()
         invitation,code=issue('Alex','user',{},self.admin)
-        self.assertRegex(code,r'^[A-Z0-9]{4}$')
+        self.assertRegex(code,r'^[A-Z0-9]{6}$')
         self.assertGreaterEqual(invitation.expires_at,before+timedelta(minutes=30))
         self.assertLess(invitation.expires_at,timezone.now()+timedelta(minutes=30))
         self.assertNotEqual(invitation.digest,code)
@@ -253,11 +253,11 @@ class BootstrapTests(TestCase):
 
     def test_first_admin_is_local_command_not_public_race(self):
         with self.assertLogs('portal.setup', level='WARNING'):
-            response=self.client.post('/join',{'code':'AAAA','email':'owner@example.com','password':'First-good-passphrase-938!','password_confirm':'First-good-passphrase-938!'},secure=True)
+            response=self.client.post('/join',{'code':'AAAAAA','email':'owner@example.com','password':'First-good-passphrase-938!','password_confirm':'First-good-passphrase-938!'},secure=True)
         self.assertEqual(User.objects.count(),0)
         output=StringIO()
         call_command('first_admin','Owner',stdout=output)
-        code=re.search(r'Code: ([A-Z0-9]{4})',output.getvalue()).group(1)
+        code=re.search(r'Code: ([A-Z0-9]{6})',output.getvalue()).group(1)
         response=self.client.post('/join',{'code':code,'email':'owner@example.com','password':'First-good-passphrase-938!','password_confirm':'First-good-passphrase-938!','role':'user','name':'Other'},secure=True)
         self.assertEqual(response.status_code,302)
         user=User.objects.get()

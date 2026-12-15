@@ -28,6 +28,9 @@ class Invitation(models.Model):
     shared_sealed = models.TextField(blank=True, default='')
     # The logins KotiBot sealed for this invitation. Null: the Add user page's own copy, which covers them all.
     shared_keys = models.JSONField(null=True, blank=True)
+    # KotiBot's sealing key, kept only until the person joins or the invitation runs out, so a typed code opens the
+    # shared logins exactly as the QR code does.
+    shared_secret = models.CharField(max_length=64, blank=True, default='')
 
 
 class Attempt(models.Model):

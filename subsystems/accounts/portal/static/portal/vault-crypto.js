@@ -169,7 +169,7 @@
   const fragmentMatch = /[#&]k=([A-Za-z0-9_-]{20,})/.exec(location.hash || '');
   const joinSecret = fragmentMatch ? fragmentMatch[1] : '';
   // KotiBot's QR code carries the invite code too, so nobody types it.
-  const codeMatch = /[#&]c=([A-Z0-9]{4})(?=&|$)/.exec(location.hash || '');
+  const codeMatch = /[#&]c=([A-Z0-9]{6})(?=&|$)/.exec(location.hash || '');
   const codeField = document.getElementById('code');
   if (codeMatch && codeField) codeField.value = codeMatch[1];
   if (fragmentMatch || codeMatch) history.replaceState(null, '', location.pathname + location.search);
@@ -194,9 +194,11 @@
         button.textContent = 'Creating your vault…';
         let sharedEntries = {};
         if (Object.values(plan.items).some(item => item.shared)) {
-          if (!joinSecret) throw new Error('Scan the QR code from the admin to join. The code alone cannot open the shared logins.');
-          sharedEntries = await globalThis.PiVaultVaultCrypto.open(plan.shared, joinSecret)
-            .catch(() => { throw new Error('The shared logins could not be opened. Scan the QR code again.'); });
+          // The QR link used to carry the key; now the server gives it with a valid code, so typing works the same.
+          const secret = joinSecret || plan.key;
+          if (!secret) throw new Error('The shared logins are not ready. Ask for a new invitation.');
+          sharedEntries = await globalThis.PiVaultVaultCrypto.open(plan.shared, secret)
+            .catch(() => { throw new Error('The shared logins could not be opened. Ask for a new invitation.'); });
         }
         const bundle = await create(email,form.elements.password.value,plan.items,sharedEntries);
         form.elements.vault_bundle.value = JSON.stringify({token:plan.token,bundle});

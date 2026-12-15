@@ -30,14 +30,14 @@ Failed registration or cipher creation compensates by deleting only this attempt
 
 Books, Games and Videos each use one shared login, held as an entry in the Admin's own Vaultwarden. Nothing is created per person for them. Music and Photos are shared or per user, and its shared login is held the same way. Joining copies the chosen entry into each new person's vault. Documents and the Password Manager are always per person, and the Paperless superuser is never shared.
 
-1. Issuing an invitation generates a random 32-byte secret. The server places it only in the QR code's URL fragment (`#k=`) and does not store it.
+1. Inviting from KotiBot: KotiBot seals the shared logins under a random 32-byte secret and gives the portal both. The invitation keeps the secret only until the person joins or it expires (30 minutes), then it is cleared. The QR code carries the code and name, not the secret. The Users portal's own Add user page still keeps its secret in the QR fragment (`#k=`) and does not store it.
 2. The Admin's browser unlocks the Admin's vault through a relay at `/users/vault-proxy/{prelogin,token,sync}`. The relay serves only Admin sessions, forwards only those three Vaultwarden calls, and sends only the named fields. The master password stays in the browser. The password hash goes to Vaultwarden as its login requires.
 3. The Admin picks one entry per service. The browser seals the chosen entries with the vault's AES-256-CBC and HMAC-SHA256 format, under a key derived from the secret. It posts the sealed value to `/users/add/shared`, and the invitation stores only that ciphertext.
-4. The new person scans the QR code. The join page reads the secret from the fragment and removes it from the address bar. `/join/plan` returns the sealed copy only when the invitation needs shared logins and one is attached. The browser opens it and writes the shared entries into the new vault under that person's own key.
+4. The new person scans the QR code or types the code; both do the same. `/join/plan` returns the sealed copy and the secret only for a valid code, and only when the invitation needs shared logins and one is attached. (A secret in the address fragment, from the portal's own Add user page, is used first.) The browser opens the copy and writes the shared entries into the new vault under that person's own key.
 
-Refusals: a join without the QR secret is blocked, so the typed code alone cannot open shared logins. A plan is refused until the Admin attaches the copy. A wrong secret stops the join before any account is created.
+Refusals: a plan is refused until the shared logins are attached. A wrong secret stops the join before any account is created. Codes are rate limited per device.
 
-Trust: anyone who photographs the QR code while the invitation is open can read the shared logins. The invitation expires in 30 minutes.
+Trust: anyone who has the code while the invitation is open can read the shared logins, so codes are six characters and short-lived (30 minutes, single use). The portal holds the secret and the sealed copy together while the invitation is open; KotiBot already holds the same logins on the server.
 
 ## Client installation and updates
 

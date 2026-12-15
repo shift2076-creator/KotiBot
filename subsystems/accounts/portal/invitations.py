@@ -13,8 +13,17 @@ from .models import Attempt, Invitation
 from .services import normalize_access
 
 
+# A typed code opens the shared logins, so it is long enough that guessing one is out of reach.
+CODE_LENGTH = 6
+
+
+def clean_code(code):
+    """A code as typed: spaces and hyphens (the page shows it as 3 + 3) are ignored."""
+    return re.sub(r'[\s-]', '', str(code))
+
+
 def code_digest(code):
-    return hmac.new(settings.SECRET_KEY.encode(), code.strip().upper().encode(), hashlib.sha256).hexdigest()
+    return hmac.new(settings.SECRET_KEY.encode(), clean_code(code).upper().encode(), hashlib.sha256).hexdigest()
 
 
 def issue(name, role, services, issuer=None):
@@ -27,8 +36,10 @@ def issue(name, role, services, issuer=None):
     services = normalize_access(services)
     if services.get('passwords') == 'isolated' and len(name) > 50:
         raise ValidationError('Password Manager names must be 50 characters or fewer.')
+    # An invitation that ran out no longer keeps the key to its shared logins.
+    Invitation.objects.filter(expires_at__lte=timezone.now()).exclude(shared_secret='').update(shared_sealed='', shared_secret='')
     for _ in range(100):
-        code = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(4))
+        code = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(CODE_LENGTH))
         try:
             with transaction.atomic():
                 invitation = Invitation.objects.create(
@@ -42,8 +53,8 @@ def issue(name, role, services, issuer=None):
 
 
 def find_valid(code):
-    code = code.strip()
-    if not re.fullmatch('[A-Za-z0-9]{4}', code, flags=re.ASCII):
+    code = clean_code(code)
+    if not re.fullmatch('[A-Za-z0-9]{%d}' % CODE_LENGTH, code, flags=re.ASCII):
         raise ValidationError('Invalid or expired invitation code.')
     invitation = Invitation.objects.filter(
         digest=code_digest(code), used_at=None, expires_at__gt=timezone.now(),

@@ -78,6 +78,22 @@ class EnrollmentFlowTests(TestCase):
         for key in ACCOUNT_KEYS:
             self.adapters[key].rollback.assert_not_called()
 
+    def test_the_key_to_the_shared_logins_is_cleared_once_the_person_has_joined(self):
+        invitation, code = issue('Alex', 'user', {'music': 'shared'}, self.admin)
+        Invitation.objects.filter(pk=invitation.pk).update(shared_secret='s' * 43, shared_sealed='2.x|y|z')
+        self.assertEqual(self.enroll(code).status_code, 302)
+        invitation.refresh_from_db()
+        self.assertEqual((invitation.shared_secret, invitation.shared_sealed), ('', ''))
+
+    def test_a_failed_join_keeps_the_key_so_the_code_can_be_used_again(self):
+        self.adapters['photos'].fail = True
+        invitation, code = issue('Alex', 'user', {'photos': 'isolated'}, self.admin)
+        Invitation.objects.filter(pk=invitation.pk).update(shared_secret='s' * 43, shared_sealed='2.x|y|z')
+        with self.assertLogs('portal.setup', level='WARNING'):
+            self.enroll(code)
+        invitation.refresh_from_db()
+        self.assertEqual(invitation.shared_secret, 's' * 43)
+
     def test_a_declined_service_is_never_provisioned(self):
         _, code = issue('Alex', 'user', {'music': 'none', 'videos': 'none', 'documents': 'none',
                                           'photos': 'none'}, self.admin)
