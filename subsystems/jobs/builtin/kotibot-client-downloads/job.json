@@ -1,7 +1,7 @@
 {
-  "name": "Client downloads (KotiBot)",
-  "description": "Same check for KotiBot's Android devices window.",
+  "name": "Client downloads",
+  "description": "Checks the official app releases and downloads the new ones for phones.",
   "schedule": "Nightly 02:00 America/New_York",
-  "order": 11,
+  "order": 10,
   "timeout_seconds": 3600
 }

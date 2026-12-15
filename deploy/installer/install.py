@@ -396,6 +396,8 @@ def install_jobs(jobs_root, builtin, uid, gid, video_enabled):
     os.chown(pending, uid, gid)
     os.chmod(pending, 0o700)
     (jobs_root / '.runs').mkdir(exist_ok=True)
+    # The Users portal's own download job is gone with the portal; KotiBot's job (kotibot-client-downloads) does it.
+    shutil.rmtree(jobs_root / 'client-downloads', ignore_errors=True)
     for source in sorted(builtin.iterdir()):
         target = jobs_root / source.name
         target.mkdir(exist_ok=True)

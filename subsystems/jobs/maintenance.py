@@ -59,14 +59,16 @@ def publish_failure(step):
         Path(temporary).unlink(missing_ok=True)
 
 
-def offline_mode(run=subprocess.run):
-    """True only when the portal confirms the Admin turned offline mode on."""
+SITE_SETTINGS = Path('/srv/pi-server/config/site/site-settings.json')
+
+
+def offline_mode(path=SITE_SETTINGS):
+    """True only when the Admin paused Internet jobs (Settings, Network). A missing or unreadable file means no."""
     try:
-        result = run(['docker', 'exec', 'kotibot-users', 'python', 'manage.py', 'offline_mode', '--status'],
-                     timeout=120, check=False, capture_output=True, text=True)
-    except (OSError, subprocess.TimeoutExpired):
+        value = json.loads(Path(path).read_text(encoding='utf-8'))
+    except (OSError, ValueError):
         return False
-    return result.returncode == 0 and result.stdout.strip() == 'on'
+    return isinstance(value, dict) and value.get('offline_mode') is True
 
 
 def read_object(path):

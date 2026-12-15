@@ -1,2 +1,0 @@
-#!/bin/sh
-exec /usr/bin/docker exec kotibot-users python manage.py maintain_clients

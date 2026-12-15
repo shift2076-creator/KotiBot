@@ -91,7 +91,7 @@ class BuiltInJobTests(unittest.TestCase):
 
     def test_every_built_in_job_is_complete(self):
         names = sorted(path.name for path in self.ROOT.iterdir())
-        self.assertEqual(names, ['client-downloads', 'kotibot-client-downloads', 'music', 'video', 'wikimedia-music'])
+        self.assertEqual(names, ['kotibot-client-downloads', 'music', 'video', 'wikimedia-music'])
         orders = []
         for name in names:
             definition = json.loads((self.ROOT / name / 'job.json').read_text())
@@ -223,16 +223,16 @@ class MaintenanceTests(unittest.TestCase):
         run.assert_not_called()
         publish.assert_not_called()
 
-    def test_offline_status_comes_from_the_portal_and_fails_open(self):
-        def status(output, code=0):
-            return Mock(return_value=SimpleNamespace(returncode=code, stdout=output))
-        self.assertTrue(maintenance.offline_mode(status('on\n')))
-        self.assertFalse(maintenance.offline_mode(status('off\n')))
-        self.assertFalse(maintenance.offline_mode(status('', code=1)))
-        self.assertFalse(maintenance.offline_mode(Mock(side_effect=OSError)))
-        command = status('on\n')
-        maintenance.offline_mode(command)
-        self.assertEqual(command.call_args.args[0][-3:], ['manage.py', 'offline_mode', '--status'])
+    def test_offline_status_comes_from_the_site_settings_file_and_fails_open(self):
+        def settings(text):
+            path = self.root / 'site-settings.json'
+            path.write_text(text)
+            return path
+        self.assertTrue(maintenance.offline_mode(settings('{"offline_mode": true}')))
+        self.assertFalse(maintenance.offline_mode(settings('{"offline_mode": false}')))
+        self.assertFalse(maintenance.offline_mode(settings('not json')))
+        self.assertFalse(maintenance.offline_mode(settings('[]')))
+        self.assertFalse(maintenance.offline_mode(self.root / 'missing.json'))
 
     def test_one_run_does_every_job_one_at_a_time_in_order(self):
         for name, order in (('video', 30), ('music', 20), ('clients', 10)):
