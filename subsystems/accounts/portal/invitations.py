@@ -64,6 +64,17 @@ def find_valid(code):
     return invitation
 
 
+def cancel(code):
+    """End an open invitation now. Its shared-login key goes with it."""
+    code = clean_code(code)
+    if not re.fullmatch('[A-Za-z0-9]{%d}' % CODE_LENGTH, code, flags=re.ASCII):
+        raise ValidationError('That invitation is no longer open.')
+    done = Invitation.objects.filter(digest=code_digest(code), used_at=None, expires_at__gt=timezone.now()).update(
+        expires_at=timezone.now(), shared_sealed='', shared_secret='')
+    if not done:
+        raise ValidationError('That invitation is no longer open.')
+
+
 def rate_limit(request, action):
     # Bound IP is supplied by trusted Caddy, never a client-controlled XFF chain.
     ip = request.META.get('HTTP_X_PIVAULT_CLIENT_IP', request.META.get('REMOTE_ADDR', ''))

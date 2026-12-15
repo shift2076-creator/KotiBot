@@ -172,7 +172,10 @@
   const codeMatch = /[#&]c=([A-Z0-9]{6})(?=&|$)/.exec(location.hash || '');
   const codeField = document.getElementById('code');
   if (codeMatch && codeField) codeField.value = codeMatch[1];
-  if (fragmentMatch || codeMatch) history.replaceState(null, '', location.pathname + location.search);
+  const emailMatch = /[#&]e=([^&]{3,254})(?=&|$)/.exec(location.hash || '');
+  const emailField = document.getElementById('email');
+  if (emailMatch && emailField) { try { emailField.value = decodeURIComponent(emailMatch[1]); } catch (e) { /* typed instead */ } }
+  if (fragmentMatch || codeMatch || emailMatch) history.replaceState(null, '', location.pathname + location.search);
 
   const form = document.querySelector('body[data-mode="join"] form');
   if (!form) return;

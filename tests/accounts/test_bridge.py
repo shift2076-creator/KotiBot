@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
 from portal import bridge
 from portal.models import Invitation
@@ -93,3 +94,27 @@ class BridgeTests(TestCase):
                       {'shared_keys': ['games'], 'sealed': SEALED, 'key': 'short'}):
             self.assertEqual(self.send({'name': 'Alex', 'services': {}, **extra}).status_code, 400, extra)
         self.assertEqual(Invitation.objects.count(), 0)
+
+    def test_the_invited_address_and_role_are_kept_and_the_qr_carries_the_address(self):
+        with patch.object(bridge.qrcode, 'make', wraps=bridge.qrcode.make) as made:
+            response = self.send({'name': 'Alex', 'email': 'Alex@Example.com', 'role': 'admin', 'services': {},
+                                  'sealed': '', 'key': '', 'shared_keys': []})
+        self.assertEqual(response.status_code, 200, response.content)
+        invitation = Invitation.objects.get()
+        self.assertEqual((invitation.email, invitation.role), ('alex@example.com', 'admin'))
+        self.assertTrue(made.call_args.args[0].endswith('&e=alex%40example.com'))
+
+    def test_a_bad_address_or_role_is_refused(self):
+        for extra in ({'email': 'nobody'}, {'role': 'root'}):
+            self.assertEqual(self.send({'name': 'Alex', 'services': {}, 'shared_keys': [], **extra}).status_code, 400, extra)
+        self.assertEqual(Invitation.objects.count(), 0)
+
+    def test_cancelling_ends_the_invitation_and_drops_its_key(self):
+        with patch.dict(ADAPTERS, {'music': _Music()}, clear=True):
+            code = self.send({'name': 'Alex', 'services': {'games': 'shared'}, 'sealed': SEALED,
+                              'key': 's' * 43, 'shared_keys': ['games']}).json()['code']
+        self.assertEqual(self.send({'cancel': code.lower()}).status_code, 200)
+        invitation = Invitation.objects.get()
+        self.assertEqual((invitation.shared_sealed, invitation.shared_secret), ('', ''))
+        self.assertLessEqual(invitation.expires_at, timezone.now())
+        self.assertEqual(self.send({'cancel': code}).status_code, 400)

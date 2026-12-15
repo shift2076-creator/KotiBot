@@ -49,6 +49,8 @@ def plan(request):
         if len(email) > 254:
             raise ValidationError('Email is too long.')
         invitation = find_valid(request.POST.get('code', ''))
+        if invitation.email and invitation.email != email:
+            raise ValidationError('This invitation is for a different email address.')
         user = draft(invitation, email)
         required = user.service_access.get('passwords', 'none') != 'none'
         if not required:

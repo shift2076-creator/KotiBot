@@ -31,6 +31,8 @@ class Invitation(models.Model):
     # KotiBot's sealing key, kept only until the person joins or the invitation runs out, so a typed code opens the
     # shared logins exactly as the QR code does.
     shared_secret = models.CharField(max_length=64, blank=True, default='')
+    # The address an Admin invited, when KotiBot's Add User named one. Only that address can use the invitation.
+    email = models.CharField(max_length=254, blank=True, default='')
 
 
 class Attempt(models.Model):

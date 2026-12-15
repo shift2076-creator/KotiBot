@@ -112,6 +112,8 @@ def join(request):
         with transaction.atomic():
             stage = 'policy'
             invitation = find_valid(request.POST.get('code', ''))
+            if invitation.email and invitation.email != email:
+                raise ValidationError('This invitation is for a different email address.')
             if User.objects.filter(email__iexact=email).exists():
                 raise ValidationError('An account already uses that email. Sign in instead.')
             user = enrollment_user(invitation, email)
