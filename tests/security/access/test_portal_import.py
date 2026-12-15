@@ -155,12 +155,6 @@ class ImportTests(unittest.TestCase):
                              json={"email": "nobody@example.com", "service_access": {}}, headers=SAME)
         self.assertEqual(missing.status_code, 404)
 
-    def test_the_export_command_prints_only_what_the_import_reads(self):
-        source = (ROOT / "subsystems/accounts/portal/management/commands/export_accounts.py").read_text()
-        for field in ("email", "display_name", "role", "is_active", "password_hash", "service_access", "vault_user_id"):
-            self.assertIn(f"'{field}'", source)
-        self.assertNotIn("is_superuser", source)
-
 
 if __name__ == "__main__":
     unittest.main()

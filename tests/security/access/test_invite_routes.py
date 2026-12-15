@@ -14,7 +14,7 @@ from server_core import app_sign_ins
 from subsystems.security import invite_routes
 from subsystems.security.security_routes import request_policy
 
-VAULT_JS = Path(__file__).resolve().parents[3] / 'subsystems/accounts/portal/static/portal/vault-crypto.js'
+VAULT_JS = Path(__file__).resolve().parents[3] / 'static/join/vault-crypto.js'
 
 
 class FakeSecurity:
@@ -125,6 +125,12 @@ class InviteRouteTests(unittest.TestCase):
         self.assertEqual(by_key['kotibot_monitor'], ['shared', 'none'])
         self.assertEqual({row['key']: row['detail'] for row in rows}['books'], 'Calibre-Web')
 
+    def test_without_the_people_folder_nothing_is_sent_anywhere(self):
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop('KOTIBOT_PEOPLE_FOLDER', None)
+            with self.assertRaises(invite_routes.PortalError):
+                invite_routes.call_portal()
+
     def test_a_smart_home_page_is_left_off_when_the_admin_chooses_no_access(self):
         self.assertEqual(self.invite({'kotibot_controls': 'none', 'kotibot_monitor': 'shared'}).status_code, 200)
         self.assertNotIn('kotibot', json.dumps(self.sent[0]))
@@ -172,12 +178,6 @@ class InviteRouteTests(unittest.TestCase):
         self.assertEqual(self.sent[-1], {'cancel': 'AB12CD'})
         self.security.role = 'user'
         self.assertEqual(self.client.post('/api/invite/cancel', json={'code': 'AB12CD'}).status_code, 403)
-
-    def test_the_bridge_key_is_made_once_and_private(self):
-        first = invite_routes.bridge_key(self.folder)
-        self.assertEqual(invite_routes.bridge_key(self.folder), first)
-        self.assertGreaterEqual(len(first), 32)
-        self.assertEqual((self.folder / 'bridge.key').stat().st_mode & 0o777, 0o600)
 
     @unittest.skipUnless(shutil.which('node'), 'node is not installed')
     def test_the_join_page_can_open_what_kotibot_seals(self):

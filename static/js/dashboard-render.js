@@ -5033,7 +5033,7 @@ window.ensureSettingsModal = function () {
 
               <div class="settings-bluetooth-device-row">
                 <span class="settings-bluetooth-device-copy">
-                  <span class="settings-bluetooth-device-meta">On the Pi run: sudo docker exec kotibot-users python manage.py export_accounts. Paste its output here. People with a KotiBot account already are skipped. Imported people sign in with their portal password.</span>
+                  <span class="settings-bluetooth-device-meta">Only until the installer retires the old Users portal, on the Pi run: sudo docker exec kotibot-users python manage.py export_accounts. Paste its output here. People with a KotiBot account already are skipped. Imported people sign in with their portal password.</span>
                 </span>
               </div>
 

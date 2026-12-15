@@ -1,7 +1,0 @@
-data
-__pycache__
-**/__pycache__
-*.pyc
-*.sqlite3*
-*.env
-.git

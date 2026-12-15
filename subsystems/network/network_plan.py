@@ -3,7 +3,7 @@
 Pure Python: it builds lists of commands and files and runs nothing, so it can be tested anywhere.
 The root-owned host helper (not written yet) will run the commands. Nothing here touches the Pi.
 
-Role names mirror subsystems/accounts/portal/network_roles.py. Owner decisions (todo 1.12, 2026-11-19):
+Role names follow the old Users portal's network roles. Owner decisions (todo 1.12, 2026-11-19):
 - One identity address, 192.168.4.90, in every mode.
 - Local clients get no internet by default.
 - Direct mode is cable only: Wi-Fi never serves clients (no access point).

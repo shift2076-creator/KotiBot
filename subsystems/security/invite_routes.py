@@ -1,7 +1,7 @@
 """Settings, Add User: an Admin invites someone without leaving KotiBot.
 
 KotiBot makes the invitation itself (subsystems/people) and seals the shared logins it already holds, so the
-Admin types no password. A server not yet updated still asks the old Users portal.
+Admin types no password.
 """
 import base64
 import json
@@ -10,9 +10,6 @@ import os
 from pathlib import Path
 import re
 import secrets
-import ssl
-from urllib import error as urlerror
-from urllib import request as urlrequest
 
 from cryptography.hazmat.primitives import hashes, hmac, padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
@@ -22,8 +19,6 @@ from server_core import app_sign_ins
 from subsystems.media import library_accounts
 
 LOGGER = logging.getLogger(__name__)
-TIMEOUT = 30
-KEY_FILE = 'bridge.key'
 NAME_LIMIT = 50
 # portal service: (credential holding its shared login, its web address, name in the new person's vault)
 SHARED = {
@@ -34,9 +29,9 @@ SHARED = {
 # Services a person can be given, and their names. Passwords is always their own.
 SERVICES = {'games': 'Arcade', 'documents': 'Documents', 'music': 'Jukebox', 'books': 'Library',
             'photos': 'Photos', 'videos': 'Theater', 'wiki': 'Wiki'}
-# KotiBot's own two pages: Shared turns one on, No access leaves it off. The portal never hears about them.
+# KotiBot's own two pages: Shared turns one on, No access leaves it off. They are never sent to the apps.
 HOME = {'kotibot_controls': 'Smart Home Controls', 'kotibot_monitor': 'Smart Home Monitor'}
-# KotiBot's own Contacts: Individual or No access, kept by KotiBot and never sent to the portal.
+# KotiBot's own Contacts: Individual or No access, kept by KotiBot and never sent to the apps.
 OWN = {'contacts': 'Contacts'}
 # The Add User list: key, title, and the app behind it, in the order the page shows them.
 ROWS = (('games', 'Arcade', 'RetroAssembly'), ('music', 'Jukebox', 'Navidrome'), ('books', 'Library', 'Calibre-Web'),
@@ -49,25 +44,12 @@ class PortalError(Exception):
     pass
 
 
-def bridge_key(folder):
-    """The key both containers read, made once."""
-    path = Path(folder) / KEY_FILE
-    try:
-        handle = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
-    except FileExistsError:
-        pass
-    else:
-        with os.fdopen(handle, 'w') as stream:
-            stream.write(secrets.token_urlsafe(32) + '\n')
-    return path.read_text(encoding='utf-8').strip()
-
-
 def _b64(value):
     return base64.b64encode(value).decode()
 
 
 def seal(entries, secret):
-    """The sealed format the Join page opens (static/portal/vault-crypto.js). ``secret`` is 32 random bytes."""
+    """The sealed format the Join page opens (static/join/vault-crypto.js). ``secret`` is 32 random bytes."""
     def mac(key, value):
         worker = hmac.HMAC(key, hashes.SHA256())
         worker.update(value)
@@ -83,37 +65,19 @@ def seal(entries, secret):
 
 
 def call_portal(body=None):
-    """GET what can be offered, or POST one invitation. Inside KotiBot once the people folder is set up."""
-    if os.environ.get('KOTIBOT_PEOPLE_FOLDER'):
-        from subsystems.people import bridge
-        from subsystems.people.errors import AccountError
-        from subsystems.security.join_routes import join_url
-        try:
-            return bridge.handle(body, join_url())
-        except AccountError as error:
-            raise PortalError(' '.join(error.messages)) from None
-        except (OSError, RuntimeError):
-            LOGGER.warning('The invitation file could not be used')
-            raise PortalError('') from None
-    folder = os.environ.get('KOTIBOT_PIVAULT_NOTIFICATIONS') or ''
-    base = (os.environ.get('KOTIBOT_PORTAL_URL') or 'https://192.168.4.90').rstrip('/')
+    """GET what can be offered, or POST one invitation. Everything happens inside KotiBot (subsystems/people)."""
+    if not os.environ.get('KOTIBOT_PEOPLE_FOLDER'):
+        LOGGER.warning('Joining is not set up: KOTIBOT_PEOPLE_FOLDER is missing')
+        raise PortalError('')
+    from subsystems.people import bridge
+    from subsystems.people.errors import AccountError
+    from subsystems.security.join_routes import join_url
     try:
-        key = bridge_key(folder)
-        context = ssl.create_default_context(cafile=os.environ.get('KOTIBOT_PIVAULT_ROOT_CERT') or None)
-        opener = urlrequest.build_opener(urlrequest.ProxyHandler({}), urlrequest.HTTPSHandler(context=context))
-        asked = urlrequest.Request(
-            base + '/users/api/invite', data=json.dumps(body).encode() if body is not None else None,
-            headers={'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'})
-        with opener.open(asked, timeout=TIMEOUT) as response:
-            return json.loads(response.read(512 * 1024))
-    except urlerror.HTTPError as error:
-        try:
-            said = str(json.loads(error.read(4096)).get('error') or '')
-        except (ValueError, OSError, AttributeError):
-            said = ''
-        raise PortalError(said if error.code == 400 else '') from None
-    except (OSError, ValueError):
-        LOGGER.warning('The Users portal did not answer')
+        return bridge.handle(body, join_url())
+    except AccountError as error:
+        raise PortalError(' '.join(error.messages)) from None
+    except (OSError, RuntimeError):
+        LOGGER.warning('The invitation file could not be used')
         raise PortalError('') from None
 
 
@@ -165,7 +129,7 @@ def register_invite_routes(app, security, *, portal=call_portal, is_admin=librar
         try:
             offered = portal()['modes']
         except (PortalError, KeyError, TypeError):
-            return refused('The Users portal did not answer. Run the installer once, then try again.', 503)
+            return refused('Joining is not set up yet. Run the installer once, then try again.', 503)
         rows = []
         for key, title, detail in ROWS:
             modes = ['isolated', 'none'] if key in OWN else ['shared', 'none'] if key in HOME else list(offered.get(key) or [])
@@ -212,9 +176,9 @@ def register_invite_routes(app, security, *, portal=call_portal, is_admin=librar
             made = portal(body)
             answer = {key: made[key] for key in ('code', 'join_url', 'qr', 'minutes')}
         except PortalError as error:
-            return refused(str(error) or 'The Users portal did not answer.', 400 if str(error) else 503)
+            return refused(str(error) or 'Joining did not answer.', 400 if str(error) else 503)
         except (KeyError, TypeError):
-            return refused('The Users portal did not answer.', 503)
+            return refused('Joining did not answer.', 503)
         security.remember_invite(email, home)
         security.remember_invite_phone(answer['code'], email)
         security.audit('invitation_made', status=200)
@@ -232,7 +196,7 @@ def register_invite_routes(app, security, *, portal=call_portal, is_admin=librar
             portal({'cancel': code})
             security.forget_invite_phone(code)
         except PortalError as error:
-            return refused(str(error) or 'The Users portal did not answer.', 400 if str(error) else 503)
+            return refused(str(error) or 'Joining did not answer.', 400 if str(error) else 503)
         security.audit('invitation_cancelled', status=200)
         return jsonify({'ok': True})
 
@@ -250,9 +214,9 @@ def register_invite_routes(app, security, *, portal=call_portal, is_admin=librar
             answer = {'ok': True, 'state': found['state'] if found['state'] in ('open', 'joined', 'ended') else 'open',
                       'services': services}
         except PortalError as error:
-            return refused(str(error) or 'The Users portal did not answer.', 400 if str(error) else 503)
+            return refused(str(error) or 'Joining did not answer.', 400 if str(error) else 503)
         except (KeyError, TypeError, AttributeError):
-            return refused('The Users portal did not answer.', 503)
+            return refused('Joining did not answer.', 503)
         response = jsonify(answer)
         response.headers['Cache-Control'] = 'no-store'
         return response

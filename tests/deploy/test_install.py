@@ -752,25 +752,6 @@ class StageOutputTests(unittest.TestCase):
         self.assertIn('\033[41m', shown)
 
 
-class ToolListTests(unittest.TestCase):
-    # subsystems/accounts/portal/tools.py lists the addresses on the Settings page. Each port must be served by Caddy:
-    # an app site from APP_SITES, the root address (PORTAL_PORT) or the vault (VAULT_PORT).
-    def load_tools(self):
-        spec = importlib.util.spec_from_file_location('portal_tools', ROOT / 'subsystems' / 'accounts' / 'portal' / 'tools.py')
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        return module.TOOLS
-
-    def test_every_listed_tool_is_served_by_caddy(self):
-        served = config.APP_PORTS | {config.PORTAL_PORT, config.VAULT_PORT}
-        tools = self.load_tools()
-        self.assertTrue(tools)
-        for name, port, path in tools:
-            with self.subTest(tool=name):
-                self.assertIn(port, served)
-                self.assertTrue(path.startswith('/'))
-
-
 class KotiBotStackTests(unittest.TestCase):
     # KotiBot is a hand-managed Compose service. The installer writes only its Caddy site, so the pieces below
     # (Caddy site, published port, container settings, image tag and pinned commit) must agree.
