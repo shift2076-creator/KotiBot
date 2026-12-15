@@ -197,6 +197,7 @@ def register_invite_routes(app, security, *, portal=call_portal, is_admin=librar
         except (KeyError, TypeError):
             return refused('The Users portal did not answer.', 503)
         security.remember_invite(email, home)
+        security.remember_invite_phone(answer['code'], email)
         security.audit('invitation_made', status=200)
         response = jsonify({'ok': True, 'missing': missing, **answer})
         response.headers['Cache-Control'] = 'no-store'
@@ -210,6 +211,7 @@ def register_invite_routes(app, security, *, portal=call_portal, is_admin=librar
         code = str((data or {}).get('code') or '') if isinstance(data, dict) else ''
         try:
             portal({'cancel': code})
+            security.forget_invite_phone(code)
         except PortalError as error:
             return refused(str(error) or 'The Users portal did not answer.', 400 if str(error) else 503)
         security.audit('invitation_cancelled', status=200)

@@ -2024,6 +2024,56 @@ class KotiBotSecurity:
             pending[email] = {"home": {key: home[key] for key in HOME_KEYS if key in home}, "at": now}
             self._save_state()
 
+    @staticmethod
+    def _invite_code_key(code) -> str:
+        clean = "".join(ch for ch in str(code or "").upper() if ch.isalnum())
+        return hashlib.sha256(("invite-phone:" + clean).encode("utf-8")).hexdigest() if len(clean) == 6 else ""
+
+    def remember_invite_phone(self, code: str, email: str) -> None:
+        """An open invitation's code, kept hashed so the phone that presents it can be approved (two hours at most)."""
+        key = self._invite_code_key(code)
+        email = self._normalize_dashboard_email(email)
+
+        if not key or not email:
+            return
+
+        with self._state_lock:
+            phones = self.state.setdefault("invite_phones", {})
+            now = _now()
+
+            for old in [name for name, value in phones.items() if now - int(value.get("at", 0)) > 7200]:
+                del phones[old]
+
+            phones[key] = {"email": email, "at": now}
+            self._save_state()
+
+    def forget_invite_phone(self, code: str) -> None:
+        key = self._invite_code_key(code)
+
+        with self._state_lock:
+            if key and isinstance(self.state.get("invite_phones"), dict) and self.state["invite_phones"].pop(key, None):
+                self._save_state()
+
+    def claim_invite_phone(self, code: str):
+        """The email an open invitation was made for, once, when a phone presents its code; None otherwise.
+        Guesses are limited per source address."""
+        key = self._invite_code_key(code)
+
+        if not key or self._rate_limit(f"invite-phone-ip:{self.client_ip()}", 10, 60):
+            return None
+
+        with self._state_lock:
+            phones = self.state.get("invite_phones")
+            entry = phones.pop(key, None) if isinstance(phones, dict) else None
+
+            if entry is not None:
+                self._save_state()
+
+        if not entry or _now() - int(entry.get("at", 0)) > 7200:
+            return None
+
+        return entry.get("email") or None
+
     def claim_invite(self, email: str):
         """The choices remembered for this person, once; None when there are none (or they ran out)."""
         email = self._normalize_dashboard_email(email)

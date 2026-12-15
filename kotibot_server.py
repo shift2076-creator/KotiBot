@@ -739,6 +739,19 @@ def handshake():
         )
 
         enrollment = SECURITY.begin_device_enrollment(deviceID)
+
+        # A phone that presents the code of an open invitation is approved by that invitation, so nobody
+        # has to approve it by hand. It is still a KotiBot Key and still proves its one-time token next.
+        invited = SECURITY.claim_invite_phone(data.get('inviteCode')) if data.get('inviteCode') else None
+
+        if invited:
+            c['clientRole'] = normalize_client_roles(CLIENT_ROLE_KEY)
+            c['zone_name'] = ''
+            c['provisioned'] = True
+            c['invitedEmail'] = invited
+            c.setdefault('pending_command', {})
+            SECURITY.audit('device_approved_by_invitation', status=200, deviceID=deviceID)
+
         save_state()
 
         # Public enrollment returns only the minimum pairing contract.

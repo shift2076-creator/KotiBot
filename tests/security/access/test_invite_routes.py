@@ -32,6 +32,12 @@ class FakeSecurity:
     def remember_invite(self, email, home):
         self.remembered.append((email, home))
 
+    def remember_invite_phone(self, code, email):
+        self.phones = getattr(self, 'phones', {}) | {code: email}
+
+    def forget_invite_phone(self, code):
+        self.phones = {key: value for key, value in getattr(self, 'phones', {}).items() if key != code}
+
 
 class InviteRouteTests(unittest.TestCase):
     def setUp(self):
@@ -94,6 +100,12 @@ class InviteRouteTests(unittest.TestCase):
         self.assertEqual(self.invite({}, role='owner').status_code, 400)
         self.assertEqual(self.invite({'kotibot_controls': 'isolated'}).status_code, 400)
         self.assertEqual(self.sent, [])
+
+    def test_the_code_is_kept_so_the_phone_it_belongs_to_can_be_approved_and_cancelling_forgets_it(self):
+        self.assertEqual(self.invite({}).status_code, 200)
+        self.assertEqual(self.security.phones, {'AB12CD': 'alex@example.com'})
+        self.client.post('/api/invite/cancel', json={'code': 'AB12CD'})
+        self.assertEqual(self.security.phones, {})
 
     def test_the_list_has_every_row_in_order_with_what_each_can_give(self):
         rows = self.client.get('/api/invite').get_json()['services']
