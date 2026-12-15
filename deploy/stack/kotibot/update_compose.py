@@ -29,6 +29,10 @@ ENVIRONMENT = [
     ('KOTIBOT_PIVAULT_NOTIFICATIONS', '/notifications'),
     ('KOTIBOT_PIVAULT_ADMIN_DIR', '/data/kotibot-admin'),
     ('KOTIBOT_PIVAULT_CLIENTS', '/data/kotibot-clients'),
+    # Joining and Add User: the app keys the installer wrote (read-only) and the folder for invitations.
+    ('KOTIBOT_PEOPLE_CONFIG', '/people/native.json'),
+    ('KOTIBOT_PEOPLE_FOLDER', '/data/kotibot-people'),
+    ('KOTIBOT_JOIN_ORIGIN', 'https://192.168.4.90:8449'),
     ('KOTIBOT_MEDIA_DIR', '/media'),
     ('KOTIBOT_JOBS_DIR', '/jobs'),
     ('KOTIBOT_STATUS_STREAM_LIMIT', '8'),
@@ -66,6 +70,10 @@ VOLUMES = [
     NEW_HOME + '/pki:/opt/kotibot-pki:ro',
     '/srv/pi-server/config/site:/site',
     '/srv/pi-server/config/notifications:/notifications',
+    # The app admin keys, written by the installer (root:snx, mode 640). KotiBot makes people's accounts with them.
+    '/srv/pi-server/config/users/native.json:/people/native.json:ro',
+    # Per-person Music folders (only used when Navidrome's private root is set). The folder exists on the Pi.
+    '/srv/disk3/music-private:/music-private',
     # Recordings go to the data disk, not the SD card. The folder must exist and belong to uid 1000.
     '/srv/disk3/kotibot-recordings:/media',
     # Job status for Settings, Jobs. KotiBot only reads it. Create the folder first, or Docker creates it owned by root.

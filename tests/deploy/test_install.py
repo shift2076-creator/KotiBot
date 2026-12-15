@@ -54,14 +54,14 @@ def caddy_config(portal=False):
     vault = {'handler': 'reverse_proxy', 'upstreams': [{'dial': 'vaultwarden:80'}]}
     routes = [{'handle': [_to_kotibot()]}]
     if portal:
+        # The retired portal's addresses answer with a permanent redirect to KotiBot; the private gate is a 404.
         routes.insert(0, {'match': [{'path': ['/join', '/join/*', '/users', '/users/*',
-            '/notifications', '/notifications/*', '/certificate', '/certificate/*', '/devices', '/devices/*', '/internal', '/internal/*']}],
+            '/notifications', '/notifications/*', '/certificate', '/certificate/*', '/network', '/devices', '/devices/*', '/internal', '/internal/*']}],
             'handle': [{'handler': 'subroute', 'routes': [
                 {'match': [{'path': ['/internal', '/internal/*']}], 'handle': [
                     {'handler': 'static_response', 'status_code': 404}]},
-                {'handle': [{'handler': 'reverse_proxy', 'upstreams': [{'dial': 'kotibot-users:8000'}],
-                    'headers': {'request': {'set': {'X-Forwarded-Proto': ['https'],
-                        'X-Pivault-Client-Ip': ['{http.request.remote.host}']}}}}]},
+                {'handle': [{'handler': 'static_response', 'status_code': 308,
+                    'headers': {'Location': ['https://192.168.4.90:8449{http.request.uri}']}}]},
             ]}]})
     return {'apps': {'tls': _tls(), 'http': {'servers': {
         'srv0': {'listen': [':443'], 'routes': [
@@ -83,7 +83,7 @@ class ConfigurationTests(unittest.TestCase):
         self.assertNotIn('vaultwarden', root)
         self.assertLess(root.index(config.BEGIN), root.index('    handle {\n'))
         self.assertEqual(output.count('tls internal'), 2)
-        self.assertIn('header_up X-PiVault-Client-IP {remote_host}', output)
+        self.assertIn('redir @pivault_users_moved https://192.168.4.90:8449{uri} 308', output)
         self.assertIn('respond @pivault_users_internal 404', output)
         self.assertEqual(output.count('https://192.168.4.90:8448, https://vault.kotibot.lan {'), 1)
 
@@ -143,7 +143,7 @@ class ConfigurationTests(unittest.TestCase):
         output = config.portal_caddyfile(first)
         self.assertEqual(first, output)
         self.assertEqual(output.count(config.BEGIN), 1)
-        self.assertEqual(output.count('reverse_proxy kotibot-users:8000'), 1)
+        self.assertEqual(output.count('redir @pivault_users_moved'), 1)
 
     def test_braces_in_comments_and_placeholders_are_not_blocks(self):
         original = CADDYFILE.replace('tls internal', '# } fake {\n    tls internal', 1)
@@ -162,17 +162,25 @@ class ConfigurationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             config.portal_caddyfile(CADDYFILE + config.BEGIN)
 
-    def test_only_users_service_is_added_and_it_has_no_published_port(self):
-        original = {'version': '3.8', 'services': {'video': {'image': 'same', 'ports': ['8096:8096']}},
-                    'networks': {'private': {'external': True}}}
+    def test_the_portal_service_is_removed_and_nothing_else_changes(self):
+        original = {'version': '3.8', 'services': {
+            'video': {'image': 'same', 'ports': ['8096:8096']},
+            'caddy': {'depends_on': ['kotibot-users', 'video']},
+            'kotibot-users': {'image': 'kotibot-users:old', 'labels': {'org.pivault.managed': 'users-installer'}}},
+            'networks': {'private': {'external': True}}}
         prior = copy.deepcopy(original)
-        output = config.compose_configuration(original, image='pivault-users:test', uid=1000,
-                                              gid=1000, network_names=['private'])
+        output = config.retire_portal(original)
         self.assertEqual(original, prior)
         self.assertEqual(output['services']['video'], original['services']['video'])
-        self.assertNotIn('ports', output['services']['kotibot-users'])
-        self.assertEqual(output['services']['kotibot-users']['networks'], ['private'])
-        self.assertTrue(output['services']['kotibot-users']['read_only'])
+        self.assertNotIn('kotibot-users', output['services'])
+        self.assertEqual(output['services']['caddy']['depends_on'], ['video'])
+        self.assertEqual(output['networks'], original['networks'])
+        self.assertEqual(config.retire_portal(output), output)
+
+    def test_an_emptied_dependency_list_is_dropped(self):
+        output = config.retire_portal({'services': {'caddy': {'depends_on': {'kotibot-users': {}}},
+            'kotibot-users': {'labels': {'org.pivault.managed': 'users-installer'}}}})
+        self.assertNotIn('depends_on', output['services']['caddy'])
 
     def test_radicale_is_retired_from_the_compose_file_and_the_portal_loses_its_mount(self):
         original = {'services': {
@@ -186,35 +194,11 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(original, prior)
         self.assertNotIn('radicale', retired['services'])
         self.assertEqual(retired['services']['caddy']['ports'], ['192.168.4.90:8000:8000'])
-        portal = config.compose_configuration(retired, image='pivault-users:test', uid=1000, gid=1000,
-                                              network_names=[])['services']['kotibot-users']
-        self.assertFalse([v for v in portal['volumes'] if 'radicale' in v])
         self.assertEqual(config.retire_radicale(retired, 'caddy'), retired)
-
-    def test_music_private_folder_is_mounted_read_write_only_when_configured(self):
-        base = dict(image='pivault-users:test', uid=1000, gid=1000, network_names=[])
-        plain = config.compose_configuration({'services': {}}, **base)['services']['kotibot-users']
-        self.assertFalse([v for v in plain['volumes'] if v.endswith(':/music-private')])
-        wired = config.compose_configuration({'services': {}}, music_private=True, **base)['services']['kotibot-users']
-        self.assertIn(config.MUSIC_PRIVATE_FOLDER + ':/music-private', wired['volumes'])
-        self.assertTrue(wired['read_only'])
-
-    def test_users_service_memory_limit_is_1g(self):
-        # The client check parses the F-Droid index (up to 128 MB) in memory; 512m was OOM-killed.
-        output = config.compose_configuration({'services': {}}, image='pivault-users:test', uid=1000,
-                                              gid=1000, network_names=[])
-        self.assertEqual(output['services']['kotibot-users']['mem_limit'], '1g')
-
-    def test_portal_shares_the_site_settings_folder_with_kotibot(self):
-        service = config.compose_configuration({'services': {}}, image='pivault-users:test', uid=1000, gid=1000,
-                                               network_names=[])['services']['kotibot-users']
-        self.assertIn('/srv/pi-server/config/site:/site', service['volumes'])
-        self.assertEqual(service['environment']['PIVAULT_SITE_SETTINGS'], '/site/site-settings.json')
 
     def test_unmanaged_name_collision_is_rejected(self):
         with self.assertRaises(ValueError):
-            config.compose_configuration({'services': {'kotibot-users': {'image': 'somebody-elses'}}},
-                image='pivault-users:test', uid=1000, gid=1000, network_names=[])
+            config.retire_portal({'services': {'kotibot-users': {'image': 'somebody-elses'}}})
 
     def test_native_routing_verification_accepts_only_the_private_portal(self):
         config.verify_routes(caddy_config(), caddy_config(True))
@@ -223,11 +207,11 @@ class ConfigurationTests(unittest.TestCase):
         bad = caddy_config(True)
         paths = bad['apps']['http']['servers']['srv0']['routes'][0]['handle'][0]['routes'][0]['match'][0]['path']
         paths.remove('/certificate')
-        with self.assertRaisesRegex(ValueError, 'do not reach the portal'):
+        with self.assertRaisesRegex(ValueError, 'old portal addresses'):
             config.verify_routes(caddy_config(), bad)
 
     def test_managed_route_includes_devices(self):
-        self.assertIn(' /devices /devices/* ', config.portal_caddyfile(CADDYFILE))
+        self.assertIn(' /devices /devices/*', config.portal_caddyfile(CADDYFILE))
 
     def test_managed_route_includes_certificate(self):
         self.assertIn(' /certificate /certificate/* ', config.portal_caddyfile(CADDYFILE))
@@ -240,7 +224,7 @@ class ConfigurationTests(unittest.TestCase):
         self.assertNotIn('docker-proxy', compose)
 
     def test_managed_route_includes_network_page(self):
-        self.assertIn(' /network /devices /devices/* ', config.portal_caddyfile(CADDYFILE))
+        self.assertIn(' /network /devices /devices/*', config.portal_caddyfile(CADDYFILE))
 
     def test_root_goes_to_kotibot(self):
         output = config.portal_caddyfile(CADDYFILE)
@@ -349,13 +333,6 @@ class ConfigurationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'TLS settings'):
             config.verify_routes(live, extra)
 
-    def test_spoofable_protocol_or_client_ip_is_rejected(self):
-        bad = caddy_config(True)
-        proxy = bad['apps']['http']['servers']['srv0']['routes'][0]['handle'][0]['routes'][0]['handle'][0]['routes'][-1]['handle'][0]
-        proxy['headers']['request']['set']['X-Pivault-Client-Ip'] = ['{http.request.header.X-Forwarded-For}']
-        with self.assertRaisesRegex(ValueError, 'trusted HTTPS'):
-            config.verify_routes(caddy_config(), bad)
-
     def test_bind_mounted_file_keeps_its_inode(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'Caddyfile'
@@ -417,26 +394,12 @@ class PublishKotibotRootCertificateTests(unittest.TestCase):
             self.assertFalse(missing.exists())
 
 
-class PublishRootCertificateTests(unittest.TestCase):
-    def test_copies_only_the_public_root_certificate_into_the_data_directory(self):
-        with tempfile.TemporaryDirectory() as caddy_data, tempfile.TemporaryDirectory() as users_data:
-            Path(caddy_data, 'caddy/pki/authorities/local').mkdir(parents=True)
-            Path(caddy_data, 'caddy/pki/authorities/local/root.crt').write_text('public root')
-            Path(caddy_data, 'caddy/pki/authorities/local/root.key').write_text('private key')
-            caddy = {'Mounts': [{'Destination': '/data', 'Source': caddy_data}]}
-            with patch.object(install, 'inspect', return_value=caddy):
-                install.publish_root_certificate(Path(users_data), os.getuid(), os.getgid())
-            self.assertEqual(sorted(p.name for p in Path(users_data).iterdir()), ['caddy-root.crt'])
-            self.assertEqual(Path(users_data, 'caddy-root.crt').read_text(), 'public root')
-            self.assertEqual(Path(users_data, 'caddy-root.crt').stat().st_mode & 0o777, 0o600)
-
-
 class ProbeTests(unittest.TestCase):
-    def probe(self, body, gate='404'):
+    def probe(self, join='308 https://192.168.4.90:8449/join', gate='404'):
         calls = []
         def run(args, **kwargs):
             calls.append(args)
-            return gate if '--write-out' in args else body
+            return gate if args[-1].endswith('/internal/gate') else join
         with tempfile.TemporaryDirectory() as data:
             Path(data, 'caddy/pki/authorities/local').mkdir(parents=True)
             Path(data, 'caddy/pki/authorities/local/root.crt').write_text('fixture CA')
@@ -463,22 +426,20 @@ class ProbeTests(unittest.TestCase):
                 install.wait_listening(8448)
 
     def test_probe_uses_the_live_ip_site_with_tls_verification(self):
-        calls = self.probe('<input name="password"> Sign in')
-        self.assertEqual([c[-1] for c in calls], ['https://192.168.4.90/users/sign-in',
-                                                   'https://192.168.4.90/internal/gate'])
+        calls = self.probe()
+        self.assertEqual([c[-1] for c in calls], ['https://192.168.4.90/join', 'https://192.168.4.90/internal/gate'])
         for args in calls:
             self.assertIn('--cacert', args)
             self.assertNotIn('--resolve', args)
             self.assertNotIn('-k', args)
 
-    def test_probe_accepts_the_join_form_before_any_account_exists(self):
-        self.probe('<input name="password"> Create account')
-
-    def test_probe_rejects_other_pages_and_a_public_gate(self):
+    def test_probe_rejects_a_missing_redirect_and_a_public_gate(self):
         with self.assertRaises(install.InstallError):
-            self.probe('<html>Another page</html>')
+            self.probe(join='200 ')
         with self.assertRaises(install.InstallError):
-            self.probe('<input name="password"> Sign in', gate='401')
+            self.probe(join='308 https://example.com/join')
+        with self.assertRaises(install.InstallError):
+            self.probe(gate='401')
 
 
 class RelayTests(unittest.TestCase):
@@ -603,10 +564,6 @@ class InstallationTransactionTests(unittest.TestCase):
             caddyfile.write_text(CADDYFILE)
             source = folder / 'source'
             source.mkdir()
-            source.joinpath('subsystems/accounts').mkdir(parents=True)
-            source.joinpath('subsystems/accounts/Dockerfile').write_text('# image fixture\n')
-            source.joinpath('tests/accounts').mkdir(parents=True)
-            source.joinpath('tests/accounts/__init__.py').write_text('')
             source.joinpath('subsystems/jobs').mkdir(parents=True)
             source.joinpath('subsystems/jobs/maintenance.py').write_text('# runtime fixture\n')
             source.joinpath('subsystems/services').mkdir(parents=True)
@@ -641,10 +598,6 @@ class InstallationTransactionTests(unittest.TestCase):
                 calls.append(args)
                 if 'adapt' in args:
                     return json.dumps(caddy_config())
-                if 'migrate' in args:
-                    database.write_bytes(b'NEW_DATABASE_FORMAT')
-                if 'shell' in args:
-                    return 'An Admin account already exists.\n'
                 return ''
             output = io.StringIO()
             with contextlib.ExitStack() as stack:
@@ -662,11 +615,9 @@ class InstallationTransactionTests(unittest.TestCase):
                 stack.enter_context(patch.object(install, 'inspect', side_effect=docker_inspect))
                 stack.enter_context(patch.object(install, 'run', side_effect=run))
                 stack.enter_context(patch.object(install, 'adapt', return_value=caddy_config(True)))
-                stack.enter_context(patch.object(install, 'wait_healthy'))
                 stack.enter_context(patch.object(install, 'wait_listening'))
                 stack.enter_context(patch.object(install, 'unit_flag', side_effect=lambda flag, name:
                     (cinema_enabled and name == 'pivault-cinema.timer') or name in other_timers))
-                stack.enter_context(patch.object(install, 'publish_root_certificate'))
                 stack.enter_context(patch.object(install, 'publish_kotibot_root_certificate'))
                 stack.enter_context(patch.object(install, 'portal_probe',
                     side_effect=install.InstallError('simulated TLS validation failure') if fail_probe else None))
@@ -684,14 +635,16 @@ class InstallationTransactionTests(unittest.TestCase):
                     self.assertEqual(path.read_bytes(), content, str(path))
                 self.assertFalse((root / 'jobs/.runs/run-now-ready').exists())
                 self.assertFalse((systemd_dir / 'kotibot-run-now.path').exists())
-                self.assertIn(['docker', 'rm', '-f', 'kotibot-users'], calls)
-                self.assertTrue(any('up' in c and 'kotibot-users' in c for c in calls))
+                self.assertNotIn(['docker', 'rm', '-f', 'kotibot-users'], calls)
             else:
                 result = yaml.safe_load(compose.read_text())
                 self.assertEqual(result['services']['video'], original['services']['video'])
                 self.assertIn(config.BEGIN, caddyfile.read_text())
-                self.assertEqual(database.read_bytes(), b'NEW_DATABASE_FORMAT')
-                self.assertIn('Other service-wide SSO', output.getvalue())
+                self.assertEqual(database.read_bytes(), b'ORIGINAL_DATABASE')
+                self.assertNotIn('kotibot-users', result['services'])
+                self.assertNotIn('pivault-users', result['services'])
+                self.assertIn(['docker', 'rm', '-f', 'kotibot-users'], calls)
+                self.assertIn('the Users portal is retired', output.getvalue())
                 self.assertEqual(json.loads((config_dir / 'users/maintenance.json').read_text())['cinema_enabled'], cinema_enabled)
                 saved = json.loads((config_dir / 'users/maintenance.json').read_text())
                 self.assertEqual(saved['jobs_dir'], str(root / 'jobs'))
@@ -882,11 +835,9 @@ class PackageTests(unittest.TestCase):
         with tarfile.open(fileobj=io.BytesIO(gzip.decompress(build.package()))) as archive:
             names = set(archive.getnames())
         for required in ('deploy/installer/install.py', 'deploy/installer/configuration.py', 'deploy/installer/native.py',
-                         'subsystems/accounts/Dockerfile', 'subsystems/accounts/manage.py',
-                         'subsystems/accounts/healthcheck.py', 'tests/accounts/__init__.py',
                          'subsystems/jobs/maintenance.py', 'subsystems/services/services_host.py'):
             self.assertIn(required, names)
-        self.assertFalse([n for n in names if n.startswith(('subsystems/jobs/cinema/', 'tools/', 'deploy/stack/docker-compose'))])
+        self.assertFalse([n for n in names if n.startswith(('subsystems/jobs/cinema/', 'tools/', 'deploy/stack/docker-compose', 'subsystems/accounts', 'tests/accounts'))])
 
 
 if __name__ == '__main__':

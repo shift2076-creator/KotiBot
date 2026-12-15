@@ -28,7 +28,7 @@ try:
 except ImportError:
     raise SystemExit('The Pi needs its existing python3-yaml package. Nothing was installed.')
 
-from configuration import (PORTAL_HOST, PORTAL_PORT, PORTAL_SITE, SERVICE, VAULT_PORT, compose_configuration, publish_vault_port, retire_radicale,
+from configuration import (KOTIBOT_HOME, PORTAL_HOST, PORTAL_PORT, PORTAL_SITE, SERVICE, VAULT_PORT, publish_vault_port, retire_portal, retire_radicale,
                            apps_caddyfile, portal_caddyfile, private_vault_admin, verify_routes)
 from native import vault_configuration, maintenance_units, services_units
 import gate
@@ -62,40 +62,13 @@ LOCK_FILE = Path('/run/lock/kotibot-users-install.lock')
 
 
 BACKUPS_KEPT = 5
-MIGRATION_TIMEOUT = 600  # seconds; the SD card can be slow right after the backup copy
 BACKUP_NAME = re.compile(r'\d{8}T\d{6}Z-[0-9a-f]{6}')
-
-# Re-downloadable client installers; large, and the database migration never touches them.
-BACKUP_SKIP = ('client-packages',)
-
-
-def backup_data(data_dir, destination):
-    """Copy the portal's data folder except the large re-downloadable parts.
-
-    The full copy was about 745 MB and took 3m41s on the Pi's SD card; the Pi then reset during the next step.
-    """
-    shutil.copytree(data_dir, destination, ignore=shutil.ignore_patterns(*BACKUP_SKIP))
-
-
-def restore_data(backup_folder, data_dir):
-    """Put back what backup_data saved, replacing only those entries and leaving the skipped ones alone."""
-    for entry in Path(backup_folder).iterdir():
-        target = Path(data_dir) / entry.name
-        if target.is_dir() and not target.is_symlink():
-            shutil.rmtree(target)
-        elif target.exists() or target.is_symlink():
-            target.unlink()
-        if entry.is_dir():
-            shutil.copytree(entry, target)
-        else:
-            shutil.copy2(entry, target)
-
 
 def prune_old_backups(folder, keep=BACKUPS_KEPT):
     """Delete all but the newest `keep` backups this installer made; return how many were removed.
 
-    Each run copies the portal's data folder, and nothing removed the old copies, so
-    they filled the SD card. Only folders named like this installer's own timestamps are touched; links,
+    Each run keeps a copy of the files it changes, and nothing removed the old copies, so
+    they could fill the SD card. Only folders named like this installer's own timestamps are touched; links,
     files and hand-made backups beside them are left alone. Names sort by time, so the newest sort last.
     """
     try:
@@ -107,27 +80,6 @@ def prune_old_backups(folder, keep=BACKUPS_KEPT):
     for entry in old:
         shutil.rmtree(entry)
     return len(old)
-
-
-def portal_files(source):
-    """The portal image's files as (path in the image context, file on disk), in a fixed order.
-
-    The portal lives in subsystems/accounts and its tests in tests/accounts; the image expects them together
-    (portal/tests), because the installer runs `manage.py test portal` inside it.
-    """
-    files = {}
-    for base, prefix in ((source / 'subsystems/accounts', ''), (source / 'tests/accounts', 'portal/tests/')):
-        for path in base.rglob('*'):
-            if path.is_file() and '__pycache__' not in path.parts and path.suffix != '.pyc':
-                files[prefix + path.relative_to(base).as_posix()] = path
-    return sorted(files.items())
-
-
-def stage_portal(source, destination):
-    for name, path in portal_files(source):
-        target = destination / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(path.read_bytes())
 
 
 class InstallError(Exception):
@@ -372,18 +324,6 @@ def adapt(candidate):
         subprocess.run(['docker', 'exec', CADDY, 'rm', '-f', remote], capture_output=True)
 
 
-def wait_healthy():
-    deadline = time.monotonic() + 120
-    while time.monotonic() < deadline:
-        value = inspect(SERVICE)
-        if value['State'].get('Health', {}).get('Status') == 'healthy':
-            return
-        if value['State'].get('Status') in ('exited', 'dead'):
-            break
-        time.sleep(2)
-    raise InstallError('The Users portal did not become healthy.')
-
-
 def install_jobs(jobs_root, builtin, uid, gid, video_enabled):
     """Put the built-in nightly jobs in the jobs folder, owned by root, so they alone run as root."""
     jobs_root.mkdir(parents=True, exist_ok=True)
@@ -433,14 +373,6 @@ def caddy_root_certificate():
     if ca is None:
         raise InstallError('Cannot verify the existing Caddy local CA certificate.')
     return ca
-
-
-def publish_root_certificate(data_dir, uid, gid):
-    # The portal serves this copy to Admins for the Android sync helper (/devices/ca.crt).
-    target = data_dir / 'caddy-root.crt'
-    target.write_bytes(caddy_root_certificate().read_bytes())
-    os.chmod(target, 0o600)
-    os.chown(target, uid, gid)
 
 
 def publish_kotibot_root_certificate(config_dir=Path('/srv/disk1/kotibot')):
@@ -552,7 +484,7 @@ def single_sign_on(project):
             + ',timeout=15).read()'
         for attempt in range(12):
             try:
-                run(['docker', 'exec', 'kotibot-users', 'python', '-c', code])
+                run(['docker', 'exec', 'kotibot', 'python', '-c', code])
                 return
             except InstallError:
                 if attempt == 11:
@@ -582,17 +514,15 @@ def single_sign_on(project):
 
 
 def portal_probe():
-    # Resolve the actual mounted Caddy CA. Verify TLS; never use -k or replace CA.
+    """The old portal addresses must now send people to KotiBot, and the private gate must stay private."""
     ca = caddy_root_certificate()
-    base = ['curl', '--silent', '--show-error', '--fail', '--max-time', '15',
-            '--cacert', str(ca), '--noproxy', '*']
-    body = run(base + [PORTAL_SITE + '/users/sign-in'])
-    # Before the first account exists, the same route shows the join form instead.
-    if 'name="password"' not in body or ('Sign in' not in body and 'Create account' not in body):
-        raise InstallError('The live HTTPS sign-in route did not return the portal.')
-    # The gate must stay private even after a successful installation.
-    code = run([x for x in base if x != '--fail'] + ['--output', '/dev/null',
-        '--write-out', '%{http_code}', PORTAL_SITE + '/internal/gate']).strip()
+    base = ['curl', '--silent', '--show-error', '--max-time', '15', '--cacert', str(ca), '--noproxy', '*',
+            '--output', '/dev/null']
+    answer = run(base + ['--write-out', '%{http_code} %{redirect_url}', PORTAL_SITE + '/join']).strip()
+    code, _, where = answer.partition(' ')
+    if code != '308' or not where.startswith(KOTIBOT_HOME.rstrip('/') + '/join'):
+        raise InstallError('The old portal address did not send people to KotiBot.')
+    code = run(base + ['--write-out', '%{http_code}', PORTAL_SITE + '/internal/gate']).strip()
     if code != '404':
         raise InstallError('The private gate was not blocked by Caddy.')
 
@@ -609,13 +539,11 @@ def install_portal():
     if not COMPOSE.is_file():
         raise InstallError('The expected pi-services Compose file does not exist.')
 
-    say('Installing PiVault enrollment, per-user vault setup, client downloads and approved-update notifications.')
-    say('Other native tool integrations remain available only when their adapters and HTTPS addresses are configured.')
+    say('Retiring the Users portal: KotiBot now handles joining, certificates, devices and notifications itself.')
     original_compose = yaml.safe_load(COMPOSE.read_text())
     caddy = inspect(CADDY)
     caddy_service, project = compose_service(original_compose, caddy)
     caddy_name = caddy['Config']['Labels']['com.docker.compose.service']
-    networks = [name for name in caddy_service.get('networks', []) if name != gate.NETWORK]
     caddyfile = container_path(caddy, '/etc/caddy/Caddyfile')
     # Check the active container actually uses the Caddyfile this installer edits.
     command = caddy.get('Config', {}).get('Cmd', [])
@@ -642,6 +570,7 @@ def install_portal():
     # A new published port needs the Caddy container recreated, not only reloaded.
     caddy_ports_changed = (front_door['services'][caddy_name].get('ports')
                            != original_compose['services'][caddy_name].get('ports'))
+    candidate_document = retire_portal(front_door)
     runtime_path = ROOT / 'users/maintenance.py'
     maintenance_config = CONFIG / 'users/maintenance.json'
     services_helper = ROOT / 'users/services_host.py'
@@ -658,17 +587,6 @@ def install_portal():
                           for flag in timer_before[name].values()) or old_maintenance.get('cinema_enabled', False))
     run(['systemd-analyze', 'calendar', '*-*-* 02:00:00 America/New_York'])
 
-    fingerprint = hashlib.sha256()
-    for name, path in portal_files(SOURCE):
-        fingerprint.update(name.encode() + b'\0' + path.read_bytes())
-    image = 'kotibot-users:' + fingerprint.hexdigest()[:16]
-    # Private Music folders are mounted only once Navidrome's portal entry says so in native.json.
-    native_path = CONFIG / 'users/native.json'
-    native_now = json.loads(native_path.read_text()) if native_path.is_file() else {}
-    candidate_document = compose_configuration(front_door, image=image,
-        uid=uid, gid=gid, network_names=networks,
-        music_private=bool((native_now.get('navidrome') or {}).get('private_root')))
-
     with tempfile.TemporaryDirectory(prefix='.pivault-users-', dir=COMPOSE.parent) as work:
         work = Path(work)
         candidate_caddy = work / 'Caddyfile'
@@ -684,91 +602,38 @@ def install_portal():
             '--config', '/etc/caddy/Caddyfile', '--adapter', 'caddyfile']))
         verify_routes(original_json, adapt(candidate_caddy),
                       protect_vault_admin=vault_plan['protect_admin'])
-        say('Building and testing the portal image before changing the live configuration…')
-        app_source = work / 'portal-image'
-        stage_portal(SOURCE, app_source)
-        run(['docker', 'build', '--tag', image, str(app_source)], stage='Portal image build', timeout=1200)
-        test_command = ['docker', 'run', '--rm', '--network', 'none', '--read-only',
-            '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges:true',
-            '--user', f'{uid}:{gid}', '--tmpfs', '/tmp:rw,noexec,nosuid,size=128m',
-            '-e', 'PIVAULT_SECRET_KEY=installer-test-key-not-a-production-secret',
-            '-e', 'PIVAULT_DATA=/tmp/pivault-check', image,
-            'python', 'manage.py', 'test', 'portal', '--verbosity', '0']
-        run(test_command, stage='Portal tests in the image', timeout=180)
-
-        data_dir = CONFIG / 'users/data'
-        env = CONFIG / 'users/users.env'
-        notification_root = CONFIG / 'notifications'
-        for path in (CONFIG / 'users', data_dir, notification_root):
-            if path.is_symlink():
-                raise InstallError('Expected a real persistent data directory: ' + str(path))
-        state_before = data_dir.exists()
-        env_before = snapshot(env)
         backup = ROOT / 'backups/users' / (datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + secrets.token_hex(3))
         backup.mkdir(mode=0o700, parents=True)
         os.chmod(backup, 0o700)
         for index, (path, value) in enumerate(before.items()):
             if value:
                 (backup / (str(index) + '-' + path.name)).write_bytes(value[0])
-        if env_before:
-            (backup / 'users.env').write_bytes(env_before[0])
         CONFIG.joinpath('users').mkdir(mode=0o700, parents=True, exist_ok=True)
-        data_dir.mkdir(mode=0o700, exist_ok=True)
-        os.chown(data_dir, uid, gid)
-        os.chmod(data_dir, 0o700)
-        # The shared Admin switches folder: the portal and KotiBot both write the file in it (both run as this user).
+        # The shared Admin switches folder: KotiBot writes the file in it and the nightly job reads it.
         site_dir = CONFIG / 'site'
         site_dir.mkdir(mode=0o755, exist_ok=True)
         os.chown(site_dir, uid, gid)
         os.chmod(site_dir, 0o755)
-        if not env.exists():
-            write_file(env, 'PIVAULT_SECRET_KEY=' + secrets.token_urlsafe(64) + '\n')
-        else:
-            keys = dict(line.split('=', 1) for line in env.read_text().splitlines()
-                        if line and not line.startswith('#') and '=' in line)
-            if len(keys.get('PIVAULT_SECRET_KEY', '')) < 50:
-                raise InstallError('The existing Users secret is missing or too short. It was not replaced.')
-        os.chmod(env, 0o600)
+        notification_root = CONFIG / 'notifications'
+        if notification_root.is_symlink():
+            raise InstallError('Expected a real persistent data directory: ' + str(notification_root))
+        if not notification_root.exists():
+            notification_root.mkdir(mode=0o750)
+            os.chown(notification_root, uid, gid)
         for path, value in vault_plan['files'].items():
             if path.parent == CONFIG / 'users':
                 write_file(path, value)
                 os.chmod(path, 0o640 if path.name == 'native.json' else 0o600)
                 if path.name == 'native.json':
+                    # KotiBot (uid 1000) reads the app admin keys here; nobody else can.
                     os.chown(path, 0, gid)
-        if not notification_root.exists():
-            notification_root.mkdir(mode=0o750)
-            os.chown(notification_root, uid, gid)
-        # This verifies producer-folder permissions as the actual runtime identity.
-        permission_check = ['docker', 'run', '--rm', '--read-only', '--network', 'none',
-            '--user', f'{uid}:{gid}', '-v', str(notification_root) + ':/notifications',
-            '-e', 'PIVAULT_SECRET_KEY=installer-permission-check', image, 'python', '-c',
-            'import os,tempfile; from pathlib import Path; p=Path("/notifications"); '
-            'f=tempfile.NamedTemporaryFile(dir=p); f.close(); '
-            'folders=[q for q in (p/"inbox",p/"decisions") if q.exists()]; '
-            'assert all(os.access(q,os.R_OK|os.W_OK|os.X_OK) for q in folders); '
-            'assert all(os.access(q,os.R_OK) for q in (p/"inbox").glob("*.json") '
-            'if q.is_file() and not q.is_symlink())']
-        run(permission_check)
         run(cc + ['config', '--quiet'])
 
         started = False
-        old_stopped = False
-        data_snapshot = False
         caddy_recreated = False
         vault_changed = False
         timers_changed = False
         try:
-            if old_container and old_container.get('State', {}).get('Running'):
-                run(['docker', 'stop', SERVICE])
-                old_stopped = True
-            if state_before:
-                # The copy is still tens of MB. On the Pi's SD card the migration that follows stalled behind it
-                # until its time limit (2026-11-20), so wait until the backup is on the disk first.
-                with heartbeat('Backing up the portal data'):
-                    backup_data(data_dir, backup / 'users-data')
-                    data_snapshot = True
-                    os.sync()
-            say('Starting the portal on the private Docker network…')
             write_file(COMPOSE, yaml.safe_dump(candidate_document, sort_keys=False))
             started = True
             for path, value in vault_plan['files'].items():
@@ -777,21 +642,6 @@ def install_portal():
             if vault_plan['needs_restart']:
                 vault_changed = True
                 run(live + ['up', '-d', '--no-deps', vault_plan['service']], stage='Vault service')
-            run(live + ['run', '--rm', '--no-deps', SERVICE, 'python', 'manage.py',
-                        'migrate', '--noinput'], stage='Portal database migration', timeout=MIGRATION_TIMEOUT)
-            run(live + ['up', '-d', '--no-deps', SERVICE], stage='Portal start')
-            wait_healthy()
-            # Prove the private native administration credential works before exposing enrollment.
-            for attempt in range(12):
-                try:
-                    run(['docker', 'exec', SERVICE, 'python', 'manage.py', 'shell', '-c',
-                        'from portal.services import ADAPTERS; a=ADAPTERS["passwords"]; '
-                        'a.client.admin(a.admin_token); print("Private vault enrollment connection verified.")'])
-                    break
-                except InstallError:
-                    if attempt == 11:
-                        raise
-                    time.sleep(2)
             write_file(caddyfile, caddy_candidate)
             if caddy_ports_changed:
                 caddy_recreated = True
@@ -802,7 +652,6 @@ def install_portal():
                 run(['docker', 'exec', CADDY, 'caddy', 'reload', '--config',
                      '/etc/caddy/Caddyfile', '--adapter', 'caddyfile'])
             portal_probe()
-            publish_root_certificate(data_dir, uid, gid)
             publish_kotibot_root_certificate()
             runtime_path.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
             write_file(runtime_path, (SOURCE / 'subsystems/jobs/maintenance.py').read_text(), mode=0o700)
@@ -824,30 +673,13 @@ def install_portal():
             run(['systemctl', 'enable', '--now', SERVICES_PATH])
             # Publishes what is running, which is also how KotiBot knows the helper is there.
             run(['python3', str(services_helper), '--jobs', str(JOBS_DIR), '--config', str(overrides_path)])
-            try:
-                run(['docker', 'exec', SERVICE, 'python', 'manage.py', 'maintain_clients', '--check-only'], timeout=180)
-            except InstallError:
-                say('The initial release check needs review in Admin notifications; it will retry at 2:00 AM.')
-            # Bootstrap is a local administrator invitation, never a public claim.
-            bootstrap = run(['docker', 'exec', SERVICE, 'python', 'manage.py', 'shell', '-c',
-                'from portal.models import User; from django.core.management import call_command; '
-                'call_command("first_admin", "snx") if not User.objects.exists() '
-                'else print("An Admin account already exists. Sign in at ' + PORTAL_SITE + '/users/sign-in")'])
+            if old_container:
+                # Last, so a failure above leaves the portal running. Its data folder stays on disk, untouched.
+                say('Stopping and removing the old Users portal container (its data folder stays on the Pi)…')
+                run(['docker', 'rm', '-f', SERVICE])
         except BaseException:
             say('Installation did not finish. Restoring the previous live configuration…')
             recovery_errors = []
-            if started:
-                with contextlib.suppress(Exception):
-                    run(['docker', 'rm', '-f', SERVICE])
-            if data_snapshot:
-                try:
-                    with heartbeat('Restoring the portal data'):
-                        restore_data(backup / 'users-data', data_dir)
-                        for path in [data_dir, *data_dir.rglob('*')]:
-                            if not path.is_symlink():
-                                os.chown(path, uid, gid)
-                except Exception:
-                    recovery_errors.append('Users database')
             for name in (MAINTENANCE_TIMER, RUN_NOW_PATH, SERVICES_PATH):
                 if timers_changed and not before[SYSTEMD_DIR / name]:
                     # Disabled while its unit file still exists.
@@ -883,18 +715,13 @@ def install_portal():
                          '/etc/caddy/Caddyfile', '--adapter', 'caddyfile'])
             except Exception:
                 recovery_errors.append('Caddy reload')
-            if old_container and (started or old_stopped):
-                try:
-                    run(live + ['up', '-d', '--no-deps', SERVICE])
-                except Exception:
-                    recovery_errors.append('previous Users container')
             if recovery_errors:
                 say('Restoration needs review: ' + ', '.join(recovery_errors))
-                say('Configuration/database backup: ' + str(backup))
+                say('Configuration backup: ' + str(backup))
             raise
         single_sign_on(project)
         app_gate(project, caddy_name, caddyfile)
-        say('Installed: per-user vault enrollment, encrypted login saving, client download links and approval notifications.')
+        say('Installed: the Users portal is retired. Joining, certificates, devices and notifications are in KotiBot.')
         try:
             removed = prune_old_backups(ROOT / 'backups/users')
             if removed:
@@ -903,9 +730,9 @@ def install_portal():
             say(f'Older installer backups could not be removed ({type(error).__name__}); the installation is not affected.')
         say('Consolidated maintenance: 2:00 AM America/New_York. Client downloads are automatic; installing on devices stays manual.')
         say('One nightly job runs every enabled job in ' + str(JOBS_DIR) + ', one at a time. Video is ' + ('on.' if cinema_enabled else 'off, as it was before this installation.'))
-        say('Other service-wide SSO and unfinished native adapters are not enabled; Pocket ID covers KotiBot, Paperless, Vaultwarden and Lychee.')
+        say('Pocket ID covers KotiBot, Paperless, Vaultwarden and Lychee.')
         say('HTTPS uses the existing Caddy certificates.')
-        say(bootstrap.strip())
+        say('Next: deploy the KotiBot image block, which gives KotiBot the app keys and the invitation folder.')
 
 
 def main():

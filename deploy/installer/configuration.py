@@ -24,17 +24,18 @@ MUSIC_PRIVATE_FOLDER = '/srv/disk3/music-private'
 SITE_FOLDER = '/srv/pi-server/config/site'
 SITE_SETTINGS_FILE = '/site/site-settings.json'
 
+# The Users portal is retired: KotiBot serves joining, certificates, devices and notifications itself. The root address
+# keeps answering, so an old invitation link or bookmark lands in the right place instead of failing.
 PORTAL = '''
     # BEGIN PIVAULT USERS INSTALLER
-    redir / https://192.168.4.90:8449/ 302
-    @pivault_users_installer path /join /join/* /users /users/* /notifications /notifications/* /certificate /certificate/* /network /devices /devices/* /internal /internal/* /favicon.ico /apple-touch-icon.png /manifest.webmanifest
-    handle @pivault_users_installer {
+    route {
+        redir / https://192.168.4.90:8449/ 302
         @pivault_users_internal path /internal /internal/*
         respond @pivault_users_internal 404
-        reverse_proxy kotibot-users:8000 {
-            header_up X-Forwarded-Proto https
-            header_up X-PiVault-Client-IP {remote_host}
-        }
+        redir /certificate/ca.crt https://192.168.4.90:8449/api/pivault/certificate/ca.crt 308
+        redir /devices/ca.crt https://192.168.4.90:8449/api/pivault/certificate/ca.crt 308
+        @pivault_users_moved path /join /join/* /users /users/* /notifications /notifications/* /certificate /certificate/* /network /devices /devices/*
+        redir @pivault_users_moved https://192.168.4.90:8449{uri} 308
     }
     # END PIVAULT USERS INSTALLER
 '''
@@ -299,40 +300,25 @@ def private_vault_admin(text, site=VAULT_SITE):
     return clean[:position] + block + clean[position:]
 
 
-def compose_configuration(original, *, image, uid, gid, network_names, music_private=False):
+def retire_portal(original):
+    """The compose file without the Users portal. Only a service this installer made is removed."""
     result = copy.deepcopy(original)
     services = result.setdefault('services', {})
-    legacy = services.get(LEGACY_SERVICE)
-    if legacy:
-        if legacy.get('labels', {}).get('org.pivault.managed') != 'users-installer':
-            raise ValueError('An unmanaged pivault-users Compose service already exists.')
-        del services[LEGACY_SERVICE]
-    existing = services.get(SERVICE)
-    if existing and existing.get('labels', {}).get('org.pivault.managed') != 'users-installer':
-        raise ValueError('An unmanaged kotibot-users Compose service already exists.')
-    volumes = [
-        '/srv/pi-server/config/users/data:/data',
-        '/srv/pi-server/config/notifications:/notifications',
-        '/srv/pi-server/config/users/native.json:/native.json:ro',
-        SITE_FOLDER + ':/site',
-    ]
-    if music_private:
-        # Per-user Music folders are created by the portal, so the private root is mounted read-write.
-        volumes.append(MUSIC_PRIVATE_FOLDER + ':/music-private')
-    service = {
-        'image': image, 'container_name': SERVICE, 'restart': 'unless-stopped',
-        'user': f'{uid}:{gid}', 'read_only': True,
-        'cap_drop': ['ALL'], 'security_opt': ['no-new-privileges:true'],
-        'tmpfs': ['/tmp:rw,noexec,nosuid,size=64m'],
-        'mem_limit': '1g',
-        'env_file': ['/srv/pi-server/config/users/users.env'],
-        'environment': {'PIVAULT_NATIVE_CONFIG': '/native.json', 'PIVAULT_SITE_SETTINGS': SITE_SETTINGS_FILE},
-        'volumes': volumes,
-        'labels': {'org.pivault.managed': 'users-installer'},
-    }
-    if network_names:
-        service['networks'] = list(network_names)
-    services[SERVICE] = service
+    for name in (LEGACY_SERVICE, SERVICE):
+        found = services.get(name)
+        if found and found.get('labels', {}).get('org.pivault.managed') != 'users-installer':
+            raise ValueError('An unmanaged ' + name + ' Compose service already exists.')
+        services.pop(name, None)
+    for service in services.values():
+        for key in ('depends_on', 'links'):
+            value = service.get(key)
+            if isinstance(value, list):
+                service[key] = [item for item in value if item not in (LEGACY_SERVICE, SERVICE)]
+            elif isinstance(value, dict):
+                for name in (LEGACY_SERVICE, SERVICE):
+                    value.pop(name, None)
+            if key in service and not service[key]:
+                del service[key]
     return result
 
 
@@ -419,14 +405,12 @@ def _tls_without_names(tls, names):
 
 
 def verify_routes(before, after, protect_vault_admin=False):
-    for path in ('/join', '/users/add', '/users/sign-in', '/users/session', '/notifications', '/notifications/api',
-                 '/certificate', '/devices'):
+    for path in ('/join', '/users/add', '/users/sign-in', '/notifications', '/certificate', '/devices'):
         value = terminal_handler(after, PORTAL_HOST, path, PORTAL_PORT)
-        if not value or value.get('handler') != 'reverse_proxy' or value.get('upstreams') != [{'dial': 'kotibot-users:8000'}]:
-            raise ValueError('The candidate Caddy routes do not reach the portal before the existing handlers.')
-        request_headers = value.get('headers', {}).get('request', {}).get('set', {})
-        if request_headers.get('X-Forwarded-Proto') != ['https'] or request_headers.get('X-Pivault-Client-Ip') != ['{http.request.remote.host}']:
-            raise ValueError('The candidate proxy does not overwrite the trusted HTTPS/client address headers.')
+        location = (value or {}).get('headers', {}).get('Location') or ['']
+        if (not value or value.get('handler') != 'static_response' or value.get('status_code') != 308
+                or not location[0].startswith(KOTIBOT_HOME.rstrip('/'))):
+            raise ValueError('The candidate Caddy routes do not send the old portal addresses to KotiBot.')
     for path in ('/internal', '/internal/gate'):
         value = terminal_handler(after, PORTAL_HOST, path, PORTAL_PORT)
         if not value or value.get('handler') != 'static_response' or value.get('status_code') != 404:

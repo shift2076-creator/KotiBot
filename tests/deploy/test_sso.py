@@ -145,7 +145,7 @@ class AdminKeyTests(unittest.TestCase):
             self.assertEqual(json.loads(native.read_text())['pocket_id']['api_key'], key)
             self.assertIn('public_urls', json.loads(native.read_text()))
             run()
-            self.assertEqual(restarted, ['pocket-id', 'kotibot-users'])
+            self.assertEqual(restarted, ['pocket-id', 'kotibot'])
             self.assertEqual(checked, ['http://pocket-id:1411'] * 2)
 
 

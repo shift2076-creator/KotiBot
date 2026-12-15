@@ -159,7 +159,7 @@ def register(pocket_env, wanted, *, restart, connect, write, verify_emails=False
 
 
 def keep_admin_key(compose, pocket_env, native, *, parse, restart, check, write, say):
-    """Give the portal a lasting Pocket ID key, so a person who joins gets their account made for them.
+    """Give KotiBot a lasting Pocket ID key, so a person who joins gets their account made for them.
 
     The key can manage every Pocket ID account. It stays in two private server files.
     """
@@ -177,7 +177,7 @@ def keep_admin_key(compose, pocket_env, native, *, parse, restart, check, write,
     if config.get('pocket_id') != wanted:
         config['pocket_id'] = wanted
         write(native, json.dumps(config, indent=2) + '\n')
-        restart('kotibot-users')
+        restart('kotibot')
     check(wanted['origin'])
     say('Single sign-on: people who join now get their Pocket ID account made for them.')
 
