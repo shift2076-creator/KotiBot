@@ -36,6 +36,7 @@
           key.setAttribute('aria-label', 'Launch KotiBot Key');
           key.title = 'Launch KotiBot Key';
           key.innerHTML = launchIcon;
+          key.classList.add('app-open');
           return false;
         }
       } catch { /* keep the download icon */ }
