@@ -23,6 +23,16 @@ class AddUserPageTests(unittest.TestCase):
             self.assertIn(text, self.page)
         self.assertNotIn('"On"', self.page)
 
+    def test_choices_sit_in_fixed_columns_individual_then_shared_then_no_access(self):
+        self.assertIn('["isolated", "shared", "none"].map', self.page)
+
+    def test_each_group_is_a_titled_card_and_smart_home_rows_have_their_own_icons(self):
+        for group in ('"Media"', '"Office"', '"Smart Home"'):
+            self.assertIn(group, self.page)
+        self.assertIn("sort()", self.page)
+        for key, icon in (("kotibot_controls", "koti-fa-toggle-on"), ("kotibot_monitor", "koti-fa-video")):
+            self.assertIn(f'{key}: "{icon}"', self.page)
+
 
 if __name__ == "__main__":
     unittest.main()

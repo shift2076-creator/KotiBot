@@ -35,14 +35,14 @@ SHARED = {
 SERVICES = {'games': 'Arcade', 'documents': 'Documents', 'music': 'Jukebox', 'books': 'Library',
             'photos': 'Photos', 'videos': 'Theater', 'wiki': 'Wiki'}
 # KotiBot's own two pages: Shared turns one on, No access leaves it off. The portal never hears about them.
-# Not offered on Add User any more: KotiBot is required, so every new person gets both pages.
 HOME = {'kotibot_controls': 'Smart Home Controls', 'kotibot_monitor': 'Smart Home Monitor'}
 # KotiBot's own Contacts: Individual or No access, kept by KotiBot and never sent to the portal.
 OWN = {'contacts': 'Contacts'}
 # The Add User list: key, title, and the app behind it, in the order the page shows them.
 ROWS = (('games', 'Arcade', 'RetroAssembly'), ('music', 'Jukebox', 'Navidrome'), ('books', 'Library', 'Calibre-Web'),
         ('videos', 'Theater', 'Jellyfin'), ('contacts', 'Contacts', 'KotiBot'), ('documents', 'Documents', 'Paperless'),
-        ('passwords', 'Password Manager', 'Vaultwarden'), ('photos', 'Photos', 'Lychee'), ('wiki', 'Wiki', 'Kiwix'))
+        ('passwords', 'Password Manager', 'Vaultwarden'), ('photos', 'Photos', 'Lychee'), ('wiki', 'Wiki', 'Kiwix'),
+        ('kotibot_controls', 'Controls', 'KotiBot'), ('kotibot_monitor', 'Monitor', 'KotiBot'))
 
 
 class PortalError(Exception):
@@ -168,7 +168,7 @@ def register_invite_routes(app, security, *, portal=call_portal, is_admin=librar
             return refused('The Users portal did not answer. Run the installer once, then try again.', 503)
         rows = []
         for key, title, detail in ROWS:
-            modes = ['isolated', 'none'] if key in OWN else list(offered.get(key) or [])
+            modes = ['isolated', 'none'] if key in OWN else ['shared', 'none'] if key in HOME else list(offered.get(key) or [])
             # Every service can be left off, the Password Manager included.
             if modes and 'none' not in modes:
                 modes.append('none')
@@ -192,12 +192,13 @@ def register_invite_routes(app, security, *, portal=call_portal, is_admin=librar
             return refused('Enter their email address.', 400)
         if role not in ('user', 'admin'):
             return refused('Choose User or Admin.', 400)
-        if (not isinstance(access, dict) or set(access) - set(SERVICES) - set(OWN) - {'passwords'}
+        if (not isinstance(access, dict) or set(access) - set(SERVICES) - set(OWN) - set(HOME) - {'passwords'}
                 or any(mode not in ('shared', 'isolated', 'none') for mode in access.values())
-                or access.get('contacts', 'isolated') == 'shared'):
+                or access.get('contacts', 'isolated') == 'shared'
+                or any(access.get(key, 'shared') == 'isolated' for key in HOME)):
             return refused('Choose what they get.', 400)
-        # KotiBot is required, so everyone gets both Smart Home pages. Contacts is the person's own, or off.
-        home = {**{key: 'on' for key in HOME}, 'contacts': 'none' if access.get('contacts') == 'none' else 'isolated'}
+        # Each Smart Home page is on unless the Admin chose No access. Contacts is the person's own, or off.
+        home = {**{key: 'off' if access.get(key) == 'none' else 'on' for key in HOME}, 'contacts': 'none' if access.get('contacts') == 'none' else 'isolated'}
         vault = access.get('passwords', 'isolated') != 'none'
         access = {key: mode for key, mode in access.items() if key in SERVICES}
         # Shared logins travel in the new person's vault; with no Password Manager there is nothing to copy them into.

@@ -12,14 +12,16 @@
     photos: "koti-fa-image",
     videos: "koti-fa-film",
     wiki: "koti-icon-wiki-w",
-    passwords: "koti-fa-key"
+    passwords: "koti-fa-key",
+    kotibot_controls: "koti-fa-toggle-on",
+    kotibot_monitor: "koti-fa-video"
   };
   const LABELS = { shared: "Shared", isolated: "Individual", none: "No access" };
   // One column for each choice, so the same choice always sits in the same place.
   const CHOICE_ICONS = { shared: "koti-fa-users", isolated: "koti-fa-user", none: "koti-fa-ban" };
-  // Media, then Office, then the rest; a gap opens where a group starts.
-  const GROUPS = { games: "media", music: "media", books: "media", videos: "media", contacts: "office", documents: "office", passwords: "office", photos: "office", wiki: "office" };
-  const COLOURS = { games: "arcade", music: "jukebox", books: "library", videos: "theater", documents: "documents", photos: "photos", wiki: "wiki", passwords: "passwords", contacts: "contacts" };
+  // Each group is its own card, titled, in alphabetical order.
+  const GROUPS = { games: "Media", music: "Media", books: "Media", videos: "Media", contacts: "Office", documents: "Office", passwords: "Office", photos: "Office", wiki: "Office", kotibot_controls: "Smart Home", kotibot_monitor: "Smart Home" };
+  const COLOURS = { kotibot_controls: "controls", kotibot_monitor: "monitor", games: "arcade", music: "jukebox", books: "library", videos: "theater", documents: "documents", photos: "photos", wiki: "wiki", passwords: "passwords", contacts: "contacts" };
 
   let services = [];
   let chosen = {};
@@ -41,19 +43,26 @@
       <input id="${id}" type="${type}" maxlength="${type === "email" ? 254 : 50}" autocomplete="off" aria-label="${label}" value="${escAttr(value)}"${extra}>
     </span></div>`;
 
-  function row(service, index) {
+  function row(service) {
     const mode = chosen[service.key];
-    const choices = ["shared", "isolated", "none"].map(item => service.modes.includes(item)
+    const choices = ["isolated", "shared", "none"].map(item => service.modes.includes(item)
       ? `<button class="service-button" type="button" data-dashboard-action="invite-mode" data-service="${escAttr(service.key)}" data-mode="${item}" aria-pressed="${mode === item}" title="${LABELS[item]}" aria-label="${LABELS[item]}"><span class="koti-icon ${CHOICE_ICONS[item]}" aria-hidden="true"></span></button>`
       : `<span class="invite-slot" aria-hidden="true"></span>`).join("");
-    const starts = index > 0 && GROUPS[services[index - 1].key] !== GROUPS[service.key];
 
-    return `<div class="service-row invite-row${starts ? " invite-group-start" : ""}" data-service="${escAttr(COLOURS[service.key] || service.key)}">
+    return `<div class="service-row invite-row" data-service="${escAttr(COLOURS[service.key] || service.key)}">
         <span class="service-circle"><span class="koti-icon ${ICONS[service.key] || "koti-fa-circle"}" aria-hidden="true"></span></span>
         <span class="invite-name"><h2>${esc(service.name)}</h2><span>${esc(service.detail)}</span></span>
         <span class="service-gap"></span>
         <div class="invite-choices" role="group" aria-label="${escAttr(service.name)}">${choices}</div>
       </div>`;
+  }
+
+  // One titled card for each group, in alphabetical order; the rows keep the order the server gave.
+  function groups() {
+    const titles = [...new Set(services.map(service => GROUPS[service.key] || "Other"))].sort();
+
+    return titles.map(title => `<section class="service-card invite-form"><div class="service-row"><h2>${esc(title)}</h2></div>${
+      services.filter(service => (GROUPS[service.key] || "Other") === title).map(row).join("")}</section>`).join("");
   }
 
   function form() {
@@ -66,7 +75,7 @@
         ${field("dashboardInviteEmail", "Email", "email", person.email, ' autocapitalize="off" spellcheck="false"')}
         <div class="service-row"><h2>Role</h2><span class="service-gap"></span><div class="invite-choices" role="group" aria-label="Role">${roles}</div></div>
       </section>
-      <section class="service-card invite-form">${services.map(row).join("")}</section>
+      ${groups()}
       ${button("invite-make", "Create invitation", busy ? " disabled" : "", true)}`;
   }
 

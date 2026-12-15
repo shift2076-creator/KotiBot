@@ -69,9 +69,10 @@ class InviteRouteTests(unittest.TestCase):
         return self.client.post('/api/invite', json={'name': 'Alex', 'email': 'Alex@Example.com',
                                                     'access': access, **extra})
 
-    def test_rows_are_grouped_media_then_office_and_alphabetical(self):
+    def test_rows_are_grouped_media_office_then_smart_home_and_alphabetical(self):
         keys = [row[0] for row in invite_routes.ROWS]
-        self.assertEqual(keys, ['games', 'music', 'books', 'videos', 'contacts', 'documents', 'passwords', 'photos', 'wiki'])
+        self.assertEqual(keys, ['games', 'music', 'books', 'videos', 'contacts', 'documents', 'passwords', 'photos', 'wiki',
+                                'kotibot_controls', 'kotibot_monitor'])
 
     def test_adding_people_is_for_admins(self):
         self.assertEqual(request_policy('POST', '/api/invite'), 'admin')
@@ -113,16 +114,25 @@ class InviteRouteTests(unittest.TestCase):
 
     def test_the_list_has_every_row_in_order_with_what_each_can_give(self):
         rows = self.client.get('/api/invite').get_json()['services']
-        self.assertEqual([row['key'] for row in rows], ['games', 'books', 'contacts', 'passwords'])
-        self.assertEqual([row['name'] for row in rows], ['Arcade', 'Library', 'Contacts', 'Password Manager'])
+        self.assertEqual([row['key'] for row in rows], ['games', 'books', 'contacts', 'passwords', 'kotibot_controls', 'kotibot_monitor'])
+        self.assertEqual([row['name'] for row in rows], ['Arcade', 'Library', 'Contacts', 'Password Manager', 'Controls', 'Monitor'])
         by_key = {row['key']: row['modes'] for row in rows}
         self.assertEqual(by_key['games'], ['shared', 'none'])
         self.assertEqual(by_key['books'], ['shared', 'isolated', 'none'])
         self.assertEqual(by_key['contacts'], ['isolated', 'none'])
         self.assertEqual(by_key['passwords'], ['isolated', 'none'])
+        self.assertEqual(by_key['kotibot_controls'], ['shared', 'none'])
+        self.assertEqual(by_key['kotibot_monitor'], ['shared', 'none'])
         self.assertEqual({row['key']: row['detail'] for row in rows}['books'], 'Calibre-Web')
 
-    def test_everyone_gets_both_smart_home_pages_and_contacts_stays_in_kotibot(self):
+    def test_a_smart_home_page_is_left_off_when_the_admin_chooses_no_access(self):
+        self.assertEqual(self.invite({'kotibot_controls': 'none', 'kotibot_monitor': 'shared'}).status_code, 200)
+        self.assertNotIn('kotibot', json.dumps(self.sent[0]))
+        self.assertEqual(self.security.remembered[-1][1]['kotibot_controls'], 'off')
+        self.assertEqual(self.security.remembered[-1][1]['kotibot_monitor'], 'on')
+        self.assertEqual(self.invite({'kotibot_monitor': 'isolated'}).status_code, 400)
+
+    def test_a_smart_home_page_defaults_on_and_contacts_stays_in_kotibot(self):
         self.assertEqual(self.invite({'games': 'none', 'contacts': 'none'}).status_code, 200)
         body = self.sent[0]
         self.assertNotIn('kotibot_controls', json.dumps(body))

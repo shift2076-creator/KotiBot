@@ -7923,17 +7923,15 @@ select.dashboard-home-cards-select.is-off {
   padding: 0 var(--inner-space);
 }
 
-/* Add User services: an empty slot keeps each choice in its own column; a gap opens between groups. */
+/* Add User services: an empty slot keeps each choice in its own column; each group is its own card. */
 .invite-slot {
   flex: none;
   inline-size: var(--control-size);
   block-size: var(--control-size);
 }
 
-.invite-group-start {
-  margin-block-start: var(--outer-space);
-}
-
+.invite-row[data-service="controls"] .service-circle { background: hsl(120 50% 22%); }
+.invite-row[data-service="monitor"] .service-circle { background: hsl(253 32% 38%); }
 .invite-row[data-service="documents"] .service-circle { background: var(--paper, #f1f4f4); color: var(--paper-teal, #0e7490); --koti-icon-color: var(--paper-teal, #0e7490); }
 .invite-row[data-service="photos"] .service-circle { background: var(--paper, #f1f4f4); color: var(--paper-purple, #6d4bd0); --koti-icon-color: var(--paper-purple, #6d4bd0); }
 .invite-row[data-service="arcade"] .service-circle { background: var(--purple-5); }
