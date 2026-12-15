@@ -27,11 +27,12 @@ class ValidationError(ValueError):
 CLIENTS = {'android': ('Android app', '.apk', 'application/vnd.android.package-archive'),
            'fdroid': ('F-Droid app', '.apk', 'application/vnd.android.package-archive'),
            'adaway': ('AdAway app', '.apk', 'application/vnd.android.package-archive'),
+           'fennec': ('Firefox app', '.apk', 'application/vnd.android.package-archive'),
            'jellyfin': ('Jellyfin app', '.apk', 'application/vnd.android.package-archive'),
            'organicmaps': ('Organic Maps app', '.apk', 'application/vnd.android.package-archive'),
            'vibrdrome': ('Vibrdrome app', '.apk', 'application/vnd.android.package-archive')}
 # Prefix for the file name a vault user downloads, e.g. Bitwarden-2026.10.0.apk.
-DOWNLOAD_NAMES = {'android': 'Bitwarden', 'fdroid': 'F-Droid', 'adaway': 'AdAway', 'jellyfin': 'Jellyfin', 'organicmaps': 'OrganicMaps', 'vibrdrome': 'Vibrdrome'}
+DOWNLOAD_NAMES = {'android': 'Bitwarden', 'fdroid': 'F-Droid', 'adaway': 'AdAway', 'fennec': 'Firefox', 'jellyfin': 'Jellyfin', 'organicmaps': 'OrganicMaps', 'vibrdrome': 'Vibrdrome'}
 MAX_SIZE = 256 * 1024 * 1024
 
 
@@ -86,7 +87,7 @@ def _fdroid_artifact_rule(package_id, url):
         raise ValidationError('Unexpected F-Droid release artifact.')
 
 
-ARTIFACT_RULES = {'android': functools.partial(_github_artifact_rule, 'bitwarden/android', re.compile(r'com\.x8bit\.bitwarden\.apk')), 'fdroid': functools.partial(_fdroid_artifact_rule, 'org.fdroid.fdroid'), 'adaway': functools.partial(_fdroid_artifact_rule, 'org.adaway'), 'jellyfin': functools.partial(_fdroid_artifact_rule, 'org.jellyfin.mobile'), 'organicmaps': functools.partial(_fdroid_artifact_rule, 'app.organicmaps'), 'vibrdrome': functools.partial(_github_artifact_rule, 'ddmoney420/vibrdrome-android', re.compile(r'.+\.apk'))}
+ARTIFACT_RULES = {'android': functools.partial(_github_artifact_rule, 'bitwarden/android', re.compile(r'com\.x8bit\.bitwarden\.apk')), 'fdroid': functools.partial(_fdroid_artifact_rule, 'org.fdroid.fdroid'), 'adaway': functools.partial(_fdroid_artifact_rule, 'org.adaway'), 'fennec': functools.partial(_fdroid_artifact_rule, 'org.mozilla.fennec_fdroid'), 'jellyfin': functools.partial(_fdroid_artifact_rule, 'org.jellyfin.mobile'), 'organicmaps': functools.partial(_fdroid_artifact_rule, 'app.organicmaps'), 'vibrdrome': functools.partial(_github_artifact_rule, 'ddmoney420/vibrdrome-android', re.compile(r'.+\.apk'))}
 
 
 def validate_release(client, data):
@@ -164,7 +165,7 @@ def _discover_fdroid(package_id):
     raise ValidationError('The F-Droid index has no stable release of ' + package_id + '.')
 
 
-DISCOVERERS = {'android': functools.partial(_discover_github, 'bitwarden/android', '-bwpm', re.compile(r'com\.x8bit\.bitwarden\.apk')), 'fdroid': functools.partial(_discover_fdroid, 'org.fdroid.fdroid'), 'adaway': functools.partial(_discover_fdroid, 'org.adaway'), 'jellyfin': functools.partial(_discover_fdroid, 'org.jellyfin.mobile'), 'organicmaps': functools.partial(_discover_fdroid, 'app.organicmaps'), 'vibrdrome': functools.partial(_discover_github, 'ddmoney420/vibrdrome-android', '', re.compile(r'.+\.apk'))}
+DISCOVERERS = {'android': functools.partial(_discover_github, 'bitwarden/android', '-bwpm', re.compile(r'com\.x8bit\.bitwarden\.apk')), 'fdroid': functools.partial(_discover_fdroid, 'org.fdroid.fdroid'), 'adaway': functools.partial(_discover_fdroid, 'org.adaway'), 'fennec': functools.partial(_discover_fdroid, 'org.mozilla.fennec_fdroid'), 'jellyfin': functools.partial(_discover_fdroid, 'org.jellyfin.mobile'), 'organicmaps': functools.partial(_discover_fdroid, 'app.organicmaps'), 'vibrdrome': functools.partial(_discover_github, 'ddmoney420/vibrdrome-android', '', re.compile(r'.+\.apk'))}
 
 
 def discover(client):

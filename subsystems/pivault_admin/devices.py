@@ -18,12 +18,13 @@ from .client_packages import _releases, release_path
 
 # Android package ids for the apps a phone can receive.
 DEVICE_PACKAGES = {'android': 'com.x8bit.bitwarden', 'fdroid': 'org.fdroid.fdroid', 'adaway': 'org.adaway',
-                   'jellyfin': 'org.jellyfin.mobile',
+                   'fennec': 'org.mozilla.fennec_fdroid', 'jellyfin': 'org.jellyfin.mobile',
                    'organicmaps': 'app.organicmaps', 'vibrdrome': 'com.vibrdrome.app'}
 DEVICE_DESCRIPTIONS = {
     'android': ('Bitwarden', 'Password manager for your Vaultwarden server'),
     'fdroid': ('F-Droid', 'Open-source app store for the local repo'),
     'adaway': ('AdAway', 'Blocks ads and trackers system-wide'),
+    'fennec': ('Firefox', 'Web browser (Fennec, the F-Droid build of Firefox)'),
     'jellyfin': ('Jellyfin', 'Client for your Jellyfin media server'),
     'organicmaps': ('Organic Maps', 'Offline maps and navigation'),
     'vibrdrome': ('Vibrdrome', 'Client for your Navidrome music server'),

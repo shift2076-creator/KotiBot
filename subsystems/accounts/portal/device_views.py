@@ -27,14 +27,14 @@ from .models import ClientPackage, ClientRelease, Device, DeviceApp, User
 # Android package ids for the apps a phone can receive. Firefox is a browser add-on, not an Android app.
 # The list is the only gate: an app missing from it cannot be synced or toggled from the portal.
 DEVICE_PACKAGES = {'android': 'com.x8bit.bitwarden', 'fdroid': 'org.fdroid.fdroid', 'adaway': 'org.adaway',
-                   'davx5': 'at.bitfire.davdroid', 'jellyfin': 'org.jellyfin.mobile', 'organicmaps': 'app.organicmaps',
+                   'fennec': 'org.mozilla.fennec_fdroid', 'jellyfin': 'org.jellyfin.mobile', 'organicmaps': 'app.organicmaps',
                    'vibrdrome': 'com.vibrdrome.app'}
 # Names and one-line descriptions shown on the device page, keyed like DEVICE_PACKAGES.
 DEVICE_DESCRIPTIONS = {
     'android': ('Bitwarden', 'Password manager for your Vaultwarden server'),
     'fdroid': ('F-Droid', 'Open-source app store for the local repo'),
     'adaway': ('AdAway', 'Blocks ads and trackers system-wide'),
-    'davx5': ('DAVx⁵', 'Syncs contacts and calendars with your server'),
+    'fennec': ('Firefox', 'Web browser (Fennec, the F-Droid build of Firefox)'),
     'jellyfin': ('Jellyfin', 'Client for your Jellyfin media server'),
     'organicmaps': ('Organic Maps', 'Offline maps and navigation'),
     'vibrdrome': ('Vibrdrome', 'Client for your Navidrome music server'),

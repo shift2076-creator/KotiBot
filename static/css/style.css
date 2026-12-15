@@ -8305,6 +8305,7 @@ body[data-settings-page][data-settings-page] .app-main {
 
 .android-sync-art[data-mark="adaway"] { --android-sync-mark: url("../img/app-icons/adaway.png"); }
 .android-sync-art[data-mark="bitwarden"] { --android-sync-mark: url("../img/app-icons/bitwarden.png"); }
+.android-sync-art[data-mark="firefox"] { --android-sync-mark: url("../img/app-icons/firefox.png"); }
 .android-sync-art[data-mark="fdroid"] { --android-sync-mark: url("../img/app-icons/fdroid.png"); }
 .android-sync-art[data-mark="jellyfin"] { --android-sync-mark: url("../img/app-icons/jellyfin.png"); }
 .android-sync-art[data-mark="kotibot"] { --android-sync-mark: url("../img/app-icons/kotibot.png"); }

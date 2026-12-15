@@ -44,7 +44,7 @@ class DeviceTestCase(TestCase):
     def bearer(self, user):
         return {'HTTP_AUTHORIZATION': 'Bearer ' + device_views._issue_token(user)}
 
-    def approve(self, client='davx5', version='1.0.0', body=b'approved-apk'):
+    def approve(self, client='adaway', version='1.0.0', body=b'approved-apk'):
         digest = hashlib.sha256(body).hexdigest()
         release = ClientRelease.objects.create(id='release-' + client, client=client, version=version,
             sha256=digest, size=len(body), url='https://f-droid.org/repo/example.apk',
@@ -70,7 +70,7 @@ class SyncApiTests(DeviceTestCase):
         body = response.json()
         self.assertEqual(body['id'], str(device.id))
         self.assertEqual(sorted(body['apps']), sorted(device_views.DEVICE_PACKAGES))
-        self.assertEqual(body['apps']['davx5']['package'], 'at.bitfire.davdroid')
+        self.assertEqual(body['apps']['adaway']['package'], 'org.adaway')
 
     def test_identify_keeps_the_same_device_and_its_name(self):
         first = self.identify().json()['id']
@@ -95,28 +95,28 @@ class SyncApiTests(DeviceTestCase):
     def test_report_updates_observed_state_and_rejects_unknown_clients(self):
         device_id = self.identify().json()['id']
         ok = self.client.post('/devices/api/%s/report' % device_id, data=json.dumps({'apps': {
-            'davx5': {'state': 'enabled', 'version': '1.0.0'}}}), content_type='application/json', **self.bearer(self.admin))
+            'adaway': {'state': 'enabled', 'version': '1.0.0'}}}), content_type='application/json', **self.bearer(self.admin))
         self.assertEqual(ok.status_code, 200)
-        app = DeviceApp.objects.get(device_id=device_id, client='davx5')
+        app = DeviceApp.objects.get(device_id=device_id, client='adaway')
         self.assertEqual((app.observed_state, app.observed_version), ('enabled', '1.0.0'))
         bad = self.client.post('/devices/api/%s/report' % device_id, data=json.dumps({'apps': {
             'firefox': {'state': 'enabled'}}}), content_type='application/json', **self.bearer(self.admin))
         self.assertEqual(bad.status_code, 400)
 
     def test_manifest_lists_only_approved_current_releases(self):
-        self.approve('davx5', '1.0.0')
+        self.approve('adaway', '1.0.0')
         apps = self.client.get('/devices/api/manifest', **self.bearer(self.admin)).json()['apps']
-        self.assertEqual(set(apps), {'davx5'})
-        self.assertEqual(apps['davx5']['sha256'], hashlib.sha256(b'approved-apk').hexdigest())
+        self.assertEqual(set(apps), {'adaway'})
+        self.assertEqual(apps['adaway']['sha256'], hashlib.sha256(b'approved-apk').hexdigest())
         self.assertNotIn('firefox', device_views.DEVICE_PACKAGES)
 
     def test_apk_serves_only_the_approved_copy_to_a_token_holder(self):
-        self.approve('davx5')
-        response = self.client.get('/devices/api/apk/davx5', **self.bearer(self.admin))
+        self.approve('adaway')
+        response = self.client.get('/devices/api/apk/adaway', **self.bearer(self.admin))
         self.assertEqual(b''.join(response.streaming_content), b'approved-apk')
         self.assertEqual(self.client.get('/devices/api/apk/firefox', **self.bearer(self.admin)).status_code, 404)
         self.assertEqual(self.client.get('/devices/api/apk/vibrdrome', **self.bearer(self.admin)).status_code, 404)
-        self.assertEqual(self.client.get('/devices/api/apk/davx5').status_code, 401)
+        self.assertEqual(self.client.get('/devices/api/apk/adaway').status_code, 401)
 
 
 class AdminPageTests(DeviceTestCase):
@@ -143,8 +143,8 @@ class AdminPageTests(DeviceTestCase):
         self.client.post('/devices/%s/rename' % device_id, {'name': 'Work phone'})
         self.assertEqual(Device.objects.get().name, 'Work phone')
         self.assertEqual(self.client.post('/devices/%s/rename' % device_id, {'name': ''}).status_code, 400)
-        self.client.post('/devices/%s/apps/davx5' % device_id, {'enabled': 'off'})
-        self.assertFalse(DeviceApp.objects.get(device_id=device_id, client='davx5').enabled)
+        self.client.post('/devices/%s/apps/adaway' % device_id, {'enabled': 'off'})
+        self.assertFalse(DeviceApp.objects.get(device_id=device_id, client='adaway').enabled)
         self.assertEqual(self.client.post('/devices/%s/apps/firefox' % device_id, {'enabled': 'on'}).status_code, 404)
         self.assertEqual(self.client.post('/devices/%s/apps/vibrdrome' % device_id, {'enabled': 'on'}).status_code, 302)
 
@@ -326,7 +326,7 @@ class VersionChoiceTests(DeviceTestCase):
         notification = Notification.objects.create(id='notice-' + version, source='clients', kind='clients.update',
             level='info', title='Update', message='Update', created_at=timezone.now(),
             status='resolved' if approved else 'open', resolution='approve' if approved else '')
-        release = ClientRelease.objects.create(id='release-davx5-' + version, client='davx5', version=version,
+        release = ClientRelease.objects.create(id='release-adaway-' + version, client='adaway', version=version,
             sha256=digest, size=len(body), url='https://f-droid.org/repo/example.apk',
             release_url='https://f-droid.org/packages/example/', notification=notification)
         release_path(release).write_bytes(body)
@@ -339,19 +339,19 @@ class VersionChoiceTests(DeviceTestCase):
         self.assertNotContains(response, self.pending.id)
 
     def test_choosing_an_older_release_makes_it_the_version_every_phone_syncs(self):
-        ClientPackage.objects.create(client='davx5', current=self.new)
-        DeviceApp.objects.filter(client='davx5').update(observed_state='enabled')
-        response = self.client.post('/devices/apps/davx5/version', {'release': self.old.id})
+        ClientPackage.objects.create(client='adaway', current=self.new)
+        DeviceApp.objects.filter(client='adaway').update(observed_state='enabled')
+        response = self.client.post('/devices/apps/adaway/version', {'release': self.old.id})
         self.assertEqual(response.status_code, 302)
-        package = ClientPackage.objects.get(client='davx5')
+        package = ClientPackage.objects.get(client='adaway')
         self.assertEqual((package.current_id, package.previous_id), (self.old.id, self.new.id))
-        self.assertEqual(DeviceApp.objects.filter(client='davx5', observed_state='unknown').count(), 1)
+        self.assertEqual(DeviceApp.objects.filter(client='adaway', observed_state='unknown').count(), 1)
         manifest = self.client.get('/devices/api/manifest', **self.bearer(self.admin)).json()['apps']
-        self.assertEqual(manifest['davx5']['version'], '1.0.0')
+        self.assertEqual(manifest['adaway']['version'], '1.0.0')
 
     def test_unapproved_unknown_or_missing_releases_cannot_be_chosen(self):
-        self.assertEqual(self.client.post('/devices/apps/davx5/version', {'release': self.pending.id}).status_code, 404)
-        self.assertEqual(self.client.post('/devices/apps/davx5/version', {'release': ''}).status_code, 404)
+        self.assertEqual(self.client.post('/devices/apps/adaway/version', {'release': self.pending.id}).status_code, 404)
+        self.assertEqual(self.client.post('/devices/apps/adaway/version', {'release': ''}).status_code, 404)
         self.assertEqual(self.client.post('/devices/apps/firefox/version', {'release': self.old.id}).status_code, 404)
         release_path(self.old).unlink()
-        self.assertEqual(self.client.post('/devices/apps/davx5/version', {'release': self.old.id}).status_code, 400)
+        self.assertEqual(self.client.post('/devices/apps/adaway/version', {'release': self.old.id}).status_code, 400)

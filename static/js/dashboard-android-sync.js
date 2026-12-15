@@ -8,6 +8,7 @@
     { key: "android", name: "Bitwarden", icon: "bitwarden" },
     { key: "fdroid", name: "F-Droid", icon: "fdroid" },
     { key: "adaway", name: "AdAway", icon: "adaway" },
+    { key: "fennec", name: "Firefox", icon: "firefox" },
     { key: "jellyfin", name: "Jellyfin", icon: "jellyfin" },
     { key: "organicmaps", name: "Organic Maps", icon: "organicmaps" },
     { key: "vibrdrome", name: "Vibrdrome", icon: "vibrdrome" }
