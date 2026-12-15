@@ -13,12 +13,24 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 class NativeError(ValidationError):
-    def __init__(self, service, status=None, uncertain=False):
+    def __init__(self, service, status=None, uncertain=False, detail=''):
         self.service=service
         self.status=status
         self.uncertain=uncertain
+        self.detail=detail
         suffix=f' (HTTP {status})' if status else ''
+        if detail:
+            suffix+=f': {detail}'
         super().__init__(f'{service} account setup failed{suffix}.')
+
+
+def _reason(error):
+    """The `message` of a JSON error reply, cut short; nothing else from the body."""
+    try:
+        message=json.loads(error.read(4096)).get('message')
+    except (OSError,ValueError,AttributeError):
+        return ''
+    return ' '.join(message.split())[:160] if isinstance(message,str) else ''
 
 
 class JSONClient:
@@ -46,9 +58,11 @@ class JSONClient:
                     raise NativeError(self.service,uncertain=method!='GET')
                 return json.loads(raw) if raw else None
         except HTTPError as error:
-            # Never include the response body: upstreams may echo submitted fields.
+            # A reply to a request with a body is never quoted: upstreams may echo submitted fields.
+            # A read sent nothing, so the upstream's own short message is safe and names the cause.
             raise NativeError(self.service,status=error.code,
-                              uncertain=method!='GET' and error.code>=500) from None
+                              uncertain=method!='GET' and error.code>=500,
+                              detail=_reason(error) if method=='GET' else '') from None
         except (URLError,OSError,ValueError):
             raise NativeError(self.service,uncertain=method!='GET') from None
 
