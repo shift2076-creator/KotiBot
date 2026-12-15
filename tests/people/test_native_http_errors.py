@@ -3,7 +3,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
 from unittest import TestCase
 
-from subsystems.accounts.portal.integrations.native_http import JSONClient, NativeError
+from subsystems.people.integrations.native_http import JSONClient, NativeError
 
 
 class Reply(BaseHTTPRequestHandler):
