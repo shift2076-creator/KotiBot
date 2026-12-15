@@ -25,6 +25,7 @@
   let invite = null;
   let busy = false;
   let clock = 0;
+  let beat = 0;
 
   const body = () => document.getElementById("dashboardInviteBody");
   const say = (text, kind) => dashboardPivaultSay("dashboardInviteStatus", text, kind);
@@ -81,7 +82,36 @@
 
   function stop() {
     if (clock) clearInterval(clock);
-    clock = 0;
+    if (beat) clearInterval(beat);
+    clock = beat = 0;
+  }
+
+  const WORDS = { waiting: "Waiting", created: "Created", failed: "Failed" };
+
+  function accounts() {
+    const found = invite && invite.accounts;
+    if (!found) return "";
+    const head = found.state === "joined" ? "They joined" : found.state === "ended" ? "Invitation ended" : "Waiting for them to join";
+    return `<div class="service-row"><h2>${head}</h2></div>` + found.services.map(item =>
+      `<div class="service-row invite-row"><span class="invite-name"><h2>${esc(item.name)}</h2></span><span class="service-gap"></span><span>${WORDS[item.state]}</span></div>`
+    ).join("");
+  }
+
+  async function watch() {
+    if (!invite || busy) return;
+    let result = { ok: false, data: {} };
+    try { result = await dashboardPivaultJson("/api/invite/status", { code: invite.code }); } catch (err) { return; }
+    if (!result.ok || !invite) return;
+    invite.accounts = result.data;
+    const host = document.getElementById("dashboardInviteAccounts");
+    if (host) {
+      host.hidden = false;
+      host.innerHTML = accounts();
+    }
+    if (result.data.state !== "open") {
+      clearInterval(beat);
+      beat = 0;
+    }
   }
 
   function code() {
@@ -95,6 +125,7 @@
         <span id="dashboardInviteLeft">Expires in ${left()}</span>
         <span>${esc(person.name)}, ${esc(person.email)}</span>
       </section>
+      <section class="service-card invite-form" id="dashboardInviteAccounts"${invite.accounts ? "" : " hidden"}>${accounts()}</section>
       ${missing}
       ${button("invite-cancel", "Cancel invitation")}
       ${button("invite-again", "Add another person")}`;
@@ -126,6 +157,7 @@
       invite = { ...result.data, until: Date.now() + Number(result.data.minutes) * 60000 };
       stop();
       clock = setInterval(tick, 1000);
+      beat = setInterval(watch, 4000);
     }
     say(result.ok ? "" : result.data.error || "That did not work.", result.ok ? "" : "error");
     draw();

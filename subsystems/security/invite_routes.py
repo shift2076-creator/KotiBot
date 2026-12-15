@@ -214,3 +214,24 @@ def register_invite_routes(app, security, *, portal=call_portal, is_admin=librar
             return refused(str(error) or 'The Users portal did not answer.', 400 if str(error) else 503)
         security.audit('invitation_cancelled', status=200)
         return jsonify({'ok': True})
+
+    @app.post('/api/invite/status')
+    def invite_status():
+        if not admin():
+            return refused('Only an Admin can add people.', 403)
+        data = request.get_json(silent=True)
+        code = str((data or {}).get('code') or '') if isinstance(data, dict) else ''
+        try:
+            found = portal({'status': code})
+            titles = {key: title for key, title, _ in ROWS}
+            services = [{'name': titles.get(key, key), 'state': state if state in ('waiting', 'created', 'failed') else 'waiting'}
+                        for key, state in found['services'].items()]
+            answer = {'ok': True, 'state': found['state'] if found['state'] in ('open', 'joined', 'ended') else 'open',
+                      'services': services}
+        except PortalError as error:
+            return refused(str(error) or 'The Users portal did not answer.', 400 if str(error) else 503)
+        except (KeyError, TypeError, AttributeError):
+            return refused('The Users portal did not answer.', 503)
+        response = jsonify(answer)
+        response.headers['Cache-Control'] = 'no-store'
+        return response

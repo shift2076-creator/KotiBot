@@ -55,6 +55,8 @@ class InviteRouteTests(unittest.TestCase):
             return {'modes': {'games': ['shared'], 'books': ['shared', 'isolated'], 'passwords': ['isolated']}}
         if 'cancel' in body:
             return {'ok': True}
+        if 'status' in body:
+            return {'state': 'joined', 'services': {'books': 'created', 'passwords': 'failed', 'weird': 'x'}}
         return {'code': 'AB12CD', 'join_url': 'https://join', 'qr': 'cXI=', 'minutes': 30}
 
     def invite(self, access, **extra):
@@ -115,6 +117,16 @@ class InviteRouteTests(unittest.TestCase):
         before = len(self.security.remembered)
         self.invite({'nope': 'shared'})
         self.assertEqual(len(self.security.remembered), before)
+
+    def test_status_names_each_account_and_hides_anything_odd(self):
+        found = self.client.post('/api/invite/status', json={'code': 'AB12CD'}).get_json()
+        self.assertEqual(found['state'], 'joined')
+        self.assertEqual(found['services'], [{'name': 'Books', 'state': 'created'},
+                                             {'name': 'Password Manager', 'state': 'failed'},
+                                             {'name': 'weird', 'state': 'waiting'}])
+        self.assertEqual(self.sent[-1], {'status': 'AB12CD'})
+        self.security.role = 'user'
+        self.assertEqual(self.client.post('/api/invite/status', json={'code': 'AB12CD'}).status_code, 403)
 
     def test_cancelling_reaches_the_portal_and_is_for_admins(self):
         self.assertEqual(self.client.post('/api/invite/cancel', json={'code': 'AB12CD'}).get_json(), {'ok': True})
