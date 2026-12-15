@@ -77,7 +77,7 @@ def normalize_access(values):
     return result
 
 
-def provision(user, password, vault_bundle=None):
+def provision(user, password, vault_bundle=None, progress=None):
     # Native credentials must exist before their encrypted vault entries are saved.
     created = []
     service = None
@@ -102,8 +102,12 @@ def provision(user, password, vault_bundle=None):
             if receipt is not None:
                 created.append(receipt)
             event('service_succeeded', service=key, mode=mode)
+            if progress:
+                progress(key, 'created')
     except Exception as error:
         event('service_failed', service=service, error=error, level=logging.ERROR)
+        if progress and service:
+            progress(service, 'failed')
         failures = list(getattr(error, 'cleanup_failures', []))
         failures.extend(rollback_accounts(created))
         if failures:

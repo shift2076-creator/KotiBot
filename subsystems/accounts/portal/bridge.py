@@ -22,7 +22,7 @@ from django.views.decorators.http import require_http_methods
 from urllib.parse import quote
 
 from .integrations.vaultwarden import enc_string
-from .invitations import cancel as cancel_invitation, issue
+from .invitations import cancel as cancel_invitation, issue, status as invitation_status
 from .notifications import root
 from .services import ADAPTERS, SERVICES, SHARED_LOGIN, fixed_mode, is_open, normalize_access
 from .setup_logging import event
@@ -105,6 +105,8 @@ def invite(request):
         body = json.loads(request.body or b'{}')
         if not isinstance(body, dict):
             raise ValidationError('Invalid invitation.')
+        if 'status' in body:
+            return JsonResponse(invitation_status(str(body['status'])))
         if 'cancel' in body:
             cancel_invitation(str(body['cancel']))
             event('invitation_cancelled', stage='invitation', status=200)

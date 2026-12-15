@@ -75,6 +75,35 @@ def cancel(code):
         raise ValidationError('That invitation is no longer open.')
 
 
+def record_progress(invitation_id, key, state):
+    """Remember how far one service account got, for the Admin's invitation screen."""
+    with transaction.atomic():
+        invitation = Invitation.objects.select_for_update().get(pk=invitation_id)
+        invitation.progress = {**invitation.progress, key: state}
+        invitation.save(update_fields=['progress'])
+
+
+def status(code):
+    """Where an invitation stands: still open, joined, or ended, and each service account's state."""
+    from .services import ADAPTERS, is_open
+    code = clean_code(code)
+    if not re.fullmatch('[A-Za-z0-9]{%d}' % CODE_LENGTH, code, flags=re.ASCII):
+        raise ValidationError('That invitation is not known.')
+    invitation = Invitation.objects.filter(digest=code_digest(code)).first()
+    if invitation is None:
+        raise ValidationError('That invitation is not known.')
+    wanted = [key for key, mode in invitation.services.items() if mode != 'none' and not is_open(key)]
+    wanted.sort(key=lambda key: key == 'passwords')
+    services = {key: invitation.progress.get(key, 'waiting') for key in wanted}
+    if invitation.used_at:
+        state = 'joined'
+    elif invitation.expires_at <= timezone.now():
+        state = 'ended'
+    else:
+        state = 'open'
+    return {'state': state, 'services': services}
+
+
 def rate_limit(request, action):
     # Bound IP is supplied by trusted Caddy, never a client-controlled XFF chain.
     ip = request.META.get('HTTP_X_PIVAULT_CLIENT_IP', request.META.get('REMOTE_ADDR', ''))

@@ -118,3 +118,23 @@ class BridgeTests(TestCase):
         self.assertEqual((invitation.shared_sealed, invitation.shared_secret), ('', ''))
         self.assertLessEqual(invitation.expires_at, timezone.now())
         self.assertEqual(self.send({'cancel': code}).status_code, 400)
+
+    def test_status_lists_each_service_account_and_follows_the_join(self):
+        from portal.invitations import record_progress
+        with patch.dict(ADAPTERS, {'music': _Music()}, clear=True):
+            code = self.send({'name': 'Alex', 'services': {'music': 'shared', 'games': 'none'},
+                              'shared_keys': []}).json()['code']
+        first = self.send({'status': code.lower()}).json()
+        self.assertEqual(first, {'state': 'open', 'services': {'music': 'waiting'}})
+        invitation = Invitation.objects.get()
+        record_progress(invitation.pk, 'music', 'created')
+        record_progress(invitation.pk, 'music', 'failed')
+        self.assertEqual(self.send({'status': code}).json()['services'], {'music': 'failed'})
+        Invitation.objects.update(used_at=timezone.now())
+        self.assertEqual(self.send({'status': code}).json()['state'], 'joined')
+
+    def test_status_of_an_unknown_or_cancelled_invitation(self):
+        self.assertEqual(self.send({'status': 'ZZZZZZ'}).status_code, 400)
+        code = self.send({'name': 'Alex', 'services': {}, 'shared_keys': []}).json()['code']
+        self.send({'cancel': code})
+        self.assertEqual(self.send({'status': code}).json()['state'], 'ended')

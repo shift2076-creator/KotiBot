@@ -33,6 +33,8 @@ class Invitation(models.Model):
     shared_secret = models.CharField(max_length=64, blank=True, default='')
     # The address an Admin invited, when KotiBot's Add User named one. Only that address can use the invitation.
     email = models.CharField(max_length=254, blank=True, default='')
+    # How far each service account got while the person joined: key -> 'created' or 'failed'.
+    progress = models.JSONField(default=dict, blank=True)
 
 
 class Attempt(models.Model):

@@ -16,7 +16,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from django.views.decorators.debug import sensitive_post_parameters
-from .invitations import find_valid, issue, rate_limit
+from .invitations import find_valid, issue, rate_limit, record_progress
 from . import handoff, network_requests, network_roles
 from .models import Invitation, SiteSettings, User
 from .services import CATEGORY_ORDER, SERVICE_DETAILS, SERVICES, SHARED_LOGIN, SIGN_IN, ADAPTERS, fixed_mode, is_open, provision, rollback_accounts
@@ -132,7 +132,8 @@ def join(request):
         event('bundle_validated', stage=stage)
         stage = 'services'
         user.set_password(password)
-        created = provision(user, password, vault_bundle=bundle) or []
+        created = provision(user, password, vault_bundle=bundle,
+                            progress=lambda key, state: record_progress(invitation.pk, key, state)) or []
         stage = 'sign_in'
         passkey_link = create_sign_in(user, created, reference)
         stage = 'portal_account'
@@ -157,7 +158,9 @@ def join(request):
             if claimed is not None:
                 # Return the invitation so the person can simply try again.
                 try:
-                    Invitation.objects.filter(pk=claimed.pk).update(used_at=None)
+                    # Rolled-back accounts count as waiting again; only what failed stays visible.
+                    kept = {key: state for key, state in Invitation.objects.get(pk=claimed.pk).progress.items() if state == 'failed'}
+                    Invitation.objects.filter(pk=claimed.pk).update(used_at=None, progress=kept)
                 except Exception as release_error:
                     event('invitation_release_failed', stage=stage, error=release_error, level=logging.ERROR)
         if failures:
