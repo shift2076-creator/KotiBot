@@ -83,8 +83,10 @@ class ConfigurationTests(unittest.TestCase):
         self.assertNotIn('vaultwarden', root)
         self.assertLess(root.index(config.BEGIN), root.index('    handle {\n'))
         self.assertEqual(output.count('tls internal'), 2)
-        self.assertIn('redir @pivault_users_moved https://192.168.4.90:8449{uri} 308', output)
-        self.assertIn('respond @pivault_users_internal 404', output)
+        self.assertIn('redir https://192.168.4.90:8449{uri} 308', output)
+        self.assertNotIn('route {', config.PORTAL)  # Caddy runs every handle before a route, so a route would never be reached
+        self.assertLess(output.index('handle /join'), output.index('    handle {\n'))
+        self.assertIn('handle /internal /internal/* {\n        respond 404', output)
         self.assertEqual(output.count('https://192.168.4.90:8448, https://vault.kotibot.lan {'), 1)
 
     def test_live_vault_site_with_both_names_is_left_as_it_is(self):
@@ -143,7 +145,7 @@ class ConfigurationTests(unittest.TestCase):
         output = config.portal_caddyfile(first)
         self.assertEqual(first, output)
         self.assertEqual(output.count(config.BEGIN), 1)
-        self.assertEqual(output.count('redir @pivault_users_moved'), 1)
+        self.assertEqual(output.count('handle /join'), 1)
 
     def test_braces_in_comments_and_placeholders_are_not_blocks(self):
         original = CADDYFILE.replace('tls internal', '# } fake {\n    tls internal', 1)
@@ -228,7 +230,7 @@ class ConfigurationTests(unittest.TestCase):
 
     def test_root_goes_to_kotibot(self):
         output = config.portal_caddyfile(CADDYFILE)
-        self.assertIn('redir / https://192.168.4.90:8449/ 302', output)
+        self.assertIn('handle / {\n        redir https://192.168.4.90:8449/ 302', output)
         self.assertEqual(output, config.portal_caddyfile(output))
 
     def test_app_sites_replace_live_copies_and_stay_idempotent(self):

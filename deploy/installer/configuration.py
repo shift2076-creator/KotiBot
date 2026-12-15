@@ -26,16 +26,21 @@ SITE_SETTINGS_FILE = '/site/site-settings.json'
 
 # The Users portal is retired: KotiBot serves joining, certificates, devices and notifications itself. The root address
 # keeps answering, so an old invitation link or bookmark lands in the right place instead of failing.
+# These are `handle` blocks, not a `route`: Caddy runs every `handle` before any `route`, and the site already has a
+# catch-all `handle` that would answer first. Each block sits ahead of it because the managed block opens the site.
 PORTAL = '''
     # BEGIN PIVAULT USERS INSTALLER
-    route {
-        redir / https://192.168.4.90:8449/ 302
-        @pivault_users_internal path /internal /internal/*
-        respond @pivault_users_internal 404
-        redir /certificate/ca.crt https://192.168.4.90:8449/api/pivault/certificate/ca.crt 308
-        redir /devices/ca.crt https://192.168.4.90:8449/api/pivault/certificate/ca.crt 308
-        @pivault_users_moved path /join /join/* /users /users/* /notifications /notifications/* /certificate /certificate/* /network /devices /devices/*
-        redir @pivault_users_moved https://192.168.4.90:8449{uri} 308
+    handle /internal /internal/* {
+        respond 404
+    }
+    handle /certificate/ca.crt /devices/ca.crt {
+        redir https://192.168.4.90:8449/api/pivault/certificate/ca.crt 308
+    }
+    handle /join /join/* /users /users/* /notifications /notifications/* /certificate /certificate/* /network /devices /devices/* {
+        redir https://192.168.4.90:8449{uri} 308
+    }
+    handle / {
+        redir https://192.168.4.90:8449/ 302
     }
     # END PIVAULT USERS INSTALLER
 '''
