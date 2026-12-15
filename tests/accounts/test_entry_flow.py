@@ -37,7 +37,9 @@ class NavigationTests(TestCase):
   from portal.runtime import PUBLIC_URLS
   with patch.dict(PUBLIC_URLS,{'passwords':'https://192.168.4.90'}):response=self.client.get('/users/complete',secure=True)
   self.assertContains(response,'Go to my Dashboard',count=1)
-  self.assertContains(response,'Install Password Manager')
+  self.assertContains(response,'Use Bitwarden to manage my passwords locally')
+  self.assertContains(response,'KotiBot Key')
+  self.assertContains(response,'href="/get-key-client-app"')
   # The server address row stays: Bitwarden clients need it for Self-hosted sign-in.
   self.assertContains(response,'id="vault-server"')
   for removed in ['Open my vault','>Home</a>','Sign out']:

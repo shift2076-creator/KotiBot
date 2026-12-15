@@ -13,6 +13,7 @@ urlpatterns = [
     path('users/shared-copy.js', views.script('shared-copy.js')),
     # Shared stylesheet for every portal page (public, like the scripts above; it holds no secrets).
     path('users/kotibot.css', views.static_file('kotibot.css', 'text/css; charset=utf-8')),
+    path('users/app-icons/<str:name>.png', views.app_icon),
     path('users/add-wizard.js', views.script('add-wizard.js')),
     # Browser icons and the web app manifest. Public, so browsers can fetch them without a session.
     path('favicon.ico', views.static_file('favicon.ico', 'image/x-icon')),

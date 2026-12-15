@@ -224,3 +224,21 @@ body[data-mode="join"] .field-error, body[data-mode="join"] .error {color:#ff8a8
 body[data-mode="join"] button.submit, body[data-mode="join"] .btn {border-radius:999px;background:#007D7D;color:#fff;font-weight:700;width:100%}
 body[data-mode="join"] button.submit:hover {background:#0a9090}
 body[data-mode="join"] .actions {margin-top:16px}
+body[data-mode="welcome"] .apps-label {margin:24px 0 8px;font-size:1rem;font-weight:400}
+body[data-mode="welcome"] .app-card {display:flex;align-items:center;gap:16px;margin:0 0 16px;padding:16px 20px;border-radius:16px;background:#181e1e}
+body[data-mode="welcome"] .app-card img {flex:none;border-radius:12px}
+body[data-mode="welcome"] .app-text {display:flex;flex-direction:column;flex:1;min-width:0}
+body[data-mode="welcome"] .app-text strong {color:#fff}
+body[data-mode="welcome"] .app-get {display:flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;border-radius:999px;background:#007D7D;color:#fff}
+body[data-mode="welcome"] .app-get:hover {background:#0a9090}
+body[data-mode="welcome"] .apps-list {flex-direction:column;align-items:stretch}
+body[data-mode="welcome"] .app-row {display:flex;align-items:center;gap:16px}
+body[data-mode="welcome"] .bw-body {display:flex;flex-direction:column;flex:1;gap:12px;min-width:0}
+body[data-mode="welcome"] .bw-top {display:flex;align-items:center;justify-content:space-between;gap:12px}
+body[data-mode="welcome"] .bw-top label {color:#fff}
+body[data-mode="welcome"] .toggle {appearance:none;flex:none;width:48px;height:28px;margin:0;padding:0;border-radius:999px;background:#3a4444;position:relative;cursor:pointer}
+body[data-mode="welcome"] .toggle::after {content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+body[data-mode="welcome"] .toggle:checked {background:#007D7D}
+body[data-mode="welcome"] .toggle:checked::after {left:23px}
+body[data-mode="welcome"] .bw-details {display:flex;flex-direction:column;gap:10px}
+body[data-mode="welcome"] .bw-details[hidden] {display:none}

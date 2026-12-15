@@ -1,3 +1,4 @@
+from pathlib import Path
 import base64
 import io
 import json
@@ -98,6 +99,19 @@ def join_bundle(request, invitation, user, password):
         raise ValidationError('Could not validate the encrypted vault setup. Enable JavaScript and try joining again.') from None
 
 
+# Apps the Get your apps page offers after Key and Bitwarden: key, name, icon, one line, shown only once an approved copy is downloaded.
+JOIN_APPS = (('fennec', 'Firefox', 'firefox', 'Web browser'), ('fdroid', 'F-Droid', 'fdroid', 'App store'),
+    ('adaway', 'AdAway', 'adaway', 'Ad blocker'), ('jellyfin', 'Jellyfin', 'jellyfin', 'Movies and shows'),
+    ('organicmaps', 'Organic Maps', 'organicmaps', 'Offline maps'), ('vibrdrome', 'Vibrdrome', 'vibrdrome', 'Music'))
+
+
+def join_apps():
+    ready = {row['key'] for row in client_rows() if row['available']}
+    return [{'key': key, 'label': label, 'icon': icon, 'about': about,
+        'has_icon': (Path(__file__).parent / 'static' / 'portal' / 'app-icons' / (icon + '.png')).is_file()}
+        for key, label, icon, about in JOIN_APPS if key in ready]
+
+
 @require_GET
 def complete(request):
     if not request.user.is_authenticated:
@@ -114,7 +128,7 @@ def complete(request):
     qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage, box_size=5, border=4).save(output)
     return render(request, 'complete.html', {'vault_url': url,
         'qr': base64.b64encode(output.getvalue()).decode(), 'clients': client_rows(),
-        'passkey_link': passkey_link,
+        'passkey_link': passkey_link, 'apps': join_apps(),
         'saved_count': len(request.user.vault_items)})
 
 

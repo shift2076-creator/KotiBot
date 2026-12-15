@@ -1,5 +1,8 @@
 (() => {
   'use strict';
+  const toggle = document.getElementById('use-bitwarden');
+  const details = document.querySelector('.bw-details');
+  if (toggle && details) toggle.addEventListener('change', () => { details.hidden = !toggle.checked; });
   const button = document.getElementById('copy-server');
   const server = document.getElementById('vault-server');
   const status = document.getElementById('copy-server-status');

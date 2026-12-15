@@ -209,9 +209,17 @@ class VaultEnrollmentTests(TestCase):
     def test_completion_has_all_requested_clients_and_server_qr_without_secret(self):
         self.join()
         response = self.client.get('/users/complete', secure=True)
-        for label in ('Android app', 'Firefox extension', 'iPhone / iPad', 'Chrome', 'Safari', 'Edge',
-                      'Install Password Manager', 'Go to my Dashboard'):
+        rows = [{'key': key, 'available': True} for key in ('android', 'fennec', 'fdroid', 'adaway', 'jellyfin', 'organicmaps', 'vibrdrome')]
+        with patch('portal.vault_views.client_rows', return_value=rows):
+            response = self.client.get('/users/complete', secure=True)
+        for label in ('Get your apps', 'Required', 'Optional', 'KotiBot Key', 'Your KotiBot Dashboard',
+                      'Use Bitwarden to manage my passwords locally', 'Firefox', 'F-Droid', 'AdAway', 'Jellyfin',
+                      'Organic Maps', 'Vibrdrome', 'Go to my Dashboard'):
             self.assertContains(response, label)
+        for client in ('android', 'fennec', 'fdroid'):
+            self.assertContains(response, 'href="/users/clients/%s"' % client)
+        for gone in ('Google Play', 'DAVx5', 'KotiBot Monitor', 'Install Password Manager'):
+            self.assertNotContains(response, gone)
         self.assertNotContains(response, PASSWORD)
 
     def test_another_user_without_manager_cannot_open_completion(self):
@@ -230,3 +238,10 @@ class VaultEnrollmentTests(TestCase):
         with patch.dict(ADAPTERS, {'videos': native}):
             provision(user, PASSWORD, fixture())
         self.assertEqual(order, ['videos', 'passwords'])
+
+
+class AppIconTests(TestCase):
+    def test_only_shipped_icons_are_served(self):
+        self.assertEqual(self.client.get('/users/app-icons/kotibot.png', secure=True)['Content-Type'], 'image/png')
+        self.assertEqual(self.client.get('/users/app-icons/nothing.png', secure=True).status_code, 404)
+        self.assertEqual(self.client.get('/users/app-icons/firefox.png', secure=True).status_code, 200)

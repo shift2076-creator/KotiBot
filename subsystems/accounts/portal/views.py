@@ -1,3 +1,4 @@
+import re
 import base64
 import io
 import logging
@@ -11,7 +12,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import DatabaseError, transaction
-from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
+from django.http import Http404, HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
@@ -375,6 +376,16 @@ def script(name):
     def view(request):
         return HttpResponse(_asset(name), content_type='application/javascript; charset=utf-8')
     return view
+
+
+@require_GET
+def app_icon(request, name):
+    """One coloured app icon for the Get your apps page; only the icons shipped in portal/static/portal/app-icons."""
+    from pathlib import Path
+    path = Path(__file__).parent / 'static' / 'portal' / 'app-icons' / (name + '.png')
+    if not re.fullmatch(r'[a-z]+', name) or not path.is_file():
+        raise Http404()
+    return HttpResponse(path.read_bytes(), content_type='image/png', headers={'Cache-Control': 'public, max-age=86400'})
 
 
 def static_file(name, content_type):
