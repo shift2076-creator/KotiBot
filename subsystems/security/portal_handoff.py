@@ -34,6 +34,11 @@ def take(security):
             row, sign_ins = data['account'], data.get('sign_ins') or {}
             result = security.import_portal_accounts([row])
             email = str(row.get('email') or '').strip().lower()
+            if email in result['imported']:
+                # What the Admin chose for KotiBot's own pages when inviting them.
+                home = security.claim_invite(email)
+                if home:
+                    security.set_dashboard_user_services(email, home)
             if email in security.state.get('dashboard_users', {}):
                 for credential, entry in sign_ins.items():
                     if credential in CREDENTIALS and not app_sign_ins.connected(credential, email):

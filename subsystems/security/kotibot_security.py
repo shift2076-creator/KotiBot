@@ -2005,6 +2005,43 @@ class KotiBotSecurity:
 
         return {"email": email, "service_access": access}
 
+    def remember_invite(self, email: str, home: dict) -> None:
+        """What an Admin chose for KotiBot's own pages, kept until that person joins (two hours at most)."""
+        email = self._normalize_dashboard_email(email)
+
+        if not email or "@" not in email:
+            raise ValueError("valid email required")
+
+        normalize_service_access({key: home[key] for key in HOME_KEYS if key in home})
+
+        with self._state_lock:
+            pending = self.state.setdefault("pending_invites", {})
+            now = _now()
+
+            for old in [key for key, value in pending.items() if now - int(value.get("at", 0)) > 7200]:
+                del pending[old]
+
+            pending[email] = {"home": {key: home[key] for key in HOME_KEYS if key in home}, "at": now}
+            self._save_state()
+
+    def claim_invite(self, email: str):
+        """The choices remembered for this person, once; None when there are none (or they ran out)."""
+        email = self._normalize_dashboard_email(email)
+
+        with self._state_lock:
+            pending = self.state.get("pending_invites")
+
+            if not isinstance(pending, dict) or email not in pending:
+                return None
+
+            entry = pending.pop(email)
+            self._save_state()
+
+        if _now() - int(entry.get("at", 0)) > 7200:
+            return None
+
+        return entry.get("home") or None
+
     def import_portal_accounts(self, rows) -> dict:
         """Copy accounts exported from the portal. Never changes an existing one."""
         if not isinstance(rows, list) or len(rows) > 500:

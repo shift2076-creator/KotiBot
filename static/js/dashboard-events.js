@@ -601,8 +601,12 @@
       window.hideDashboardInviteModal?.();
       return true;
     },
-    "invite-preset": async (el) => {
-      await window.runDashboardInviteAction?.("invite-preset", el);
+    "invite-role": async (el) => {
+      await window.runDashboardInviteAction?.("invite-role", el);
+      return true;
+    },
+    "invite-cancel": async (el) => {
+      await window.runDashboardInviteAction?.("invite-cancel", el);
       return true;
     },
     "invite-mode": async (el) => {

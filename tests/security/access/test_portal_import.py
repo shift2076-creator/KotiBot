@@ -126,6 +126,22 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(done.get_json()["imported"], ["wife@example.com"])
         self.assertNotIn("password_hash", done.get_data(as_text=True))
 
+    def test_remembered_invite_choices_are_claimed_once_and_survive_a_restart(self):
+        self.security.remember_invite("New@Example.com", {"kotibot_controls": "on", "kotibot_monitor": "off"})
+        again = KotiBotSecurity(SecurityConfig(
+            base_dir=Path(self.temp.name), allowed_origins=(("https", "kotibot.example", 443),)))
+        self.assertEqual(again.claim_invite("new@example.com"), {"kotibot_controls": "on", "kotibot_monitor": "off"})
+        self.assertIsNone(again.claim_invite("new@example.com"))
+        with self.assertRaises(ValueError):
+            self.security.remember_invite("nobody", {})
+        with self.assertRaises(ValueError):
+            self.security.remember_invite("a@example.com", {"kotibot_controls": "shared"})
+
+    def test_remembered_choices_that_ran_out_are_not_applied(self):
+        self.security.remember_invite("old@example.com", {"kotibot_controls": "on"})
+        self.security.state["pending_invites"]["old@example.com"]["at"] -= 7300
+        self.assertIsNone(self.security.claim_invite("old@example.com"))
+
     def test_service_access_can_be_set_and_is_validated(self):
         self.security.add_dashboard_user("helper@example.com", PASSWORD)
         admin = sign_in(self.security, self.app, "owner@example.com")

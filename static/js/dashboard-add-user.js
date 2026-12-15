@@ -1,77 +1,102 @@
 "use strict";
 
-// Settings, Add User: name, Family or Guest, what they get, then a code to scan. KotiBot and the Users portal
-// make every account when they join (subsystems/security/invite_routes.py).
+// Settings, Add User: Name, Email, Role, what they get, then an invitation to scan or type. KotiBot and the Users
+// portal make every account when they join (subsystems/security/invite_routes.py).
 (function () {
-  // key: [icon, the Services card colour it shares]
-  const LOOK = {
-    games: ["koti-icon-joystick", "arcade"],
-    documents: ["koti-fa-file-lines", "documents"],
-    music: ["koti-fa-itunes-note", "jukebox"],
-    books: ["koti-fa-landmark", "library"],
-    photos: ["koti-fa-image", "photos"],
-    videos: ["koti-fa-film", "theater"],
-    wiki: ["koti-icon-wiki-w", "wiki"]
+  const ICONS = {
+    kotibot_controls: "koti-fa-sliders",
+    kotibot_monitor: "koti-fa-house",
+    games: "koti-icon-joystick",
+    documents: "koti-fa-file-lines",
+    music: "koti-fa-itunes-note",
+    books: "koti-fa-landmark",
+    photos: "koti-fa-image",
+    videos: "koti-fa-film",
+    wiki: "koti-icon-wiki-w",
+    passwords: "koti-fa-key"
   };
-  const LABELS = { shared: "Shared", isolated: "Own", none: "Off" };
-  // Family gets yours where that is safe; Library and Documents are their own. Guest gets nothing until chosen.
-  const FAMILY = { games: "shared", documents: "isolated", music: "shared", books: "isolated", photos: "shared", videos: "shared", wiki: "shared" };
+  const LABELS = { shared: "Shared", isolated: "Individual", none: "No access" };
+  // Shared where that is safe, nothing for the rest, as in the mockup. Music and Photos start at No access.
+  const DEFAULT = { books: "shared", games: "shared", videos: "shared", wiki: "shared", passwords: "isolated" };
 
   let services = [];
   let chosen = {};
-  let name = "";
+  let person = { name: "", email: "", role: "user" };
   let invite = null;
   let busy = false;
+  let clock = 0;
 
   const body = () => document.getElementById("dashboardInviteBody");
   const say = (text, kind) => dashboardPivaultSay("dashboardInviteStatus", text, kind);
-  const preset = kind => Object.fromEntries(services.map(service => {
-    const wanted = kind === "family" ? FAMILY[service.key] : "none";
-    return [service.key, service.modes.includes(wanted) ? wanted : "none"];
+  const initial = () => Object.fromEntries(services.map(service => {
+    const wanted = DEFAULT[service.key] || "none";
+    return [service.key, service.modes.includes(wanted) ? wanted : service.modes[service.modes.length - 1]];
   }));
-  const matches = kind => Object.entries(preset(kind)).every(([key, mode]) => chosen[key] === mode);
   const button = (action, label, attrs = "", primary = false) =>
     `<button class="service-text-button${primary ? " service-primary" : ""}" type="button" data-dashboard-action="${action}"${attrs}>${esc(label)}</button>`;
+  const field = (id, label, type, value, extra = "") => `<div class="service-field"><span>${label}</span><span class="service-box">
+      <input id="${id}" type="${type}" maxlength="${type === "email" ? 254 : 50}" autocomplete="off" aria-label="${label}" value="${escAttr(value)}"${extra}>
+    </span></div>`;
 
-  function card(service) {
-    const [glyph, colour] = LOOK[service.key];
-    const choices = [...service.modes, "none"].map(mode => button(
-      "invite-mode", LABELS[mode], ` data-service="${escAttr(service.key)}" data-mode="${mode}" aria-pressed="${chosen[service.key] === mode}"`,
-      chosen[service.key] === mode
+  function row(service) {
+    const admin = person.role === "admin" && service.key.startsWith("kotibot_");
+    const mode = admin ? "shared" : chosen[service.key];
+    const choices = service.modes.map(item => button(
+      "invite-mode", LABELS[item], ` data-service="${escAttr(service.key)}" data-mode="${item}" aria-pressed="${mode === item}"${admin ? " disabled" : ""}`,
+      mode === item
     )).join("");
 
-    return `<section class="service-card" data-service="${escAttr(colour)}">
-      <div class="service-row">
-        <span class="service-circle"><span class="koti-icon ${glyph}" aria-hidden="true"></span></span>
-        <h2>${esc(service.name)}</h2>
+    return `<div class="service-row invite-row">
+        <span class="service-circle"><span class="koti-icon ${ICONS[service.key] || "koti-fa-circle"}" aria-hidden="true"></span></span>
+        <span class="invite-name"><h2>${esc(service.name)}</h2><span>${esc(service.detail)}</span></span>
         <span class="service-gap"></span>
         <div class="invite-choices" role="group" aria-label="${escAttr(service.name)}">${choices}</div>
-      </div>
-    </section>`;
+      </div>`;
   }
 
   function form() {
-    return `<div class="service-field"><span>Name</span><span class="service-box">
-        <input id="dashboardInviteName" type="text" maxlength="50" autocomplete="off" aria-label="Name" value="${escAttr(name)}">
-      </span></div>
-      <div class="invite-presets">
-        ${button("invite-preset", "Family", ' data-preset="family"', matches("family"))}
-        ${button("invite-preset", "Guest", ' data-preset="guest"', matches("guest"))}
-      </div>
-      ${services.map(card).join("")}
-      ${button("invite-make", "Make invite", busy ? " disabled" : "", true)}`;
+    const roles = ["user", "admin"].map(role => button(
+      "invite-role", role === "admin" ? "Admin" : "User", ` data-role="${role}" aria-pressed="${person.role === role}"`, person.role === role
+    )).join("");
+
+    return `<section class="service-card invite-form">
+        ${field("dashboardInviteName", "Name", "text", person.name)}
+        ${field("dashboardInviteEmail", "Email", "email", person.email, ' autocapitalize="off" spellcheck="false"')}
+        <div class="service-row"><h2>Role</h2><span class="service-gap"></span><div class="invite-choices" role="group" aria-label="Role">${roles}</div></div>
+      </section>
+      <section class="service-card invite-form">${services.map(row).join("")}</section>
+      ${button("invite-make", "Create invitation", busy ? " disabled" : "", true)}`;
+  }
+
+  const left = () => {
+    const seconds = Math.max(0, Math.round((invite.until - Date.now()) / 1000));
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  };
+
+  function tick() {
+    const el = document.getElementById("dashboardInviteLeft");
+    if (!el || !invite) return stop();
+    el.textContent = invite.until > Date.now() ? `Expires in ${left()}` : "Expired";
+  }
+
+  function stop() {
+    if (clock) clearInterval(clock);
+    clock = 0;
   }
 
   function code() {
+    const text = invite.code.slice(0, 3) + " " + invite.code.slice(3);
     const missing = invite.missing.length
       ? `<p class="settings-note">Not copied to their Password Manager: ${esc(invite.missing.join(", "))}.</p>` : "";
 
     return `<section class="service-card invite-code">
-        <img src="data:image/svg+xml;base64,${escAttr(invite.qr)}" alt="Invite code to scan">
-        <h2>Scan with their phone</h2>
-        <span>Works for ${Number(invite.minutes)} minutes</span>
+        <img src="data:image/svg+xml;base64,${escAttr(invite.qr)}" alt="Invitation to scan">
+        <h2 aria-label="Invitation code ${escAttr(invite.code.split("").join(" "))}">${esc(text)}</h2>
+        <span id="dashboardInviteLeft">Expires in ${left()}</span>
+        <span>${esc(person.name)}, ${esc(person.email)}</span>
       </section>
       ${missing}
+      ${button("invite-cancel", "Cancel invitation")}
       ${button("invite-again", "Add another person")}`;
   }
 
@@ -81,35 +106,58 @@
   }
 
   function typed() {
-    const input = document.getElementById("dashboardInviteName");
-    if (input) name = input.value;
+    const name = document.getElementById("dashboardInviteName");
+    const email = document.getElementById("dashboardInviteEmail");
+    if (name) person.name = name.value;
+    if (email) person.email = email.value;
   }
 
   async function make() {
-    name = name.trim();
-    if (!name) return say("Enter their name.", "error");
+    person.name = person.name.trim();
+    person.email = person.email.trim();
+    if (!person.name) return say("Enter their name.", "error");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(person.email)) return say("Enter their email address.", "error");
     busy = true;
     draw();
     let result = { ok: false, data: {} };
-    try { result = await dashboardPivaultJson("/api/invite", { name, access: chosen }); } catch (err) { /* shown below */ }
+    try { result = await dashboardPivaultJson("/api/invite", { ...person, access: chosen }); } catch (err) { /* shown below */ }
     busy = false;
-    if (result.ok) invite = result.data;
+    if (result.ok) {
+      invite = { ...result.data, until: Date.now() + Number(result.data.minutes) * 60000 };
+      stop();
+      clock = setInterval(tick, 1000);
+    }
     say(result.ok ? "" : result.data.error || "That did not work.", result.ok ? "" : "error");
     draw();
     return result.ok;
   }
 
+  async function cancel() {
+    busy = true;
+    let result = { ok: false, data: {} };
+    try { result = await dashboardPivaultJson("/api/invite/cancel", { code: invite.code }); } catch (err) { /* shown below */ }
+    busy = false;
+    if (!result.ok) return say(result.data.error || "That did not work.", "error");
+    reset();
+    say("Invitation cancelled.");
+    draw();
+  }
+
+  function reset() {
+    stop();
+    invite = null;
+    person = { name: "", email: "", role: "user" };
+    chosen = initial();
+  }
+
   window.runDashboardInviteAction = async function (action, el) {
     if (busy) return;
     typed();
-    if (action === "invite-preset") chosen = preset(el.dataset.preset);
+    if (action === "invite-role") person.role = el.dataset.role;
     if (action === "invite-mode") chosen[el.dataset.service] = el.dataset.mode;
     if (action === "invite-make") return make();
-    if (action === "invite-again") {
-      invite = null;
-      name = "";
-      chosen = preset("family");
-    }
+    if (action === "invite-cancel") return cancel();
+    if (action === "invite-again") reset();
     say("");
     draw();
   };
@@ -125,16 +173,15 @@
       say(result.data.error || "People cannot be added right now.", "error");
       return false;
     }
-    services = result.data.services.filter(service => service.modes.length && LOOK[service.key]);
-    chosen = preset("family");
-    invite = null;
-    name = "";
+    services = result.data.services.filter(service => service.modes.length);
+    reset();
     say("");
     draw();
     return true;
   };
 
   window.hideDashboardInviteModal = function () {
+    stop();
     invite = null;
     dashboardPivaultCloseModal("dashboardInviteModal");
   };

@@ -14,6 +14,8 @@ HASH = 'pbkdf2_sha256$1000$salt$aGFzaA=='
 class FakeSecurity:
     def __init__(self):
         self.state = {'dashboard_users': {}}
+        self.invites = {}
+        self.services = None
 
     def import_portal_accounts(self, rows):
         email = rows[0]['email']
@@ -21,6 +23,12 @@ class FakeSecurity:
             return {'imported': [], 'skipped': rows}
         self.state['dashboard_users'][email] = rows[0]
         return {'imported': [email], 'skipped': []}
+
+    def claim_invite(self, email):
+        return self.invites.pop(email, None)
+
+    def set_dashboard_user_services(self, email, access):
+        self.services = (email, access)
 
     def audit(self, *args, **kwargs):
         pass
@@ -53,6 +61,18 @@ class PortalHandoffTests(unittest.TestCase):
         self.assertIn('a@example.com', self.security.state['dashboard_users'])
         self.assertEqual(app_sign_ins.connected('paperless-tokens', 'a@example.com'), 'token-one')
         self.assertIsNone(app_sign_ins.connected('tapo-password', 'a@example.com'))
+
+    def test_what_the_admin_chose_for_kotibots_own_pages_is_applied_to_a_new_account_only(self):
+        self.security.invites['a@example.com'] = {'kotibot_controls': 'on', 'kotibot_monitor': 'off'}
+        self.drop({})
+        take(self.security)
+        self.assertEqual(self.security.services, ('a@example.com', {'kotibot_controls': 'on', 'kotibot_monitor': 'off'}))
+        # A second hand-off for an account that exists changes nothing.
+        self.security.services = None
+        self.security.invites['a@example.com'] = {'kotibot_controls': 'on'}
+        self.drop({})
+        take(self.security)
+        self.assertIsNone(self.security.services)
 
     def test_takes_a_photos_token(self):
         self.drop({'photos-accounts': {'token': 'own-token'}})

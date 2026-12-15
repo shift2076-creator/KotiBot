@@ -23,8 +23,14 @@ class FakeSecurity:
     def dashboard_session_role(self):
         return self.role
 
+    def __init__(self):
+        self.remembered = []
+
     def audit(self, event, **details):
         pass
+
+    def remember_invite(self, email, home):
+        self.remembered.append((email, home))
 
 
 class InviteRouteTests(unittest.TestCase):
@@ -46,11 +52,14 @@ class InviteRouteTests(unittest.TestCase):
     def portal(self, body=None):
         self.sent.append(body)
         if body is None:
-            return {'modes': {'games': ['shared'], 'books': ['shared', 'isolated']}}
-        return {'code': 'AB12', 'join_url': 'https://join', 'qr': 'cXI=', 'minutes': 30}
+            return {'modes': {'games': ['shared'], 'books': ['shared', 'isolated'], 'passwords': ['isolated']}}
+        if 'cancel' in body:
+            return {'ok': True}
+        return {'code': 'AB12CD', 'join_url': 'https://join', 'qr': 'cXI=', 'minutes': 30}
 
-    def invite(self, access):
-        return self.client.post('/api/invite', json={'name': 'Alex', 'access': access})
+    def invite(self, access, **extra):
+        return self.client.post('/api/invite', json={'name': 'Alex', 'email': 'Alex@Example.com',
+                                                    'access': access, **extra})
 
     def test_adding_people_is_for_admins(self):
         self.assertEqual(request_policy('POST', '/api/invite'), 'admin')
@@ -77,8 +86,41 @@ class InviteRouteTests(unittest.TestCase):
     def test_bad_requests_reach_no_portal(self):
         self.assertEqual(self.invite({'games': 'everything'}).status_code, 400)
         self.assertEqual(self.invite({'nope': 'shared'}).status_code, 400)
-        self.assertEqual(self.client.post('/api/invite', json={'name': '', 'access': {}}).status_code, 400)
+        self.assertEqual(self.client.post('/api/invite', json={'name': '', 'email': 'a@b.co', 'access': {}}).status_code, 400)
+        for email in ('', 'nobody', 'a@b', 'a b@c.co'):
+            self.assertEqual(self.client.post('/api/invite', json={'name': 'Alex', 'email': email, 'access': {}}).status_code, 400, email)
+        self.assertEqual(self.invite({}, role='owner').status_code, 400)
+        self.assertEqual(self.invite({'kotibot_controls': 'isolated'}).status_code, 400)
         self.assertEqual(self.sent, [])
+
+    def test_the_list_has_every_row_in_order_with_what_each_can_give(self):
+        rows = self.client.get('/api/invite').get_json()['services']
+        self.assertEqual([row['key'] for row in rows],
+                         ['kotibot_controls', 'kotibot_monitor', 'books', 'games', 'passwords'])
+        self.assertEqual(rows[0]['modes'], ['shared', 'none'])
+        self.assertEqual(rows[0]['detail'], 'KotiBot')
+        self.assertEqual(rows[-1]['modes'], ['isolated'])
+
+    def test_smart_home_choices_stay_in_kotibot_and_the_address_and_role_go_to_the_portal(self):
+        self.assertEqual(self.invite({'kotibot_controls': 'shared', 'kotibot_monitor': 'none', 'games': 'none'}).status_code, 200)
+        body = self.sent[0]
+        self.assertNotIn('kotibot_controls', json.dumps(body))
+        self.assertEqual((body['email'], body['role']), ('alex@example.com', 'user'))
+        self.assertEqual(self.security.remembered, [('alex@example.com', {'kotibot_controls': 'on', 'kotibot_monitor': 'off'})])
+
+    def test_an_admin_always_gets_both_pages_and_nothing_is_remembered_for_a_refused_invite(self):
+        self.invite({'kotibot_controls': 'none'}, role='admin')
+        self.assertEqual(self.sent[0]['role'], 'admin')
+        self.assertEqual(self.security.remembered[-1][1], {'kotibot_controls': 'on', 'kotibot_monitor': 'on'})
+        before = len(self.security.remembered)
+        self.invite({'nope': 'shared'})
+        self.assertEqual(len(self.security.remembered), before)
+
+    def test_cancelling_reaches_the_portal_and_is_for_admins(self):
+        self.assertEqual(self.client.post('/api/invite/cancel', json={'code': 'AB12CD'}).get_json(), {'ok': True})
+        self.assertEqual(self.sent[-1], {'cancel': 'AB12CD'})
+        self.security.role = 'user'
+        self.assertEqual(self.client.post('/api/invite/cancel', json={'code': 'AB12CD'}).status_code, 403)
 
     def test_the_bridge_key_is_made_once_and_private(self):
         first = invite_routes.bridge_key(self.folder)

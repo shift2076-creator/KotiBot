@@ -7916,10 +7916,17 @@ select.dashboard-home-cards-select.is-off {
   padding: 0 var(--inner-space);
 }
 
-.invite-presets {
+.invite-form {
   display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: var(--inner-space);
+}
+
+.invite-name {
+  display: grid;
+}
+
+.invite-name h2 {
+  margin: 0;
 }
 
 .invite-code {

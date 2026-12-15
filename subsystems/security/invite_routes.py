@@ -8,6 +8,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import re
 import secrets
 import ssl
 from urllib import error as urlerror
@@ -33,6 +34,13 @@ SHARED = {
 # Services a person can be given, and their names. Passwords is always their own.
 SERVICES = {'games': 'Arcade', 'documents': 'Documents', 'music': 'Jukebox', 'books': 'Library',
             'photos': 'Photos', 'videos': 'Theater', 'wiki': 'Wiki'}
+# KotiBot's own two pages: Shared turns one on, No access leaves it off. The portal never hears about them.
+HOME = {'kotibot_controls': 'Smart Home Controls', 'kotibot_monitor': 'Smart Home Monitor'}
+# The Add User list: key, title, and the app behind it, in the order the page shows them.
+ROWS = (('kotibot_controls', 'Smart Home Controls', 'KotiBot'), ('kotibot_monitor', 'Smart Home Monitor', 'KotiBot'),
+        ('books', 'Books', 'Library'), ('games', 'Games', 'Arcade'), ('videos', 'Videos', 'Theater'),
+        ('wiki', 'Offline Wiki', 'Wiki'), ('music', 'Music', 'Jukebox'), ('photos', 'Photos', 'Lychee'),
+        ('documents', 'Documents', 'Paperless'), ('passwords', 'Password Manager', 'Vaultwarden'))
 
 
 class PortalError(Exception):
@@ -145,7 +153,11 @@ def register_invite_routes(app, security, *, portal=call_portal, is_admin=librar
             offered = portal()['modes']
         except (PortalError, KeyError, TypeError):
             return refused('The Users portal did not answer. Run the installer once, then try again.', 503)
-        rows = [{'key': key, 'name': name, 'modes': offered.get(key) or []} for key, name in SERVICES.items()]
+        rows = []
+        for key, title, detail in ROWS:
+            modes = ['shared', 'none'] if key in HOME else (offered.get(key) or [])
+            if modes:
+                rows.append({'key': key, 'name': title, 'detail': detail, 'modes': modes})
         return jsonify({'ok': True, 'services': rows})
 
     @app.post('/api/invite')
@@ -155,15 +167,26 @@ def register_invite_routes(app, security, *, portal=call_portal, is_admin=librar
         data = request.get_json(silent=True)
         data = data if isinstance(data, dict) else {}
         name = str(data.get('name') or '').strip()
+        email = str(data.get('email') or '').strip().lower()
+        role = str(data.get('role') or 'user')
         access = data.get('access')
         if not name or len(name) > NAME_LIMIT:
             return refused('Enter a name of 1 to 50 characters.', 400)
-        if (not isinstance(access, dict) or set(access) - set(SERVICES)
-                or any(mode not in ('shared', 'isolated', 'none') for mode in access.values())):
+        if len(email) > 254 or not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email):
+            return refused('Enter their email address.', 400)
+        if role not in ('user', 'admin'):
+            return refused('Choose User or Admin.', 400)
+        if (not isinstance(access, dict) or set(access) - set(SERVICES) - set(HOME)
+                or any(mode not in ('shared', 'isolated', 'none') for mode in access.values())
+                or any(access.get(key, 'none') == 'isolated' for key in HOME)):
             return refused('Choose what they get.', 400)
+        # An Admin always has both of KotiBot's pages; for anyone else, Shared turns a page on.
+        home = {key: 'on' if role == 'admin' or access.get(key) == 'shared' else 'off' for key in HOME}
+        access = {key: mode for key, mode in access.items() if key in SERVICES}
         entries, missing = shared_entries(access, is_admin)
         secret = secrets.token_bytes(32)
-        body = {'name': name, 'services': {**{key: 'none' for key in SERVICES}, **access, 'passwords': 'isolated'},
+        body = {'name': name, 'email': email, 'role': role,
+                'services': {**{key: 'none' for key in SERVICES}, **access, 'passwords': 'isolated'},
                 'shared_keys': sorted(entries), 'sealed': seal(entries, secret) if entries else '',
                 'key': base64.urlsafe_b64encode(secret).decode().rstrip('=') if entries else ''}
         try:
@@ -173,7 +196,21 @@ def register_invite_routes(app, security, *, portal=call_portal, is_admin=librar
             return refused(str(error) or 'The Users portal did not answer.', 400 if str(error) else 503)
         except (KeyError, TypeError):
             return refused('The Users portal did not answer.', 503)
+        security.remember_invite(email, home)
         security.audit('invitation_made', status=200)
         response = jsonify({'ok': True, 'missing': missing, **answer})
         response.headers['Cache-Control'] = 'no-store'
         return response
+
+    @app.post('/api/invite/cancel')
+    def invite_cancel():
+        if not admin():
+            return refused('Only an Admin can add people.', 403)
+        data = request.get_json(silent=True)
+        code = str((data or {}).get('code') or '') if isinstance(data, dict) else ''
+        try:
+            portal({'cancel': code})
+        except PortalError as error:
+            return refused(str(error) or 'The Users portal did not answer.', 400 if str(error) else 503)
+        security.audit('invitation_cancelled', status=200)
+        return jsonify({'ok': True})
