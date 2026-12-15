@@ -114,6 +114,9 @@ class InviteRouteTests(unittest.TestCase):
         self.assertEqual(rows[0]['modes'], ['shared', 'none'])
         self.assertEqual(rows[0]['detail'], 'KotiBot')
         self.assertEqual(rows[-1]['modes'], ['isolated'])
+        by_key = {row['key']: row['modes'] for row in rows}
+        self.assertEqual(by_key['games'], ['shared', 'none'])
+        self.assertEqual(by_key['books'], ['shared', 'isolated', 'none'])
 
     def test_smart_home_choices_stay_in_kotibot_and_the_address_and_role_go_to_the_portal(self):
         self.assertEqual(self.invite({'kotibot_controls': 'shared', 'kotibot_monitor': 'none', 'games': 'none'}).status_code, 200)

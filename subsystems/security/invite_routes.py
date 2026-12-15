@@ -155,7 +155,10 @@ def register_invite_routes(app, security, *, portal=call_portal, is_admin=librar
             return refused('The Users portal did not answer. Run the installer once, then try again.', 503)
         rows = []
         for key, title, detail in ROWS:
-            modes = ['shared', 'none'] if key in HOME else (offered.get(key) or [])
+            modes = ['shared', 'none'] if key in HOME else list(offered.get(key) or [])
+            # Every service can be left off except the Password Manager, which every new person gets (the join makes the vault).
+            if modes and key != 'passwords' and 'none' not in modes:
+                modes.append('none')
             if modes:
                 rows.append({'key': key, 'name': title, 'detail': detail, 'modes': modes})
         return jsonify({'ok': True, 'services': rows})
