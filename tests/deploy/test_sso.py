@@ -146,7 +146,7 @@ class AdminKeyTests(unittest.TestCase):
             self.assertIn('public_urls', json.loads(native.read_text()))
             run()
             self.assertEqual(restarted, ['pocket-id', 'kotibot'])
-            self.assertEqual(checked, ['http://pocket-id:1411'] * 2)
+            self.assertEqual(checked, ['https://id.kotibot.app'] * 2)
 
 
 class InstallerSsoTests(unittest.TestCase):

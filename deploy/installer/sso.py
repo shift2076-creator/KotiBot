@@ -173,7 +173,8 @@ def keep_admin_key(compose, pocket_env, native, *, parse, restart, check, write,
         write(pocket_env, before.rstrip('\n') + '\n' + KEY_NAME + '=' + key + '\n')
         restart('pocket-id')
     config = json.loads(native.read_text())
-    wanted = {'origin': 'http://pocket-id:1411', 'api_key': key}
+    # KotiBot runs on the host network, so it cannot use the container name; it reaches Pocket ID by its own address.
+    wanted = {'origin': ISSUER, 'api_key': key}
     if config.get('pocket_id') != wanted:
         config['pocket_id'] = wanted
         write(native, json.dumps(config, indent=2) + '\n')

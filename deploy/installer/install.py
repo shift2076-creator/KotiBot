@@ -733,7 +733,6 @@ def install_portal():
         say('One nightly job runs every enabled job in ' + str(JOBS_DIR) + ', one at a time. Video is ' + ('on.' if cinema_enabled else 'off, as it was before this installation.'))
         say('Pocket ID covers KotiBot, Paperless, Vaultwarden and Lychee.')
         say('HTTPS uses the existing Caddy certificates.')
-        say('Next: deploy the KotiBot image block, which gives KotiBot the app keys and the invitation folder.')
 
 
 def main():
