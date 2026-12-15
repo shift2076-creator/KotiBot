@@ -94,6 +94,11 @@ class SettingsPivaultToolsTests(unittest.TestCase):
 
     def test_phone_sync_runs_on_the_server(self):
         self.assertEqual(self.render.count('data-dashboard-action="pivault-device-pair"'), 1)
+        self.assertEqual(self.render.count('data-dashboard-action="pivault-device-pair-qr"'), 1)
+        self.assertIn('id="dashboardDevicesQr"', self.render)
+        events = (ROOT / "static/js/dashboard-events.js").read_text(encoding="utf-8")
+        self.assertIn('"pivault-device-pair-qr"', events)
+        self.assertIn("/api/pivault/devices/pair-qr/check", (ROOT / "static/js/dashboard-actions.js").read_text(encoding="utf-8"))
         actions = (ROOT / "static/js/dashboard-actions.js").read_text(encoding="utf-8")
         for source in (self.render, actions):
             self.assertNotIn("127.0.0.1:8765", source)

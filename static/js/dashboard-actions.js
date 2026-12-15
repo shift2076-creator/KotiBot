@@ -8991,6 +8991,66 @@ window.pairDashboardDevice = async function () {
   }
 };
 
+// Pair with the QR code Android shows under Wireless debugging: the server finds the phone that scanned it.
+window.pairDashboardDeviceByQr = async function () {
+  const box = document.getElementById("dashboardDevicesQr");
+  const stamp = String(Date.now());
+  window.dashboardDevicesQrRun = stamp;
+
+  try {
+    const { ok, data } = await dashboardPivaultJson("/api/pivault/devices/pair-qr", {});
+
+    if (!ok) {
+      dashboardPivaultSay("dashboardDevicesStatus", data.error || "Could not make a QR code.", "error");
+      return;
+    }
+
+    box.innerHTML = "";
+    const image = document.createElement("img");
+    image.alt = "Pairing QR code";
+    image.src = `data:image/svg+xml;base64,${data.qr}`;
+    box.append(image);
+    box.hidden = false;
+    dashboardPivaultSay("dashboardDevicesStatus", "Waiting for the phone to scan the code…");
+    const until = Date.now() + (Number(data.minutes) || 10) * 60000;
+
+    while (window.dashboardDevicesQrRun === stamp && Date.now() < until) {
+      await new Promise(resolve => setTimeout(resolve, 3000));
+
+      if (window.dashboardDevicesQrRun !== stamp) return;
+
+      const found = await dashboardPivaultJson("/api/pivault/devices/pair-qr/check", {});
+
+      if (!found.ok) {
+        dashboardPivaultSay("dashboardDevicesStatus", found.data.error || "Pairing failed.", "error");
+        box.hidden = true;
+        return;
+      }
+
+      if (found.data.paired) {
+        box.hidden = true;
+        dashboardPivaultSay("dashboardDevicesStatus", found.data.need
+          ? "Paired. Enter the address on the Wireless debugging screen below, then press Pair."
+          : "Phone paired.", found.data.need ? "warning" : "success");
+
+        if (found.data.need) {
+          const connect = document.getElementById("dashboardDevicesConnect");
+          if (connect) connect.hidden = false;
+        } else {
+          await dashboardDevicesLoad();
+        }
+
+        return;
+      }
+    }
+
+    box.hidden = true;
+    dashboardPivaultSay("dashboardDevicesStatus", "The QR code ran out. Make a new one.", "warning");
+  } catch (err) {
+    dashboardPivaultSay("dashboardDevicesStatus", "Pairing failed.", "error");
+  }
+};
+
 window.hideBluetoothSettingsModal = function () {
   const modal = document.getElementById("dashboardBluetoothSettingsModal");
   if (!modal) return;

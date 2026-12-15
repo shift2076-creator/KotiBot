@@ -729,6 +729,10 @@
       await window.pairDashboardDevice?.();
       return true;
     },
+    "pivault-device-pair-qr": async () => {
+      await window.pairDashboardDeviceByQr?.();
+      return true;
+    },
     "show-pivault-network": async () => {
       await window.showDashboardNetworkModal?.();
       return true;

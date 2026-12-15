@@ -4829,6 +4829,9 @@ window.ensureSettingsModal = function () {
             <input id="dashboardDevicesAddress" class="form-input settings-input" type="text" maxlength="60" placeholder="IP address and port on the pairing screen" aria-label="Pairing address" autocomplete="off" hidden />
             <input id="dashboardDevicesConnect" class="form-input settings-input" type="text" maxlength="60" placeholder="IP address and port on the Wireless debugging screen" aria-label="Connection address" autocomplete="off" hidden />
             <button class="settings-item settings-dashboard-user-action" type="button" data-dashboard-action="pivault-device-pair"><span>Pair</span></button>
+            <p>Or pick Pair device with QR code on the phone, press the button below and scan the code that appears.</p>
+            <button class="settings-item settings-dashboard-user-action" type="button" data-dashboard-action="pivault-device-pair-qr"><span>Pair with QR code</span></button>
+            <div id="dashboardDevicesQr" class="invite-code" hidden></div>
 
             <div id="dashboardDevicesStatus" class="settings-note" hidden></div>
           </div>
