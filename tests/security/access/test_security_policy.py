@@ -85,7 +85,6 @@ class SecurityPolicyTests(unittest.TestCase):
             "/api/notifications/recent",
             "/api/notifications/test-fcm",
             "/get-home-client-app",
-            "/get-key-client-app",
             "/api/future-route",
         )
 

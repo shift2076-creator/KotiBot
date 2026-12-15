@@ -245,3 +245,10 @@ class AppIconTests(TestCase):
         self.assertEqual(self.client.get('/users/app-icons/kotibot.png', secure=True)['Content-Type'], 'image/png')
         self.assertEqual(self.client.get('/users/app-icons/nothing.png', secure=True).status_code, 404)
         self.assertEqual(self.client.get('/users/app-icons/firefox.png', secure=True).status_code, 200)
+
+
+class KeyLaunchScriptTests(TestCase):
+    def test_page_polls_the_key_count_and_swaps_to_launch(self):
+        script = self.client.get('/users/complete.js', secure=True).content.decode()
+        for part in ('/api/join/key-count', 'app.kotibot.key', 'Launch KotiBot Key'):
+            self.assertIn(part, script if part != 'app.kotibot.key' else open(__import__('portal').__file__.replace('__init__.py', 'templates/complete.html')).read())

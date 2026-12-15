@@ -11,6 +11,14 @@ def register_android_key_routes(app, ctx):
     safe_int = ctx['safe_int']
     push_queue = ctx['push_queue']
 
+    @app.get('/api/join/key-count')
+    def api_join_key_count():
+        # Public on purpose: a person who is joining has a portal session, not a KotiBot one. The Get your apps
+        # page compares two answers to see that a new KotiBot Key phone has registered. Only a count leaves.
+        with state_lock:
+            count = sum(1 for c in clients.values() if client_has_role(c, client_role_key))
+        return jsonify({'keys': count})
+
     @app.route('/api/key-notifications', methods=['POST'])
     def api_key_notifications():
         d = request.get_json(silent=True) or {}

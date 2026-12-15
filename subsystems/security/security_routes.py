@@ -127,6 +127,11 @@ def request_policy(method, path):
     if method == 'POST' and path == '/login':
         return 'public'
 
+    # A person who is joining has no KotiBot session yet: they download KotiBot Key and the page
+    # asks whether a new Key phone has registered (a count only).
+    if method == 'GET' and path in ('/get-key-client-app', '/api/join/key-count'):
+        return 'public'
+
     # Sign in with Pocket ID: the handlers check the state, nonce and account themselves.
     if method == 'GET' and path in ('/auth/pocket-id/start', '/auth/pocket-id/callback'):
         return 'public'

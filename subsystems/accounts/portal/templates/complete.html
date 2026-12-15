@@ -13,8 +13,8 @@
 <span class="secondary">So this phone trusts your home server.</span>
 <a class="btn" href="/certificate/ca.crt" download>Download certificate</a></section>
 {% if vault_url %}<h2 class="apps-label secondary">Required</h2>
-<section class="app-card"><img src="/users/app-icons/kotibot.png" alt="" width="48" height="48"><div class="app-text"><strong>KotiBot Key</strong><span class="secondary">Your KotiBot Dashboard</span></div>
-<a class="app-get" href="/get-key-client-app" download aria-label="Download KotiBot Key" title="Download KotiBot Key"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16.1l-5.7-5.8 1.4-1.4 3.3 3.3zM5 18h14v3H5z"/></svg></a></section>
+<section class="app-card" id="key-card"><img src="/users/app-icons/kotibot.png" alt="" width="48" height="48"><div class="app-text"><strong>KotiBot Key</strong><span class="secondary">Your KotiBot Dashboard</span></div>
+<a class="app-get" id="key-get" href="/get-key-client-app" data-launch="intent:#Intent;package=app.kotibot.key;end" download aria-label="Download KotiBot Key" title="Download KotiBot Key"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16.1l-5.7-5.8 1.4-1.4 3.3 3.3zM5 18h14v3H5z"/></svg></a></section>
 <h2 class="apps-label secondary">Optional</h2>
 <section class="app-card bw-card"><img src="/users/app-icons/bitwarden.png" alt="" width="48" height="48"><div class="bw-body">
 <div class="bw-top"><label for="use-bitwarden">Use Bitwarden to manage my passwords locally</label><input id="use-bitwarden" type="checkbox" class="toggle" role="switch" checked></div>
