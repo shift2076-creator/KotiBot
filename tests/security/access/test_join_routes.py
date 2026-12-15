@@ -1,0 +1,155 @@
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+from flask import Flask
+
+from server_core import app_sign_ins
+from subsystems.people import invitations
+from subsystems.people.integrations.native_http import CreatedAccount
+from subsystems.people.services import ADAPTERS
+from subsystems.security import join_routes
+from subsystems.security.security_routes import request_policy
+
+PASSWORD = 'A-long-password-1'
+
+
+class FakeSecurity:
+    def __init__(self):
+        self.users, self.audits, self.cookies, self.home = {}, [], [], {}
+
+    def client_ip(self):
+        return '10.0.0.5'
+
+    def audit(self, event, **details):
+        self.audits.append(event)
+
+    def dashboard_session_email(self):
+        return getattr(self, 'session', '')
+
+    def dashboard_session_role(self):
+        return (self.users.get(self.dashboard_session_email()) or {}).get('role', '')
+
+    def dashboard_users(self):
+        return self.users
+
+    def check_new_password(self, email, password):
+        if len(password) < 10:
+            raise ValueError('password must be at least 10 characters')
+        if email in self.users:
+            raise ValueError('an account already uses that email')
+
+    def add_joined_user(self, email, display_name, role, service_access, vault_user_id, password, vault_items=None):
+        self.users[email] = {'role': role, 'display_name': display_name, 'service_access': service_access,
+                             'vault_user_id': vault_user_id, 'vault_items': vault_items or {}}
+
+    def claim_invite(self, email):
+        return self.home.pop(email, None)
+
+    def set_dashboard_user_services(self, email, home):
+        self.users[email]['home'] = home
+
+    def set_dashboard_cookie(self, response, email):
+        self.cookies.append(email)
+        response.set_cookie('kotibot_session', 'x')
+
+
+class JoinRouteTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        environment = mock.patch.dict(os.environ, {'KOTIBOT_PEOPLE_FOLDER': str(self.folder / 'people'),
+                                                   'KOTIBOT_JOIN_ORIGIN': 'https://join.test'})
+        environment.start()
+        self.addCleanup(environment.stop)
+        app_sign_ins.configure(self.folder / 'sign-ins.json')
+        self.addCleanup(app_sign_ins.configure, None)
+        self.rollback = mock.Mock()
+        adapter = SimpleNamespace(modes=('isolated',), provision=mock.Mock(
+            return_value=CreatedAccount('documents', 'n1', self.rollback, sign_in=('paperless-tokens', {'token': 't'}))))
+        patcher = mock.patch.dict(ADAPTERS, {'documents': adapter})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.security, self.notices = FakeSecurity(), []
+        app = Flask(__name__, template_folder=str(Path(join_routes.ROOT, 'templates')))
+        join_routes.register_join_routes(app, self.security, notify=lambda *a, **k: self.notices.append(a))
+        self.client = app.test_client()
+
+    def invite(self, **extra):
+        return invitations.issue('Alex Morgan', 'user', {'documents': 'isolated'}, email='alex@example.com')[1]
+
+    def post(self, code, **extra):
+        form = {'code': code, 'email': 'alex@example.com', 'password': PASSWORD, 'password_confirm': PASSWORD,
+                'vault_bundle': ''}
+        form.update(extra)
+        return self.client.post('/join', data=form)
+
+    def test_the_join_page_and_its_scripts_are_public(self):
+        self.assertEqual(self.client.get('/join').status_code, 200)
+        for path in ('/users/kotibot.css', '/users/account-form.js', '/users/vault.js', '/users/app-icons/kotibot.png'):
+            self.assertEqual(request_policy('GET', path), 'public', path)
+            self.assertEqual(self.client.get(path).status_code, 200, path)
+        self.assertEqual(self.client.get('/users/other.js').status_code, 404)
+        self.assertEqual(request_policy('POST', '/join/plan'), 'public')
+        self.assertEqual(request_policy('GET', '/users/vault-proxy/sync'), 'admin')
+        self.assertEqual(request_policy('GET', '/users/complete'), 'dashboard')
+
+    def test_joining_makes_the_account_signs_them_in_and_uses_up_the_code(self):
+        code = self.invite()
+        self.security.home['alex@example.com'] = {'contacts': 'isolated'}
+        response = self.post(code)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers['Location'], '/')
+        self.assertEqual(self.security.cookies, ['alex@example.com'])
+        user = self.security.users['alex@example.com']
+        self.assertEqual(user['service_access']['documents'], 'isolated')
+        self.assertEqual(user['home'], {'contacts': 'isolated'})
+        self.assertEqual(app_sign_ins.connected('paperless-tokens', 'alex@example.com'), {'token': 't'})
+        self.assertEqual(self.post(code).status_code, 400)
+
+    def test_a_wrong_email_or_weak_password_is_refused_before_anything_is_made(self):
+        code = self.invite()
+        wrong = self.post(code, email='other@example.com')
+        self.assertEqual(wrong.status_code, 400)
+        self.assertIn(b'different email', wrong.data)
+        weak = self.post(code, password='short', password_confirm='short')
+        self.assertEqual(weak.status_code, 400)
+        self.assertEqual(self.security.users, {})
+        self.assertEqual(self.post(code).status_code, 302)
+
+    def test_a_refused_save_takes_the_accounts_back_and_gives_the_code_back(self):
+        code = self.invite()
+        with mock.patch.object(FakeSecurity, 'add_joined_user', side_effect=OSError('disk')):
+            response = self.post(code)
+        self.assertEqual(response.status_code, 500)
+        self.rollback.assert_called_once()
+        self.assertEqual(self.post(code).status_code, 302)
+
+    def test_the_plan_needs_a_valid_code(self):
+        code = self.invite()
+        good = self.client.post('/join/plan', data={'code': code, 'email': 'alex@example.com'})
+        self.assertEqual(good.get_json(), {'vault_required': False})
+        bad = self.client.post('/join/plan', data={'code': 'ZZZZZZ', 'email': 'alex@example.com'})
+        self.assertEqual(bad.status_code, 400)
+
+    def test_the_apps_page_needs_their_own_session_and_the_proxy_needs_an_admin(self):
+        self.assertEqual(self.client.get('/users/complete').status_code, 302)
+        self.security.users['pat@example.com'] = {'role': 'user', 'vault_user_id': '', 'service_access': {}}
+        self.security.session = 'pat@example.com'
+        self.assertEqual(self.client.get('/users/complete').status_code, 403)
+        self.assertEqual(self.client.get('/users/vault-proxy/sync').status_code, 403)
+        self.assertEqual(self.client.get('/users/clients/android').status_code, 403)
+
+    def test_off_without_the_people_folder(self):
+        with mock.patch.dict(os.environ, {'KOTIBOT_PEOPLE_FOLDER': ''}):
+            app = Flask(__name__)
+            self.assertFalse(join_routes.register_join_routes(app, self.security))
+            self.assertEqual(app.test_client().get('/join').status_code, 404)
+
+
+if __name__ == '__main__':
+    unittest.main()

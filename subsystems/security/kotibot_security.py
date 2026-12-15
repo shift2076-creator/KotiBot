@@ -2153,6 +2153,52 @@ class KotiBotSecurity:
 
         return {"imported": imported, "skipped": skipped}
 
+    def check_new_password(self, email: str, password: str) -> None:
+        """Raise ValueError when this password, or this email, would be refused for a new account."""
+        email, _ = self._validate_dashboard_user(email, password)
+
+        if email in (self.state.get("dashboard_users") or {}):
+            raise ValueError("an account already uses that email")
+
+    def add_joined_user(self, email, display_name, role, service_access, vault_user_id, password, vault_items=None) -> dict:
+        """The account of someone who joined with an invitation. Never changes an existing one."""
+        email, password = self._validate_dashboard_user(email, password)
+        role = str(role or "").strip().lower()
+
+        if role not in DASHBOARD_ROLES:
+            raise ValueError("role must be admin or user")
+
+        now = _now()
+
+        with self._state_lock:
+            users = self.state.setdefault("dashboard_users", {})
+
+            if not isinstance(users, dict):
+                users = {}
+                self.state["dashboard_users"] = users
+
+            if email in users:
+                raise ValueError("an account already uses that email")
+
+            users[email] = {
+                "password_hash": self._hash_password(password),
+                "created_at": now,
+                "updated_at": now,
+                "status": "active",
+                "role": role,
+                "display_name": " ".join(str(display_name or "").split())[:80],
+                "service_access": normalize_service_access(service_access or {}),
+                "vault_user_id": str(vault_user_id or "")[:64],
+                "vault_items": dict(vault_items or {}),
+                "source": "join",
+                "session_version": 1,
+            }
+            self.state.pop("dashboard_email", None)
+            self.state.pop("dashboard_password_hash", None)
+            self._save_state()
+
+        return {"email": email}
+
     def set_dashboard_user_access(self, email: str, access: str) -> dict:
         email = self._normalize_dashboard_email(email)
         access = str(access or "").strip().lower()

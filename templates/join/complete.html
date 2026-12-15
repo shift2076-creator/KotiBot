@@ -1,0 +1,35 @@
+{% extends "join/base.html" %}
+{% block title %}Your KotiBot account{% endblock %}
+{% block body_attrs %} data-mode="welcome"{% endblock %}
+{% block heading %}<h1>Get your apps</h1>{% endblock %}
+{% block content %}
+<p class="secondary">Your account is ready. A few things are left.</p>
+<section class="step"><span class="done">Done</span><strong>Check you are you</strong><span class="secondary">Invitation accepted.</span></section>
+{% if passkey_link %}<section class="step"><span class="secondary">Step 2</span><strong>Create your passkey</strong>
+<span class="secondary">One tap signs you in to every app, with nothing to type. The link works once, for one hour, on home Wi-Fi.</span>
+<a class="btn" href="{{ passkey_link }}" target="_blank" rel="noopener noreferrer">Create my passkey</a></section>
+{% endif %}
+<section class="step"><span class="secondary">{% if passkey_link %}Step 3{% else %}Step 2{% endif %}</span><strong>Install the KotiBot certificate</strong>
+<span class="secondary">So this phone trusts your home server.</span>
+<a class="btn" href="/api/pivault/certificate/ca.crt" download>Download certificate</a></section>
+{% if vault_url %}<h2 class="apps-label secondary">Required</h2>
+<section class="app-card" id="key-card"><img src="/users/app-icons/kotibot.png" alt="" width="48" height="48"><div class="app-text"><strong>KotiBot Key</strong><span class="secondary">Your KotiBot Dashboard</span></div>
+<a class="app-get" id="key-get" href="/get-key-client-app" data-launch="intent:#Intent;package=app.kotibot.key;end" download aria-label="Download KotiBot Key" title="Download KotiBot Key"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16.1l-5.7-5.8 1.4-1.4 3.3 3.3zM5 18h14v3H5z"/></svg></a></section>
+<h2 class="apps-label secondary">Optional</h2>
+<section class="app-card bw-card"><img src="/users/app-icons/bitwarden.png" alt="" width="48" height="48"><div class="bw-body">
+<div class="bw-top"><label for="use-bitwarden">Use Bitwarden to manage my passwords locally</label><input id="use-bitwarden" type="checkbox" class="toggle" role="switch" checked></div>
+<div class="bw-details">
+<div class="app-row"><div class="app-text"><strong>Bitwarden</strong><span class="secondary">Password manager</span></div>
+{% for client in clients %}{% if client.key == 'android' and client.available %}<a class="app-get" href="/users/clients/android" aria-label="Download Bitwarden" title="Download Bitwarden"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16.1l-5.7-5.8 1.4-1.4 3.3 3.3zM5 18h14v3H5z"/></svg></a>{% endif %}{% endfor %}</div>
+<p id="vault-server-hint" class="secondary server-hint">{{ saved_count }} login{{ '' if saved_count == 1 else 's' }} saved in your vault. In the app choose Self-hosted, then sign in with your KotiBot email and password. Server address:</p>
+<div class="server-row"><label for="vault-server">Server</label><input id="vault-server" type="text" value="{{ vault_url }}" readonly spellcheck="false" aria-describedby="vault-server-hint"><button id="copy-server" type="button" aria-label="Copy server address" hidden>Copy</button></div>
+<p id="copy-server-status" class="copy-status" role="status" aria-live="polite"></p></div></div></section>
+{% if apps %}<section class="app-card apps-list">
+{% for app in apps %}<div class="app-row">{% if app.has_icon %}<img src="/users/app-icons/{{ app.icon }}.png" alt="" width="40" height="40">{% else %}<svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#6b7777"/><path fill="none" stroke="#d8dcdc" stroke-width="1.4" d="M2 12h20M12 2c3 3 3 17 0 20M12 2c-3 3-3 17 0 20"/></svg>{% endif %}<div class="app-text"><strong>{{ app.label }}</strong><span class="secondary">{{ app.about }}</span></div>
+<a class="app-get" href="/users/clients/{{ app.key }}" aria-label="Download {{ app.label }}" title="Download {{ app.label }}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16.1l-5.7-5.8 1.4-1.4 3.3 3.3zM5 18h14v3H5z"/></svg></a></div>
+{% endfor %}</section>{% endif %}
+<p class="secondary">Allow the APK installation when Android asks. KotiBot checks for new versions at 2:00 AM; installing stays up to you.</p>
+{% endif %}
+<a class="btn" href="/">Go to my Dashboard</a>
+{% endblock %}
+{% block scripts %}{% if vault_url %}<script src="/users/complete.js" defer></script>{% endif %}{% endblock %}

@@ -103,7 +103,7 @@ class Joined:
         self.person, self.created, self.passkey_link, self.invitation = person, created, passkey_link, invitation
 
 
-def join(code, email, password, confirm, posted_bundle, *, ip, save, notify):
+def join(code, email, password, confirm, posted_bundle, *, ip, save, notify, check=lambda person, password: None):
     """Make the person's accounts. ``save(person)`` stores the KotiBot account and may refuse; if it does,
     every service account made so far is taken back and the invitation is given back too.
 
@@ -121,6 +121,8 @@ def join(code, email, password, confirm, posted_bundle, *, ip, save, notify):
     if invitation['email'] and invitation['email'] != email:
         raise AccountError('This invitation is for a different email address.')
     person = enrollment_person(invitation, email)
+    # The password rules are KotiBot's own; refuse before anything is made.
+    check(person, password)
     if not invitations.claim(invitation['id']):
         raise AccountError('Invalid or expired invitation code.')
     created, committed = [], False

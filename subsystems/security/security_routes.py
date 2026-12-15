@@ -12,6 +12,11 @@ PUBLIC_LOGIN_ASSET_PREFIXES = (
     '/static/img/favicons/',
 )
 
+JOIN_PUBLIC_ASSETS = {
+    '/users/kotibot.css', '/users/account-form.js', '/users/vault.js', '/users/complete.js',
+    '/users/vault-repair.js',
+}
+
 ENROLLMENT_PATHS = {
     '/handshake',
     '/api/handshake',
@@ -40,6 +45,7 @@ DAV_DISCOVERY_PATHS = {'/dav', '/.well-known/carddav'}
 # person can reach stays available to the User role. New routes under these
 # prefixes are admin-only by default.
 ADMIN_PREFIXES = (
+    '/users/vault-proxy/',
     '/api/pivault/',
     '/api/jobs',
     '/api/services/manage',
@@ -130,6 +136,14 @@ def request_policy(method, path):
     # A person who is joining has no KotiBot session yet: they download KotiBot Key and the page
     # asks whether a new Key phone has registered (a count only).
     if method == 'GET' and path in ('/get-key-client-app', '/api/join/key-count'):
+        return 'public'
+
+    # Joining with an invitation: the person has no account yet. The code, the email and the plan token are
+    # what is checked, and every attempt is rate limited by device.
+    if path in ('/join', '/join/plan') and method in ('GET', 'POST'):
+        return 'public'
+
+    if method == 'GET' and (path in JOIN_PUBLIC_ASSETS or path.startswith('/users/app-icons/')):
         return 'public'
 
     # Sign in with Pocket ID: the handlers check the state, nonce and account themselves.

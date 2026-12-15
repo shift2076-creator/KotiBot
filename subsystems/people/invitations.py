@@ -63,6 +63,12 @@ def configure(folder):
     _state['secret'] = key.read_text(encoding='utf-8').strip().encode()
 
 
+def derived_secret(label):
+    """A secret for another signed value, derived from this server's invitation key."""
+    import hashlib
+    return hashlib.sha256(label.encode() + b':' + _state['secret']).hexdigest()
+
+
 @contextmanager
 def _db():
     if _state['folder'] is None:

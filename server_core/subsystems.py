@@ -282,6 +282,8 @@ def build_subsystem_runtime(ctx):
 
         register_portal_handoff(app, ctx['security'])
         register_invite_routes(app, ctx['security'])
+        from subsystems.security.join_routes import register_join_routes
+        register_join_routes(app, ctx['security'])
 
         register_paperless_routes(app, {'security': ctx['security']})
 

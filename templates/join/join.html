@@ -1,0 +1,45 @@
+{% extends "join/base.html" %}
+{% block title %}Create account · KotiBot{% endblock %}
+{% block body_attrs %} data-mode="join"{% endblock %}
+{% block heading %}<h1 id="page-title">Join KotiBot</h1>{% endblock %}
+{% block content %}
+  <form method="post" action="/join">
+    <div class="layout">
+      <section class="account">
+        {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+        <p id="vault-setup-error" class="error" role="alert" hidden></p>
+        <input type="hidden" name="csrfmiddlewaretoken" value="">
+        <input type="hidden" name="vault_bundle" value="">
+        <div class="field">
+          <label for="code">Invitation code</label>
+          <input id="code" name="code" placeholder="Enter your code" maxlength="8" minlength="6" pattern="[A-Za-z0-9 \-]{6,8}" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" value="{{ email }}" maxlength="254" autocomplete="username" placeholder="you@example.com" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="password-box">
+          <input type="password" id="password" name="password" maxlength="1024" autocomplete="new-password" placeholder="Create a password" required>
+            <button class="password-eye" type="button" data-password-toggle="password" aria-controls="password" aria-label="Show password" aria-pressed="false" hidden>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 3 18 18" hidden/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="password-confirm">Confirm password</label>
+          <div class="password-box">
+          <input type="password" id="password-confirm" name="password_confirm" aria-describedby="password-confirm-error" maxlength="1024" autocomplete="new-password" placeholder="Confirm your password" required>
+            <button class="password-eye" type="button" data-password-toggle="password-confirm" aria-controls="password-confirm" aria-label="Show confirm password" aria-pressed="false" hidden>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 3 18 18" hidden/></svg>
+            </button>
+          </div>
+          <p id="password-confirm-error" class="field-error" role="alert" hidden></p>
+        </div>
+        <button class="submit" type="submit">Create account</button>
+      </section>
+    </div>
+  </form>
+{% endblock %}
+{% block scripts %}<script src="/users/account-form.js" defer></script><script src="/users/vault.js" defer></script>{% endblock %}
