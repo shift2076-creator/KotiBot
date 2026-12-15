@@ -242,7 +242,7 @@ def run(args, *, cwd=None, data=None, stage=None, timeout=180):
 def inspect(name, *, missing=False):
     value = subprocess.run(['docker', 'inspect', name], text=True, capture_output=True)
     if value.returncode:
-        if missing and 'No such object' in value.stderr:
+        if missing and 'no such' in value.stderr.lower():  # "No such object", "No such container", by Docker version
             return None
         raise InstallError('Cannot inspect the expected Docker container: ' + name)
     return json.loads(value.stdout)[0]

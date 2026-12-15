@@ -762,6 +762,16 @@ class StageOutputTests(unittest.TestCase):
         self.assertIn('\033[41m', shown)
 
 
+class InspectTests(unittest.TestCase):
+    def test_a_missing_container_is_none_whatever_the_docker_wording(self):
+        for words in ('Error: No such object: kotibot-users', 'Error response from daemon: No such container: kotibot-users'):
+            done = subprocess.CompletedProcess([], 1, '', words)
+            with patch.object(install.subprocess, 'run', return_value=done):
+                self.assertIsNone(install.inspect('kotibot-users', missing=True))
+                with self.assertRaises(install.InstallError):
+                    install.inspect('kotibot-users')
+
+
 class KotiBotStackTests(unittest.TestCase):
     # KotiBot is a hand-managed Compose service. The installer writes only its Caddy site, so the pieces below
     # (Caddy site, published port, container settings, image tag and pinned commit) must agree.
