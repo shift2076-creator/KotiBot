@@ -1,17 +1,24 @@
 {% extends "base.html" %}
 {% block title %}Your KotiBot account{% endblock %}
-{% block heading %}<h1>Your account is ready</h1>{% endblock %}
+{% block body_attrs %} data-mode="welcome"{% endblock %}
+{% block heading %}<h1>Welcome</h1>{% endblock %}
 {% block content %}
-{% if passkey_link %}<h2 class="install-heading">Set up your passkey</h2>
-<p class="secondary">One tap signs you in to every app, with nothing to type. Do this now: the link works once, for one hour, on home Wi-Fi.</p>
-<a class="btn" href="{{ passkey_link }}" target="_blank" rel="noopener noreferrer">Create my passkey</a>
+<p class="secondary">Your account is ready. A few things are left.</p>
+<section class="step"><span class="done">Done</span><strong>Check you are you</strong><span class="secondary">Invitation accepted.</span></section>
+{% if passkey_link %}<section class="step"><span class="secondary">Step 2</span><strong>Create your passkey</strong>
+<span class="secondary">One tap signs you in to every app, with nothing to type. The link works once, for one hour, on home Wi-Fi.</span>
+<a class="btn" href="{{ passkey_link }}" target="_blank" rel="noopener noreferrer">Create my passkey</a></section>
 {% endif %}
-{% if vault_url %}
-<p class="secondary">{{ saved_count }} login{{ saved_count|pluralize }} saved in Password Manager.<br><a href="{{ vault_url }}">Open Password Manager</a></p>
-<p id="vault-server-hint" class="secondary server-hint">Choose Self-hosted in the app or extension, then sign in with your KotiBot email and password.</p>
+<section class="step"><span class="secondary">{% if passkey_link %}Step 3{% else %}Step 2{% endif %}</span><strong>Install the KotiBot certificate</strong>
+<span class="secondary">So this phone trusts your home server.</span>
+<a class="btn" href="/certificate/ca.crt" download>Download certificate</a></section>
+{% if vault_url %}<section class="step"><span class="secondary">{% if passkey_link %}Step 4{% else %}Step 3{% endif %}</span><strong>Open Password Manager</strong>
+<span class="secondary">{{ saved_count }} login{{ saved_count|pluralize }} saved in your vault. Choose Self-hosted in the app or extension, then sign in with your KotiBot email and password.</span>
+<a class="btn" href="{{ vault_url }}">Open Password Manager</a>
+<p id="vault-server-hint" class="secondary server-hint">Server address</p>
 <div class="server-row"><label for="vault-server">Server</label><input id="vault-server" type="text" value="{{ vault_url }}" readonly spellcheck="false" aria-describedby="vault-server-hint"><button id="copy-server" type="button" aria-label="Copy server address" hidden>Copy</button></div>
 <p id="copy-server-status" class="copy-status" role="status" aria-live="polite"></p>
-<h2 class="install-heading">Install Password Manager</h2>
+<details><summary>Install Password Manager</summary>
 <div class="clients">
 {% for client in clients %}<div class="client"><strong>{{ client.label }}</strong>
 {% if client.available %}<a href="/users/clients/{{ client.key }}">Install local copy · {{ client.current }}</a>
@@ -27,6 +34,7 @@
 <div class="client"><strong>Safari</strong><a href="https://itunes.apple.com/app/bitwarden/id1352778147?browser=safari" rel="noreferrer">Install from the Mac App Store</a><small>The Safari extension comes with the Mac app. Enable it in Safari’s Extensions settings.</small></div>
 <div class="client"><strong>Edge</strong><a href="https://microsoftedge.microsoft.com/addons/detail/jbkfoedolllekgbhcbcoahefnbanhhlh" rel="noreferrer">Install Edge extension</a><small>Browser-managed updates are separate from KotiBot’s locally hosted copies.</small></div>
 </div>
+</details></section>
 {% endif %}
 <a class="btn" href="/">Go to my Dashboard</a>
 {% if vault_url %}<p class="secondary maintenance">KotiBot checks and downloads its local copies at 2:00 AM automatically. Installing on your devices stays manual and does not change automatic-update settings.</p>{% endif %}
