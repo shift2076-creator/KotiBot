@@ -4,8 +4,7 @@
 // portal make every account when they join (subsystems/security/invite_routes.py).
 (function () {
   const ICONS = {
-    kotibot_controls: "koti-fa-sliders",
-    kotibot_monitor: "koti-fa-house",
+    contacts: "koti-fa-id-badge",
     games: "koti-icon-joystick",
     documents: "koti-fa-file-lines",
     music: "koti-fa-itunes-note",
@@ -16,8 +15,11 @@
     passwords: "koti-fa-key"
   };
   const LABELS = { shared: "Shared", isolated: "Individual", none: "No access" };
-  // Shared where that is safe, nothing for the rest, as in the mockup. Music and Photos start at No access.
-  const DEFAULT = { books: "shared", games: "shared", videos: "shared", wiki: "shared", passwords: "isolated" };
+  // One column for each choice, so the same choice always sits in the same place.
+  const CHOICE_ICONS = { shared: "koti-fa-users", isolated: "koti-fa-user", none: "koti-fa-ban" };
+  // Media, then Office, then the rest; a gap opens where a group starts.
+  const GROUPS = { games: "media", music: "media", books: "media", videos: "media", contacts: "office", documents: "office", photos: "office", wiki: "office" };
+  const COLOURS = { games: "arcade", music: "jukebox", books: "library", videos: "theater", documents: "documents", photos: "photos", wiki: "wiki", passwords: "passwords", contacts: "contacts" };
 
   let services = [];
   let chosen = {};
@@ -30,8 +32,8 @@
   const body = () => document.getElementById("dashboardInviteBody");
   const say = (text, kind) => dashboardPivaultSay("dashboardInviteStatus", text, kind);
   const initial = () => Object.fromEntries(services.map(service => {
-    const wanted = DEFAULT[service.key] || "none";
-    return [service.key, service.modes.includes(wanted) ? wanted : service.modes[service.modes.length - 1]];
+    // Shared where it is offered, Individual for the rest.
+    return [service.key, service.modes.includes("shared") ? "shared" : service.modes.includes("isolated") ? "isolated" : service.modes[0]];
   }));
   const button = (action, label, attrs = "", primary = false) =>
     `<button class="service-text-button${primary ? " service-primary" : ""}" type="button" data-dashboard-action="${action}"${attrs}>${esc(label)}</button>`;
@@ -39,15 +41,14 @@
       <input id="${id}" type="${type}" maxlength="${type === "email" ? 254 : 50}" autocomplete="off" aria-label="${label}" value="${escAttr(value)}"${extra}>
     </span></div>`;
 
-  function row(service) {
-    const admin = person.role === "admin" && service.key.startsWith("kotibot_");
-    const mode = admin ? "shared" : chosen[service.key];
-    const choices = service.modes.map(item => button(
-      "invite-mode", LABELS[item], ` data-service="${escAttr(service.key)}" data-mode="${item}" aria-pressed="${mode === item}"${admin ? " disabled" : ""}`,
-      mode === item
-    )).join("");
+  function row(service, index) {
+    const mode = chosen[service.key];
+    const choices = ["shared", "isolated", "none"].map(item => service.modes.includes(item)
+      ? `<button class="service-button" type="button" data-dashboard-action="invite-mode" data-service="${escAttr(service.key)}" data-mode="${item}" aria-pressed="${mode === item}" title="${LABELS[item]}" aria-label="${LABELS[item]}"><span class="koti-icon ${CHOICE_ICONS[item]}" aria-hidden="true"></span></button>`
+      : `<span class="invite-slot" aria-hidden="true"></span>`).join("");
+    const starts = index > 0 && GROUPS[services[index - 1].key] !== GROUPS[service.key];
 
-    return `<div class="service-row invite-row">
+    return `<div class="service-row invite-row${starts ? " invite-group-start" : ""}" data-service="${escAttr(COLOURS[service.key] || service.key)}">
         <span class="service-circle"><span class="koti-icon ${ICONS[service.key] || "koti-fa-circle"}" aria-hidden="true"></span></span>
         <span class="invite-name"><h2>${esc(service.name)}</h2><span>${esc(service.detail)}</span></span>
         <span class="service-gap"></span>

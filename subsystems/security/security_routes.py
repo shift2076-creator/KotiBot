@@ -176,6 +176,9 @@ def home_area(method, path):
     if path.startswith(MONITOR_PREFIXES):
         return 'monitor'
 
+    if path == '/api/contacts' or path.startswith('/api/contacts/'):
+        return 'contacts'
+
     if (
         normalized_method(method) in UNSAFE_METHODS
         and path not in CONTROL_READ_PATHS

@@ -35,12 +35,14 @@ SHARED = {
 SERVICES = {'games': 'Arcade', 'documents': 'Documents', 'music': 'Jukebox', 'books': 'Library',
             'photos': 'Photos', 'videos': 'Theater', 'wiki': 'Wiki'}
 # KotiBot's own two pages: Shared turns one on, No access leaves it off. The portal never hears about them.
+# Not offered on Add User any more: KotiBot is required, so every new person gets both pages.
 HOME = {'kotibot_controls': 'Smart Home Controls', 'kotibot_monitor': 'Smart Home Monitor'}
+# KotiBot's own Contacts: Individual or No access, kept by KotiBot and never sent to the portal.
+OWN = {'contacts': 'Contacts'}
 # The Add User list: key, title, and the app behind it, in the order the page shows them.
-ROWS = (('kotibot_controls', 'Smart Home Controls', 'KotiBot'), ('kotibot_monitor', 'Smart Home Monitor', 'KotiBot'),
-        ('books', 'Books', 'Library'), ('games', 'Games', 'Arcade'), ('videos', 'Videos', 'Theater'),
-        ('wiki', 'Offline Wiki', 'Wiki'), ('music', 'Music', 'Jukebox'), ('photos', 'Photos', 'Lychee'),
-        ('documents', 'Documents', 'Paperless'), ('passwords', 'Password Manager', 'Vaultwarden'))
+ROWS = (('games', 'Arcade', 'RetroAssembly'), ('music', 'Jukebox', 'Navidrome'), ('books', 'Library', 'Calibre-Web'),
+        ('videos', 'Theater', 'Jellyfin'), ('contacts', 'Contacts', 'KotiBot'), ('documents', 'Documents', 'Paperless'),
+        ('photos', 'Photos', 'Lychee'), ('wiki', 'Wiki', 'Kiwix'), ('passwords', 'Password Manager', 'Vaultwarden'))
 
 
 class PortalError(Exception):
@@ -155,9 +157,9 @@ def register_invite_routes(app, security, *, portal=call_portal, is_admin=librar
             return refused('The Users portal did not answer. Run the installer once, then try again.', 503)
         rows = []
         for key, title, detail in ROWS:
-            modes = ['shared', 'none'] if key in HOME else list(offered.get(key) or [])
-            # Every service can be left off except the Password Manager, which every new person gets (the join makes the vault).
-            if modes and key != 'passwords' and 'none' not in modes:
+            modes = ['isolated', 'none'] if key in OWN else list(offered.get(key) or [])
+            # Every service can be left off, the Password Manager included.
+            if modes and 'none' not in modes:
                 modes.append('none')
             if modes:
                 rows.append({'key': key, 'name': title, 'detail': detail, 'modes': modes})
@@ -179,17 +181,19 @@ def register_invite_routes(app, security, *, portal=call_portal, is_admin=librar
             return refused('Enter their email address.', 400)
         if role not in ('user', 'admin'):
             return refused('Choose User or Admin.', 400)
-        if (not isinstance(access, dict) or set(access) - set(SERVICES) - set(HOME)
+        if (not isinstance(access, dict) or set(access) - set(SERVICES) - set(OWN) - {'passwords'}
                 or any(mode not in ('shared', 'isolated', 'none') for mode in access.values())
-                or any(access.get(key, 'none') == 'isolated' for key in HOME)):
+                or access.get('contacts', 'isolated') == 'shared'):
             return refused('Choose what they get.', 400)
-        # An Admin always has both of KotiBot's pages; for anyone else, Shared turns a page on.
-        home = {key: 'on' if role == 'admin' or access.get(key) == 'shared' else 'off' for key in HOME}
+        # KotiBot is required, so everyone gets both Smart Home pages. Contacts is the person's own, or off.
+        home = {**{key: 'on' for key in HOME}, 'contacts': 'none' if access.get('contacts') == 'none' else 'isolated'}
+        vault = access.get('passwords', 'isolated') != 'none'
         access = {key: mode for key, mode in access.items() if key in SERVICES}
-        entries, missing = shared_entries(access, is_admin)
+        # Shared logins travel in the new person's vault; with no Password Manager there is nothing to copy them into.
+        entries, missing = shared_entries(access, is_admin) if vault else ({}, [])
         secret = secrets.token_bytes(32)
         body = {'name': name, 'email': email, 'role': role,
-                'services': {**{key: 'none' for key in SERVICES}, **access, 'passwords': 'isolated'},
+                'services': {**{key: 'none' for key in SERVICES}, **access, 'passwords': 'isolated' if vault else 'none'},
                 'shared_keys': sorted(entries), 'sealed': seal(entries, secret) if entries else '',
                 'key': base64.urlsafe_b64encode(secret).decode().rstrip('=') if entries else ''}
         try:

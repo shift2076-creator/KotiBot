@@ -54,11 +54,12 @@ class AccountRoleInterfaceTests(unittest.TestCase):
         self.assertIn("export_accounts", self.render)
 
     def test_add_user_and_each_account_offer_the_portals_service_choices(self):
-        for label in ("Books", "Music", "Documents", "Password Manager", "Photos", "Offline Wiki"):
+        for label in ("Library", "Jukebox", "Contacts", "Documents", "Password Manager", "Photos", "Wiki"):
             self.assertIn(f'"{label}"', self.render)
         # Individual only where an integration can create per-person accounts.
         self.assertIn('["documents", "Documents", ["isolated", "none"]]', self.render)
-        self.assertIn('["passwords", "Password Manager", ["isolated"]]', self.render)
+        self.assertIn('["passwords", "Password Manager", ["isolated", "none"]]', self.render)
+        self.assertIn('["contacts", "Contacts", ["isolated", "none"]]', self.render)
         self.assertNotIn('"radicale"', self.render)
         self.assertIn('["photos", "Photos", ["shared", "isolated", "none"]]', self.render)
         self.assertIn('id="dashboardUserServices"', self.render)

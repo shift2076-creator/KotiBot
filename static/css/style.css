@@ -4232,7 +4232,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
       display: none;
     }
 
-    /* Two rows: Documents, Photos, Wiki and System above the four entertainment links. */
+    /* Office (four links) above the four media links, then Settings. */
     .aside-sheet[popover]:popover-open {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -4257,9 +4257,15 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
       border-block-start: 1px solid var(--border);
     }
 
-    .aside-sheet .aside-group-wiki {
-      grid-column: 3 / span 2;
+    .aside-sheet .aside-group-docs {
+      grid-column: 1 / -1;
       grid-row: 1;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .aside-sheet .aside-group-settings {
+      grid-column: 1 / span 1;
+      grid-row: 3;
     }
   }
 
@@ -6976,6 +6982,7 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   .aside-link[data-aside="jukebox"] { --aside-circle-bg: var(--orange-5); --aside-circle-color: #fff; }
   .aside-link[data-aside="theater"] { --aside-circle-bg: var(--red-5); --aside-circle-color: #fff; }
   .aside-link[data-aside="wiki"] { --aside-circle-bg: #f1f4f4; --aside-circle-color: #2b3030; }
+  .aside-link[data-aside="contacts"] { --aside-circle-bg: #f1f4f4; --aside-circle-color: #2b3030; }
   .aside-link[data-aside="settings"] { --aside-circle-bg: hsl(0 0% 20%); --aside-circle-color: hsl(0 0% 66%); }
 
   /* Collapsed: the groups wrap into rows. */
@@ -7915,6 +7922,27 @@ select.dashboard-home-cards-select.is-off {
 .invite-choices .service-text-button {
   padding: 0 var(--inner-space);
 }
+
+/* Add User services: an empty slot keeps each choice in its own column; a gap opens between groups. */
+.invite-slot {
+  flex: none;
+  inline-size: var(--control-size);
+  block-size: var(--control-size);
+}
+
+.invite-group-start {
+  margin-block-start: var(--outer-space);
+}
+
+.invite-row[data-service="documents"] .service-circle { background: var(--paper, #f1f4f4); color: var(--paper-teal, #0e7490); --koti-icon-color: var(--paper-teal, #0e7490); }
+.invite-row[data-service="photos"] .service-circle { background: var(--paper, #f1f4f4); color: var(--paper-purple, #6d4bd0); --koti-icon-color: var(--paper-purple, #6d4bd0); }
+.invite-row[data-service="arcade"] .service-circle { background: var(--purple-5); }
+.invite-row[data-service="library"] .service-circle { background: var(--green-5); }
+.invite-row[data-service="jukebox"] .service-circle { background: var(--orange-5); }
+.invite-row[data-service="theater"] .service-circle { background: var(--red-5); }
+.invite-row[data-service="passwords"] .service-circle { background: #2f6fb3; }
+.invite-row[data-service="wiki"] .service-circle,
+.invite-row[data-service="contacts"] .service-circle { background: #f1f4f4; color: #2b3030; --koti-icon-color: #2b3030; }
 
 .invite-form {
   display: grid;

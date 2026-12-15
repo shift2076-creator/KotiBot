@@ -19,6 +19,13 @@ class HomeAreaTests(unittest.TestCase):
             self.assertIsNone(home_area(method, path), path)
 
 
+class ContactsAreaTests(unittest.TestCase):
+    def test_contacts_requests_belong_to_the_contacts_area(self):
+        for path in ("/api/contacts/search", "/api/contacts/devices", "/api/contacts/import"):
+            self.assertEqual(home_area("GET", path), "contacts", path)
+        self.assertIsNone(home_area("GET", "/api/contactsfoo"))
+
+
 class HomeAccessTests(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()
@@ -46,6 +53,21 @@ class HomeAccessTests(unittest.TestCase):
         self.assertEqual(self.codes("kid@example.com"), (200, 403))
         self.security.set_dashboard_user_services("kid@example.com", {"kotibot_monitor": "on"})
         self.assertEqual(self.codes("kid@example.com"), (200, 200), "a setting left out stays")
+
+    def test_contacts_follow_the_individual_or_no_access_choice(self):
+        @self.app.get("/api/contacts/search")
+        def contacts():
+            return {"ok": True}
+
+        self.security.add_dashboard_user("kid@example.com", PASSWORD)
+        client = sign_in(self.security, self.app, "kid@example.com")
+        self.assertEqual(client.get("/api/contacts/search").status_code, 200, "Individual by default")
+        self.security.set_dashboard_user_services("kid@example.com", {"contacts": "none"})
+        self.assertEqual(client.get("/api/contacts/search").status_code, 403)
+        self.security.set_dashboard_user_services("kid@example.com", {"kotibot_controls": "on"})
+        self.assertEqual(client.get("/api/contacts/search").status_code, 403, "a setting left out stays")
+        self.security.set_dashboard_user_services("kid@example.com", {"contacts": "isolated"})
+        self.assertEqual(client.get("/api/contacts/search").status_code, 200)
 
     def test_admins_and_accounts_from_before_the_setting_keep_both(self):
         self.security.add_dashboard_user("boss@example.com", PASSWORD, "admin")

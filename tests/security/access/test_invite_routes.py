@@ -98,7 +98,7 @@ class InviteRouteTests(unittest.TestCase):
         for email in ('', 'nobody', 'a@b', 'a b@c.co'):
             self.assertEqual(self.client.post('/api/invite', json={'name': 'Alex', 'email': email, 'access': {}}).status_code, 400, email)
         self.assertEqual(self.invite({}, role='owner').status_code, 400)
-        self.assertEqual(self.invite({'kotibot_controls': 'isolated'}).status_code, 400)
+        self.assertEqual(self.invite({'contacts': 'shared'}).status_code, 400)
         self.assertEqual(self.sent, [])
 
     def test_the_code_is_kept_so_the_phone_it_belongs_to_can_be_approved_and_cancelling_forgets_it(self):
@@ -109,26 +109,36 @@ class InviteRouteTests(unittest.TestCase):
 
     def test_the_list_has_every_row_in_order_with_what_each_can_give(self):
         rows = self.client.get('/api/invite').get_json()['services']
-        self.assertEqual([row['key'] for row in rows],
-                         ['kotibot_controls', 'kotibot_monitor', 'books', 'games', 'passwords'])
-        self.assertEqual(rows[0]['modes'], ['shared', 'none'])
-        self.assertEqual(rows[0]['detail'], 'KotiBot')
-        self.assertEqual(rows[-1]['modes'], ['isolated'])
+        self.assertEqual([row['key'] for row in rows], ['games', 'books', 'contacts', 'passwords'])
+        self.assertEqual([row['name'] for row in rows], ['Arcade', 'Library', 'Contacts', 'Password Manager'])
         by_key = {row['key']: row['modes'] for row in rows}
         self.assertEqual(by_key['games'], ['shared', 'none'])
         self.assertEqual(by_key['books'], ['shared', 'isolated', 'none'])
+        self.assertEqual(by_key['contacts'], ['isolated', 'none'])
+        self.assertEqual(by_key['passwords'], ['isolated', 'none'])
+        self.assertEqual({row['key']: row['detail'] for row in rows}['books'], 'Calibre-Web')
 
-    def test_smart_home_choices_stay_in_kotibot_and_the_address_and_role_go_to_the_portal(self):
-        self.assertEqual(self.invite({'kotibot_controls': 'shared', 'kotibot_monitor': 'none', 'games': 'none'}).status_code, 200)
+    def test_everyone_gets_both_smart_home_pages_and_contacts_stays_in_kotibot(self):
+        self.assertEqual(self.invite({'games': 'none', 'contacts': 'none'}).status_code, 200)
         body = self.sent[0]
         self.assertNotIn('kotibot_controls', json.dumps(body))
+        self.assertNotIn('contacts', json.dumps(body))
         self.assertEqual((body['email'], body['role']), ('alex@example.com', 'user'))
-        self.assertEqual(self.security.remembered, [('alex@example.com', {'kotibot_controls': 'on', 'kotibot_monitor': 'off'})])
+        self.assertEqual(self.security.remembered, [('alex@example.com', {
+            'kotibot_controls': 'on', 'kotibot_monitor': 'on', 'contacts': 'none'})])
 
-    def test_an_admin_always_gets_both_pages_and_nothing_is_remembered_for_a_refused_invite(self):
-        self.invite({'kotibot_controls': 'none'}, role='admin')
+    def test_no_password_manager_is_passed_on_and_no_shared_logins_are_sealed(self):
+        self.assertEqual(self.invite({'games': 'shared', 'passwords': 'none'}).status_code, 200)
+        body = self.sent[0]
+        self.assertEqual(body['services']['passwords'], 'none')
+        self.assertEqual(body['shared_keys'], [])
+        self.assertEqual(self.invite({'games': 'shared'}).status_code, 200)
+        self.assertEqual(self.sent[1]['services']['passwords'], 'isolated')
+
+    def test_nothing_is_remembered_for_a_refused_invite(self):
+        self.invite({}, role='admin')
         self.assertEqual(self.sent[0]['role'], 'admin')
-        self.assertEqual(self.security.remembered[-1][1], {'kotibot_controls': 'on', 'kotibot_monitor': 'on'})
+        self.assertEqual(self.security.remembered[-1][1]['kotibot_controls'], 'on')
         before = len(self.security.remembered)
         self.invite({'nope': 'shared'})
         self.assertEqual(len(self.security.remembered), before)
@@ -136,7 +146,7 @@ class InviteRouteTests(unittest.TestCase):
     def test_status_names_each_account_and_hides_anything_odd(self):
         found = self.client.post('/api/invite/status', json={'code': 'AB12CD'}).get_json()
         self.assertEqual(found['state'], 'joined')
-        self.assertEqual(found['services'], [{'name': 'Books', 'state': 'created'},
+        self.assertEqual(found['services'], [{'name': 'Library', 'state': 'created'},
                                              {'name': 'Password Manager', 'state': 'failed'},
                                              {'name': 'weird', 'state': 'waiting'}])
         self.assertEqual(self.sent[-1], {'status': 'AB12CD'})

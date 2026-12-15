@@ -14,10 +14,13 @@ MAX_ITERATIONS = 5_000_000
 # KotiBot's own two pages. Unlike the app services, KotiBot enforces these.
 HOME_KEYS = ("kotibot_controls", "kotibot_monitor")
 
+# Everything KotiBot itself enforces: its two Smart Home pages and Contacts (a person's own cards).
+OWN_KEYS = HOME_KEYS + ("contacts",)
+
 # KotiBot's own pages first, then the apps in the order the portal shows them.
 SERVICES = HOME_KEYS + (
     "books", "games", "music", "videos", "documents", "wiki",
-    "passwords", "photos",
+    "passwords", "photos", "contacts",
 )
 
 # Services that no longer exist. An old account or export may still carry them; they are ignored, never saved.
@@ -36,12 +39,13 @@ MODES = {
     "videos": ("shared", "none"),
     "documents": ("isolated", "none"),
     "wiki": ("shared", "none"),
-    "passwords": ("isolated",),
+    "passwords": ("isolated", "none"),
     "photos": ("shared", "isolated", "none"),
+    "contacts": ("isolated", "none"),
 }
 
-# Start on Shared in a new account. KotiBot's pages start Off, Password Manager
-# is always Individual, and everything else starts on No access.
+# Start on Shared in a new account. KotiBot's pages start Off, Password Manager and
+# Contacts start Individual, and everything else starts on No access.
 SHARED_BY_DEFAULT = ("books", "games", "videos", "wiki")
 
 
@@ -49,7 +53,7 @@ def default_mode(key) -> str:
     if key in HOME_KEYS:
         return "off"
 
-    if key == "passwords":
+    if key in ("passwords", "contacts"):
         return "isolated"
 
     return "shared" if key in SHARED_BY_DEFAULT else "none"
@@ -59,14 +63,15 @@ def saved_access(values) -> dict:
     """An existing account's choices as they apply today.
 
     Accounts saved before KotiBot's pages had a setting keep both on, and an
-    older "none" for Password Manager now reads as Individual.
+    account with no Password Manager or Contacts choice keeps them Individual.
     """
     result = {key: "on" for key in HOME_KEYS}
+    result["contacts"] = "isolated"
 
     if isinstance(values, dict):
         result.update(values)
 
-    result["passwords"] = "isolated"
+    result.setdefault("passwords", "isolated")
 
     return result
 
@@ -88,9 +93,6 @@ def normalize_access(values) -> dict:
 
     for key in SERVICES:
         mode = values.get(key, default_mode(key))
-
-        if key == "passwords" and mode == "none":
-            mode = "isolated"
 
         if mode not in MODES[key]:
             raise ValueError(f"{key}: {mode} is not available")

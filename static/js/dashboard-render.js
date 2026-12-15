@@ -944,20 +944,19 @@ function revealDashboardNavigation(el) {
 // PiVault service links in the navbar. Each one follows the domain this page was
 // opened on (kotibot.lan or kotibot.app); see dashboard-service-links.js. They open in a new tab and make no
 // request from this page.
+// Office: Contacts (a KotiBot window, so a button) then these, alphabetical.
 const DASHBOARD_ASIDE_SERVICES_TOP = [
   { label: "Documents", icon: "koti-fa-file-lines", service: "documents" },
-  { label: "Photos", icon: "koti-fa-image", service: "photos" }
+  { label: "Photos", icon: "koti-fa-image", service: "photos" },
+  { label: "Wiki", icon: "koti-icon-wiki-w", service: "wiki" }
 ];
 
+// Media, alphabetical.
 const DASHBOARD_ASIDE_SERVICES_ENTERTAINMENT = [
   { label: "Arcade", icon: "koti-icon-joystick", service: "arcade" },
-  { label: "Library", icon: "koti-fa-landmark", service: "library" },
   { label: "Jukebox", icon: "koti-fa-itunes-note", service: "jukebox" },
+  { label: "Library", icon: "koti-fa-landmark", service: "library" },
   { label: "Theater", icon: "movie", service: "theater" }
-];
-
-const DASHBOARD_ASIDE_SERVICES_WIKI = [
-  { label: "Wiki", icon: "koti-icon-wiki-w", service: "wiki" }
 ];
 
 function dashboardAsideServiceUrl(service) {
@@ -1071,7 +1070,7 @@ window.renderDashboardAside = function () {
 
   el.dataset.asideSignature = asideSignature;
 
-  // Landscape: a footer of groups (smart home, documents, entertainment, wiki and system).
+  // Landscape: a footer of groups (smart home, office, media and settings).
   // Portrait: the home links and "More" are a tab bar; the other links sit in the More panel.
   // In landscape the panel wrapper has no box and "More" is hidden.
   el.innerHTML = `
@@ -1160,6 +1159,17 @@ ${combinedView ? `
 
       <div id="asideMoreSheet" class="aside-sheet" popover>
       <div class="aside-group aside-group-docs">
+        <button
+          data-aside="contacts"
+          class="aside-link"
+          type="button"
+          title="Contacts"
+          aria-label="Contacts"
+          data-dashboard-action="show-contacts"
+        >
+          <span class="aside-circle">${window.dashboardIconHtml("koti-fa-id-badge")}</span>
+          <span class="aside-label">Contacts</span>
+        </button>
         ${dashboardAsideServiceLinksHtml(DASHBOARD_ASIDE_SERVICES_TOP)}
       </div>
 
@@ -1167,8 +1177,7 @@ ${combinedView ? `
         ${dashboardAsideServiceLinksHtml(DASHBOARD_ASIDE_SERVICES_ENTERTAINMENT)}
       </div>
 
-      <div class="aside-group aside-group-wiki">
-        ${dashboardAsideServiceLinksHtml(DASHBOARD_ASIDE_SERVICES_WIKI)}
+      <div class="aside-group aside-group-settings">
         <button
           id="asideSettingsToggle"
           data-aside="settings"
@@ -5335,16 +5344,17 @@ function dashboardSessionText(value, fallback = "Unknown") {
 const DASHBOARD_SERVICE_CHOICES = [
   ["kotibot_controls", "KotiBot Smart Home Controls", ["off", "on"]],
   ["kotibot_monitor", "KotiBot Smart Home Monitor", ["off", "on"]],
-  ["books", "Books", ["shared", "isolated", "none"]],
-  ["games", "Games", ["shared", "none"]],
-  ["music", "Music", ["shared", "isolated", "none"]],
-  ["videos", "Videos", ["shared", "none"]],
+  ["games", "Arcade", ["shared", "none"]],
+  ["music", "Jukebox", ["shared", "isolated", "none"]],
+  ["books", "Library", ["shared", "isolated", "none"]],
+  ["videos", "Theater", ["shared", "none"]],
+  ["contacts", "Contacts", ["isolated", "none"]],
   ["documents", "Documents", ["isolated", "none"]],
-  ["wiki", "Offline Wiki", ["shared", "none"]],
-  ["passwords", "Password Manager", ["isolated"]],
-  ["photos", "Photos", ["shared", "isolated", "none"]]
+  ["photos", "Photos", ["shared", "isolated", "none"]],
+  ["wiki", "Wiki", ["shared", "none"]],
+  ["passwords", "Password Manager", ["isolated", "none"]]
 ];
-const DASHBOARD_SERVICE_DEFAULTS = { kotibot_controls: "off", kotibot_monitor: "off", passwords: "isolated", books: "shared", games: "shared", videos: "shared", wiki: "shared" };
+const DASHBOARD_SERVICE_DEFAULTS = { kotibot_controls: "off", kotibot_monitor: "off", contacts: "isolated", passwords: "isolated", books: "shared", games: "shared", videos: "shared", wiki: "shared" };
 const DASHBOARD_SERVICE_MODE_LABELS = { off: "Off", on: "On", shared: "Shared", isolated: "Individual", none: "No access" };
 
 function dashboardServiceSelectsHtml(access = {}, attributes = "") {

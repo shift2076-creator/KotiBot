@@ -18,11 +18,12 @@ class AsideServiceLinksTests(unittest.TestCase):
     def test_services_and_their_targets(self):
         top = self._list("DASHBOARD_ASIDE_SERVICES_TOP")
         ent = self._list("DASHBOARD_ASIDE_SERVICES_ENTERTAINMENT")
-        self.assertEqual(re.findall(r'label: "([^"]+)"', top), ["Documents", "Photos"])
-        wiki = self._list("DASHBOARD_ASIDE_SERVICES_WIKI")
-        self.assertEqual(re.findall(r'label: "([^"]+)"', ent), ["Arcade", "Library", "Jukebox", "Theater"])
-        self.assertEqual(re.findall(r'label: "([^"]+)"', wiki), ["Wiki"])
-        self.assertIn('service: "wiki"', wiki)
+        # Office is Contacts (a button), then these; Media is alphabetical.
+        self.assertEqual(re.findall(r'label: "([^"]+)"', top), ["Documents", "Photos", "Wiki"])
+        self.assertEqual(re.findall(r'label: "([^"]+)"', ent), ["Arcade", "Jukebox", "Library", "Theater"])
+        self.assertNotIn("DASHBOARD_ASIDE_SERVICES_WIKI", self.render)
+        self.assertIn('data-dashboard-action="show-contacts"', self.render[self.render.index('aside-group-docs">'):])
+        self.assertIn('service: "wiki"', top)
         self.assertIn('service: "documents"', top)
         self.assertIn('service: "photos"', top)
         for target in ('service: "library"', 'service: "arcade"', 'service: "jukebox"', 'service: "theater"'):
@@ -37,11 +38,9 @@ class AsideServiceLinksTests(unittest.TestCase):
             nav.index('id="asideRenderSensorsToggle"'),
             nav.index("dashboardAsideServiceLinksHtml(DASHBOARD_ASIDE_SERVICES_TOP)"),
             nav.index("dashboardAsideServiceLinksHtml(DASHBOARD_ASIDE_SERVICES_ENTERTAINMENT)"),
-            nav.index("dashboardAsideServiceLinksHtml(DASHBOARD_ASIDE_SERVICES_WIKI)"),
             nav.index('id="asideSettingsToggle"'),
         ]
-        # System shares the Wiki column, directly under it.
-        wiki = nav[nav.index("aside-group-wiki"):]
+        wiki = nav[nav.index("aside-group-settings"):]
         self.assertIn('id="asideSettingsToggle"', wiki)
         self.assertNotIn('<div class="aside-group ', wiki)
         self.assertNotIn("aside-brand-subtitle", self.render)
@@ -105,7 +104,7 @@ class AsideServiceLinksTests(unittest.TestCase):
              "asideRenderMonitorsToggle", "asideRenderSensorsToggle", "asideMoreToggle"],
         )
         self.assertIn('popovertarget="asideMoreSheet"', tabs)
-        for group in ("aside-group-docs", "aside-group-entertainment", "aside-group-wiki"):
+        for group in ("aside-group-docs", "aside-group-entertainment", "aside-group-settings"):
             self.assertGreater(nav.index(group), sheet_at)
 
         css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")

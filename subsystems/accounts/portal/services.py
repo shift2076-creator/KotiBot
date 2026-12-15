@@ -13,7 +13,7 @@ ADAPTERS = {}
 SIGN_IN = {}
 # Tools with no per-user account. Access is either shared or none; there is no account to create.
 OPEN_SERVICES = ('books', 'games', 'wiki')
-# Password Manager is always per user, with no choice on Add user. Only applies once the tool is configured.
+# Password Manager is per user or left off. Only applies once the tool is configured.
 FIXED_MODES = {'passwords': 'isolated'}
 # Tools that start on Shared in a new invitation. Admins can still choose No access for them on Add user.
 SHARED_BY_DEFAULT = ('books', 'games', 'videos', 'wiki')
@@ -32,6 +32,9 @@ def default_mode(key):
     # Only the listed tools start on Shared. Documents and Photos start on No access, even when unconfigured.
     if key in SHARED_BY_DEFAULT and (is_open(key) or key in ADAPTERS):
         return 'shared'
+    # Password Manager is Individual unless the admin chose No access.
+    if key == 'passwords' and key in ADAPTERS:
+        return 'isolated'
     return 'none'
 # Group and app name for each row on Add user.
 CATEGORY_ORDER = ('Entertainment', 'Knowledge', 'Home Tools', 'Tools')
@@ -62,7 +65,7 @@ def normalize_access(values):
         if fixed:
             if mode not in ('none', fixed):
                 raise ValidationError(f'{label}: {mode} is not available.')
-            result[key] = fixed
+            result[key] = mode
             continue
         if is_open(key):
             # KotiBot makes each person's own Library account after they join; nothing to create here.

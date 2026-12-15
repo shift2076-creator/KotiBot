@@ -52,6 +52,7 @@ from subsystems.security.portal_accounts import (
     normalize_access as normalize_service_access,
     saved_access as saved_service_access,
     HOME_KEYS,
+    OWN_KEYS,
     verify_django_pbkdf2,
 )
 
@@ -1838,7 +1839,7 @@ class KotiBotSecurity:
 
         Admins and paired Control devices have both.
         """
-        access = {"controls": True, "monitor": True}
+        access = {"controls": True, "monitor": True, "contacts": True}
         session = self.current_dashboard_session()
 
         if not session or self._dashboard_session_principal_type(session[1]) != "dashboard_user":
@@ -1852,7 +1853,11 @@ class KotiBotSecurity:
         record = self.dashboard_users(include_disabled=True).get(email) or {}
         saved = saved_service_access(record.get("service_access"))
 
-        return {area: saved["kotibot_" + area] == "on" for area in access}
+        return {
+            "controls": saved["kotibot_controls"] == "on",
+            "monitor": saved["kotibot_monitor"] == "on",
+            "contacts": saved["contacts"] != "none",
+        }
 
     def dashboard_session_smart_home_view(self) -> str:
         """The signed-in person's Smart Home view: "combined" or "separate"."""
@@ -1995,7 +2000,7 @@ class KotiBotSecurity:
             # A page setting the request leaves out stays as it is.
             current = saved_service_access(record.get("service_access"))
             access = normalize_service_access({
-                **{key: current[key] for key in HOME_KEYS},
+                **{key: current[key] for key in OWN_KEYS},
                 **(access or {}),
             })
 
@@ -2012,7 +2017,7 @@ class KotiBotSecurity:
         if not email or "@" not in email:
             raise ValueError("valid email required")
 
-        normalize_service_access({key: home[key] for key in HOME_KEYS if key in home})
+        normalize_service_access({key: home[key] for key in OWN_KEYS if key in home})
 
         with self._state_lock:
             pending = self.state.setdefault("pending_invites", {})
@@ -2021,7 +2026,7 @@ class KotiBotSecurity:
             for old in [key for key, value in pending.items() if now - int(value.get("at", 0)) > 7200]:
                 del pending[old]
 
-            pending[email] = {"home": {key: home[key] for key in HOME_KEYS if key in home}, "at": now}
+            pending[email] = {"home": {key: home[key] for key in OWN_KEYS if key in home}, "at": now}
             self._save_state()
 
     @staticmethod

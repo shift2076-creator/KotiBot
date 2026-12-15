@@ -98,11 +98,18 @@ class EnrollmentFlowTests(TestCase):
         _, code = issue('Alex', 'user', {'music': 'none', 'videos': 'none', 'documents': 'none',
                                           'photos': 'none'}, self.admin)
         self.assertEqual(self.enroll(code).status_code, 302)
-        # Password Manager is always per user, so it is provisioned whatever is posted.
+        # Password Manager is Individual unless No access is chosen, so it is provisioned when nothing is chosen.
         self.assertEqual(self.calls, ['passwords'])
         user = User.objects.get(email='alex@example.com')
         self.assertEqual(user.service_access['music'], 'none')
         self.assertEqual(user.service_access['videos'], 'none')
+
+    def test_password_manager_can_be_declined(self):
+        _, code = issue('Alex', 'user', {'passwords': 'none', 'music': 'none', 'videos': 'none',
+                                          'documents': 'none', 'photos': 'none'}, self.admin)
+        self.assertEqual(self.enroll(code).status_code, 302)
+        self.assertEqual(self.calls, [])
+        self.assertEqual(User.objects.get(email='alex@example.com').service_access['passwords'], 'none')
 
     def test_failure_partway_rolls_back_earlier_accounts_and_releases_the_code(self):
         self.adapters['photos'].fail = True
