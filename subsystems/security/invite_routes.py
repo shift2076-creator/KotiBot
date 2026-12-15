@@ -1,7 +1,7 @@
 """Settings, Add User: an Admin invites someone without leaving KotiBot.
 
-The portal still makes the accounts when the person joins (subsystems/accounts/portal/bridge.py). KotiBot
-asks it for the invitation and seals the shared logins it already holds, so the Admin types no password.
+KotiBot makes the invitation itself (subsystems/people) and seals the shared logins it already holds, so the
+Admin types no password. A server not yet updated still asks the old Users portal.
 """
 import base64
 import json
@@ -83,7 +83,18 @@ def seal(entries, secret):
 
 
 def call_portal(body=None):
-    """GET what the portal offers, or POST one invitation."""
+    """GET what can be offered, or POST one invitation. Inside KotiBot once the people folder is set up."""
+    if os.environ.get('KOTIBOT_PEOPLE_FOLDER'):
+        from subsystems.people import bridge
+        from subsystems.people.errors import AccountError
+        from subsystems.security.join_routes import join_url
+        try:
+            return bridge.handle(body, join_url())
+        except AccountError as error:
+            raise PortalError(' '.join(error.messages)) from None
+        except (OSError, RuntimeError):
+            LOGGER.warning('The invitation file could not be used')
+            raise PortalError('') from None
     folder = os.environ.get('KOTIBOT_PIVAULT_NOTIFICATIONS') or ''
     base = (os.environ.get('KOTIBOT_PORTAL_URL') or 'https://192.168.4.90').rstrip('/')
     try:

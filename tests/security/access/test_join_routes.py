@@ -153,3 +153,31 @@ class JoinRouteTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class LocalInvitationTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        environment = mock.patch.dict(os.environ, {'KOTIBOT_PEOPLE_FOLDER': str(Path(folder.name) / 'people'),
+                                                   'KOTIBOT_JOIN_ORIGIN': 'https://join.test'})
+        environment.start()
+        self.addCleanup(environment.stop)
+        patcher = mock.patch.dict(ADAPTERS, {'documents': SimpleNamespace(modes=('isolated',), provision=mock.Mock())})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        join_routes.configure_people()
+
+    def test_add_user_makes_a_local_invitation_that_a_status_check_can_follow(self):
+        from subsystems.security import invite_routes
+        offered = invite_routes.call_portal()['modes']
+        self.assertEqual(offered['documents'], ['isolated'])
+        made = invite_routes.call_portal({'name': 'Alex', 'email': 'alex@example.com', 'role': 'user',
+                                          'services': {'documents': 'isolated'}, 'shared_keys': [], 'sealed': '',
+                                          'key': ''})
+        self.assertEqual(made['join_url'], 'https://join.test/join')
+        self.assertEqual(invite_routes.call_portal({'status': made['code']})['state'], 'open')
+        invite_routes.call_portal({'cancel': made['code']})
+        self.assertEqual(invite_routes.call_portal({'status': made['code']})['state'], 'ended')
+        with self.assertRaises(invite_routes.PortalError):
+            invite_routes.call_portal({'name': 5, 'services': {}})
