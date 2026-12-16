@@ -55,19 +55,28 @@ def call(method, url, body=None, headers=None, form=False):
     """(status, decoded JSON or None). No proxy, no redirects; secrets stay in headers and bodies."""
     headers = dict(headers or {})
     data = None
+    # As KotiBot's own client does, JSON goes out with both headers, even on a read (Lychee answers 406 without them).
+    headers.setdefault('Content-Type', 'application/x-www-form-urlencoded' if form else 'application/json')
+    headers.setdefault('Accept', 'application/json')
     if body is not None:
         data = urlparse.urlencode(body).encode() if form else json.dumps(body).encode()
-        headers['Content-Type'] = 'application/x-www-form-urlencoded' if form else 'application/json'
     opener = urlrequest.build_opener(urlrequest.ProxyHandler({}), _NoRedirect)
     try:
         with opener.open(urlrequest.Request(url, data=data, headers=headers, method=method), timeout=TIMEOUT) as reply:
             status, raw = reply.status, reply.read(256 * 1024)
     except urlerror.HTTPError as problem:
-        status, raw = problem.code, b''
+        # A read sent nothing secret, so the app's own short error message is safe to show; a write's reply is dropped.
+        status, raw = problem.code, (problem.read(4096) if method == 'GET' else b'')
     try:
         return status, json.loads(raw or b'null')
     except ValueError:
         return status, None
+
+
+def reason(value):
+    """The app's own `message` from an error reply, cut short, or ''."""
+    message = value.get('message') if isinstance(value, dict) else None
+    return ': ' + ' '.join(message.split())[:160] if isinstance(message, str) else ''
 
 
 def rows(value):
@@ -121,7 +130,7 @@ def photos(password, native, send=call, token_for=None, base=PHOTOS):
              'Accept': 'application/json'}
     status, users = send('GET', base + '/api/v2/UserManagement', headers=admin)
     if status != 200:
-        raise RuntimeError(f'Lychee did not accept the administrator token from native.json (HTTP {status})')
+        raise RuntimeError(f'Lychee did not accept the administrator token from native.json (HTTP {status}{reason(users)})')
     if not any(str(row.get('username', '')).casefold() == USER for row in rows(users) if isinstance(row, dict)):
         status, made = send('POST', base + '/api/v2/UserManagement', {
             'username': USER, 'password': password, 'may_upload': True, 'may_edit_own_settings': True}, headers=admin)

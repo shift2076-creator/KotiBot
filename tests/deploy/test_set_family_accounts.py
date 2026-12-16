@@ -96,6 +96,36 @@ class FamilyAccountsTests(unittest.TestCase):
                          {'username': 'family', 'password': 'pw'})
         self.assertIsNone(family.check_arcade('pw', send=server({('POST', '/api/v1/auth/login'): (400, None)})))
 
+    def test_photos_names_the_apps_own_reason_when_the_token_is_refused(self):
+        routes = {('GET', '/api/v2/UserManagement'): (406, {'message': 'Not  acceptable'})}
+        with self.assertRaises(RuntimeError) as stopped:
+            family.photos('pw', {'lychee': {'admin_token': 'secret-value'}}, send=server(routes), token_for=lambda *args: 't')
+        self.assertIn('HTTP 406: Not acceptable', str(stopped.exception))
+        self.assertNotIn('secret-value', str(stopped.exception))
+
+    def test_reads_send_both_json_headers(self):
+        seen = {}
+
+        class Reply:
+            status = 200
+
+            def read(self, size):
+                return b'[]'
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        class Opener:
+            def open(self, request, timeout):
+                seen.update({k.lower(): v for k, v in request.header_items()})
+                return Reply()
+        with mock.patch.object(family.urlrequest, 'build_opener', return_value=Opener()):
+            family.call('GET', 'http://x/y')
+        self.assertEqual((seen['content-type'], seen['accept']), ('application/json', 'application/json'))
+
     def test_merge_keeps_other_shared_logins_and_everyone_elses_entries(self):
         old = json.dumps({'shared': {'arcade-accounts': {'username': 'a', 'password': 'b'}},
                           'calibre-accounts': {'me@example.test': {'username': 'x', 'password': 'y'}}})
