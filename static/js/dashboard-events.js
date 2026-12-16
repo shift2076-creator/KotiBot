@@ -641,10 +641,6 @@
       await window.runDashboardServiceAction?.("service-expand", el.dataset.service);
       return true;
     },
-    "service-sharing": async (el) => {
-      await window.runDashboardServiceAction?.("service-sharing", el.dataset.service);
-      return true;
-    },
     "service-switch": async (el) => {
       await window.runDashboardServiceAction?.("service-switch", el.dataset.service);
       return true;

@@ -45,14 +45,13 @@
   let status = { services: [] };
   let signIns = { apps: [], shared: [] };
   const open = new Set();
-  const sharing = new Set();
   let working = "";
 
   const list = () => document.getElementById("dashboardServicesList");
   const say = (text, kind) => dashboardPivaultSay("dashboardServicesStatus", text, kind);
   const icon = name => `<span class="koti-icon ${name}" aria-hidden="true"></span>`;
-  const button = (action, key, name, label, extra = "") =>
-    `<button class="service-button" type="button" data-dashboard-action="${action}" data-service="${key}" aria-label="${escAttr(label)}" title="${escAttr(label)}"${extra}>${icon(name)}</button>`;
+  const button = (action, key, name, label, extra = "", plain = false) =>
+    `<button class="service-button${plain ? " service-plain" : ""}" type="button" data-dashboard-action="${action}" data-service="${key}" aria-label="${escAttr(label)}" title="${escAttr(label)}"${extra}>${icon(name)}</button>`;
 
   function row(key) {
     return status.services.find(item => item.key === key) || { key, sub: "", port: null, state: "", editable: false };
@@ -100,15 +99,16 @@
     const common = signIns.shared.find(entry => entry.key === app);
     const down = item.state === "down";
     const toggle = status.manage && item.state
-      ? `<button class="service-switch" type="button" role="switch" aria-checked="${item.state === "on"}" aria-label="${escAttr(name)} on" data-dashboard-action="service-switch" data-service="${key}"${working ? " disabled" : ""}><span></span></button>`
+      ? button("service-switch", key, "koti-fa-power-off", `${name} on`, ` aria-pressed="${item.state === "on"}"${working ? " disabled" : ""}`)
       : "";
-    const disconnect = own?.connected ? button("service-disconnect", key, "koti-fa-ban", "Disconnect my sign-in") : "";
+    const disconnect = own?.connected
+      ? `<button class="service-text-button" type="button" data-dashboard-action="service-disconnect" data-service="${key}">Disconnect</button>` : "";
     const save = own || (status.manage && item.editable)
       ? `<button class="service-text-button service-primary" type="button" data-dashboard-action="service-save" data-service="${key}">Save</button>` : "";
     const actions = isOpen && (disconnect || save)
-      ? `<div class="service-actions"><span>${disconnect}</span><span>${save}</span></div>` : "";
-    const shared = isOpen && common && sharing.has(key) ? `
-      ${signInFields("shared", common, "Everyone else's sign-in")}
+      ? `<div class="service-actions"><span></span><span>${disconnect}${save}</span></div>` : "";
+    const shared = isOpen && common ? `
+      ${signInFields("shared", common, "User sign-in")}
       <div class="service-actions"><span></span><span>
         ${common.connected ? `<button class="service-text-button" type="button" data-dashboard-action="service-shared-remove" data-service="${key}">Remove</button>` : ""}
         <button class="service-text-button service-primary" type="button" data-dashboard-action="service-shared-save" data-service="${key}">Save</button>
@@ -118,13 +118,12 @@
       <div class="service-row">
         <span class="service-circle">${icon(glyph)}${down ? `<span class="service-warning" title="Not running">${icon("koti-fa-triangle-exclamation")}</span>` : ""}</span>
         <h2>${esc(name)}</h2>
-        <a class="service-button" href="${escAttr(window.dashboardServiceUrl(key))}" target="_blank" rel="noopener" aria-label="Open ${escAttr(name)}" title="Open ${escAttr(name)}">${icon("koti-fa-arrow-up-right-from-square")}</a>
+        <a class="service-button service-plain service-open" href="${escAttr(window.dashboardServiceUrl(key))}" target="_blank" rel="noopener" aria-label="Open ${escAttr(name)}" title="Open ${escAttr(name)}">${icon("koti-fa-arrow-up-right-from-square")}</a>
         <span class="service-gap"></span>
-        ${common ? button("service-sharing", key, "koti-fa-users", `Share ${name}`, ` aria-pressed="${Boolean(common.connected)}"`) : ""}
         ${toggle}
-        ${button("service-expand", key, isOpen ? "koti-fa-chevron-up" : "koti-fa-chevron-down", `${isOpen ? "Close" : "Open"} ${name} settings`, ` aria-expanded="${isOpen}"`)}
+        ${button("service-expand", key, isOpen ? "koti-fa-chevron-up" : "koti-fa-chevron-down", `${isOpen ? "Close" : "Open"} ${name} settings`, ` aria-expanded="${isOpen}"`, true)}
       </div>
-      ${isOpen ? `${addressLine(key, item)}${signInFields("own", own, "")}${actions}${shared}` : ""}
+      ${isOpen ? `${addressLine(key, item)}${signInFields("own", own, common ? "Admin sign-in" : "")}${actions}${shared}` : ""}
     </section>`;
   }
 
@@ -230,15 +229,6 @@
       if (!open.delete(key)) open.add(key);
       return draw();
     }
-    if (action === "service-sharing") {
-      // The fields are inside the card, so sharing opens it.
-      if (open.has(key) && sharing.has(key)) sharing.delete(key);
-      else {
-        sharing.add(key);
-        open.add(key);
-      }
-      return draw();
-    }
     if (action === "service-switch") {
       const on = row(key).state !== "on";
       return change(key, { op: on ? "on" : "off" }, `Turning ${SERVICES[key][0]} ${on ? "on" : "off"}…`);
@@ -277,7 +267,6 @@
     const host = list();
     if (host) host.innerHTML = "";
     open.clear();
-    sharing.clear();
     dashboardPivaultCloseModal("dashboardServicesModal");
   };
 

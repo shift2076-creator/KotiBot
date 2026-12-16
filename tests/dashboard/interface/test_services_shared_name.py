@@ -16,5 +16,32 @@ class ServicesSharedNameTests(unittest.TestCase):
         self.assertEqual(self.source.count("SHARED_NAME"), 2)
 
 
+class ServicesCardTests(unittest.TestCase):
+    def setUp(self):
+        self.source = (ROOT / "static/js/dashboard-services.js").read_text(encoding="utf-8")
+        self.events = (ROOT / "static/js/dashboard-events.js").read_text(encoding="utf-8")
+        self.css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
+
+    def test_the_sign_ins_live_in_the_dropdown_and_the_share_button_is_gone(self):
+        self.assertNotIn("service-sharing", self.source + self.events)
+        self.assertIn('signInFields("shared", common, "User sign-in")', self.source)
+        self.assertIn('common ? "Admin sign-in" : ""', self.source)
+
+    def test_disconnect_is_a_text_button_beside_save(self):
+        self.assertIn('data-dashboard-action="service-disconnect" data-service="${key}">Disconnect</button>', self.source)
+        self.assertIn("<span></span><span>${disconnect}${save}</span>", self.source)
+        self.assertNotIn("koti-fa-ban", self.source)
+
+    def test_on_off_is_a_power_button_and_open_and_expand_are_bare_icons(self):
+        self.assertIn('"koti-fa-power-off"', self.source)
+        self.assertIn("service-plain service-open", self.source)
+        self.assertIn('${isOpen ? "Close" : "Open"} ${name} settings`, ` aria-expanded="${isOpen}"`, true)', self.source)
+
+    def test_the_card_uses_the_primary_colour_and_the_subdued_control(self):
+        self.assertIn('.service-card .service-button[aria-pressed="true"] {\n  background: var(--primary-5);', self.css)
+        self.assertIn("color: var(--subdued-control);", self.css[self.css.index(".service-card .service-button.service-plain {"):][:200])
+        self.assertIn("calc(var(--control-icon-size) * .8)", self.css)
+
+
 if __name__ == "__main__":
     unittest.main()

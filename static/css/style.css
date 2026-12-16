@@ -7788,6 +7788,39 @@ select.dashboard-home-cards-select.is-off {
   color: #fff;
 }
 
+/* Settings, Services: the power button is teal when on, text buttons carry no fill, and Save is teal text. */
+.service-card .service-button[aria-pressed="true"] {
+  background: var(--primary-5);
+  color: #fff;
+}
+
+.service-card .service-text-button {
+  background: transparent;
+  color: var(--text);
+}
+
+.service-card .service-text-button.service-primary {
+  color: var(--tetrad-teal);
+}
+
+/* The open and expand buttons are bare icons in the standard subdued colour. */
+.service-card .service-button.service-plain {
+  background: transparent;
+  color: var(--subdued-control);
+  --koti-icon-color: var(--subdued-control);
+}
+
+.service-card .service-button.service-plain:is(:hover, :focus-visible),
+.service-card .service-text-button:is(:hover, :focus-visible) {
+  background: var(--tapo-card-menu-hover-bg);
+}
+
+.service-card .service-button.service-open .koti-icon {
+  inline-size: calc(var(--control-icon-size) * .8);
+  block-size: calc(var(--control-icon-size) * .8);
+  --icon-size: calc(var(--control-icon-size) * .8);
+}
+
 .service-text-button {
   min-block-size: var(--control-size);
   padding: 0 var(--outer-space);
@@ -7868,6 +7901,10 @@ select.dashboard-home-cards-select.is-off {
 
 .service-box:focus-within {
   box-shadow: 0 0 0 1px #0e7490;
+}
+
+.service-card .service-box:focus-within {
+  box-shadow: 0 0 0 1px var(--primary-5);
 }
 
 .service-box input {
