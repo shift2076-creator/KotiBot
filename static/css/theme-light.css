@@ -55,7 +55,7 @@
     --client-stripe-unp: rgb(115, 221, 228);
     --client-stripe-sensor: rgb(139, 195, 210);
     --client-stripe-cam: rgb(209, 171, 250);
-    --client-stripe-control: rgb(142, 199, 147);
+    --client-stripe-control: rgb(222, 150, 150);
     --stripe-bg: url("/static/img/bg_stripe_light.png");
     --light-card-head-bg:
       radial-gradient(

@@ -32,7 +32,7 @@ class PrimaryChromeTests(unittest.TestCase):
         self.assertIn(".aside-group .aside-link.active:not(:hover):not(:focus-visible) {\n    color: var(--text);", STYLE)
         for name, colour in (("home", "transparent"), ("arcade", "var(--purple-5)"), ("library", "var(--green-5)"),
                              ("jukebox", "var(--orange-5)"), ("theater", "var(--red-5)"),
-                             ("controls", "hsl(120 50% 22%)"), ("monitor", "hsl(253 32% 38%)"),
+                             ("controls", "hsl(0 50% 24%)"), ("monitor", "hsl(253 32% 38%)"),
                              ("sensors", "hsl(180 55% 17%)"), ("smarthome", "transparent"),
                              ("documents", "var(--paper)"), ("photos", "var(--paper-teal)"),
                              ("wiki", "#f1f4f4"), ("contacts", "#f1f4f4"), ("settings", "hsl(0 0% 38%)")):

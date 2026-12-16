@@ -61,7 +61,7 @@
     --role-dual: #B66DFF;
     --client-stripe-line: rgba(10, 10, 10, .82);
     --client-stripe-unp: rgba(0, 240, 255, .18);
-    --client-stripe-control: rgba(0, 255, 195, 0.068);
+    --client-stripe-control: rgba(255, 40, 40, 0.1);
     --client-stripe-cam: rgba(138, 43, 255, 0.157);
     --client-stripe-sensor: rgba(0, 170, 255, 0.197);
     --mint: var(--text-normal-strong);
