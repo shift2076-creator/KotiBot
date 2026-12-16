@@ -220,7 +220,7 @@
     const row = el("div", "dashboard-home-current-row");
     const main = el("div", "dashboard-home-nowplaying-main");
     const controls = el("div", "dashboard-home-nowplaying-controls");
-    const read = link(control("a", "play", "Read", "is-primary"), bookUrl(book));
+    const read = link(control("a", "book", "Read", "is-primary"), bookUrl(book));
     const remove = control("button", "xmark", "Remove");
 
     remove.addEventListener("click", () => act(book, "remove", remove));
@@ -289,8 +289,6 @@
   function renderSearch() {
     const { el } = parts();
 
-    ui.area.hidden = true;
-
     if (!ui.results) {
       // The results take the room the card already had, so nothing below moves.
       const height = Number(ui.body.offsetHeight) || 0;
@@ -327,12 +325,6 @@
     addedPer = next;
   }
 
-  // The watermark shows with a book being read, down to "Recently added" (the whole card without it).
-  function placeMark() {
-    ui.area.hidden = !ui.reading || Boolean(ui.results);
-    ui.area.style.blockSize = ui.reading && ui.recent ? `${ui.recent.offsetTop}px` : "100%";
-  }
-
   function render(section) {
     if (loaded && !data) {
       section.hidden = true;
@@ -353,14 +345,7 @@
 
       ui = { section, body: el("div", "dashboard-home-library-body"), signature: "", results: null };
 
-      // One big open book behind "now reading", as the lamp and shield are on Scenes and Security.
-      const mark = el("span", "dashboard-home-watermark dashboard-home-watermark-library koti-fa-book-open");
-
-      ui.area = el("div", "dashboard-home-watermark-area");
-      ui.area.hidden = true;
-      ui.area.setAttribute("aria-hidden", "true");
-      ui.area.appendChild(mark);
-      section.replaceChildren(ui.area, ui.body);
+      section.replaceChildren(ui.body);
 
       // A card that changes width changes how many covers fit; no polling.
       if (typeof ResizeObserver === "function") {
@@ -369,7 +354,6 @@
 
           fitCovers();
           if (addedPer !== before) refresh();
-          if (ui) placeMark();
         }).observe(ui.body);
       }
     }
@@ -405,14 +389,12 @@
     if (ui.signature === signature) return;
 
     ui.signature = signature;
-    ui.reading = reading.length > 0;
-    ui.recent = newest.length ? added(newest, rows) : null;
+    const recent = newest.length ? added(newest, rows) : null;
     ui.body.replaceChildren(
       head(),
       ...(reading.length ? [current(reading)] : []),
-      ...(ui.recent ? [ui.recent] : [])
+      ...(recent ? [recent] : [])
     );
-    placeMark();
   }
 
   function refresh() {

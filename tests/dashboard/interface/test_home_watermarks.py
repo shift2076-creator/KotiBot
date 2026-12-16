@@ -83,8 +83,7 @@ class WatermarkColourAndTitleSpaceTests(unittest.TestCase):
         for name, hue in (("scenes", "orange-5"), ("security", "red-5")):
             self.assertIn(f"background: hsl(from var(--{hue}) h var(--watermark-s) var(--watermark-l));",
                           self.rule(f".dashboard-home-watermark-{name}"))
-        self.assertIn("var(--watermark-green-s, var(--watermark-s)) var(--watermark-green-l, var(--watermark-l))",
-                      self.rule(".dashboard-home-watermark-library"))
+        self.assertNotIn(".dashboard-home-watermark-library", self.style)
         for base, light in (("dark", "25%"), ("light", "75%")):
             css = (ROOT / f"static/css/theme-{base}.css").read_text(encoding="utf-8")
             self.assertIn(f"--watermark-s: 20%;\n  --watermark-l: {light};", css)
@@ -179,15 +178,15 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
         self.envjs = (ROOT / "subsystems/environment/static/js/environment-render.js").read_text(encoding="utf-8")
         self.css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
 
-    def test_scenes_security_and_library_each_carry_one_big_icon(self):
+    def test_scenes_and_security_each_carry_one_big_icon(self):
         library = (ROOT / "static/js/dashboard-library-shelf.js").read_text(encoding="utf-8")
+        self.assertNotIn("dashboard-home-watermark", library)
         self.assertIn("dashboard-home-watermark-scenes koti-fa-lightbulb", self.render)
         self.assertIn("dashboard-home-watermark-security koti-fa-shield-halved", self.render)
-        self.assertIn("dashboard-home-watermark-library koti-fa-book-open", library)
         rule = self.css[self.css.index("\n.dashboard-home-watermark {"):]
         rule = rule[:rule.index("}")]
         self.assertIn("block-size: 80%;", rule)
-        for card, shift in (("scenes", "-50% 5%"), ("security", "-25% 5%"), ("library", "-7% 5%")):
+        for card, shift in (("scenes", "-50% 5%"), ("security", "-25% 5%")):
             own = self.css[self.css.index(f"\n.dashboard-home-watermark-{card} {{"):]
             self.assertIn(f"translate: {shift};", own[:own.index("}")])
         for source in (self.media, self.news, self.envjs):

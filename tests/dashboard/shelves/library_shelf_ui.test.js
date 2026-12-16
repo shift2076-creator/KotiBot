@@ -243,23 +243,15 @@ test('Recently added has its own band, with or without a current book', async ()
   assert.equal(all(none.section, 'dashboard-home-recent').length, 1);
 });
 
-test('the Library building sits behind "now reading" only', async () => {
-  const added = [book(20, 'New')];
-  const page = fixture([card({ reading: [book(1, 'Dracula')], added })]);
+test('the Library card has no watermark and its Read button carries a book', async () => {
+  const page = fixture([card({ reading: [book(1, 'Dracula')], added: [book(20, 'New')] })]);
   await page.sync();
-  const [area] = all(page.section, 'dashboard-home-watermark-area');
-  const [mark] = all(page.section, 'dashboard-home-watermark');
-  assert.equal(page.section.children[0], area);
-  assert.equal(area.children[0], mark);
-  assert.ok(mark.className.includes('koti-fa-book-open'));
-  assert.equal(area.attrs['aria-hidden'], 'true');
-  assert.equal(area.hidden, false);
-  assert.equal(all(page.section, 'dashboard-home-recent').length, 1);
+  assert.equal(all(page.section, 'dashboard-home-watermark-area').length, 0);
+  assert.equal(all(page.section, 'dashboard-home-watermark').length, 0);
   assert.equal(all(page.section, 'dashboard-home-marks').length, 0);
-
-  const idle = fixture([card({ reading: [], added })]);
-  await idle.sync();
-  assert.equal(all(idle.section, 'dashboard-home-watermark-area')[0].hidden, true);
+  const [read] = all(page.section, 'is-primary');
+  assert.equal(all(read, 'koti-fa-book').length, 1);
+  assert.equal(all(read, 'koti-fa-play').length, 0);
 });
 
 test('as many new covers fit as the row holds, never fewer than four, and the count follows the width', async () => {

@@ -7205,22 +7205,6 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   translate: -25% 5%;
 }
 
-.dashboard-home-watermark-library {
-  aspect-ratio: 1;
-  background: hsl(from var(--green-5) h var(--watermark-green-s, var(--watermark-s)) var(--watermark-green-l, var(--watermark-l)));
-  translate: -7% 5%;
-}
-
-/* The Library's icon belongs to "now reading" alone: this area ends where "Recently added" begins. */
-.dashboard-home-watermark-area {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-}
-
 /* Arcade: the icons sit in the card's empty space; the card's edge clips any that hang over it. */
 .dashboard-home-marks {
   position: absolute;
