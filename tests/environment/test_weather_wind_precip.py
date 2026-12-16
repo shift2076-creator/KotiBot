@@ -172,6 +172,23 @@ class WindPrecipTests(unittest.TestCase):
         self.assertEqual(out["forecast_text"], "Mostly sunny, with a high near 46.")
         self.assertEqual(snapshot["sun"], {"sunrise": 1797250500, "sunset": 1797284400})
 
+    def test_an_active_flood_alert_sets_the_flood_flag(self):
+        alerts = "https://api.weather.gov/alerts/active?point=40.0000,-75.0000"
+
+        def flagged(features):
+            responses = base_responses({}, {"properties": {"periods": []}})
+            responses[alerts] = {"features": features}
+            return self.snapshot(responses)["flood_alert"]
+
+        self.assertTrue(flagged([{"properties": {"event": "Flash Flood Warning"}}]))
+        self.assertTrue(flagged([{"properties": {"event": "Flood Watch"}}]))
+        self.assertFalse(flagged([{"properties": {"event": "Wind Advisory"}}]))
+        self.assertFalse(flagged([]))
+        # An alerts service that does not answer leaves the flag off and keeps the rest.
+        out = self.snapshot(base_responses({}, {"properties": {"periods": []}}))
+        self.assertFalse(out["flood_alert"])
+        self.assertEqual(out["temperature_f"], 50.0)
+
     def test_missing_forecast_extras_leave_blanks(self):
         out = self.snapshot(base_responses({}, {"properties": {"periods": []}}))
         self.assertIsNone(out["precip_chance_6h_percent"])

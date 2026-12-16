@@ -433,6 +433,16 @@ def register_environment_routes(app, context):
             "forecast_text": str(periods[0].get("detailedForecast") or "").strip()[:400],
         }
 
+    def flood_alert(point):
+        """True while NWS has an active alert at this point with "flood" in its event name."""
+        data = fetch_json(f"https://api.weather.gov/alerts/active?point={point['latitude']:.4f},{point['longitude']:.4f}")
+        features = data.get("features") if isinstance(data, dict) else []
+
+        return any(
+            "flood" in str((item.get("properties") or {}).get("event") or "").lower()
+            for item in features if isinstance(item, dict)
+        )
+
     def local_clock(value):
         """An NWS timestamp as this server's HH:MM, or "" when unreadable."""
         try:
@@ -530,6 +540,7 @@ def register_environment_routes(app, context):
             "precip_chance_6h_percent": None,
             "forecast_name": "",
             "forecast_text": "",
+            "flood_alert": False,
             "error": "",
         }
 
@@ -544,6 +555,11 @@ def register_environment_routes(app, context):
                 weather_cache.update(reader(properties.get(key)))
             except Exception:
                 app.logger.warning("Environment %s unavailable", key)
+
+        try:
+            weather_cache["flood_alert"] = flood_alert(point)
+        except Exception:
+            app.logger.warning("Environment flood alerts unavailable")
 
         if settings.get("air_quality_source") == AIRNOW_AQI_SOURCE:
             try:
@@ -1021,6 +1037,7 @@ def register_environment_routes(app, context):
                 "precip_chance_6h_percent": safe_float(cache.get("precip_chance_6h_percent")),
                 "forecast_name": str(cache.get("forecast_name") or ""),
                 "forecast_text": str(cache.get("forecast_text") or ""),
+                "flood_alert": cache.get("flood_alert") is True,
                 "error": str(cache.get("error") or ""),
             },
             "sun": dict(sun_epochs) if sun_memory.get("zip_code") == settings.get("zip_code") else {},
