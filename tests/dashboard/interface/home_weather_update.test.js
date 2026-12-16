@@ -49,7 +49,6 @@ function page() {
     syncDashboardPageHeader: () => null,
     dashboardSyncHomeModeButtons: () => {},
     dashboardHomeEnvironmentLoadingSection: () => '',
-    dashboardHomeEnvironmentResumeDrift: () => {},
   });
 
   return { weather, columns, render: window.renderDashboardHome, set: value => { reading = value; } };

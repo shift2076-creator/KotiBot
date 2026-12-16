@@ -1,4 +1,4 @@
-"""Home weather tile: hero, forecast, six readings, the arc, then the room band."""
+"""Home weather tile: hero, forecast, six arc readings, then the room boxes."""
 import re
 import unittest
 from pathlib import Path
@@ -15,61 +15,58 @@ def rule(selector):
 
 
 class EnvironmentTileLayout(unittest.TestCase):
-    def test_readings_are_six_across_or_three_by_two_with_no_borders(self):
-        self.assertIn("grid-template-columns: repeat(3, minmax(0, 1fr));", rule(".dashboard-home-environment-gauges"))
-        self.assertIn("@container home-column (min-width: 34rem) {\n  .dashboard-home-environment-gauges {\n"
-                      "    grid-template-columns: repeat(6, minmax(0, 1fr));", CSS)
-        section = CSS[CSS.index("Home weather tile only"):CSS.index(".dashboard-home-environment-metric {")]
-        self.assertNotRegex(section, r"(?<!-radius)\bborder:\s*[1-9]")
-
     def test_the_condition_sits_to_the_right_of_the_temperature(self):
         hero = rule(".dashboard-home-environment-section .dashboard-home-environment-metric.dashboard-home-environment-metric-hero")
         self.assertIn("grid-template-columns: auto auto minmax(0, 1fr);", hero)
         self.assertNotIn("grid-template-rows", hero)
 
-    def test_circles_keep_the_site_wide_size(self):
-        body = rule(".dashboard-home-environment-circle")
+    def test_readings_are_three_by_two_and_sit_right_of_the_text_when_wide(self):
+        self.assertIn("grid-template-columns: repeat(3, minmax(0, 1fr));", rule(".dashboard-home-environment-gauges"))
+        wide = CSS[CSS.index("@container home-column (min-width: 34rem) {\n  .dashboard-home .dashboard-home-environment-section"):]
+        wide = wide[:wide.index("\n}\n")]
+        self.assertIn('grid-template-areas: "hero hero" "forecast gauges" "rooms gauges";', wide)
+        self.assertIn("grid-template-columns: minmax(0, 1fr);", wide)
+
+    def test_each_round_is_the_site_wide_circle_under_its_arc(self):
+        body = rule(".dashboard-home-environment-round")
         self.assertIn("inline-size: var(--control-size);", body)
         self.assertIn("block-size: var(--control-size);", body)
+        self.assertIn("border-radius: 50%;", body)
+        self.assertIn("var(--mode-circle-idle)", body)
+        ring = rule(".dashboard-home-environment-ring")
+        self.assertIn("calc(var(--control-size) * 72 / 44)", ring)
+        self.assertIn("calc(var(--control-size) * 58 / 44)", ring)
 
-    def test_the_room_band_reaches_the_card_foot_in_the_band_colour(self):
-        self.assertIn("padding-block-end: 0;", rule(".dashboard-home .dashboard-home-environment-section"))
-        band = rule(".dashboard-home-environment-rooms")
-        self.assertIn("background: var(--dashboard-band-bg, var(--dashboard-footer-bg));", band)
-        self.assertIn("margin-inline: calc(1px - var(--outer-space));", band)
+    def test_the_arc_has_no_glow_and_the_sun_is_a_plain_dot(self):
+        self.assertNotIn("drop-shadow", rule(".dashboard-home-environment-sun-dot") if ".dashboard-home-environment-sun-dot {" in CSS else "")
+        self.assertNotIn("drift", CSS)
 
-    def test_the_clouds_turn_slowly_unless_motion_is_reduced(self):
-        self.assertIn("animation: dashboard-home-environment-drift 180s linear infinite;",
-                      rule(".dashboard-home-environment-drift"))
-        self.assertIn("@media (prefers-reduced-motion: reduce) {\n  .dashboard-home-environment-drift {\n"
-                      "    animation: none;", CSS)
+    def test_each_room_is_its_own_box_in_the_band_colour(self):
+        room = rule(".dashboard-home-environment-room")
+        self.assertIn("background: var(--dashboard-band-bg, var(--dashboard-footer-bg));", room)
+        self.assertIn("padding: var(--outer-space);", room)
+        self.assertIn("border-radius: var(--inner-radius);", room)
+        self.assertIn("gap: var(--inner-space);", rule(".dashboard-home-environment-rooms"))
+        self.assertNotIn("padding-block-end: 0;", rule(".dashboard-home .dashboard-home-environment-section"))
 
-    def test_the_parts_are_spaced_like_the_media_cards(self):
-        self.assertIn("gap: var(--outer-space);", rule(".dashboard-home .dashboard-home-environment-section"))
-
-    def test_the_arc_stands_as_tall_as_a_row_of_buttons(self):
-        self.assertIn("block-size: calc(var(--control-size) * 2);", rule("\n.dashboard-home-environment-sky"))
-        self.assertNotIn("border", rule(".dashboard-home-environment-arc"))
-        self.assertIn("inline-size: min(100%, calc(var(--control-size) * 8));", rule("\n.dashboard-home-environment-sky"))
-
-    def test_the_percentage_rings_are_teal_and_the_leaf_is_green(self):
-        self.assertIn('[data-environment-gauge="precip"] .dashboard-home-environment-ring {\n  color: var(--tetrad-teal);', CSS)
+    def test_the_rings_take_their_colour_from_the_reading(self):
+        self.assertIn(".dashboard-home-environment-fill {\n  stroke: var(--gauge-color, var(--tetrad-teal));", CSS)
         leaf = rule('.dashboard-home-environment-section [data-environment-gauge="air_quality"] .dashboard-home-environment-glyph')
         self.assertIn("color: var(--tetrad-green);", leaf)
-        self.assertIn("color: var(--environment-aqi-color, var(--normal));",
-                      rule('[data-environment-gauge="air_quality"] .dashboard-home-environment-ring'))
-
-    def test_the_droplets_are_white_and_ocean_blue_on_light(self):
-        self.assertIn('.dashboard-home-environment-room-humidity .koti-icon {\n  color: #fff;', CSS)
-        self.assertIn('[data-theme="light"] .dashboard-home-environment-section .dashboard-home-environment-room-humidity '
-                      '.koti-icon {\n  color: #1F5C99;', CSS)
+        self.assertIn("--gauge-color: var(--environment-aqi-color, var(--normal));", rule('[data-environment-gauge="air_quality"]'))
 
     def test_the_umbrella_is_white_black_on_light_with_a_brown_handle(self):
         self.assertIn("fill: #fff;", rule("\n.dashboard-home-environment-umbrella-canopy"))
         self.assertIn("fill: #000;", rule('[data-theme="light"] .dashboard-home-environment-umbrella-canopy'))
         self.assertIn("fill: #B07A50;", rule(".dashboard-home-environment-umbrella-handle"))
-        # Only the rings' own drawings are laid over the circle; the umbrella sits in its middle.
-        self.assertIn(".dashboard-home-environment-ring > svg:not(.dashboard-home-environment-glyph) {", CSS)
+
+    def test_the_parts_are_spaced_like_the_media_cards(self):
+        self.assertIn("gap: var(--outer-space);", rule(".dashboard-home .dashboard-home-environment-section"))
+
+    def test_the_droplets_are_white_and_ocean_blue_on_light(self):
+        self.assertIn('.dashboard-home-environment-room-humidity .koti-icon {\n  color: #fff;', CSS)
+        self.assertIn('[data-theme="light"] .dashboard-home-environment-section .dashboard-home-environment-room-humidity '
+                      '.koti-icon {\n  color: #1F5C99;', CSS)
 
     def test_the_globe_has_a_darker_sea(self):
         globe = rule('.dashboard-home-environment-section [data-environment-gauge="cloud"] .dashboard-home-environment-glyph')
