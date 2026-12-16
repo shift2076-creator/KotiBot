@@ -52,6 +52,7 @@ REFRESH_WAITS = (3, 5, 8, 12, 20, 30)
 MAX_JSON_BYTES = 8 * 1024 * 1024
 
 _TITLE_YEAR = re.compile(r"^(?P<title>.*?)\s*\((?P<year>(?:18|19|20)\d\d)\)")
+_FILM_FOLDER = re.compile(r"^(?P<folder>.+ \((?:18|19|20)\d\d\))")
 _RECORDING = re.compile(r"^(\d{4}-\d\d-\d\d) (\d\d)-(\d\d)-(\d\d)\s*(.*)$")
 _FOLDER_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.()-]{0,59}$")
 
@@ -92,6 +93,12 @@ def title_and_year(name):
 
 def title_key(title):
     return "".join(ch for ch in title.casefold() if ch.isalnum())
+
+
+def film_folder(name):
+    """The ``Title (Year)`` folder a video belongs in, from its file name; None when the name has no year."""
+    match = _FILM_FOLDER.match(Path(name).stem)
+    return match["folder"] if match else None
 
 
 def clean_upload_name(value):
@@ -507,7 +514,8 @@ class VideoLibrary:
         if not isinstance(size, int) or isinstance(size, bool) or size <= 0:
             raise VideoError("file_empty")
 
-        target = folder["path"] / name
+        # Jellyfin wants one folder per film: "Title (Year)/Title (Year).ext", parts and extras beside it.
+        target = folder["path"] / (film_folder(name) or "") / name
 
         with self._lock:
             self._drop_stale_parts(folder["path"])
@@ -586,6 +594,7 @@ class VideoLibrary:
                 raise VideoError("file_exists", 409)
 
             try:
+                item["target"].parent.mkdir(exist_ok=True)
                 os.chmod(item["part"], 0o644)
                 os.replace(item["part"], item["target"])
             except OSError:

@@ -172,6 +172,42 @@ class UploadAndDeleteTests(LibraryCase):
         self.assertEqual(caught.exception.status, 507)
 
 
+class FilmFolderTests(LibraryCase):
+    def test_a_name_with_a_year_goes_into_its_own_folder_with_parts_beside_it(self):
+        self.upload("Salem's Lot (1979) - part a.mkv", b"aa")
+        self.upload("Salem's Lot (1979) - part b.mkv", b"bb")
+        folder = self.videos / "Salem's Lot (1979)"
+        self.assertEqual(sorted(path.name for path in folder.iterdir()),
+                         ["Salem's Lot (1979) - part a.mkv", "Salem's Lot (1979) - part b.mkv"])
+        self.assertEqual([path.name for path in self.videos.iterdir()], ["Salem's Lot (1979)"])
+        self.assertEqual(self.jellyfin.updates[0][0], "/media/videos/Salem's Lot (1979)/Salem's Lot (1979) - part a.mkv")
+
+    def test_a_name_without_a_year_stays_loose(self):
+        self.upload("holiday.mp4", b"x")
+        self.assertTrue((self.videos / "holiday.mp4").is_file())
+
+    def test_the_uploader_can_delete_it_and_the_empty_folder_goes(self):
+        self.upload("Film (1950).mp4", b"x")
+        video = self.by_file()["Film (1950).mp4"]
+        self.assertTrue(video["can_delete"])
+        self.library.delete(video["id"], "ann@example.com", False)
+        self.assertFalse((self.videos / "Film (1950)").exists())
+
+    def test_the_same_film_twice_is_refused(self):
+        self.upload("Film (1950).mp4", b"x")
+        with self.assertRaises(VideoError) as caught:
+            self.upload("Film (1950).mp4", b"y")
+        self.assertEqual(caught.exception.status, 409)
+
+    def test_film_folder_names(self):
+        from subsystems.media.video_library import film_folder
+        self.assertEqual(film_folder("It (1990).mkv"), "It (1990)")
+        self.assertEqual(film_folder("It (1990) - extras.mkv"), "It (1990)")
+        self.assertEqual(film_folder("Creepshow (1982)-behindthescenes.mkv"), "Creepshow (1982)")
+        self.assertIsNone(film_folder("holiday.mp4"))
+        self.assertIsNone(film_folder("(1990).mp4"))
+
+
 class RefreshOnUploadTests(LibraryCase):
     def upload_with(self, refresh, name="Film (1950).mp4"):
         folder = self.library.folders()[0]["id"]
@@ -181,8 +217,8 @@ class RefreshOnUploadTests(LibraryCase):
     def test_an_upload_asks_for_a_refresh_only_when_switched_on(self):
         self.assertTrue(self.upload_with(True)["done"])
         self.assertTrue(self.jellyfin.refresh_done.wait(2))
-        self.assertEqual(self.jellyfin.refreshed, ["/media/videos/Film (1950).mp4"])
-        self.assertEqual(self.jellyfin.updates, [("/media/videos/Film (1950).mp4", "Created")])
+        self.assertEqual(self.jellyfin.refreshed, ["/media/videos/Film (1950)/Film (1950).mp4"])
+        self.assertEqual(self.jellyfin.updates, [("/media/videos/Film (1950)/Film (1950).mp4", "Created")])
 
     def test_off_or_anything_but_true_asks_for_no_refresh(self):
         for value in (False, None, "yes", 1):
