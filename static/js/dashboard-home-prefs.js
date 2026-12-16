@@ -1,7 +1,7 @@
 "use strict";
 
 // What this person shows on Home: the two parts of the five media cards, and how many rows each Recently added
-// section and the Documents card have, and whether the Weather card reads in words. The choices come with the page (window.KOTIBOT_HOME_PREFS) and are stored on the person's
+// section and the Documents card have, whether the Weather card reads in words, and which rooms it shows. The choices come with the page (window.KOTIBOT_HOME_PREFS) and are stored on the person's
 // account by /api/security/my-dashboard. Where the cards sit and which are hidden is dashboard-layout.js; this
 // file describes Home to it, and draws the cards' title menus.
 (function () {
@@ -41,6 +41,7 @@
 
     if (documents >= 1 && documents <= MAX_ROWS) prefs.rows.documents = Math.floor(documents);
     prefs.fuzzy = from.fuzzy === true;
+    prefs.zones_off = Array.isArray(from.zones_off) ? from.zones_off.filter(name => typeof name === "string") : [];
 
     return prefs;
   }
@@ -57,6 +58,11 @@
   function apply(card, part, value) {
     if (part === "fuzzy") {
       prefs.fuzzy = value;
+      return;
+    }
+
+    if (part === "zones_off") {
+      prefs.zones_off = Array.isArray(value) ? value.slice() : [];
       return;
     }
 
@@ -114,7 +120,10 @@
         if (sync && shows(id) && (!card || id === card || MEDIA.includes(id))) window[sync]?.(home);
       });
       columns(home);
-      if (card === "weather") window.renderDashboardHome?.();
+      if (card === "weather") {
+        window.renderDashboardHome?.();
+        window.renderMatterEnvironmentSettingsModal?.();
+      }
     }
 
     document.querySelectorAll?.("[data-home-tool]").forEach(button => {
@@ -336,31 +345,7 @@
 
   let organizer = null;
 
-  // Exact figures or plain words on the Weather card.
-  function drawReadings() {
-    const host = document.getElementById?.("dashboardHomeCardsReadings");
-
-    if (!host) return;
-
-    const words = el("span", "", "Weather readings");
-    const group = el("span", "dashboard-home-cards-readings-choice");
-
-    group.setAttribute("role", "group");
-    group.setAttribute("aria-label", "Weather readings");
-    [["Exact", false], ["Fuzzy", true]].forEach(([name, value]) => {
-      const choose = el("button", "dashboard-home-cards-readings-btn", name);
-
-      choose.type = "button";
-      choose.setAttribute("aria-pressed", String(prefs.fuzzy === value));
-      choose.addEventListener("click", () => set("weather", "fuzzy", value));
-      group.appendChild(choose);
-    });
-    host.replaceChildren(words, group);
-  }
-
   function drawPage() {
-    drawReadings();
-
     const host = document.getElementById?.("dashboardHomeCardsList");
 
     if (!host || !window.dashboardOrganizer) return;
@@ -383,6 +368,8 @@
     rows,
     documentRows: () => prefs.rows.documents || 0,
     fuzzy: () => prefs.fuzzy,
+    zoneShown: name => !prefs.zones_off.includes(String(name)),
+    zonesOff: () => prefs.zones_off.slice(),
     set,
     key: () => JSON.stringify(prefs)
   };

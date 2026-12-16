@@ -142,3 +142,14 @@ test('weather words are off until chosen, then applied and sent', async () => {
   await saving;
   assert.deepEqual(sent, [['/api/security/my-dashboard', { card: 'weather', part: 'fuzzy', value: true }]]);
 });
+
+test('weather zones show until turned off, then are applied and sent', async () => {
+  const { prefs, sent } = load({}, [{ ok: true, prefs: { zones_off: ['Garage'] } }]);
+
+  assert.equal(prefs.zoneShown('Garage'), true);
+  const saving = prefs.set('weather', 'zones_off', ['Garage']);
+  assert.equal(prefs.zoneShown('Garage'), false);
+  assert.deepEqual(prefs.zonesOff(), ['Garage']);
+  await saving;
+  assert.deepEqual(sent, [['/api/security/my-dashboard', { card: 'weather', part: 'zones_off', value: ['Garage'] }]]);
+});

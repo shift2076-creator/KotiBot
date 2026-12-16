@@ -348,14 +348,14 @@
           <div class="modal-shell" role="dialog" aria-modal="true" aria-labelledby="matterEnvironmentSettingsModalTitle">
             <div class="modal-head">
               <div class="modal-title-wrap">
-                <div id="matterEnvironmentSettingsModalTitle" class="modal-title">Environment Settings</div>
+                <div id="matterEnvironmentSettingsModalTitle" class="modal-title">Weather</div>
               </div>
 
               <button
                 class="modal-close"
                 type="button"
                 data-dashboard-action="hide-environment-settings"
-                aria-label="Close environment settings"
+                aria-label="Close weather settings"
               >
                 ${window.dashboardIconHtml("close")}
               </button>
@@ -534,6 +534,63 @@
     `;
   }
 
+  // The rooms the Weather card can show, by the name it gives them.
+  function environmentZoneNames(snapshot) {
+    const names = [];
+
+    environmentIndoorDevices(snapshot).forEach(device => {
+      const zone = String(device.zone_name || "").trim();
+      const name = (zone === "Unassigned" ? "" : zone) || String(device.name || "Sensor");
+
+      if (!names.includes(name)) names.push(name);
+    });
+
+    return names;
+  }
+
+  function environmentChoiceHtml(label, on, attrs) {
+    return `<button class="settings-item ${on ? "active" : ""}" type="button" aria-pressed="${on ? "true" : "false"}" ${attrs}>${label}</button>`;
+  }
+
+  function environmentCardSettingsHtml(snapshot) {
+    const prefs = window.dashboardHomePrefs;
+    const fuzzy = prefs?.fuzzy?.() === true;
+    const zones = environmentZoneNames(snapshot);
+
+    return `
+      <div class="modal-section-title">Readings</div>
+      <div class="client-menu-actions environment-temperature-actions">
+        ${environmentChoiceHtml("Exact", !fuzzy, 'data-dashboard-action="set-weather-readings" data-fuzzy="false"')}
+        ${environmentChoiceHtml("Fuzzy", fuzzy, 'data-dashboard-action="set-weather-readings" data-fuzzy="true"')}
+      </div>
+      ${zones.length ? `
+        <div class="modal-section-title environment-location-title">Zones</div>
+        <div class="environment-zone-list">
+          ${zones.map(name => `
+            <button class="settings-item environment-zone-btn ${prefs?.zoneShown?.(name) === false ? "" : "active"}" type="button" aria-pressed="${prefs?.zoneShown?.(name) === false ? "false" : "true"}" data-dashboard-action="toggle-weather-zone" data-zone="${envEscAttr(name)}">
+              <span>${envEsc(name)}</span>
+              <span class="koti-icon koti-fa-check environment-zone-check" aria-hidden="true"></span>
+            </button>
+          `).join("")}
+        </div>
+      ` : ""}
+    `;
+  }
+
+  window.setWeatherReadings = function (fuzzy) {
+    window.dashboardHomePrefs?.set?.("weather", "fuzzy", fuzzy === true);
+  };
+
+  window.toggleWeatherZone = function (name) {
+    const prefs = window.dashboardHomePrefs;
+    if (!prefs) return;
+
+    const off = prefs.zonesOff().filter(item => item !== name);
+    if (prefs.zoneShown(name)) off.push(name);
+
+    prefs.set("weather", "zones_off", off);
+  };
+
   function environmentSettingsHtml(snapshot = envSnapshot()) {
     const settings = snapshot.settings || {};
     const zipCode = String(settings.zip_code || settings.zipCode || "").replace(/\D/g, "").slice(0, 5);
@@ -541,7 +598,9 @@
 
     return `
       <section id="matterEnvironmentSettingsSection" class="modal-section environment-settings-section">
-        <div class="modal-section-title">Temperature Units</div>
+        ${environmentCardSettingsHtml(snapshot)}
+
+        <div class="modal-section-title environment-location-title">Temperature Units</div>
 
         <div class="client-menu-actions environment-temperature-actions">
           <button

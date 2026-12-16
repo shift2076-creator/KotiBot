@@ -77,6 +77,15 @@ class EnvironmentTileLayout(unittest.TestCase):
         section = CSS[CSS.index("Home weather tile only"):CSS.index(".dashboard-home-environment-metric {")]
         self.assertEqual(section.count("var(--dashboard-title-size)"), 1)
 
+    def test_the_weather_settings_are_a_breadcrumb_page_not_a_window(self):
+        pages = (ROOT / "static/js/dashboard-settings-pages.js").read_text()
+        self.assertIn('matterEnvironmentSettingsModal: ["Weather", ROOT, "hideMatterEnvironmentSettings"],', pages)
+        self.assertIn('data-dashboard-action="show-environment-settings" title="Weather settings"', JS)
+        render = (ROOT / "subsystems/environment/static/js/environment-render.js").read_text()
+        for action in ("set-weather-readings", "toggle-weather-zone"):
+            self.assertIn(f'data-dashboard-action="{action}"', render)
+        self.assertNotIn("dashboardHomeCardsReadings", JS)
+
     def test_the_new_glyphs_are_registered(self):
         icons = (ROOT / "static/css/kotibot-icons.css").read_text()
         for name in ("earth-americas",):

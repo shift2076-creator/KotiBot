@@ -45,6 +45,25 @@ test('the tile runs hero, forecast, gauges, rooms', () => {
   assert.match(html, /This Afternoon: Mostly &lt;sunny>\./);
 });
 
+test('the title row carries the settings button, and the tile is a div so the button can sit in it', () => {
+  const html = load(snapshot).dashboardHomeEnvironmentLoadingSection();
+  assert.match(html, /^\s*<div class="dashboard-home-card dashboard-home-environment-section" role="button" tabindex="0"/);
+  assert.match(html, /environment-head[\s\S]*metric-hero[\s\S]*data-dashboard-action="show-environment-settings"[\s\S]*koti-fa-ellipsis-vertical[\s\S]*environment-forecast/);
+});
+
+test('a zone turned off in the settings is left off the card', () => {
+  const two = { ...snapshot, indoor: { devices: [
+    { name: 'T310 A', zone_name: 'Living Room', temperature_f: 70, humidity_percent: 41 },
+    { name: 'T310 B', zone_name: 'Garage', temperature_f: 50, humidity_percent: 60 }] } };
+  const ctx = load(two);
+  assert.match(ctx.dashboardHomeEnvironmentLoadingSection(), /Garage/);
+  ctx.window.dashboardHomePrefs = { zoneShown: name => name !== 'Garage' };
+  const html = ctx.dashboardHomeEnvironmentLoadingSection();
+  assert.ok(html.includes('Living Room') && !html.includes('Garage'));
+  ctx.window.dashboardHomePrefs = { zoneShown: () => false };
+  assert.ok(!ctx.dashboardHomeEnvironmentLoadingSection().includes('environment-rooms'));
+});
+
 const noon = (sun.sunrise + sun.sunset) / 2;
 const gaugesAt = (outdoor, now = noon, air = { aqi: 38, label: 'Good' }, fuzzy = false) =>
   load().dashboardHomeEnvironmentGaugesHtml({ outdoor, air_quality: air, sun }, now, fuzzy);

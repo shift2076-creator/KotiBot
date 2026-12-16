@@ -1,4 +1,4 @@
-"""What each person shows on Home: which cards, which parts of the media cards, how many rows, and weather words.
+"""What each person shows on Home: which cards, which parts of the media cards, how many rows, weather words and zones.
 
 Only choices that differ from the default are stored, so an account that never opens the page keeps nothing.
 """
@@ -7,6 +7,8 @@ CARDS = ("scenes", "security", "documents", "feed", "arcade", "jukebox", "librar
 MEDIA = ("arcade", "jukebox", "library", "photos", "theater")
 ROWS = ("arcade_added", "jukebox_added", "library_added", "photos_added", "theater_added")
 MAX_ROWS = 5
+MAX_ZONES = 50
+MAX_ZONE_NAME = 80
 # part -> (stored list, the cards it applies to)
 SHOWN = {"card": ("hidden", CARDS), "now": ("now_off", MEDIA), "added": ("added_off", MEDIA)}
 
@@ -33,7 +35,24 @@ def public_prefs(saved):
     # The Weather card reads in exact figures unless this person chose words.
     prefs["fuzzy"] = saved.get("fuzzy") is True
 
+    # Every room shows on the Weather card unless this person turned it off, by the name the card shows.
+    prefs["zones_off"] = clean_zones(saved.get("zones_off"))
+
     return prefs
+
+
+def clean_zones(names):
+    """The zone names in a list, once each, in order. Anything else reads as none."""
+    if not isinstance(names, list):
+        return []
+
+    clean = []
+
+    for name in names:
+        if isinstance(name, str) and name.strip() and len(name.strip()) <= MAX_ZONE_NAME and name.strip() not in clean:
+            clean.append(name.strip())
+
+    return clean[:MAX_ZONES]
 
 
 def changed_prefs(saved, card, part, value):
@@ -57,6 +76,13 @@ def changed_prefs(saved, card, part, value):
             raise ValueError("unknown dashboard setting")
 
         prefs["fuzzy"] = value
+    elif card == "weather" and part == "zones_off":
+        if not isinstance(value, list) or len(value) > MAX_ZONES or not all(
+            isinstance(name, str) and len(name.strip()) <= MAX_ZONE_NAME for name in value
+        ):
+            raise ValueError("unknown dashboard setting")
+
+        prefs["zones_off"] = clean_zones(value)
     elif part in SHOWN:
         key, cards = SHOWN[part]
 
@@ -90,5 +116,8 @@ def stored_prefs(prefs):
 
     if prefs["fuzzy"]:
         saved["fuzzy"] = True
+
+    if prefs["zones_off"]:
+        saved["zones_off"] = prefs["zones_off"]
 
     return saved

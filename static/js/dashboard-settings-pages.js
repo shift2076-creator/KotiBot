@@ -21,6 +21,7 @@
     dashboardHomeLightingModal: ["Scenes", ROOT, "hideDashboardHomeLightingSettings"],
     dashboardHomeLightingAutomationModal: ["", "dashboardHomeLightingModal", "hideDashboardHomeLightingAutomationEditor"],
     dashboardJobsModal: ["Jobs", ROOT, "hideDashboardJobsModal"],
+    matterEnvironmentSettingsModal: ["Weather", ROOT, "hideMatterEnvironmentSettings"],
     dashboardMatterSettingsModal: ["Matter", ROOT, "hideDashboardMatterSettingsModal"],
     dashboardMatterRecommissionModal: ["Recommission", "dashboardMatterSettingsModal", "hideDashboardMatterRecommissionModal"],
     dashboardNetworkModal: ["Network", ROOT, "hideDashboardNetworkModal"],

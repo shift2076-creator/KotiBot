@@ -484,6 +484,14 @@
       window.hideMatterEnvironmentSettings?.();
       return true;
     },
+    "set-weather-readings": (el) => {
+      window.setWeatherReadings?.(el.dataset.fuzzy === "true");
+      return true;
+    },
+    "toggle-weather-zone": (el) => {
+      window.toggleWeatherZone?.(el.dataset.zone || "");
+      return true;
+    },
     "set-environment-temp-unit": (el) => {
       window.setMatterEnvironmentTemperatureUnit?.(el.dataset.unit);
       return true;

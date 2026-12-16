@@ -14,7 +14,6 @@ window.ensureDashboardAppearanceModalShells = function () {
             </button>
           </div>
           <div class="modal-body">
-            <div id="dashboardHomeCardsReadings" class="dashboard-home-cards-readings"></div>
             <div id="dashboardHomeCardsList" class="dashboard-layout"></div>
           </div>
         </div>
@@ -2613,8 +2612,13 @@ function dashboardHomeEnvironmentRoomsHtml(snapshot) {
     return zone === "Unassigned" ? "" : zone;
   };
 
-  const rows = devices.map((device) => {
-    const name = zoneOf(device) || String(device.name || "Sensor");
+  const nameOf = (device) => zoneOf(device) || String(device.name || "Sensor");
+  const shown = devices.filter((device) => window.dashboardHomePrefs?.zoneShown?.(nameOf(device)) !== false);
+
+  if (!shown.length) return "";
+
+  const rows = shown.map((device) => {
+    const name = nameOf(device);
     const match = DASHBOARD_HOME_ENVIRONMENT_ROOM_ICONS.find(([pattern]) => pattern.test(name));
 
     return `
@@ -2641,7 +2645,8 @@ function dashboardHomeEnvironmentLoadingSection() {
   const forecastName = String(outdoor.forecast_name || "").trim();
 
   return `
-    <button class="dashboard-home-card dashboard-home-environment-section" type="button" data-dashboard-action="show-environment-modal" aria-label="Open weather and conditions"${aqiStyle}>
+    <div class="dashboard-home-card dashboard-home-environment-section" role="button" tabindex="0" data-dashboard-action="show-environment-modal" aria-label="Open weather and conditions"${aqiStyle}>
+      <span class="dashboard-home-environment-head">
       ${dashboardHomeEnvironmentMetricHtml({
         id: "outdoor",
         icon: dashboardHomeEnvironmentIconName("", "outdoor"),
@@ -2650,12 +2655,14 @@ function dashboardHomeEnvironmentLoadingSection() {
         valueReady: outdoorReady,
         hero: true
       })}
+        <button class="ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand dashboard-home-card-search-btn" type="button" data-dashboard-action="show-environment-settings" title="Weather settings" aria-label="Weather settings"><span class="koti-icon koti-fa-ellipsis-vertical"></span></button>
+      </span>
       <span class="dashboard-home-environment-forecast">${forecast
         ? dashboardHomeEnvironmentEsc(forecastName ? `${forecastName}: ${forecast}` : forecast)
         : ""}</span>
       <span class="dashboard-home-environment-gauges">${dashboardHomeEnvironmentGaugesHtml(snapshot, nowSeconds)}</span>
       ${dashboardHomeEnvironmentRoomsHtml(snapshot)}
-    </button>
+    </div>
   `;
 }
 
