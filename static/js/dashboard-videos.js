@@ -345,24 +345,24 @@
     ["Title (Year)-other.mkv", "Other"]
   ];
 
-  function nameRow(pattern, kind, className) {
-    const row = node("div", `videos-option ${className || ""}`.trim());
+  function nameRow(pattern, kind) {
+    const row = node("div", "videos-option");
 
     row.append(node("span", "", pattern), node("span", "videos-muted", kind));
     return row;
   }
 
-  // The popup opens with the common names; "More extras" shows the rest, indented under the Extra row.
+  // The popup opens with the common names; "More extras" shows the rest under the Extra row, all left-aligned.
   function openNaming() {
     dialog("Naming", section => {
       const more = node("div", "videos-names-more");
       const toggle = node("button", "service-button");
-      const head = node("div", "videos-option videos-indent");
+      const head = node("div", "videos-option");
       const chevron = icon("koti-fa-chevron-down");
 
       section.classList.add("videos-names");
       more.hidden = true;
-      more.append(...MORE_EXTRAS.map(([pattern, kind]) => nameRow(pattern, kind, "videos-indent-more")));
+      more.append(...MORE_EXTRAS.map(([pattern, kind]) => nameRow(pattern, kind)));
       toggle.type = "button";
       toggle.setAttribute("aria-expanded", "false");
       toggle.setAttribute("aria-label", "Show more extras");

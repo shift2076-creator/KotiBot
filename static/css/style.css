@@ -6711,14 +6711,6 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   gap: var(--inner-space);
 }
 
-.videos-indent {
-  padding-inline-start: var(--outer-space);
-}
-
-.videos-indent-more {
-  padding-inline-start: calc(var(--outer-space) * 2);
-}
-
 .videos-option {
   display: flex;
   align-items: center;
