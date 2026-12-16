@@ -946,7 +946,6 @@ function revealDashboardNavigation(el) {
 // Office: Contacts (a KotiBot window, so a button) then these, alphabetical.
 const DASHBOARD_ASIDE_SERVICES_TOP = [
   { label: "Documents", icon: "koti-fa-file-lines", service: "documents" },
-  { label: "Photos", icon: "koti-fa-image", service: "photos" },
   { label: "Wiki", icon: "koti-icon-wiki-w", service: "wiki" }
 ];
 
@@ -955,6 +954,7 @@ const DASHBOARD_ASIDE_SERVICES_ENTERTAINMENT = [
   { label: "Arcade", icon: "koti-icon-joystick", service: "arcade" },
   { label: "Jukebox", icon: "koti-fa-itunes-note", service: "jukebox" },
   { label: "Library", icon: "koti-fa-landmark", service: "library" },
+  { label: "Photos", icon: "koti-fa-image", service: "photos" },
   { label: "Theater", icon: "movie", service: "theater" }
 ];
 
@@ -1069,12 +1069,13 @@ window.renderDashboardAside = function () {
 
   el.dataset.asideSignature = asideSignature;
 
-  // Landscape: a footer of groups (smart home, office, media and settings).
+  // Landscape: one honeycomb of icons in groups (Home, Smart Home, Office, Media, Settings) with the
+  // group names underneath; dashboard-aside-layout.js places them.
   // Portrait: the home links and "More" are a tab bar; the other links sit in the More panel.
   // In landscape the panel wrapper has no box and "More" is hidden.
   el.innerHTML = `
     <nav class="aside-nav">
-      <div class="aside-group aside-group-home">
+      <div class="aside-group aside-group-brand">
         <button
           id="asideHomeLogoToggle"
           data-aside="home"
@@ -1087,7 +1088,9 @@ window.renderDashboardAside = function () {
           <span class="aside-circle">${window.dashboardIconHtml("kotibot", "aside-home-icon")}</span>
           <span class="aside-label">Home</span>
         </button>
+      </div>
 
+      <div class="aside-group aside-group-home ${combinedView ? "aside-group-combined" : ""}">
 ${combinedView ? `
         <button
           id="asideRenderSmartHomeToggle"
@@ -1098,7 +1101,7 @@ ${combinedView ? `
           aria-label="Smart Home"
           data-dashboard-action="aside-render-smarthome"
         >
-          <span class="aside-circle">${window.dashboardIconHtml("koti-fa-table-cells-large")}</span>
+          <span class="aside-circle">${window.dashboardIconHtml("kotibot", "aside-smarthome-icon")}</span>
           <span class="aside-label">Smart Home</span>
         </button>
 ` : `
@@ -1154,6 +1157,7 @@ ${combinedView ? `
           <span class="aside-circle">${window.dashboardIconHtml("koti-fa-grip")}</span>
           <span class="aside-label">More</span>
         </button>
+${combinedView ? "" : '        <span class="aside-group-title">Smart Home</span>'}
       </div>
 
       <div id="asideMoreSheet" class="aside-sheet" popover>
@@ -1170,10 +1174,12 @@ ${combinedView ? `
           <span class="aside-label">Contacts</span>
         </button>
         ${dashboardAsideServiceLinksHtml(DASHBOARD_ASIDE_SERVICES_TOP)}
+        <span class="aside-group-title">Office</span>
       </div>
 
       <div class="aside-group aside-group-entertainment">
         ${dashboardAsideServiceLinksHtml(DASHBOARD_ASIDE_SERVICES_ENTERTAINMENT)}
+        <span class="aside-group-title">Media</span>
       </div>
 
       <div class="aside-group aside-group-settings">
@@ -1194,6 +1200,7 @@ ${combinedView ? `
     </nav>
   `;
 
+  window.layoutDashboardAside?.(el);
   revealDashboardNavigation(el);
 };
 

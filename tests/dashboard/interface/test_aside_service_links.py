@@ -18,23 +18,23 @@ class AsideServiceLinksTests(unittest.TestCase):
     def test_services_and_their_targets(self):
         top = self._list("DASHBOARD_ASIDE_SERVICES_TOP")
         ent = self._list("DASHBOARD_ASIDE_SERVICES_ENTERTAINMENT")
-        # Office is Contacts (a button), then these; Media is alphabetical.
-        self.assertEqual(re.findall(r'label: "([^"]+)"', top), ["Documents", "Photos", "Wiki"])
-        self.assertEqual(re.findall(r'label: "([^"]+)"', ent), ["Arcade", "Jukebox", "Library", "Theater"])
+        # Office is Contacts (a button), then these; Media is alphabetical and includes Photos.
+        self.assertEqual(re.findall(r'label: "([^"]+)"', top), ["Documents", "Wiki"])
+        self.assertEqual(re.findall(r'label: "([^"]+)"', ent), ["Arcade", "Jukebox", "Library", "Photos", "Theater"])
         self.assertNotIn("DASHBOARD_ASIDE_SERVICES_WIKI", self.render)
         self.assertIn('data-dashboard-action="show-contacts"', self.render[self.render.index('aside-group-docs">'):])
         self.assertIn('service: "wiki"', top)
         self.assertIn('service: "documents"', top)
-        self.assertIn('service: "photos"', top)
-        for target in ('service: "library"', 'service: "arcade"', 'service: "jukebox"', 'service: "theater"'):
+        for target in ('service: "library"', 'service: "arcade"', 'service: "jukebox"', 'service: "theater"', 'service: "photos"'):
             self.assertIn(target, ent)
 
     def test_nav_groups_and_order(self):
         nav = self.render[self.render.index('<nav class="aside-nav">'):]
         nav = nav[:nav.index("</nav>")]
         order = [
-            nav.index("aside-group-home"),
+            nav.index("aside-group-brand"),
             nav.index('id="asideHomeLogoToggle"'),
+            nav.index("aside-group-home"),
             nav.index('id="asideRenderSensorsToggle"'),
             nav.index("dashboardAsideServiceLinksHtml(DASHBOARD_ASIDE_SERVICES_TOP)"),
             nav.index("dashboardAsideServiceLinksHtml(DASHBOARD_ASIDE_SERVICES_ENTERTAINMENT)"),
@@ -45,7 +45,9 @@ class AsideServiceLinksTests(unittest.TestCase):
         self.assertNotIn('<div class="aside-group ', wiki)
         self.assertNotIn("aside-brand-subtitle", self.render)
         self.assertEqual(order, sorted(order))
-        self.assertEqual(nav.count('class="aside-group '), 4)
+        self.assertEqual(nav.count('class="aside-group '), 5)
+        # Each category is named once, under its group; Home and Settings have no name.
+        self.assertEqual(re.findall(r'<span class="aside-group-title">([^<]+)</span>', nav), ["Smart Home", "Office", "Media"])
         # The brand lives in the page header, not the footer.
         self.assertNotIn("aside-brand", nav)
         self.assertNotIn("aside-double-space", self.render)
@@ -64,8 +66,8 @@ class AsideServiceLinksTests(unittest.TestCase):
         self.assertIn("order: 2;", landscape)
         self.assertIn("flex-direction: column;", landscape)
         self.assertIn(".dashboard-home-hero {\n    display: none;", landscape)
-        self.assertEqual(landscape.count("--aside-columns: 2;"), 1)
-        for token in ("--outer-space", "--inner-space", "--control-size"):
+        self.assertNotIn("--aside-columns", css)
+        for token in ("--space", "--control-size"):
             self.assertIn(token, landscape)
         # Only the 1px hairlines are fixed sizes; every other size comes from the tokens.
         self.assertNotRegex(landscape, r"(?<![\d.])(?!1px)\d+(?:\.\d+)?px")
@@ -78,20 +80,36 @@ class AsideServiceLinksTests(unittest.TestCase):
                             "aspect-ratio: 1 / 1;", "object-fit: contain;"):
             self.assertIn(declaration, rule)
 
-    def test_footer_collapses_by_its_own_width(self):
+    def test_footer_is_one_honeycomb_placed_by_the_layout_module(self):
         css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
         block = css[css.index("Navigation footer (landscape)"):]
-        self.assertIn("container: koti-footer / inline-size;", block)
-        self.assertIn("minmax(max-content, calc(var(--control-size) * 2.2))", block)
-        stacked = block[block.index("@container koti-footer (max-width: 50.5rem)"):]
-        stacked = stacked[:stacked.index("@container koti-footer (max-width: 34.5rem)")]
-        self.assertIn("flex-wrap: wrap;", stacked)
-        # The title stays under the logo and there is no rule line below the brand row.
-        self.assertNotIn("flex-direction: row;", stacked)
-        self.assertNotIn("border-block-end", stacked)
-        grid = block[block.index("@container koti-footer (max-width: 34.5rem)"):]
-        self.assertIn("grid-template-columns: repeat(4, minmax(0, 1fr));", grid)
-        self.assertIn("repeat(var(--aside-columns, 1), minmax(max-content, 1fr))", stacked)
+        landscape = block[block.index("@media (min-aspect-ratio: 2/3)"):]
+        self.assertIn("column-gap: var(--space);", landscape)
+        self.assertIn("left: var(--x, 0);", landscape)
+        self.assertIn("top: var(--y, 0);", landscape)
+        self.assertNotIn("@container koti-footer", css)
+        # The per-icon labels are portrait only; the group names are landscape only.
+        self.assertIn(".aside-group .aside-label {\n    display: none;", landscape)
+        self.assertIn(".aside-group-title {\n  display: none;", block)
+        index = (ROOT / "templates/index.html").read_text(encoding="utf-8")
+        self.assertLess(index.index("dashboard-aside-layout.js"), index.index("dashboard-render.js"))
+        self.assertIn("window.layoutDashboardAside?.(el);", self.render)
+
+    def test_combined_smart_home_is_the_yellow_mark_with_no_name_and_is_centred(self):
+        nav = self.render[self.render.index('<nav class="aside-nav">'):]
+        nav = nav[:nav.index("</nav>")]
+        self.assertIn('aside-group-home ${combinedView ? "aside-group-combined" : ""}', nav)
+        self.assertIn('dashboardIconHtml("kotibot", "aside-smarthome-icon")', nav)
+        self.assertIn('${combinedView ? "" : \'        <span class="aside-group-title">Smart Home</span>\'}', nav)
+        layout = (ROOT / "static/js/dashboard-aside-layout.js").read_text(encoding="utf-8")
+        self.assertIn(".aside-group-brand, .aside-group-combined, .aside-group-settings", layout)
+        css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
+        self.assertIn('background: url("/static/img/favicons/kotibot-smart-home.svg") center / contain no-repeat;', css)
+        svg = (ROOT / "static/img/favicons/kotibot-smart-home.svg").read_text(encoding="utf-8")
+        for colour in ("#A38800", "#4BC6C6", "#F4F8F8", "#007A7A", "#E8A800"):
+            self.assertIn(colour, svg)
+        # The eyes are still there: pupils drawn under the lids.
+        self.assertIn('<circle cx="365" cy="638" r="82.5" fill="#0F0F0F"/>', svg)
 
     def test_portrait_is_four_tabs_plus_a_more_panel(self):
         nav = self.render[self.render.index('<nav class="aside-nav">'):]

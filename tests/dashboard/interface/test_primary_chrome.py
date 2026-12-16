@@ -33,11 +33,11 @@ class PrimaryChromeTests(unittest.TestCase):
         for name, colour in (("home", "transparent"), ("arcade", "var(--purple-5)"), ("library", "var(--green-5)"),
                              ("jukebox", "var(--orange-5)"), ("theater", "var(--red-5)"),
                              ("controls", "hsl(120 50% 22%)"), ("monitor", "hsl(253 32% 38%)"),
-                             ("sensors", "hsl(180 55% 17%)"), ("smarthome", "hsl(0 50% 24%)"),
-                             ("documents", "var(--paper)"), ("photos", "var(--paper)"),
-                             ("wiki", "#f1f4f4"), ("contacts", "#f1f4f4"), ("settings", "hsl(0 0% 20%)")):
+                             ("sensors", "hsl(180 55% 17%)"), ("smarthome", "transparent"),
+                             ("documents", "var(--paper)"), ("photos", "var(--paper-teal)"),
+                             ("wiki", "#f1f4f4"), ("contacts", "#f1f4f4"), ("settings", "hsl(0 0% 38%)")):
             self.assertIn('.aside-link[data-aside="%s"] { --aside-circle-bg: %s;' % (name, colour), STYLE)
-        for name, hue in (("documents", "teal"), ("photos", "purple")):
+        for name, hue in (("documents", "teal"),):
             self.assertIn("--aside-circle-bg: var(--paper); --aside-circle-color: var(--paper-%s);" % hue, STYLE)
         render = (CSS_DIR.parent / "js/dashboard-render.js").read_text(encoding="utf-8")
         self.assertEqual(render.count('<span class="aside-circle">'), 9)

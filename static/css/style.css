@@ -409,6 +409,13 @@ body:has(.dashboard-home) {
   mask: none;
 }
 
+/* The Smart Home icon of a combined account is the same mark in its own colours: yellow, shirt and tie. */
+.koti-icon.aside-smarthome-icon::before {
+  background: url("/static/img/favicons/kotibot-smart-home.svg") center / contain no-repeat;
+  -webkit-mask: none;
+  mask: none;
+}
+
 .aside-link.attention {
   color: var(--warning);
 }
@@ -4231,7 +4238,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
       display: none;
     }
 
-    /* Office (four links) above the four media links, then Settings. */
+    /* Office (three links) above the five media links, then Settings. */
     .aside-sheet[popover]:popover-open {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -4251,7 +4258,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
     .aside-sheet .aside-group-entertainment {
       grid-column: 1 / -1;
       grid-row: 2;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       padding-block-start: var(--inner-space);
       border-block-start: 1px solid var(--border);
     }
@@ -4259,7 +4266,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
     .aside-sheet .aside-group-docs {
       grid-column: 1 / -1;
       grid-row: 1;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
     .aside-sheet .aside-group-settings {
@@ -6849,6 +6856,11 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   display: contents;
 }
 
+/* The group names exist in landscape only. */
+.aside-group-title {
+  display: none;
+}
+
 /* The icon's circle exists in landscape only; the portrait tab bar keeps the bare icon. */
 .aside-circle {
   display: contents;
@@ -6887,7 +6899,6 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   }
 
   .dashboard-aside {
-    container: koti-footer / inline-size;
     order: 2;
     position: static;
     inline-size: 100%;
@@ -6910,39 +6921,66 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
     margin-inline: auto;
   }
 
-  /* As the footer narrows, groups give up padding first, then spare column width.
-     A column is never narrower than its label. */
-  .aside-group {
-    display: grid;
-    flex: 0 1 auto;
-    grid-template-columns:
-      repeat(var(--aside-columns, 1), minmax(max-content, calc(var(--control-size) * 2.2)));
-    align-content: start;
-    gap: calc(var(--inner-space) * .5);
-    padding-inline: clamp(calc(var(--inner-space) * .5), 5cqi - 2.25rem, calc(var(--outer-space) * 2));
-  }
-
-  .aside-group-home,
-  .aside-group-entertainment {
-    --aside-columns: 2;
-  }
-
-  /* A combined account has Home and Smart Home only; Smart Home sits under Home. */
-  body[data-smart-home-view="combined"] .aside-group-home {
-    --aside-columns: 1;
+  /* One honeycomb of circles. dashboard-aside-layout.js sets the nav's size and each icon's --x and --y;
+     the gap between neighbouring circles is --space. */
+  .aside-nav {
+    position: relative;
+    display: block;
+    column-gap: var(--space);
+    inline-size: 100%;
+    max-inline-size: none;
+    min-block-size: calc(var(--control-size) * 2.6);
+    margin-inline: auto;
+    transform: scale(var(--aside-scale, 1));
+    transform-origin: top center;
   }
 
   .aside-group .aside-link {
-    flex-direction: column;
-    justify-content: center;
-    gap: calc(var(--inner-space) * .5);
-    min-block-size: calc(var(--control-size) * 1.65);
-    text-align: center;
+    position: absolute;
+    inset-inline-start: auto;
+    left: var(--x, 0);
+    top: var(--y, 0);
+    box-sizing: border-box;
+    inline-size: var(--control-size);
+    block-size: var(--control-size);
+    min-block-size: 0;
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    overflow: visible;
+  }
+
+  .aside-group .aside-link:hover .aside-circle,
+  .aside-group .aside-link:focus-visible .aside-circle {
+    filter: brightness(1.2);
+  }
+
+  .aside-group .aside-link:focus-visible {
+    outline: .125rem solid var(--primary);
+    outline-offset: .125rem;
   }
 
   .aside-group .aside-label {
-    justify-content: center;
-    inline-size: auto;
+    display: none;
+  }
+
+  .aside-group-title {
+    position: absolute;
+    left: var(--x, 0);
+    top: var(--y, 0);
+    transform: translateX(-50%);
+    line-height: 1.3;
+    white-space: nowrap;
+    color: var(--text);
+  }
+
+  .aside-group-title[hidden] {
+    display: none;
+  }
+
+  .aside-group-title:not([hidden]) {
+    display: block;
   }
 
   /* Footer buttons are the standard circle and icon, each in its own colour (owner, 2026-12-11), with no
@@ -6973,47 +7011,18 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   .aside-link[data-aside="controls"] { --aside-circle-bg: hsl(120 50% 22%); --aside-circle-color: #fff; }
   .aside-link[data-aside="monitor"] { --aside-circle-bg: hsl(253 32% 38%); --aside-circle-color: #fff; }
   .aside-link[data-aside="sensors"] { --aside-circle-bg: hsl(180 55% 17%); --aside-circle-color: #fff; }
-  .aside-link[data-aside="smarthome"] { --aside-circle-bg: hsl(0 50% 24%); --aside-circle-color: #fff; }
+  .aside-link[data-aside="smarthome"] { --aside-circle-bg: transparent; }
+  /* No circle: the mark is as large as one. */
+  .aside-circle > .koti-icon.aside-smarthome-icon { --icon-size: var(--control-size); }
   .aside-link[data-aside="documents"] { --aside-circle-bg: var(--paper); --aside-circle-color: var(--paper-teal); }
-  .aside-link[data-aside="photos"] { --aside-circle-bg: var(--paper); --aside-circle-color: var(--paper-purple); }
+  .aside-link[data-aside="photos"] { --aside-circle-bg: var(--paper-teal); --aside-circle-color: #fff; }
   .aside-link[data-aside="arcade"] { --aside-circle-bg: var(--purple-5); --aside-circle-color: #fff; }
   .aside-link[data-aside="library"] { --aside-circle-bg: var(--green-5); --aside-circle-color: #fff; }
   .aside-link[data-aside="jukebox"] { --aside-circle-bg: var(--orange-5); --aside-circle-color: #fff; }
   .aside-link[data-aside="theater"] { --aside-circle-bg: var(--red-5); --aside-circle-color: #fff; }
   .aside-link[data-aside="wiki"] { --aside-circle-bg: #f1f4f4; --aside-circle-color: #2b3030; }
   .aside-link[data-aside="contacts"] { --aside-circle-bg: #f1f4f4; --aside-circle-color: #e8a800; }
-  .aside-link[data-aside="settings"] { --aside-circle-bg: hsl(0 0% 20%); --aside-circle-color: hsl(0 0% 66%); }
-
-  /* Collapsed: the groups wrap into rows. */
-  @container koti-footer (max-width: 50.5rem) {
-    .aside-nav {
-      flex-wrap: wrap;
-      row-gap: calc(var(--outer-space) * 1.5);
-    }
-
-    .aside-nav .aside-group {
-      flex: var(--aside-columns, 1) 1 0;
-      /* Columns fill their share, so the icons stay evenly spaced. */
-      grid-template-columns: repeat(var(--aside-columns, 1), minmax(max-content, 1fr));
-      padding-inline: calc(var(--inner-space) * .35);
-    }
-
-    .aside-nav .aside-group .aside-link {
-      padding-inline: 0;
-    }
-  }
-
-  /* Very narrow but still wider than 2:3: one even grid without group rules. */
-  @container koti-footer (max-width: 34.5rem) {
-    .aside-nav {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-
-    .aside-nav .aside-group {
-      display: contents;
-    }
-  }
+  .aside-link[data-aside="settings"] { --aside-circle-bg: hsl(0 0% 38%); --aside-circle-color: #fff; }
 
   /* Initial reveal: the footer grows in height instead of the old sidebar's width. */
   body:not([data-dashboard-navigation-revealed="1"]) .dashboard-aside:not(.dashboard-navigation-measuring) {
