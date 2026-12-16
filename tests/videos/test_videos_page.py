@@ -32,10 +32,11 @@ class PageWiringTests(unittest.TestCase):
     def test_naming_popup_save_to_paths_and_neutral_icons(self):
         page = self.read("static/js/dashboard-videos.js")
         css = self.read("static/css/style.css")
-        self.assertIn('circle("koti-fa-circle-info", "Naming", openNaming)', page)
-        self.assertIn('dialog("Naming"', page)
+        self.assertIn('circle("koti-fa-circle-info", "Video naming for metadata", openNaming)', page)
+        self.assertIn('dialog("Video naming for metadata"', page)
         self.assertIn('"More extras"', page)
         self.assertIn("more.hidden = true;", page)
+        self.assertIn(".videos-names-more[hidden] {\n  display: none;", css)
         for kind in ("extra", "behindthescenes", "deleted", "deletedscene", "featurette", "interview", "scene",
                      "clip", "short", "trailer", "sample", "other"):
             self.assertIn(f"Title (Year)-{kind}.mkv", page)

@@ -354,7 +354,7 @@
 
   // The popup opens with the common names; "More extras" shows the rest under the Extra row, all left-aligned.
   function openNaming() {
-    dialog("Naming", section => {
+    dialog("Video naming for metadata", section => {
       const more = node("div", "videos-names-more");
       const toggle = node("button", "service-button");
       const head = node("div", "videos-option");
@@ -384,7 +384,7 @@
     const column = node("div", "videos-column");
     const add = card("koti-fa-plus", "Add videos");
 
-    add.head.append(circle("koti-fa-circle-info", "Naming", openNaming));
+    add.head.append(circle("koti-fa-circle-info", "Video naming for metadata", openNaming));
     const folders = card("koti-fa-folder", "Jellyfin folders");
     const catalog = card("koti-fa-clapperboard", "Catalog");
     const input = node("input");

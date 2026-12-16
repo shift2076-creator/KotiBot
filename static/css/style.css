@@ -6711,6 +6711,10 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   gap: var(--inner-space);
 }
 
+.videos-names-more[hidden] {
+  display: none;
+}
+
 .videos-option {
   display: flex;
   align-items: center;
