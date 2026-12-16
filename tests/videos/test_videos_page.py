@@ -29,6 +29,23 @@ class PageWiringTests(unittest.TestCase):
         self.assertIn("refresh: item.refresh", page)
         self.assertIn(".videos-option {", self.read("static/css/style.css"))
 
+    def test_naming_popup_save_to_paths_and_neutral_icons(self):
+        page = self.read("static/js/dashboard-videos.js")
+        css = self.read("static/css/style.css")
+        self.assertIn('circle("koti-fa-circle-info", "Naming", openNaming)', page)
+        self.assertIn('dialog("Naming"', page)
+        self.assertIn('"More extras"', page)
+        self.assertIn("more.hidden = true;", page)
+        for kind in ("extra", "behindthescenes", "deleted", "deletedscene", "featurette", "interview", "scene",
+                     "clip", "short", "trailer", "sample", "other"):
+            self.assertIn(f"Title (Year)-{kind}.mkv", page)
+        self.assertIn("Title (Year) - part a.mkv", page)
+        self.assertIn('node("span", "videos-pill-sub", folder.path || "")', page)
+        head = css[css.index(".videos-head > .koti-icon {"):]
+        self.assertIn("color: var(--text);", head[:head.index("}")])
+        drop = css[css.index(".videos-drop > .koti-icon {"):]
+        self.assertIn("color: var(--text);", drop[:drop.index("}")])
+
 
 if __name__ == "__main__":
     unittest.main()

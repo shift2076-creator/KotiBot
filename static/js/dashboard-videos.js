@@ -324,11 +324,67 @@
     }));
   }
 
+  // -- naming -----------------------------------------------------------------
+
+  const NAMES = [
+    ["Title (Year).mkv", "Film"],
+    ["Title (Year) - part a.mkv", "Split disc"],
+    ["Title (Year)-extra.mkv", "Extra"]
+  ];
+  const MORE_EXTRAS = [
+    ["Title (Year)-behindthescenes.mkv", "Behind the scenes"],
+    ["Title (Year)-deleted.mkv", "Deleted scene"],
+    ["Title (Year)-deletedscene.mkv", "Deleted scene"],
+    ["Title (Year)-featurette.mkv", "Featurette"],
+    ["Title (Year)-interview.mkv", "Interview"],
+    ["Title (Year)-scene.mkv", "Scene"],
+    ["Title (Year)-clip.mkv", "Clip"],
+    ["Title (Year)-short.mkv", "Short"],
+    ["Title (Year)-trailer.mkv", "Trailer"],
+    ["Title (Year)-sample.mkv", "Sample"],
+    ["Title (Year)-other.mkv", "Other"]
+  ];
+
+  function nameRow(pattern, kind, className) {
+    const row = node("div", `videos-option ${className || ""}`.trim());
+
+    row.append(node("span", "", pattern), node("span", "videos-muted", kind));
+    return row;
+  }
+
+  // The popup opens with the common names; "More extras" shows the rest, indented under the Extra row.
+  function openNaming() {
+    dialog("Naming", section => {
+      const more = node("div", "videos-names-more");
+      const toggle = node("button", "service-button");
+      const head = node("div", "videos-option videos-indent");
+      const chevron = icon("koti-fa-chevron-down");
+
+      section.classList.add("videos-names");
+      more.hidden = true;
+      more.append(...MORE_EXTRAS.map(([pattern, kind]) => nameRow(pattern, kind, "videos-indent-more")));
+      toggle.type = "button";
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.setAttribute("aria-label", "Show more extras");
+      toggle.append(chevron);
+      toggle.addEventListener("click", () => {
+        more.hidden = !more.hidden;
+        toggle.setAttribute("aria-expanded", String(!more.hidden));
+        toggle.setAttribute("aria-label", more.hidden ? "Show more extras" : "Hide more extras");
+        chevron.className = `koti-icon koti-fa-chevron-${more.hidden ? "down" : "up"}`;
+      });
+      head.append(node("span", "", "More extras"), toggle);
+      section.append(...NAMES.map(([pattern, kind]) => nameRow(pattern, kind)), head, more);
+    });
+  }
+
   // -- Theater view ---------------------------------------------------------
 
   function buildTheater() {
     const column = node("div", "videos-column");
     const add = card("koti-fa-plus", "Add videos");
+
+    add.head.append(circle("koti-fa-circle-info", "Naming", openNaming));
     const folders = card("koti-fa-folder", "Jellyfin folders");
     const catalog = card("koti-fa-clapperboard", "Catalog");
     const input = node("input");
@@ -358,7 +414,7 @@
       addFiles(Array.from(event.dataTransfer?.files || []));
     });
 
-    ui.saveTo = node("div", "videos-pills");
+    ui.saveTo = node("div", "videos-pills videos-pills-stacked");
     ui.target = target;
     ui.queue = node("div", "videos-queue");
     const refresh = node("button", "service-switch");
@@ -413,11 +469,15 @@
     const current = folders.find(folder => folder.id === state.folder);
 
     ui.saveTo.replaceChildren(...folders.map(folder => {
-      const pill = button("videos-pill", folder.name, () => {
+      const pill = button("videos-pill videos-pill-path", "", () => {
         state.folder = folder.id;
         try { window.localStorage.setItem(FOLDER_KEY, folder.id); } catch (error) { /* not remembered */ }
         renderTheater();
       }, "koti-fa-folder");
+      const label = node("span", "videos-pill-label");
+
+      label.append(node("span", "", folder.name), node("span", "videos-pill-sub", folder.path || ""));
+      pill.append(label);
       pill.setAttribute("aria-pressed", String(folder.id === state.folder));
       return pill;
     }));

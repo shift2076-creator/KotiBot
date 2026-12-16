@@ -6609,8 +6609,8 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
 .videos-head > .koti-icon {
   inline-size: 1.9rem;
   block-size: 1.9rem;
-  --koti-icon-color: var(--system);
-  color: var(--system);
+  --koti-icon-color: var(--text);
+  color: var(--text);
 }
 
 /* Camera icons carry a pale role colour that does not show on the light theme's unselected circle. */
@@ -6684,6 +6684,41 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   margin-inline-start: auto;
 }
 
+.videos-pills-stacked {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.videos-page .videos-pill-path {
+  justify-content: flex-start;
+  padding-block: .4rem;
+  text-align: start;
+}
+
+.videos-pill-label {
+  display: flex;
+  flex-direction: column;
+}
+
+.videos-pill-sub {
+  opacity: .75;
+}
+
+.videos-names,
+.videos-names-more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--inner-space);
+}
+
+.videos-indent {
+  padding-inline-start: var(--outer-space);
+}
+
+.videos-indent-more {
+  padding-inline-start: calc(var(--outer-space) * 2);
+}
+
 .videos-option {
   display: flex;
   align-items: center;
@@ -6705,7 +6740,7 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
 .videos-drop > .koti-icon {
   inline-size: 2.5rem;
   block-size: 2.5rem;
-  color: var(--system);
+  color: var(--text);
 }
 
 .videos-drop.is-over {
