@@ -6684,6 +6684,13 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   margin-inline-start: auto;
 }
 
+.videos-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--inner-space);
+}
+
 .videos-drop {
   display: flex;
   flex-direction: column;

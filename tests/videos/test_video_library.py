@@ -1,5 +1,6 @@
 import json
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -18,6 +19,8 @@ class FakeJellyfin:
         self._libraries = libraries or []
         self.calls = []
         self.updates = []
+        self.refreshed = []
+        self.refresh_done = threading.Event()
 
     def libraries(self):
         return self._libraries
@@ -30,6 +33,10 @@ class FakeJellyfin:
 
     def changed(self, path, kind):
         self.updates.append((path, kind))
+
+    def refresh_new(self, path):
+        self.refreshed.append(path)
+        self.refresh_done.set()
 
 
 class LibraryCase(unittest.TestCase):
@@ -163,6 +170,69 @@ class UploadAndDeleteTests(LibraryCase):
         with self.assertRaises(VideoError) as caught:
             self.library.start_upload(folder, "a.mp4", 6, "a@x")
         self.assertEqual(caught.exception.status, 507)
+
+
+class RefreshOnUploadTests(LibraryCase):
+    def upload_with(self, refresh, name="Film (1950).mp4"):
+        folder = self.library.folders()[0]["id"]
+        upload = self.library.start_upload(folder, name, 3, "ann@example.com", refresh)
+        return self.library.add_chunk(upload["id"], 0, b"abc", "ann@example.com")
+
+    def test_an_upload_asks_for_a_refresh_only_when_switched_on(self):
+        self.assertTrue(self.upload_with(True)["done"])
+        self.assertTrue(self.jellyfin.refresh_done.wait(2))
+        self.assertEqual(self.jellyfin.refreshed, ["/media/videos/Film (1950).mp4"])
+        self.assertEqual(self.jellyfin.updates, [("/media/videos/Film (1950).mp4", "Created")])
+
+    def test_off_or_anything_but_true_asks_for_no_refresh(self):
+        for value in (False, None, "yes", 1):
+            self.upload_with(value, name=f"Film ({1950 + len(str(value))}) {id(value)}.mp4")
+        time.sleep(.1)
+        self.assertEqual(self.jellyfin.refreshed, [])
+
+    def test_the_route_passes_the_switch_through(self):
+        client = RouteTests.client(self, "user")
+        folder = client.get("/api/videos").get_json()["folders"][0]["id"]
+        upload = client.post("/api/videos/uploads", json={"folder": folder, "name": "a.mp4", "size": 3,
+                                                          "refresh": True}).get_json()
+        client.put(f"/api/videos/uploads/{upload['id']}?offset=0", data=b"abc", content_type="application/octet-stream")
+        self.assertTrue(self.jellyfin.refresh_done.wait(2))
+
+
+class JellyfinRefreshTests(unittest.TestCase):
+    PATH = "/media/videos/Salem's Lot (1979).mkv"
+
+    def jellyfin(self, replies):
+        client = Jellyfin("http://jellyfin:8096", read_key=lambda: "a" * 32)
+        client.calls = []
+
+        def call(method, path, query=None, body=None):
+            client.calls.append((method, path, query))
+            return replies.pop(0) if method == "GET" else None
+
+        client.call = call
+        return client
+
+    def test_waits_for_the_scan_then_refreshes_missing_metadata_only(self):
+        client = self.jellyfin([{"Items": []}, {"Items": [{"Id": "ab12", "Path": self.PATH},
+                                                           {"Id": "zz", "Path": "/other.mkv"}]}])
+        waited = []
+        self.assertTrue(client.refresh_new(self.PATH, waits=(1, 2, 3), sleep=waited.append))
+        self.assertEqual(waited, [1, 2])
+        method, path, query = client.calls[-1]
+        self.assertEqual((method, path), ("POST", "/Items/ab12/Refresh"))
+        self.assertEqual(query["ReplaceAllMetadata"], "false")
+        self.assertEqual(query["ReplaceAllImages"], "false")
+        self.assertEqual(client.calls[0][2]["SearchTerm"], "Salem's Lot")
+
+    def test_gives_up_after_the_last_wait(self):
+        client = self.jellyfin([{"Items": []}] * 3)
+        self.assertFalse(client.refresh_new(self.PATH, waits=(1, 2, 3), sleep=lambda _: None))
+        self.assertEqual([call[0] for call in client.calls], ["GET"] * 3)
+
+    def test_does_nothing_without_a_key(self):
+        client = Jellyfin("http://jellyfin:8096", read_key=lambda: "")
+        self.assertFalse(client.refresh_new(self.PATH, waits=(1,), sleep=lambda _: None))
 
 
 class DuplicateTests(LibraryCase):

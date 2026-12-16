@@ -6,6 +6,7 @@
   const API = "/api/videos";
   const LIMIT = 200;
   const FOLDER_KEY = "kotibot.videos.folder";
+  const REFRESH_KEY = "kotibot.videos.refresh";
   const POLL_MS = 3000;
   const ACCEPT = [".mp4", ".mkv", ".avi", ".mov", ".webm", ".m4v"];
   const ERRORS = {
@@ -33,8 +34,13 @@
     try { return window.localStorage.getItem(FOLDER_KEY) || ""; } catch (error) { return ""; }
   }
 
+  // "Refresh metadata" starts on and remembers the last pick in this browser.
+  function savedRefresh() {
+    try { return window.localStorage.getItem(REFRESH_KEY) !== "off"; } catch (error) { return true; }
+  }
+
   const state = {
-    view: "theater", filter: "all", query: "", folder: savedFolder(), camera: "", limit: LIMIT,
+    refresh: savedRefresh(), view: "theater", filter: "all", query: "", folder: savedFolder(), camera: "", limit: LIMIT,
     catalog: null, dupes: null, recordings: null, adding: false, kind: "movies"
   };
   const queue = [];
@@ -240,7 +246,7 @@
 
     for (const file of files) {
       const supported = ACCEPT.some(suffix => file.name.toLowerCase().endsWith(suffix));
-      queue.push({ file, folder: folder.id, percent: 0, status: supported ? "Waiting" : "Not a video", done: !supported });
+      queue.push({ file, folder: folder.id, refresh: state.refresh, percent: 0, status: supported ? "Waiting" : "Not a video", done: !supported });
     }
 
     renderQueue();
@@ -248,7 +254,7 @@
   }
 
   async function sendFile(item) {
-    const upload = await api("/uploads", json("POST", { folder: item.folder, name: item.file.name, size: item.file.size }));
+    const upload = await api("/uploads", json("POST", { folder: item.folder, name: item.file.name, size: item.file.size, refresh: item.refresh }));
     item.id = upload.id;
 
     for (let offset = 0; offset < item.file.size; offset += upload.chunk) {
@@ -355,7 +361,22 @@
     ui.saveTo = node("div", "videos-pills");
     ui.target = target;
     ui.queue = node("div", "videos-queue");
-    add.body.append(node("div", "videos-muted", "Save to"), ui.saveTo, drop, ui.queue);
+    const refresh = node("button", "service-switch");
+
+    refresh.type = "button";
+    refresh.setAttribute("role", "switch");
+    refresh.setAttribute("aria-label", "Refresh metadata");
+    refresh.setAttribute("aria-checked", String(state.refresh));
+    refresh.append(node("span"));
+    refresh.addEventListener("click", () => {
+      state.refresh = !state.refresh;
+      refresh.setAttribute("aria-checked", String(state.refresh));
+      try { window.localStorage.setItem(REFRESH_KEY, state.refresh ? "on" : "off"); } catch (error) { /* not remembered */ }
+    });
+    const option = node("div", "videos-option");
+
+    option.append(node("span", "", "Refresh metadata"), refresh);
+    add.body.append(node("div", "videos-muted", "Save to"), ui.saveTo, option, drop, ui.queue);
 
     ui.folderAdd = circle("koti-fa-plus", "Add folder", () => {
       state.adding = !state.adding;

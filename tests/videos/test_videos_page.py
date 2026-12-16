@@ -22,6 +22,13 @@ class PageWiringTests(unittest.TestCase):
         self.assertEqual(page.count("innerHTML"), 2)
         self.assertNotIn("insertAdjacentHTML", page)
 
+    def test_the_metadata_switch_starts_on_and_is_sent_with_each_upload(self):
+        page = self.read("static/js/dashboard-videos.js")
+        self.assertIn('window.localStorage.getItem(REFRESH_KEY) !== "off"', page)
+        self.assertIn('node("button", "service-switch")', page)
+        self.assertIn("refresh: item.refresh", page)
+        self.assertIn(".videos-option {", self.read("static/css/style.css"))
+
 
 if __name__ == "__main__":
     unittest.main()

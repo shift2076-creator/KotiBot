@@ -48,6 +48,7 @@ MAX_UPLOADS_PER_PERSON = 4
 STALE_PART_SECONDS = 24 * 60 * 60
 PART_PREFIX = ".kotibot-upload-"
 TIMEOUT_SECONDS = 10
+REFRESH_WAITS = (3, 5, 8, 12, 20, 30)
 MAX_JSON_BYTES = 8 * 1024 * 1024
 
 _TITLE_YEAR = re.compile(r"^(?P<title>.*?)\s*\((?P<year>(?:18|19|20)\d\d)\)")
@@ -214,6 +215,38 @@ class Jellyfin:
             self.call("POST", "/Library/Media/Updated", body={"Updates": [{"Path": path, "UpdateType": kind}]})
         except VideoError:
             LOGGER.warning("Jellyfin did not accept a library update")
+
+    def refresh_new(self, path, waits=REFRESH_WAITS, sleep=time.sleep):
+        """Once Jellyfin has scanned a new file, ask it to fetch that item's missing metadata and pictures.
+
+        The scan is asynchronous, so look for the item a few times with growing waits (bounded, no polling after).
+        Nothing already on the item is replaced. Returns whether a refresh was requested."""
+        if not self.ready:
+            return False
+
+        title = title_and_year(Path(path).name)[0]
+        query = {"Recursive": "true", "IncludeItemTypes": "Movie,Video", "SearchTerm": title, "Fields": "Path",
+                 "EnableImages": "false", "EnableTotalRecordCount": "false", "Limit": "50"}
+
+        for wait in waits:
+            sleep(wait)
+
+            try:
+                found = (self.call("GET", "/Items", query) or {}).get("Items") or []
+                match = next((item for item in found if item.get("Path") == path and item.get("Id")), None)
+
+                if match:
+                    self.call("POST", f"/Items/{urlparse.quote(str(match['Id']), safe='')}/Refresh", {
+                        "Recursive": "false", "MetadataRefreshMode": "FullRefresh",
+                        "ImageRefreshMode": "FullRefresh", "ReplaceAllMetadata": "false",
+                        "ReplaceAllImages": "false"})
+                    return True
+            except VideoError:
+                LOGGER.warning("Jellyfin did not accept a metadata refresh")
+                return False
+
+        LOGGER.warning("Jellyfin did not list an uploaded video in time to refresh its metadata")
+        return False
 
 
 class VideoLibrary:
@@ -464,7 +497,7 @@ class VideoLibrary:
 
     # -- uploads ------------------------------------------------------------
 
-    def start_upload(self, folder_id, name, size, email):
+    def start_upload(self, folder_id, name, size, email, refresh=False):
         folder = self._folder(folder_id)
         name = clean_upload_name(name)
 
@@ -500,7 +533,7 @@ class VideoLibrary:
 
             self._uploads[upload_id] = {
                 "target": target, "part": part, "size": size, "received": 0, "email": email,
-                "touched": time.time(), "busy": False,
+                "touched": time.time(), "busy": False, "refresh": refresh is True,
             }
 
         return {"id": upload_id, "chunk": CHUNK_BYTES}
@@ -564,7 +597,12 @@ class VideoLibrary:
                 owners[str(item["target"])] = email
                 _write_json(self.owners_path, owners)
 
-        self.jellyfin.changed(self._remote_path(item["target"]), "Created")
+        remote = self._remote_path(item["target"])
+        self.jellyfin.changed(remote, "Created")
+
+        if item["refresh"]:
+            Thread(target=self.jellyfin.refresh_new, args=(remote,), daemon=True).start()
+
         return {"received": item["size"], "done": True}
 
     def cancel_upload(self, upload_id, email):
@@ -789,7 +827,7 @@ def register_video_library_routes(app, context):
     def api_videos_upload_start():
         data = body()
         return answer(lambda email, admin: library.start_upload(
-            str(data.get("folder") or ""), data.get("name"), data.get("size"), email))
+            str(data.get("folder") or ""), data.get("name"), data.get("size"), email, data.get("refresh")))
 
     @app.route("/api/videos/uploads/<upload_id>", methods=["PUT"])
     def api_videos_upload_chunk(upload_id):
