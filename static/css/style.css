@@ -1906,6 +1906,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   fill: #FFD900;
 }
 
+.dashboard-home-environment-night-dot,
 .dashboard-home-environment-moon-dot {
   fill: #E8E9E3;
 }

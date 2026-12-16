@@ -2584,7 +2584,7 @@ function dashboardHomeEnvironmentGaugesHtml(snapshot, nowSeconds, fuzzy = window
       label: fuzzy ? "Sky" : "Cloud"
     },
     {
-      id: "sun", arc: dashboardHomeEnvironmentArcSvg(0, sky && !night ? dashboardHomeEnvironmentDotSvg(sky.t, "sun") : ""),
+      id: "sun", arc: dashboardHomeEnvironmentArcSvg(0, sky ? dashboardHomeEnvironmentDotSvg(sky.t, night ? "night" : "sun") : ""),
       round: night ? stars : glyph("sun"),
       value: sky ? `${dashboardHomeEnvironmentClock(sky.rise)} – ${dashboardHomeEnvironmentClock(sky.set)}` : "—",
       label: "Sun"

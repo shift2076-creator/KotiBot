@@ -180,6 +180,12 @@ test('the sun rides its arc by day and gives way to stars at night', () => {
   assert.ok(!day.includes('environment-stars'));
   const night = sunGauge(sun.sunset + 3600);
   assert.ok(!night.includes('environment-sun-dot'));
+  // The dot keeps going from sunset (left) to the next sunrise (right).
+  const nightDot = now => sunGauge(now).match(/environment-night-dot" cx="([\d.]+)" cy="([\d.]+)"/).slice(1).map(Number);
+  assert.ok(nightDot(sun.sunset + 3600)[0] < 20);
+  const [mx, my] = nightDot(sun.sunset + (86400 - (sun.sunset - sun.sunrise)) / 2);
+  assert.ok(Math.abs(mx - 36) < 1.5 && my < 7, `${mx},${my}`);
+  assert.ok(nightDot(sun.sunrise + 86400 - 3600)[0] > 52);
   assert.match(night, /environment-stars[\s\S]*koti-fa-star[\s\S]*koti-fa-star[\s\S]*koti-fa-star/);
   assert.ok(!night.includes('koti-fa-sun'));
   assert.ok(night.includes('Sun'));
