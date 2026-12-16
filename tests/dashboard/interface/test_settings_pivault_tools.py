@@ -15,12 +15,18 @@ class SettingsPivaultToolsTests(unittest.TestCase):
     def test_the_tools_are_listed_with_their_targets(self):
         expected = {
             "Passwords": 'service: "passwords"',
+            "SSO": 'service: "signin"',
         }
         found = re.findall(r'label: "([^"]+)"', self.tools)
         self.assertEqual(sorted(found), sorted(expected))
         for label, target in expected.items():
             line = next(l for l in self.tools.splitlines() if f'"{label}"' in l)
             self.assertIn(target, line, label)
+
+    def test_sso_is_the_last_tile_of_the_admin_system_group(self):
+        body = self.settings_body()
+        system = body[body.index('dashboardSettingsGroupHtml("System"'):]
+        self.assertIn('dashboardPivaultToolTileHtml("SSO")\n    ], { admin: true })', system)
 
     def test_kotibot_has_no_entry_of_its_own(self):
         self.assertNotIn('label: "KotiBot"', self.tools)

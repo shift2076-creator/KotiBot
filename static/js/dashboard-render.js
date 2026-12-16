@@ -4156,7 +4156,8 @@ function dashboardLatestApk(kind) {
 // on (dashboard-service-links.js). KotiBot only links to them; the PiVault portal still decides who may
 // open each one (the admin-only pages ask for an admin sign-in).
 const DASHBOARD_PIVAULT_TOOLS = [
-  { label: "Passwords", icon: "lock", service: "passwords" }
+  { label: "Passwords", icon: "lock", service: "passwords" },
+  { label: "SSO", icon: "koti-fa-user-shield", service: "signin" }
 ];
 
 function dashboardPivaultToolUrl(tool) {
@@ -4236,7 +4237,8 @@ function dashboardSettingsBodyHtml() {
       tile({ action: "show-dashboard-jobs", icon: "schedule", label: "Jobs", valueId: "settingsJobsSummary" }),
       tile({ action: "show-pivault-network", icon: "koti-fa-network-wired", label: "Network" }),
       tile({ action: "show-pivault-notifications", icon: "notifications", label: "Notifications", valueId: "settingsNotificationsSummary", valueClass: "settings-tile-badge" }),
-      tile({ action: "restart-server", icon: "restart_alt", label: "Restart Server" })
+      tile({ action: "restart-server", icon: "restart_alt", label: "Restart Server" }),
+      dashboardPivaultToolTileHtml("SSO")
     ], { admin: true })}
   `;
 }

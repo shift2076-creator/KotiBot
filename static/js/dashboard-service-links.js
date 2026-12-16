@@ -22,7 +22,9 @@
     // SearXNG has only its .lan name for now (.app waits for sign-on).
     search: { subdomain: "search", lanOnly: true },
     passwords: { subdomain: "vault", port: 8448 },
-    addUser: { path: "/users/add", lanHost: PIVAULT_LAN_HOST }
+    addUser: { path: "/users/add", lanHost: PIVAULT_LAN_HOST },
+    // Pocket ID is reached by one name everywhere: passkeys are tied to it, so it never follows the page's domain.
+    signin: { host: "id.kotibot.app" }
   };
 
   function here() {
@@ -61,6 +63,7 @@
     const service = SERVICES[key];
 
     if (!service) return "";
+    if (service.host) return `https://${service.host}${path || service.path || "/"}`;
 
     const hostname = String(here().hostname || "");
     const domain = service.lanOnly ? "kotibot.lan" : domainOf(hostname);

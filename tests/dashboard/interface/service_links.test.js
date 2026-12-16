@@ -83,3 +83,9 @@ test('a renamed or moved service is followed by its links', () => {
   address.dashboardServiceAddresses([{ key: 'arcade', sub: 'games', port: 9000 }]);
   assert.equal(address.dashboardServiceUrl('arcade'), 'https://192.168.4.90:9000/');
 });
+
+test('Sign-in is always id.kotibot.app, whatever host the page is on', () => {
+  for (const host of ['kotibot.lan', 'kotibot.app', '192.168.4.90', 'other.lan']) {
+    assert.equal(on(host).dashboardServiceUrl('signin'), 'https://id.kotibot.app/', host);
+  }
+});
