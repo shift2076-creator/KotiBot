@@ -85,6 +85,8 @@ class EnvironmentTileLayout(unittest.TestCase):
         for action in ("set-weather-readings", "toggle-weather-zone"):
             self.assertIn(f'data-dashboard-action="{action}"', render)
         self.assertNotIn("dashboardHomeCardsReadings", JS)
+        # Settings lists it too, in the Smart Home group after Security.
+        self.assertRegex(JS, r'label: "Security" \}\),\s*tile\(\{ action: "show-environment-settings", icon: "koti-fa-cloud-sun", label: "Weather" \}\)')
 
     def test_the_new_glyphs_are_registered(self):
         icons = (ROOT / "static/css/kotibot-icons.css").read_text()

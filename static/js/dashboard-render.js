@@ -4220,7 +4220,8 @@ function dashboardSettingsBodyHtml() {
       tile({ action: "show-dashboard-clients-modal", icon: "koti-fa-table-cells-large", label: "Clients", admin: true }),
       tile({ action: "show-dashboard-matter-settings", icon: "matter", label: "Matter", admin: true }),
       tile({ action: "show-home-lighting-settings", icon: "auto_awesome", label: "Scenes" }),
-      tile({ action: "show-home-arming-settings", icon: "security", label: "Security" })
+      tile({ action: "show-home-arming-settings", icon: "security", label: "Security" }),
+      tile({ action: "show-environment-settings", icon: "koti-fa-cloud-sun", label: "Weather" })
     ])}
     ${dashboardSettingsGroupHtml("System", [
       tile({ action: "show-bluetooth-settings", icon: "bluetooth", label: "Bluetooth" }),
