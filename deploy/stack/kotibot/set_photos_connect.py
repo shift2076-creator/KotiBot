@@ -9,6 +9,9 @@ Lychee keeps one API token per account, and signing in to take a token resets th
 administrator token in native.json used to belong to your own Photos account, so connecting your own card
 made it go stale. This makes a separate `kotibot-connect` administrator that only KotiBot's native.json uses.
 
+Lychee only lets its Supporter Edition set the administrator flag through the API, so the account is made without it
+and the flag is switched on in Photos' own database (the `users` table, one column, no other change).
+
 It asks (hidden, twice) for a password for `kotibot-connect`: keep it in your password manager. It makes the
 account when missing (an account that exists is reused, never reset), takes its token, checks the token can list
 accounts, and only then writes it to native.json. No password or token is printed. Restart KotiBot afterwards.
@@ -16,6 +19,7 @@ accounts, and only then writes it to native.json. No password or token is printe
 import getpass
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -25,7 +29,21 @@ from set_family_accounts import NATIVE, PHOTOS, call, reason, rows, write  # noq
 USER = 'kotibot-connect'
 
 
-def connect(password, native, send=call, token_for=None, base=PHOTOS):
+def promote():
+    """Switch on the administrator flag for the account in Photos' database, and say whether it is on."""
+    def sql(statement):
+        return subprocess.run(
+            ['docker', 'exec', 'lychee-db', 'sh', '-c',
+             f'mariadb -N -u"$MARIADB_USER" -p"$MARIADB_PASSWORD" "$MARIADB_DATABASE" -e "{statement}"'],
+            capture_output=True, text=True, timeout=60)
+    where = f"where username='{USER}'"
+    if sql(f'update users set may_administrate=1 {where} limit 1').returncode != 0:
+        return False
+    done = sql(f'select may_administrate from users {where}')
+    return done.returncode == 0 and done.stdout.split() == ['1']
+
+
+def connect(password, native, send=call, token_for=None, base=PHOTOS, promote=promote):
     """Make the account if missing, take its token, prove it. Returns the token; raises RuntimeError with a reason."""
     admin = {'Authorization': 'Bearer ' + str((native.get('lychee') or {}).get('admin_token') or ''),
              'Accept': 'application/json'}
@@ -35,10 +53,11 @@ def connect(password, native, send=call, token_for=None, base=PHOTOS):
     found = [row for row in rows(users) if isinstance(row, dict) and str(row.get('username', '')).casefold() == USER]
     if not found:
         status, made = send('POST', base + '/api/v2/UserManagement', {
-            'username': USER, 'password': password, 'may_upload': True, 'may_edit_own_settings': True,
-            'may_administrate': True}, headers=admin)
+            'username': USER, 'password': password, 'may_upload': True, 'may_edit_own_settings': True}, headers=admin)
         if status not in (200, 201):
-            raise RuntimeError(f'Lychee would not create the account (HTTP {status})')
+            raise RuntimeError(f'Lychee would not create the account (HTTP {status}{reason(made)})')
+    if not promote():
+        raise RuntimeError(f'Photos would not make {USER} an administrator (its database refused the change)')
     if token_for is None:
         sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
         from subsystems.people.integrations.lychee import api_token as token_for

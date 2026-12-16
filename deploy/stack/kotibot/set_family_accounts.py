@@ -65,8 +65,9 @@ def call(method, url, body=None, headers=None, form=False):
         with opener.open(urlrequest.Request(url, data=data, headers=headers, method=method), timeout=TIMEOUT) as reply:
             status, raw = reply.status, reply.read(256 * 1024)
     except urlerror.HTTPError as problem:
-        # A read sent nothing secret, so the app's own short error message is safe to show; a write's reply is dropped.
-        status, raw = problem.code, (problem.read(4096) if method == 'GET' else b'')
+        # A read sent nothing secret, and a 422 only names the rule that failed, so the app's own short message is safe to show;
+        # any other write's reply is dropped.
+        status, raw = problem.code, (problem.read(4096) if method == 'GET' or problem.code == 422 else b'')
     try:
         return status, json.loads(raw or b'null')
     except ValueError:
