@@ -8,6 +8,8 @@ INSTALL_DIR="/home/snx/pi-services/cinema"
 VIDEO_DISK="/srv/disk3"
 VIDEO_ROOT="$VIDEO_DISK/videos"
 NOTIFICATION_ROOT="/srv/pi-server/config/notifications"
+JELLYFIN_URL="http://172.18.0.1:8096"
+JELLYFIN_KEY_FILE="/srv/disk1/kotibot/credentials/jellyfin-api-key"
 export TZ=America/New_York
 
 log() { printf '[%s] %s\n' "$(date '+%F %T %Z')" "$*"; }
@@ -172,6 +174,23 @@ transfer() {
     return 0
 }
 
+# Asks Jellyfin to scan its libraries so new films appear with metadata the same night.
+# Best effort: a missing key or an unreachable Jellyfin is logged and never fails the round.
+# The key goes to curl through stdin, so it is not in the process list or the log.
+scan_jellyfin() {
+    local key
+    [[ -r "$JELLYFIN_KEY_FILE" ]] || { log "Jellyfin scan skipped: no API key file; Jellyfin will find the films on its own schedule."; return 0; }
+    key=$(<"$JELLYFIN_KEY_FILE") || return 0
+    [[ -n "$key" ]] || { log "Jellyfin scan skipped: the API key file is empty."; return 0; }
+    if printf 'header = "Authorization: MediaBrowser Token=\\"%s\\""\n' "$key" | curl --fail --silent --show-error --max-time 30 \
+        --request POST --config - "$JELLYFIN_URL/Library/Refresh" >/dev/null; then
+        log "Asked Jellyfin to scan its libraries."
+    else
+        log "Jellyfin scan request failed; Jellyfin will find the films on its own schedule."
+    fi
+    return 0
+}
+
 run_round() {
     local mode=$1 genre key title year url size hash loc reason rights minutes height result status
     local failures=0 new=0 flags=0
@@ -269,6 +288,7 @@ run_round() {
             fi
         done
     fi
+    (( new > 0 )) && scan_jellyfin
     log "Round result: $new new; $flags new flags; $failures incomplete."
     (( failures == 0 ))
 }
