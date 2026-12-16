@@ -39,6 +39,8 @@
   };
   const POLL_MS = 2000;
   const POLL_LIMIT = 120;
+  // The shared sign-in starts out named for what it is: the one account the whole household uses.
+  const SHARED_NAME = "family";
 
   let status = { services: [] };
   let signIns = { apps: [], shared: [] };
@@ -74,7 +76,7 @@
 
     return `${title ? `<h3>${esc(title)}</h3>` : ""}
       <div class="service-line">
-        ${app.kind === "token" ? "" : field(`${prefix}User-${app.key}`, "User name", app.username || "")}
+        ${app.kind === "token" ? "" : field(`${prefix}User-${app.key}`, "User name", app.username || (prefix === "shared" ? SHARED_NAME : ""))}
         ${field(`${prefix}Secret-${app.key}`, secret, "", { type: "password", placeholder: saved || (app.given ? "Shared login" : "") })}
       </div>`;
   }
