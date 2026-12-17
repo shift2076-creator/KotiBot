@@ -159,6 +159,27 @@ test('missing readings show a dash and draw no cloud, rain or rooms', () => {
   assert.ok(puffs(80) > puffs(20));
 });
 
+test('the clouds drift as one pattern with a copy half a turn behind, clipped at the horizon', () => {
+  const ctx = load({});
+  const svg = ctx.dashboardHomeEnvironmentCloudSvg(60);
+  const half = svg.split('rotate(-180 36 36)');
+  assert.equal(half.length, 2);
+  assert.ok(svg.includes('class="dashboard-home-environment-puffs dashboard-home-environment-drift"'));
+  assert.ok(svg.includes('clip-path="url(#dashboard-home-environment-horizon)"'));
+  const count = text => (text.match(/<circle/g) || []).length;
+  assert.equal(count(half[1]), count(half[0].split('<g class="dashboard-home-environment-puffs')[1]));
+  assert.ok(!ctx.dashboardHomeEnvironmentCloudSvg(0).includes('drift'));
+});
+
+test('a rebuilt tile resumes the crossing where the clock has it', () => {
+  const ctx = load({});
+  const drift = { style: {} };
+  const slot = { querySelector: selector => (selector === '.dashboard-home-environment-drift' ? drift : null) };
+  ctx.dashboardHomeEnvironmentResumeDrift(slot, 1800000045.5);
+  assert.equal(drift.style.animationDelay, '-' + (1800000045.5 % 60).toFixed(1) + 's');
+  ctx.dashboardHomeEnvironmentResumeDrift({ querySelector: () => null }, 5);
+});
+
 test('the sun gauge reads day or night, on the next day too', () => {
   const sky = load().dashboardHomeEnvironmentSky;
   const noon = (sun.sunrise + sun.sunset) / 2;

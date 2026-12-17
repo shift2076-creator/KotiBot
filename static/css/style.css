@@ -1903,6 +1903,23 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   fill: #EBF1F5;
 }
 
+/* The pattern is half a circle round, so turning it half a turn in a minute carries each cloud from the
+   left end to the right while the next rises behind it, then starts over. Still when motion is reduced. */
+.dashboard-home-environment-drift {
+  transform-origin: 36px 36px;
+  animation: dashboard-home-environment-drift 60s linear infinite;
+}
+
+@keyframes dashboard-home-environment-drift {
+  to { transform: rotate(180deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-home-environment-drift {
+    animation: none;
+  }
+}
+
 [data-theme="light"] .dashboard-home-environment-puffs {
   fill: #8F9294;
 }
