@@ -10,25 +10,30 @@ const source = fs.readFileSync(
 
 function node() {
   const listeners = {};
-  return { listeners, value: '', focused: 0, focus() { this.focused += 1; },
+  return { listeners, value: '', focused: 0, dataset: {}, attrs: {}, focus() { this.focused += 1; },
+    setAttribute(name, value) { this.attrs[name] = value; },
     addEventListener(name, fn) { listeners[name] = fn; } };
 }
 
-function run() {
+function run(stored) {
   const opened = [];
   const searched = [];
-  const window = { open: (...args) => opened.push(args), showSearchPage: query => searched.push(query) };
+  const saved = {};
+  const localStorage = { getItem: key => (key in saved ? saved[key] : stored || null), setItem: (key, value) => { saved[key] = value; } };
+  const window = { open: (...args) => opened.push(args), showSearchPage: query => searched.push(query),
+    dashboardServiceUrl: () => 'https://search.kotibot.lan/', localStorage };
   const input = node();
-  const web = node();
+  const toggle = node();
   const form = node();
-  form.querySelector = selector => (selector === '[data-search-web]' ? web : input);
+  form.querySelector = selector => (selector === '[data-search-scope]' ? toggle : input);
   vm.runInNewContext(source, { window, document: { getElementById: () => form }, encodeURIComponent });
-  return { opened, searched, input, web: () => web.listeners.click(),
+  return { opened, searched, input, toggle, saved, flip: () => toggle.listeners.click(),
     submit: () => form.listeners.submit({ preventDefault() {} }) };
 }
 
-test('Enter searches KotiBot and keeps what was typed', () => {
-  const { opened, searched, input, submit } = run();
+test('it searches KotiBot first, and Enter keeps what was typed', () => {
+  const { opened, searched, input, toggle, submit } = run();
+  assert.equal(toggle.dataset.scope, 'kotibot');
   input.value = 'moon';
   submit();
   assert.deepEqual(searched, ['moon']);
@@ -37,20 +42,38 @@ test('Enter searches KotiBot and keeps what was typed', () => {
 });
 
 test('an empty Enter only returns to the box', () => {
-  const { searched, input, submit } = run();
+  const { searched, opened, input, flip, submit } = run();
   input.value = '   ';
   submit();
-  assert.equal(searched.length, 0);
-  assert.equal(input.focused, 1);
+  flip();
+  submit();
+  assert.equal(searched.length + opened.length, 0);
+  assert.equal(input.focused, 3);
 });
 
-test('the web button opens SearXNG in a new tab, with the query encoded when there is one', () => {
-  const { opened, input, web } = run();
-  web();
+test('the one button switches to the web, where Enter opens SearXNG in a new tab with the query encoded', () => {
+  const { opened, searched, input, toggle, saved, flip, submit } = run();
+  flip();
+  assert.equal(toggle.dataset.scope, 'web');
+  assert.equal(toggle.attrs['aria-label'], 'Searching the web. Switch to KotiBot');
+  assert.equal(saved['kotibot.headerSearchScope'], 'web');
   input.value = '  cats & "dogs" #1 ';
-  web();
-  assert.deepEqual(opened, [
-    ['https://search.kotibot.lan/', '_blank', 'noopener'],
-    ['https://search.kotibot.lan/search?q=cats%20%26%20%22dogs%22%20%231', '_blank', 'noopener'],
-  ]);
+  submit();
+  assert.deepEqual(opened, [['https://search.kotibot.lan/search?q=cats%20%26%20%22dogs%22%20%231', '_blank', 'noopener']]);
+  assert.equal(searched.length, 0);
+  flip();
+  assert.equal(toggle.dataset.scope, 'kotibot');
+  submit();
+  assert.deepEqual(searched, ['  cats & "dogs" #1 ']);
+});
+
+test('the choice is kept in this browser, and a browser that refuses storage still works', () => {
+  assert.equal(run('web').toggle.dataset.scope, 'web');
+  const window = { dashboardServiceUrl: () => '', showSearchPage() {}, get localStorage() { throw new Error('denied'); } };
+  const toggle = node();
+  const form = node();
+  form.querySelector = selector => (selector === '[data-search-scope]' ? toggle : node());
+  vm.runInNewContext(source, { window, document: { getElementById: () => form }, encodeURIComponent });
+  toggle.listeners.click();
+  assert.equal(toggle.dataset.scope, 'web');
 });

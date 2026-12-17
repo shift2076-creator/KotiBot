@@ -2860,19 +2860,18 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   text-align: center;
 }
 
-/* The Dashboard's search, between the title and the header buttons: a card-coloured bar with bare buttons to
-   search the web or KotiBot. Also on the results page. */
+/* The Dashboard's search, between the title and the header buttons: a card-coloured bar with the magnifying
+   glass, one button that switches between KotiBot and the web, and the box. Also on the results page. */
 .dashboard-header-search {
   display: none;
   flex: 1 1 0;
   flex-wrap: wrap;
   align-items: center;
   align-self: center;
-  justify-content: flex-end;
   gap: var(--inner-space);
   min-inline-size: 0;
   margin: 0 var(--outer-space);
-  padding: .375rem .375rem .375rem var(--outer-space);
+  padding: .375rem var(--outer-space) .375rem var(--outer-space);
   background: var(--dashboard-aside-bg);
   border-radius: calc(var(--control-size) / 2 + .375rem);
 }
@@ -2882,12 +2881,20 @@ body[data-search-open] .dashboard-header-search {
   display: flex;
 }
 
+/* Where the card title icons sit: the bar's inset from its edge, the glyph the size of theirs. */
 .dashboard-header-search-mark {
   display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--control-size);
+  block-size: var(--control-size);
   --koti-icon-color: var(--text);
 }
 
-.dashboard-header-search-mark .koti-icon,
+.dashboard-header-search-mark .koti-icon {
+  --icon-size: var(--dashboard-home-title-icon, 1.9rem);
+}
+
 .dashboard-header-scope .koti-icon {
   --icon-size: var(--circle-glyph-size);
 }
@@ -2928,6 +2935,12 @@ body[data-search-open] .dashboard-header-search {
   inline-size: var(--circle-glyph-size);
   aspect-ratio: 1 / 1;
   background: url("/static/img/favicons/favicon.svg") center / contain no-repeat;
+}
+
+/* The button shows where the search goes: the KotiBot logo, or the green globe for the web. */
+.dashboard-header-scope[data-scope="web"] .dashboard-header-kotibot,
+.dashboard-header-scope[data-scope="kotibot"] .koti-icon {
+  display: none;
 }
 
 /* No circle behind a button, hovered or just tapped. */
