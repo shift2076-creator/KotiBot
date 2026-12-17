@@ -69,7 +69,7 @@ class PaperlessAdapter:
         name = self.credential_username(user)
         client = self._client(self.admin_token)
         if name.casefold() in self._existing_usernames(client):
-            raise AccountError('A Documents account already uses that email. An admin must resolve it before joining.')
+            raise AccountError('A Documents account already uses that username. An admin must resolve it before joining.')
         expected = set(USER_PERMISSIONS)
         native_id = None
         try:

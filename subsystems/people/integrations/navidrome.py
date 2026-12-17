@@ -137,7 +137,7 @@ class NavidromeAdapter:
         if not isinstance(existing, list) or any(not isinstance(v, dict) for v in existing):
             raise NativeError('Music')
         if any(str(v.get('userName', '')).casefold() == name.casefold() for v in existing):
-            raise AccountError('A Music account already uses that email. An admin must resolve it before joining.')
+            raise AccountError('A Music account already uses that username. An admin must resolve it before joining.')
         if isolated:
             folder = self._private_folder(name)
         else:

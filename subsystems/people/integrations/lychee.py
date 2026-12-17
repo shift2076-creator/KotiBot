@@ -93,7 +93,7 @@ class LycheeAdapter:
             raise AccountError('Photos limits the email and password to 100 bytes.')
         if name in (value.casefold() for value in self.list_accounts()):
             # Never reset, adopt or overwrite an existing account.
-            raise AccountError('A Photos account with that email already exists.')
+            raise AccountError('A Photos account with that username already exists.')
         client = self._client(self.admin_token)
         try:
             value = client.request('POST', '/api/v2/UserManagement', {

@@ -133,7 +133,7 @@ class VaultwardenAdapter:
             if error.status != 404:
                 raise
         else:
-            raise AccountError('A vault already uses that email. It was not changed.')
+            raise AccountError('A vault already uses that username. It was not changed.')
         try:
             event('native_stage', service='passwords', stage='invite')
             invited = admin.request('POST', '/admin/invite', {'email': user.email})
