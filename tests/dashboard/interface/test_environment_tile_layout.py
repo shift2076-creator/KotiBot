@@ -123,6 +123,16 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertIn("text-wrap: pretty;", block)
         self.assertNotIn("balance", block)
 
+    def test_the_tile_has_more_whitespace_than_the_bare_rows_of_other_cards(self):
+        start = CSS.index(".dashboard-home .dashboard-home-environment-section {")
+        tile = CSS[start:CSS.index("}", start)]
+        self.assertIn("row-gap: calc(var(--outer-space) * 2);", tile)
+        self.assertIn("padding-block: calc(var(--outer-space) * 1.5);", tile)
+        start = CSS.index(".dashboard-home-environment-gauges {")
+        self.assertIn("gap: calc(var(--outer-space) * 1.5) calc(var(--inner-space) * .5);", CSS[start:CSS.index("}", start)])
+        start = CSS.index(".dashboard-home-environment-rooms {")
+        self.assertIn("gap: calc(var(--outer-space) * .75);", CSS[start:CSS.index("}", start)])
+
     def test_rooms_stack_into_rows_when_a_name_is_cut_short(self):
         start = CSS.index(".dashboard-home-environment-rooms.is-stacked {")
         self.assertIn("grid-template-columns: minmax(0, 1fr);", CSS[start:CSS.index("}", start)])

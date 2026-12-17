@@ -1721,6 +1721,9 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "hero" "forecast" "gauges" "rooms";
   gap: var(--outer-space);
+  /* Airier than the other cards' bare rows: twice the usual room between parts, and above and below (owner, 2026-12-17). */
+  row-gap: calc(var(--outer-space) * 2);
+  padding-block: calc(var(--outer-space) * 1.5);
 }
 
 /* One line: icon, temperature, then the condition to its right. */
@@ -1786,7 +1789,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   grid-area: gauges;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--outer-space) calc(var(--inner-space) * .5);
+  gap: calc(var(--outer-space) * 1.5) calc(var(--inner-space) * .5);
 }
 
 .dashboard-home-environment-gauge {
@@ -1976,7 +1979,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   grid-area: rooms;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--inner-space);
+  gap: calc(var(--outer-space) * .75);
 }
 
 /* A room name that would be cut short drops every room into its own row (set by the tile's script). */
