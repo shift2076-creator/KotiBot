@@ -8139,9 +8139,9 @@ body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-head {
   background: none;
   border: 0;
   padding: var(--outer-space) !important;
-  block-size: auto !important;
-  min-block-size: 0 !important;
-  max-block-size: none !important;
+  block-size: calc(var(--control-size) + var(--outer-space) * 2) !important;
+  min-block-size: calc(var(--control-size) + var(--outer-space) * 2) !important;
+  max-block-size: calc(var(--control-size) + var(--outer-space) * 2) !important;
 }
 
 body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row {
@@ -8189,9 +8189,9 @@ body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-camera-r
   border: 0;
   box-shadow: none;
   padding: var(--outer-space) !important;
-  block-size: auto !important;
-  min-block-size: 0 !important;
-  max-block-size: none !important;
+  block-size: calc(var(--control-size) + var(--outer-space) * 2) !important;
+  min-block-size: calc(var(--control-size) + var(--outer-space) * 2) !important;
+  max-block-size: calc(var(--control-size) + var(--outer-space) * 2) !important;
 }
 
 body[data-dashboard-page="smarthome"] :is(.dashboard-device-card, .cameracard) .card-title {
