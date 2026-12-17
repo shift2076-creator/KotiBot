@@ -1909,9 +1909,9 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 }
 
 /* The globe is two colours: blue sea, with green showing through where the glyph leaves the land open. */
-/* The globe is the one reading bigger than the buttons' icons; the others match them. */
+/* The globe is the size of a standard button circle; the other readings match the buttons' icons. */
 .dashboard-home-environment-section [data-environment-gauge="cloud"] .dashboard-home-environment-glyph {
-  --icon-size: calc(var(--control-size) * .82);
+  --icon-size: var(--control-size);
   inline-size: var(--icon-size);
   block-size: var(--icon-size);
   color: #1F5C99;

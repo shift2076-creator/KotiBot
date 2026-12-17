@@ -36,7 +36,7 @@ class EnvironmentTileLayout(unittest.TestCase):
         glyph = rule(".dashboard-home-environment-section .dashboard-home-environment-glyph")
         self.assertIn("--icon-size: var(--circle-glyph-size);", glyph)
         globe = rule('.dashboard-home-environment-section [data-environment-gauge="cloud"] .dashboard-home-environment-glyph')
-        self.assertIn("calc(var(--control-size) * .82)", globe)
+        self.assertIn("--icon-size: var(--control-size)", globe)
         ring = rule(".dashboard-home-environment-ring")
         self.assertIn("calc(var(--control-size) * 72 / 44)", ring)
         self.assertIn("calc(var(--control-size) * 58 / 44)", ring)
