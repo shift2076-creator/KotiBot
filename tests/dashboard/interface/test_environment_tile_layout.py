@@ -119,7 +119,9 @@ class EnvironmentTileLayout(unittest.TestCase):
         block = CSS[start:CSS.index("\n}\n", start)]
         self.assertIn(".dashboard-home-environment-forecast {", block)
         self.assertIn("padding-inline: max(0px, calc((100% - 2 * var(--inner-space) * .5) / 6 - var(--control-size) * 30 / 44));", block)
-        self.assertIn("text-wrap: balance;", block)
+        # Lines run out to the right indent; balancing would pack them left and leave a wide gap on the right.
+        self.assertIn("text-wrap: pretty;", block)
+        self.assertNotIn("balance", block)
 
     def test_rooms_stack_into_rows_when_a_name_is_cut_short(self):
         start = CSS.index(".dashboard-home-environment-rooms.is-stacked {")

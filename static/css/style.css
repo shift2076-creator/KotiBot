@@ -2031,7 +2031,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 @container home-column (max-width: 33.99rem) {
   .dashboard-home-environment-forecast {
     padding-inline: max(0px, calc((100% - 2 * var(--inner-space) * .5) / 6 - var(--control-size) * 30 / 44));
-    text-wrap: balance;
+    text-wrap: pretty;
   }
 }
 
