@@ -8208,10 +8208,15 @@ body[data-dashboard-page="smarthome"] #clientCards.room-dashboard :is(.dashboard
   gap: calc(var(--smart-icon-inset) + var(--inner-space) * .75);
 }
 
-body[data-dashboard-page="smarthome"] :is(.dashboard-device-card, .cameracard) :is(.ui-icon-circle, .icon-btn, .icon-menu) {
-  background: var(--dashboard-aside-bg);
-  border: 0;
-  border-radius: 50%;
+/* Every icon button is a round dashboard circle: the card colour on a device box, the footer colour on the zone header. */
+body[data-dashboard-page="smarthome"] #clientCards.room-dashboard :is(.icon-btn, .icon-menu, .tapo-scheme-toggle, .room-light-settings, .ui-icon-circle:not(.dashboard-zone-icon)) {
+  background: var(--dashboard-footer-bg) !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+}
+
+body[data-dashboard-page="smarthome"] #clientCards.room-dashboard :is(.dashboard-device-card, .cameracard) :is(.icon-btn, .icon-menu, .tapo-scheme-toggle, .ui-icon-circle) {
+  background: var(--dashboard-aside-bg) !important;
 }
 
 /* One glyph size in every button circle and device card button, matching the
