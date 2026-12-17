@@ -67,6 +67,13 @@ class SmartHomeCombinedTests(unittest.TestCase):
             self.assertIn(name, read("static/css/theme-dark.css"))
             self.assertIn(name, read("static/css/theme-light.css"))
 
+    def test_smart_home_boxes_use_the_dashboard_card_values(self):
+        block = self.css[self.css.index("/* Smart Home, combined page"):]
+        for token in ("var(--dashboard-aside-bg)", "var(--outer-radius)", "var(--outer-space)", "var(--dashboard-title-size)"):
+            self.assertIn(token, block)
+        self.assertNotIn("--smart-tile", block)
+        self.assertIn("--smart-line: var(--dashboard-footer-bg);", read("static/css/theme-dark.css"))
+
 
 if __name__ == "__main__":
     unittest.main()

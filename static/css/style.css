@@ -8112,8 +8112,9 @@ select.dashboard-home-cards-select.is-off {
 /* Smart Home, combined page (body[data-dashboard-page="smarthome"]). It borrows the Controls layout, so only
    what differs is here: every device row shows, each device type sits on its own solid vertical-stripe band,
    device boxes are a grey between the page and the cards, and nothing has a border, shadow or transparency. */
-:root {
-  --smart-tile: color-mix(in srgb, var(--dashboard-home-bg) 50%, var(--dashboard-aside-bg));
+body[data-dashboard-page="smarthome"] {
+  --page-bg: var(--dashboard-home-bg);
+  background: var(--page-bg);
 }
 
 body[data-dashboard-page="smarthome"][data-dashboard-render] #clientCards.room-dashboard :is(.room-sensor-row, .room-camera-row):not([hidden]):not(:empty) {
@@ -8128,14 +8129,19 @@ body[data-dashboard-page="smarthome"][data-dashboard-render] #clientCards.room-d
 }
 
 body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-group {
-  background: var(--smart-base);
+  background: var(--dashboard-aside-bg);
   border: 0;
+  border-radius: var(--outer-radius);
   box-shadow: none;
 }
 
 body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-head {
-  background: var(--dashboard-aside-bg);
+  background: none;
   border: 0;
+  padding: var(--outer-space) !important;
+  block-size: auto !important;
+  min-block-size: 0 !important;
+  max-block-size: none !important;
 }
 
 body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row {
@@ -8155,23 +8161,49 @@ body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-camera-r
 body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-sensor-row { --smart-fill: var(--smart-sen); }
 
 body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row > :is(.dashboard-device-card, .cameracard, .tapo-camera-card) {
-  background: var(--smart-tile);
+  background: var(--dashboard-aside-bg);
   border: 0;
+  border-radius: var(--outer-radius);
   box-shadow: none;
-  --smart-card-pad: calc(var(--inner-space) * 2);
 }
 
-/* More room inside the device boxes, left and right. */
-body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row > .dashboard-device-card .dashboard-device-card-head {
-  padding-inline: var(--smart-card-pad) calc(var(--inner-space) * .5) !important;
+/* Device boxes pad like a dashboard card; the camera card is edge to edge, its head carries the padding. */
+body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row > .dashboard-device-card:not(.cameracard) {
+  padding: var(--outer-space);
+}
+
+body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row > .dashboard-device-card:not(.cameracard) .dashboard-device-card-head {
+  background: none;
+  padding: 0 !important;
+  block-size: var(--control-size) !important;
+  min-block-size: var(--control-size) !important;
+  max-block-size: var(--control-size) !important;
 }
 
 body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row > .dashboard-device-card :is(.card-actions, .status-area, .card-body) {
-  padding-inline: var(--smart-card-pad);
+  padding-inline: 0;
+}
+
+body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-camera-row .camera-preview-head.dashboard-device-card-head {
+  padding: var(--outer-space) !important;
+  block-size: auto !important;
+  min-block-size: 0 !important;
+  max-block-size: none !important;
+}
+
+body[data-dashboard-page="smarthome"] :is(.dashboard-device-card, .cameracard) .card-title {
+  font-size: var(--dashboard-title-size);
+  font-weight: 700;
+}
+
+body[data-dashboard-page="smarthome"] :is(.dashboard-device-card, .cameracard) .status-area > .koti-icon:first-child {
+  --icon-size: calc(1.9rem * var(--text-scale));
 }
 
 body[data-dashboard-page="smarthome"] :is(.dashboard-device-card, .cameracard) :is(.ui-icon-circle, .icon-btn, .icon-menu) {
-  background: var(--smart-circle);
+  background: var(--dashboard-footer-bg);
+  border: 0;
+  border-radius: 50%;
 }
 
 /* One glyph size in every button circle and device card button, matching the
