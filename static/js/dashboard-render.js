@@ -2447,11 +2447,29 @@ function dashboardHomeEnvironmentDotSvg(share, name) {
   return `<circle class="dashboard-home-environment-${name}-dot" cx="${x}" cy="${y}" r="${name === "sun" ? 6.5 : 6}"/>`;
 }
 
+// The owner's cloud look at 0%, 50% and 100% cover (2026-12-17), blended between: how many patches the cloud is
+// split into (a fraction means the last patch is part-grown), and how grey it is (0 white, 100 the greyest).
+const DASHBOARD_HOME_ENVIRONMENT_CLOUD_PATCHES = [1, 1.7, 2];
+const DASHBOARD_HOME_ENVIRONMENT_CLOUD_GREY = [0, 0, 57];
+const DASHBOARD_HOME_ENVIRONMENT_CLOUD_WEIGHTS = [0.46, 0.32, 0.22, 0.4, 0.3, 0.26, 0.44, 0.34, 0.24, 0.38, 0.3, 0.28];
+
+// A value that is [at 0%, at 50%, at 100%] cover, read at frac (0 to 1).
+function dashboardHomeEnvironmentAtCover([low, mid, high], frac) {
+  return frac < 0.5 ? low + (mid - low) * frac * 2 : mid + (high - mid) * (frac - 0.5) * 2;
+}
+
 // Patches of cloud along the arc, covering the same share of it as the sky.
 function dashboardHomeEnvironmentCloudSvg(percent) {
   const frac = Math.min(100, Math.max(0, dashboardHomeEnvironmentNumber(percent) ?? 0)) / 100;
-  const weights = [0.46, 0.32, 0.22];
-  const gap = (1 - frac) / weights.length;
+  const patches = dashboardHomeEnvironmentAtCover(DASHBOARD_HOME_ENVIRONMENT_CLOUD_PATCHES, frac);
+  const whole = Math.floor(patches + 1e-9);
+  const part = patches - whole;
+  const patchCount = Math.ceil(patches - 1e-9);
+  const raw = Array.from({ length: patchCount }, (unused, at) => DASHBOARD_HOME_ENVIRONMENT_CLOUD_WEIGHTS[at % DASHBOARD_HOME_ENVIRONMENT_CLOUD_WEIGHTS.length] * (at < whole ? 1 : part));
+  const total = raw.reduce((sum, weight) => sum + weight, 0) || 1;
+  const weights = raw.map(weight => weight / total);
+  const grey = dashboardHomeEnvironmentAtCover(DASHBOARD_HOME_ENVIRONMENT_CLOUD_GREY, frac) / 100;
+  const gap = (1 - frac) / (weights.length || 1);
   const circle = (share, radius, r) => {
     const [x, y] = dashboardHomeEnvironmentArcPoint(share, radius);
     return `<circle cx="${x}" cy="${y}" r="${r}"/>`;
@@ -2480,7 +2498,7 @@ function dashboardHomeEnvironmentCloudSvg(percent) {
   // The pattern spans the arc, so half a turn brings it round to where it began. A second copy half a turn
   // behind rises at the left end as the first sets at the right; the clip cuts both off at the horizon.
   return dashboardHomeEnvironmentArcSvg(0, `<clipPath id="dashboard-home-environment-horizon"><rect width="72" height="39"/></clipPath>
-    <g clip-path="url(#dashboard-home-environment-horizon)"><g class="dashboard-home-environment-puffs dashboard-home-environment-drift">${puffs}<g transform="rotate(-180 36 36)">${puffs}</g></g></g>`);
+    <g clip-path="url(#dashboard-home-environment-horizon)"><g class="dashboard-home-environment-puffs dashboard-home-environment-drift" style="--cloud-grey:${grey.toFixed(3)}">${puffs}<g transform="rotate(-180 36 36)">${puffs}</g></g></g>`);
 }
 
 // A rebuilt tile takes up the clouds' crossing where the clock has it, so they do not jump back.

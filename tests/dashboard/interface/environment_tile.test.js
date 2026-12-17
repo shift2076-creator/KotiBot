@@ -171,6 +171,18 @@ test('the clouds drift as one pattern with a copy half a turn behind, clipped at
   assert.ok(!ctx.dashboardHomeEnvironmentCloudSvg(0).includes('drift'));
 });
 
+test('the cloud is whiter or greyer, and in fewer or more patches, as the cover goes from 0 to 100', () => {
+  const ctx = load({});
+  const grey = percent => Number(ctx.dashboardHomeEnvironmentCloudSvg(percent).match(/--cloud-grey:([\d.]+)/)[1]);
+  assert.equal(grey(1), 0);
+  assert.equal(grey(50), 0);
+  assert.equal(grey(75), 0.285);
+  assert.equal(grey(100), 0.57);
+  const at = (values, frac) => ctx.dashboardHomeEnvironmentAtCover(values, frac);
+  assert.deepEqual([0, 0.5, 1].map(frac => at([1, 1.7, 2], frac)), [1, 1.7, 2]);
+  assert.equal(ctx.dashboardHomeEnvironmentCloudSvg(0).includes('puffs'), false);
+});
+
 test('a rebuilt tile resumes the crossing where the clock has it', () => {
   const ctx = load({});
   const drift = { style: {} };

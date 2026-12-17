@@ -1899,8 +1899,9 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   background: radial-gradient(circle closest-side, #7FCF83 90%, transparent 93%);
 }
 
+/* White toward grey by --cloud-grey (0 to 1), set by the cloud's cover. */
 .dashboard-home-environment-puffs {
-  fill: #EBF1F5;
+  fill: color-mix(in srgb, #EBF1F5, #7D8386 calc(var(--cloud-grey, 0) * 100%));
 }
 
 /* The pattern is half a circle round, so turning it half a turn in a minute carries each cloud from the
@@ -1921,7 +1922,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 }
 
 [data-theme="light"] .dashboard-home-environment-puffs {
-  fill: #8F9294;
+  fill: color-mix(in srgb, #8F9294, #50575A calc(var(--cloud-grey, 0) * 100%));
 }
 
 .dashboard-home-environment-section [data-environment-gauge="sun"] .dashboard-home-environment-glyph,
