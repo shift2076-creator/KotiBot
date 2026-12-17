@@ -106,7 +106,7 @@ class AsideServiceLinksTests(unittest.TestCase):
         css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
         self.assertIn('background: url("/static/img/favicons/kotibot-smart-home.svg") center / contain no-repeat;', css)
         svg = (ROOT / "static/img/favicons/kotibot-smart-home.svg").read_text(encoding="utf-8")
-        for colour in ("#A38800", "#4BC6C6", "#F4F8F8", "#007A7A", "#E8A800"):
+        for colour in ("#D05E00", "#4BC6C6", "#F4F8F8", "#007A7A", "#E8A800"):
             self.assertIn(colour, svg)
         # The eyes are still there: pupils drawn under the lids.
         self.assertIn('<circle cx="365" cy="638" r="82.5" fill="#0F0F0F"/>', svg)

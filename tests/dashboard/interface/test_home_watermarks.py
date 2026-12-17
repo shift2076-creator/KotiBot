@@ -147,9 +147,9 @@ class CoverFitAndStripeHueTests(unittest.TestCase):
     def test_smart_home_stripes_use_the_footer_button_hues(self):
         dark = (ROOT / "static/css/theme-dark.css").read_text(encoding="utf-8")
         light = (ROOT / "static/css/theme-light.css").read_text(encoding="utf-8")
-        for value in ("#00ff00 6.8%", "#592bff 15.7%", "#00ffff 19.7%"):
+        for value in ("var(--orange-4) 22%", "#592bff 15.7%", "#00ffff 19.7%"):
             self.assertIn(value, dark)
-        for value in ("--smart-ctl: #8ec78e;", "--smart-cam: #bcabfa;", "--smart-sen: #8bd2d2;"):
+        for value in ("--smart-ctl: var(--orange-1);", "--smart-cam: #bcabfa;", "--smart-sen: #8bd2d2;"):
             self.assertIn(value, light)
 
     def test_the_wiki_w_is_two_crossing_vs_with_serifs(self):

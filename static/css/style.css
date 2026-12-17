@@ -416,7 +416,7 @@ body:has(.dashboard-home) {
   mask: none;
 }
 
-/* The Smart Home icon of a combined account is the same mark in its own colours: yellow, shirt and tie. */
+/* The Smart Home icon of a combined account is the same mark in its own colours: orange, shirt and tie. */
 .koti-icon.aside-smarthome-icon::before {
   background: url("/static/img/favicons/kotibot-smart-home.svg") center / contain no-repeat;
   -webkit-mask: none;
