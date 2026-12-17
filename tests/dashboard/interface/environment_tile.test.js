@@ -131,7 +131,7 @@ test('fuzzy words replace the figures and the label, in one short phrase', () =>
   assert.deepEqual([...shown.values.slice(0, 3), shown.values[4]], ['Light rain possible', 'Gentle breeze SW', 'Good air', 'Partly cloudy']);
   assert.equal(shown.values[5], 'Waxing crescent');
   // The sun keeps its label; the rest say it all in the value.
-  assert.deepEqual(shown.labels, ['', '', '', 'Sun', '', '']);
+  assert.deepEqual(shown.labels, ['', '', '', 'Sun', '', '']);  // no sun times in this snapshot
 });
 
 test('the words step up with the readings', () => {
@@ -169,6 +169,12 @@ test('air quality is the secondary green while it is good', () => {
   const air = (aqi, label) => colourOf(gaugesAt({}, noon, { aqi, label }), 'air_quality');
   assert.equal(air(50, 'Good'), 'var(--tetrad-green)');
   assert.equal(air(80, 'Moderate'), undefined);
+});
+
+test('the sun gauge is labelled with the event it counts down to', () => {
+  const label = at => gaugesAt({ cloud_cover_percent: 0 }, at).match(/data-environment-gauge="sun"[\s\S]*?gauge-label">([^<]*)</)[1];
+  assert.equal(label(sun.sunrise + 3600), 'Sunset');
+  assert.equal(label(sun.sunset + 3600), 'Sunrise');
 });
 
 test('missing readings show a dash and draw no cloud, rain or rooms', () => {

@@ -2700,7 +2700,7 @@ function dashboardHomeEnvironmentGaugesHtml(snapshot, nowSeconds, fuzzy = window
       round: night ? stars : glyph("sun"),
       // The next sunrise or sunset, whichever comes first.
       value: sky ? dashboardHomeEnvironmentClock(night ? sky.rise : sky.set) : "—",
-      label: "Sun"
+      label: sky ? (night ? "Sunrise" : "Sunset") : "Sun"
     },
     {
       id: "cloud", arc: dashboardHomeEnvironmentCloudSvg(outdoor.cloud_cover_percent, sky ? (night ? "night" : "day") : ""), round: glyph("earth-americas"),
