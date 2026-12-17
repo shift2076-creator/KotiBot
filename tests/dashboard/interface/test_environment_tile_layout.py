@@ -54,7 +54,7 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertIn("background: var(--dashboard-band-bg, var(--dashboard-footer-bg));", room)
         self.assertIn("padding: var(--outer-space);", room)
         self.assertIn("border-radius: var(--inner-radius);", room)
-        self.assertIn("gap: var(--inner-space);", rule(".dashboard-home-environment-rooms"))
+        self.assertIn("gap: calc(var(--outer-space) * .75);", rule(".dashboard-home-environment-rooms"))
         self.assertNotIn("padding-block-end: 0;", rule(".dashboard-home .dashboard-home-environment-section"))
 
     def test_the_rings_take_their_colour_from_the_reading(self):
