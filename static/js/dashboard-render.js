@@ -2310,6 +2310,20 @@ function dashboardHomeEnvironmentAqiLabel(snapshot = dashboardHomeEnvironmentSna
   return category;
 }
 
+// "Good air", "Very unhealthy air"; a missing reading keeps its own words.
+function dashboardHomeEnvironmentAirWords(snapshot) {
+  const category = dashboardHomeEnvironmentAqiLabel(snapshot);
+
+  return /^(Unavailable|Not Configured)$/.test(category) ? category : `${category[0]}${category.slice(1).toLowerCase()} air`;
+}
+
+// "New moon", "Waxing crescent", "Waning half moon".
+function dashboardHomeEnvironmentMoonWords(phase, waxing) {
+  if (phase === "New" || phase === "Full") return `${phase} moon`;
+
+  return `${waxing ? "Waxing" : "Waning"} ${phase.toLowerCase()}${phase === "Half" ? " moon" : ""}`;
+}
+
 function dashboardHomeEnvironmentMetricHtml(metric = {}) {
   const id = String(metric.id || "environment").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-") || "environment";
   const icon = dashboardHomeEnvironmentIconName(metric.icon, id);
@@ -2357,8 +2371,9 @@ const DASHBOARD_HOME_ENVIRONMENT_ARC_STEP = 300;
 // A cloud takes this long to cross the arc from the left end to the right.
 const DASHBOARD_HOME_ENVIRONMENT_DRIFT_SECONDS = 120;
 const DASHBOARD_HOME_ENVIRONMENT_ARC = "M6 36A30 30 0 0 1 66 36";
-// Green, yellow, red: the air quality colours, shared by the wind and rain gauges.
-const DASHBOARD_HOME_ENVIRONMENT_STATUS = ["#00E400", "#FFFF00", "#FF0000"];
+// Green, yellow, red, shared by the wind and rain gauges.
+// The lowest level is the theme's secondary green; the rest are the air quality colours.
+const DASHBOARD_HOME_ENVIRONMENT_STATUS = ["var(--tetrad-green)", "#FFFF00", "#FF0000"];
 // Wind fills its arc at 60 mph; yellow from 20 mph, red from 40 mph (an NWS high wind warning).
 const DASHBOARD_HOME_ENVIRONMENT_WIND_FULL = 60;
 // Rain shows when the chance over the next 6 h is at least this (below it NWS says "unlikely"), else humidity.
@@ -2431,13 +2446,13 @@ function dashboardHomeEnvironmentArcPoint(share, radius = 30) {
 }
 
 // The top half of a circle round the gauge's icon: its track, the filled share, and any extra drawing.
-function dashboardHomeEnvironmentArcSvg(share, extra = "") {
+function dashboardHomeEnvironmentArcSvg(share, extra = "", track = "") {
   const fill = share > 0
     ? `<path class="dashboard-home-environment-fill" d="${DASHBOARD_HOME_ENVIRONMENT_ARC}" pathLength="100" stroke-dasharray="${(Math.min(1, share) * 100).toFixed(2)} 100"/>`
     : "";
 
   return `<svg viewBox="0 0 72 58" aria-hidden="true">
-    <path class="dashboard-home-environment-track" d="${DASHBOARD_HOME_ENVIRONMENT_ARC}"/>${fill}${extra}
+    <path class="dashboard-home-environment-track${track ? ` is-${track}` : ""}" d="${DASHBOARD_HOME_ENVIRONMENT_ARC}"/>${fill}${extra}
   </svg>`;
 }
 
@@ -2459,7 +2474,8 @@ function dashboardHomeEnvironmentAtCover([low, mid, high], frac) {
 }
 
 // Patches of cloud along the arc, covering the same share of it as the sky.
-function dashboardHomeEnvironmentCloudSvg(percent) {
+// The sky behind the clouds: teal from sunrise to sunset, purple the rest of the day.
+function dashboardHomeEnvironmentCloudSvg(percent, track = "") {
   const frac = Math.min(100, Math.max(0, dashboardHomeEnvironmentNumber(percent) ?? 0)) / 100;
   const patches = dashboardHomeEnvironmentAtCover(DASHBOARD_HOME_ENVIRONMENT_CLOUD_PATCHES, frac);
   const whole = Math.floor(patches + 1e-9);
@@ -2496,12 +2512,12 @@ function dashboardHomeEnvironmentCloudSvg(percent) {
     });
   }
 
-  if (!puffs) return dashboardHomeEnvironmentArcSvg(0);
+  if (!puffs) return dashboardHomeEnvironmentArcSvg(0, "", track);
 
   // The pattern spans the arc, so half a turn brings it round to where it began. A second copy half a turn
   // behind rises at the left end as the first sets at the right; the clip cuts both off at the horizon.
   return dashboardHomeEnvironmentArcSvg(0, `<clipPath id="dashboard-home-environment-horizon"><rect width="72" height="39"/></clipPath>
-    <g clip-path="url(#dashboard-home-environment-horizon)"><g class="dashboard-home-environment-puffs dashboard-home-environment-drift" style="--cloud-grey:${grey.toFixed(3)}">${puffs}<g transform="rotate(-180 36 36)">${puffs}</g></g></g>`);
+    <g clip-path="url(#dashboard-home-environment-horizon)"><g class="dashboard-home-environment-puffs dashboard-home-environment-drift" style="--cloud-grey:${grey.toFixed(3)}">${puffs}<g transform="rotate(-180 36 36)">${puffs}</g></g></g>`, track);
 }
 
 // A rebuilt tile takes up the clouds' crossing where the clock has it, so they do not jump back.
@@ -2559,31 +2575,60 @@ function dashboardHomeEnvironmentWord(value, steps, otherwise) {
 }
 
 // Rain chance words are the National Weather Service's (20% slight chance, 30-50% chance, 60-70% likely).
+const DASHBOARD_HOME_ENVIRONMENT_RAIN_ALONE = {
+  Unlikely: "Rain unlikely", Slight: "Slight rain chance", Chance: "Rain possible", Likely: "Rain likely", Certain: "Rain certain"
+};
+const DASHBOARD_HOME_ENVIRONMENT_RAIN_SIZED = {
+  Unlikely: "unlikely", Slight: "possible", Chance: "possible", Likely: "likely", Certain: "certain"
+};
+
 function dashboardHomeEnvironmentRainWords(chance, amount) {
   const inches = dashboardHomeEnvironmentNumber(amount);
   const odds = dashboardHomeEnvironmentWord(chance, [[20, "Unlikely"], [30, "Slight"], [60, "Chance"], [80, "Likely"]], "Certain");
   const size = inches === null || inches <= 0 ? ""
-    : dashboardHomeEnvironmentWord(inches, [[0.25, "light"], [1, "moderate"]], "heavy");
+    : dashboardHomeEnvironmentWord(inches, [[0.25, "Light"], [1, "Moderate"]], "Heavy");
 
-  if (odds === "—") return size ? size[0].toUpperCase() + size.slice(1) : odds;
+  if (odds === "—") return size ? `${size} rain` : odds;
 
-  return size ? `${odds}, ${size}` : odds;
+  return size
+    ? `${size} rain ${DASHBOARD_HOME_ENVIRONMENT_RAIN_SIZED[odds]}`
+    : DASHBOARD_HOME_ENVIRONMENT_RAIN_ALONE[odds];
+}
+
+// The dew point (°F) from the temperature (°F) and relative humidity (Magnus formula), or null.
+function dashboardHomeEnvironmentDewPoint(tempF, humidity) {
+  const temp = dashboardHomeEnvironmentNumber(tempF);
+  const rh = dashboardHomeEnvironmentNumber(humidity);
+
+  if (temp === null || rh === null || rh <= 0) return null;
+
+  const celsius = (temp - 32) * 5 / 9;
+  const gamma = Math.log(Math.min(rh, 100) / 100) + 17.625 * celsius / (243.04 + celsius);
+
+  return 243.04 * gamma / (17.625 - gamma) * 9 / 5 + 32;
+}
+
+// How humid it feels is the dew point's call, not the percentage's (National Weather Service guidance).
+function dashboardHomeEnvironmentHumidityWord(outdoor) {
+  const dew = dashboardHomeEnvironmentDewPoint(outdoor.temperature_f ?? parseFloat(outdoor.temperature_text), outdoor.humidity_percent);
+
+  return dew === null ? "—" : dashboardHomeEnvironmentWord(dew, [[50, "Dry"], [60, "Comfortable"], [70, "Humid"]], "Very Humid");
 }
 
 function dashboardHomeEnvironmentWindText(outdoor, fuzzy) {
   const speed = fuzzy
-    ? dashboardHomeEnvironmentWord(outdoor.wind_mph, [[5, "Light"], [15, "Gentle"], [20, "Breezy"], [30, "Windy"]], "Very windy")
+    ? dashboardHomeEnvironmentWord(outdoor.wind_mph, [[5, "Light wind"], [15, "Gentle breeze"], [20, "Breezy"], [30, "Windy"]], "Very windy")
     : dashboardHomeEnvironmentText(outdoor.wind_mph);
 
   return speed === "—" ? speed : `${speed} ${outdoor.wind_direction || ""}`.trim();
 }
 
 // One reading: an arc over a round holding its icon, then its value and what it is.
-function dashboardHomeEnvironmentGaugeHtml({ id, arc, round, value, label, color = "" }) {
+function dashboardHomeEnvironmentGaugeHtml({ id, arc, round, value, label, color = "", fuzzy = false }) {
   const style = color ? ` style="--gauge-color: ${dashboardHomeEnvironmentEscAttr(color)}"` : "";
 
   return `
-    <span class="dashboard-home-environment-gauge" data-environment-gauge="${id}"${style}>
+    <span class="dashboard-home-environment-gauge${fuzzy ? " is-fuzzy" : ""}" data-environment-gauge="${id}"${style}>
       <span class="dashboard-home-environment-ring">${arc}<span class="dashboard-home-environment-round">${round}</span></span>
       ${dashboardHomeEnvironmentValueSlotHtml({
         key: `home-environment:${id}:value`,
@@ -2603,7 +2648,7 @@ function dashboardHomeEnvironmentStatus(value, cautionAt, dangerAt) {
   return DASHBOARD_HOME_ENVIRONMENT_STATUS[level];
 }
 
-// Rain, wind, air quality, cloud, sun, moon. Rain gives way to humidity when no rain is likely.
+// Rain, wind, air quality, sun, cloud, moon. Rain gives way to humidity when no rain is likely.
 function dashboardHomeEnvironmentGaugesHtml(snapshot, nowSeconds, fuzzy = window.dashboardHomePrefs?.fuzzy?.() === true) {
   const outdoor = snapshot.outdoor || {};
   const glyph = (name) => `<span class="koti-icon koti-fa-${name} dashboard-home-environment-glyph" aria-hidden="true"></span>`;
@@ -2630,43 +2675,45 @@ function dashboardHomeEnvironmentGaugesHtml(snapshot, nowSeconds, fuzzy = window
       ? {
         id: "precip", arc: dashboardHomeEnvironmentArcSvg(share(chance)), round: dashboardHomeEnvironmentUmbrellaSvg(),
         value: fuzzy ? dashboardHomeEnvironmentRainWords(chance, rain) : rainExact,
-        label: fuzzy ? "Rain" : "Rain, 6 h",
+        label: fuzzy ? "" : "Rain, 6 h",
         color: flood ? DASHBOARD_HOME_ENVIRONMENT_STATUS[2]
           : dashboardHomeEnvironmentStatus(rain ?? 0, 0.25, 1)
       }
       : {
         id: "outdoor_humidity", arc: dashboardHomeEnvironmentArcSvg(share(outdoor.humidity_percent)), round: glyph("droplet"),
-        value: fuzzy ? word(outdoor.humidity_percent, [[30, "Dry"], [61, "Comfortable"]], "Humid") : dashboardHomeEnvironmentText(outdoor.humidity_percent, "%"),
-        label: "Humidity"
+        value: fuzzy ? dashboardHomeEnvironmentHumidityWord(outdoor) : dashboardHomeEnvironmentText(outdoor.humidity_percent, "%"),
+        label: fuzzy ? "" : "Humidity"
       },
     {
       id: "wind", arc: dashboardHomeEnvironmentArcSvg(share(wind, DASHBOARD_HOME_ENVIRONMENT_WIND_FULL)), round: glyph("wind"),
-      value: dashboardHomeEnvironmentWindText(outdoor, fuzzy), label: "Wind",
+      value: dashboardHomeEnvironmentWindText(outdoor, fuzzy), label: fuzzy ? "" : "Wind",
       color: wind === null ? "" : dashboardHomeEnvironmentStatus(wind, 20, 40)
     },
     {
       id: "air_quality", arc: dashboardHomeEnvironmentArcSvg(share(aqi, DASHBOARD_HOME_ENVIRONMENT_AQI_FULL)), round: glyph("leaf"),
-      value: !fuzzy ? dashboardHomeEnvironmentText(aqi) : aqi === null ? "—" : dashboardHomeEnvironmentAqiLabel(snapshot),
-      label: fuzzy ? "Air" : "AQI"
-    },
-    {
-      id: "cloud", arc: dashboardHomeEnvironmentCloudSvg(outdoor.cloud_cover_percent), round: glyph("earth-americas"),
-      value: fuzzy ? word(outdoor.cloud_cover_percent, [[12.5, "Clear"], [37.5, "Mostly clear"], [62.5, "Partly cloudy"], [87.5, "Mostly cloudy"]], "Cloudy") : dashboardHomeEnvironmentText(outdoor.cloud_cover_percent, "%"),
-      label: fuzzy ? "Sky" : "Cloud"
+      value: !fuzzy ? dashboardHomeEnvironmentText(aqi) : aqi === null ? "—" : dashboardHomeEnvironmentAirWords(snapshot),
+      label: fuzzy ? "" : "AQI",
+      color: aqi !== null && aqi <= 50 ? DASHBOARD_HOME_ENVIRONMENT_STATUS[0] : ""
     },
     {
       id: "sun", arc: dashboardHomeEnvironmentArcSvg(0, sky ? dashboardHomeEnvironmentDotSvg(sky.t, night ? "night" : "sun") : ""),
       round: night ? stars : glyph("sun"),
-      value: sky ? `${dashboardHomeEnvironmentClock(sky.rise)} – ${dashboardHomeEnvironmentClock(sky.set)}` : "—",
+      // The next sunrise or sunset, whichever comes first.
+      value: sky ? dashboardHomeEnvironmentClock(night ? sky.rise : sky.set) : "—",
       label: "Sun"
+    },
+    {
+      id: "cloud", arc: dashboardHomeEnvironmentCloudSvg(outdoor.cloud_cover_percent, sky ? (night ? "night" : "day") : ""), round: glyph("earth-americas"),
+      value: fuzzy ? word(outdoor.cloud_cover_percent, [[12.5, "Clear sky"], [37.5, "Mostly clear"], [62.5, "Partly cloudy"], [87.5, "Mostly cloudy"]], "Cloudy sky") : dashboardHomeEnvironmentText(outdoor.cloud_cover_percent, "%"),
+      label: fuzzy ? "" : "Cloud"
     },
     {
       id: "moon", arc: dashboardHomeEnvironmentArcSvg(0, dashboardHomeEnvironmentDotSvg(moon.age, "moon")),
       round: dashboardHomeEnvironmentMoonSvg(moon),
-      value: fuzzy ? phase : `${Math.round(moon.lit * 100)}%`,
-      label: !fuzzy || phase === "New" || phase === "Full" ? "Moon" : moon.waxing ? "Waxing" : "Waning"
+      value: fuzzy ? dashboardHomeEnvironmentMoonWords(phase, moon.waxing) : `${Math.round(moon.lit * 100)}%`,
+      label: fuzzy ? "" : "Moon"
     }
-  ].map(dashboardHomeEnvironmentGaugeHtml).join("");
+  ].map((gauge) => dashboardHomeEnvironmentGaugeHtml({ ...gauge, fuzzy })).join("");
 }
 
 function dashboardHomeEnvironmentRoomsHtml(snapshot) {

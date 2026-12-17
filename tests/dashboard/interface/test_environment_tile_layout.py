@@ -27,12 +27,16 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertIn('grid-template-areas: "hero hero" "forecast gauges" "rooms gauges";', wide)
         self.assertIn("grid-template-columns: minmax(0, 1fr);", wide)
 
-    def test_each_round_is_the_site_wide_circle_under_its_arc(self):
+    def test_each_round_holds_its_icon_under_its_arc_with_no_circle(self):
         body = rule(".dashboard-home-environment-round")
         self.assertIn("inline-size: var(--control-size);", body)
         self.assertIn("block-size: var(--control-size);", body)
-        self.assertIn("border-radius: 50%;", body)
-        self.assertIn("var(--mode-circle-idle)", body)
+        self.assertNotIn("border-radius", body)
+        self.assertNotIn("background", body)
+        glyph = rule(".dashboard-home-environment-section .dashboard-home-environment-glyph")
+        self.assertIn("--icon-size: var(--circle-glyph-size);", glyph)
+        globe = rule('.dashboard-home-environment-section [data-environment-gauge="cloud"] .dashboard-home-environment-glyph')
+        self.assertIn("calc(var(--control-size) * .82)", globe)
         ring = rule(".dashboard-home-environment-ring")
         self.assertIn("calc(var(--control-size) * 72 / 44)", ring)
         self.assertIn("calc(var(--control-size) * 58 / 44)", ring)
@@ -58,7 +62,7 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertNotIn("padding-block-end: 0;", rule(".dashboard-home .dashboard-home-environment-section"))
 
     def test_the_rings_take_their_colour_from_the_reading(self):
-        self.assertIn(".dashboard-home-environment-fill {\n  stroke: var(--gauge-color, var(--tetrad-teal));", CSS)
+        self.assertIn(".dashboard-home-environment-fill {\n  stroke: var(--gauge-color, var(--tetrad-green));", CSS)
         leaf = rule('.dashboard-home-environment-section [data-environment-gauge="air_quality"] .dashboard-home-environment-glyph')
         self.assertIn("color: var(--tetrad-green);", leaf)
         self.assertIn("--gauge-color: var(--environment-aqi-color, var(--normal));", rule('[data-environment-gauge="air_quality"]'))

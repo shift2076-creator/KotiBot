@@ -1825,8 +1825,6 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   place-items: center;
   inline-size: var(--control-size);
   block-size: var(--control-size);
-  border-radius: 50%;
-  background: var(--mode-circle-idle);
 }
 
 .dashboard-home-environment-track,
@@ -1840,20 +1838,27 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   stroke: var(--mode-circle-idle);
 }
 
+/* The sky: teal from sunrise to sunset, purple the rest of the day. */
+.dashboard-home-environment-track.is-day {
+  stroke: var(--tetrad-teal);
+}
+
+.dashboard-home-environment-track.is-night {
+  stroke: var(--tetrad-purple);
+}
+
 .dashboard-home-environment-fill {
-  stroke: var(--gauge-color, var(--tetrad-teal));
+  stroke: var(--gauge-color, var(--tetrad-green));
 }
 
 .dashboard-home-environment-section .dashboard-home-environment-glyph {
-  --icon-size: calc(var(--control-size) * .64);
+  --icon-size: var(--circle-glyph-size);
   inline-size: var(--icon-size);
   block-size: var(--icon-size);
 }
 
-/* The globe, the sun and the moon fill their round. */
-.dashboard-home-environment-section :is([data-environment-gauge="cloud"], [data-environment-gauge="sun"]) .dashboard-home-environment-glyph,
 .dashboard-home-environment-section .dashboard-home-environment-moon {
-  --icon-size: calc(var(--control-size) * .82);
+  --icon-size: var(--circle-glyph-size);
   inline-size: var(--icon-size);
   block-size: var(--icon-size);
 }
@@ -1897,7 +1902,11 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 }
 
 /* The globe is two colours: blue sea, with green showing through where the glyph leaves the land open. */
+/* The globe is the one reading bigger than the buttons' icons; the others match them. */
 .dashboard-home-environment-section [data-environment-gauge="cloud"] .dashboard-home-environment-glyph {
+  --icon-size: calc(var(--control-size) * .82);
+  inline-size: var(--icon-size);
+  block-size: var(--icon-size);
   color: #1F5C99;
   background: radial-gradient(circle closest-side, #7FCF83 90%, transparent 93%);
 }
@@ -1928,15 +1937,21 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   fill: color-mix(in srgb, #8F9294, #50575A calc(var(--cloud-grey, 0) * 100%));
 }
 
-.dashboard-home-environment-section [data-environment-gauge="sun"] .dashboard-home-environment-glyph,
-.dashboard-home-environment-sun-dot {
+.dashboard-home-environment-section [data-environment-gauge="sun"] .dashboard-home-environment-glyph {
   color: #FFD900;
-  fill: #FFD900;
 }
 
+/* The sun and moon ride the arc as white dots, black on the light base. */
+.dashboard-home-environment-sun-dot,
 .dashboard-home-environment-night-dot,
 .dashboard-home-environment-moon-dot {
-  fill: #E8E9E3;
+  fill: #fff;
+}
+
+[data-theme="light"] .dashboard-home-environment-sun-dot,
+[data-theme="light"] .dashboard-home-environment-night-dot,
+[data-theme="light"] .dashboard-home-environment-moon-dot {
+  fill: #000;
 }
 
 .dashboard-home-environment-moon-dark {
@@ -1950,8 +1965,8 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 /* Three stars stand in for the sun at night. */
 .dashboard-home-environment-stars {
   position: relative;
-  inline-size: var(--control-size);
-  block-size: var(--control-size);
+  inline-size: var(--circle-glyph-size);
+  block-size: var(--circle-glyph-size);
 }
 
 .dashboard-home-environment-stars .koti-icon {
@@ -1960,21 +1975,31 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 }
 
 .dashboard-home-environment-stars .koti-icon:nth-child(1) {
-  --icon-size: calc(var(--control-size) * .5);
+  --icon-size: calc(var(--circle-glyph-size) * .5);
   inset: 22.7% auto auto 11.4%;
 }
 
 .dashboard-home-environment-stars .koti-icon:nth-child(2) {
-  --icon-size: calc(var(--control-size) * .295);
+  --icon-size: calc(var(--circle-glyph-size) * .295);
   inset: 17% auto auto 53.4%;
 }
 
 .dashboard-home-environment-stars .koti-icon:nth-child(3) {
-  --icon-size: calc(var(--control-size) * .273);
+  --icon-size: calc(var(--circle-glyph-size) * .273);
   inset: 68.2% auto auto 52.3%;
 }
 
 /* Each room is its own box in the band colour, the card's inner radius and normal padding. */
+/* A fuzzy reading is one phrase in the value's place; the label's line stays held so the rows keep their height. */
+.dashboard-home-environment-gauge.is-fuzzy .dashboard-home-environment-gauge-value {
+  white-space: normal;
+  text-wrap: balance;
+}
+
+.dashboard-home-environment-gauge-label:empty::before {
+  content: "\00a0";
+}
+
 .dashboard-home-environment-rooms {
   grid-area: rooms;
   display: grid;
