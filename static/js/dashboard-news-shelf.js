@@ -2,8 +2,8 @@
 // never contacts a feed host. Feed text is untrusted, so every node is built
 // with textContent and links are limited to http(s).
 //
-// One newest-first stream from every feed, shown five two-line entries to a
-// page and turned with the chevrons at the card's sides. It loads a few rows at
+// One newest-first stream from every feed, shown a page of two-line entries (3, 6, 9 or 12, picked in the
+// title row's menu) at a time and turned with the chevrons at the card's sides. It loads a few rows at
 // a time as the pages are turned, and the search in the title row searches the whole stream, not just what has
 // loaded. Each row starts with the favicon of the site the item links to (served
 // by KotiBot, never fetched by the browser) and ends with a small icon for what
@@ -12,7 +12,8 @@
 (function () {
   const REFRESH_MS = 5 * 60 * 1000;
   const BATCH = 10;
-  const PAGE = 5;
+  // Rows to a page until this person picks one in the title menu.
+  const PAGE_DEFAULT = 6;
   const SEARCH_MS = 250;
   // A site icon the server had not fetched yet is asked for again, twice.
   const ICON_RETRY_MS = [4000, 20000];
@@ -39,6 +40,10 @@
   let feedToken = 0;
   let searchTimer = 0;
   let search = null;
+  // The rows the list was last laid out for, so a new choice starts again from the first page.
+  let rowsShown = 0;
+
+  const perPage = () => (window.dashboardHomePrefs && window.dashboardHomePrefs.feedRows && window.dashboardHomePrefs.feedRows()) || PAGE_DEFAULT;
 
   function applyFeed(data) {
     loaded = true;
@@ -128,7 +133,15 @@
       }
 
       renderList();
+
+      fillAhead();
     });
+  }
+
+  // A page of 12 needs more than one batch of 10 ready behind it, so the next batch is asked for until
+  // two pages are in hand (or there is no more).
+  function fillAhead() {
+    if (items && pager && pager.runningOut(items.length)) loadMore();
   }
 
   // A search starts the stream again from the top, on the server.
@@ -347,6 +360,13 @@
   function renderList() {
     if (!ui) return;
 
+    if (rowsShown !== perPage()) {
+      rowsShown = perPage();
+      pager.reset();
+      ui.list.style.setProperty("--news-rows", String(rowsShown));
+      listSignature = "";
+    }
+
     const shown = items || [];
     const page = pager.page(shown, hasMore);
     const signature = JSON.stringify([query, loadingMore, pager.start(), shown]);
@@ -392,14 +412,18 @@
     head.appendChild(brand);
     head.appendChild(el("h2", "dashboard-home-nowplaying-title", "Feed"));
     search = search || window.createDashboardCardSearch({ label: "Search feed", onInput: changeQuery });
-    search.attach(head);
+    // The title row's search and its three dots (the rows to a page).
+    if (window.attachDashboardCardTools) window.attachDashboardCardTools("feed", head, search);
+    else search.attach(head);
 
     list.setAttribute("role", "list");
-    pager = pager || window.createDashboardCardPager({ size: () => PAGE, onTurn: turn });
+    list.style.setProperty("--news-rows", String(perPage()));
+    pager = pager || window.createDashboardCardPager({ size: perPage, onTurn: turn });
 
     section.replaceChildren(head, list);
     pager.attach(section);
     ui = { section, list };
+    rowsShown = 0;
     listSignature = "";
     rowCache = new Map();
     section.dataset.newsBuilt = "1";
@@ -430,6 +454,7 @@
     if (!ui || ui.section !== section || !section.dataset.newsBuilt) build(section);
 
     renderList();
+    fillAhead();
   }
 
   function refresh() {

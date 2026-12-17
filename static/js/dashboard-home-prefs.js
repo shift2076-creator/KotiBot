@@ -22,6 +22,9 @@
   const MEDIA = ["arcade", "jukebox", "library", "photos", "theater"];
   const ROWS = ["arcade_added", "jukebox_added", "library_added", "photos_added", "theater_added"];
   const MAX_ROWS = 5;
+  // The Feed card shows one of these many rows to a page; six until one is picked.
+  const FEED_ROWS = [3, 6, 9, 12];
+  const FEED_DEFAULT = 6;
   const OFF = { card: "hidden", now: "now_off", added: "added_off" };
 
   function read(saved) {
@@ -40,6 +43,9 @@
     const documents = Number(from.rows && from.rows.documents);
 
     if (documents >= 1 && documents <= MAX_ROWS) prefs.rows.documents = Math.floor(documents);
+    const feed = Number(from.rows && from.rows.feed);
+
+    if (FEED_ROWS.includes(feed)) prefs.rows.feed = feed;
     prefs.fuzzy = from.fuzzy === true;
     prefs.zones_off = Array.isArray(from.zones_off) ? from.zones_off.filter(name => typeof name === "string") : [];
 
@@ -271,9 +277,24 @@
     return [select, () => prefs.rows.documents || current()];
   }
 
+  function feedRows() {
+    const select = el("select", "form-input settings-input dashboard-home-cards-select");
+
+    FEED_ROWS.forEach(count => {
+      const option = el("option", "", rowWords(count));
+
+      option.value = String(count);
+      select.appendChild(option);
+    });
+    select.setAttribute("aria-label", "Feed rows");
+    select.addEventListener("change", () => set("feed", "rows", Number(select.value)));
+
+    return [select, () => prefs.rows.feed || FEED_DEFAULT];
+  }
+
   // The title buttons of a card: search, then the three dots. A media card's menu holds Now playing (on or off)
   // and, under it, how many rows Recently added has. The Documents menu holds its rows; `current` says how many
-  // it shows now.
+  // it shows now. The Feed menu holds its rows.
   function attachTools(card, head, search, current) {
     const more = button("ellipsis-vertical", `${CARDS.find(row => row[0] === card)[1]} menu`);
     const menu = el("div", "dashboard-home-card-menu");
@@ -281,6 +302,8 @@
     menu.setAttribute("popover", "auto");
     if (card === "documents") {
       menuPick(menu, "file-lines", "Rows", ...documentRows(current));
+    } else if (card === "feed") {
+      menuPick(menu, "rss", "Rows", ...feedRows());
     } else {
       const [icon, words] = nowPart(card);
       const now = menuItem(menu, icon, words);
@@ -367,6 +390,7 @@
     added: card => on(card, "added"),
     rows,
     documentRows: () => prefs.rows.documents || 0,
+    feedRows: () => prefs.rows.feed || FEED_DEFAULT,
     fuzzy: () => prefs.fuzzy,
     zoneShown: name => !prefs.zones_off.includes(String(name)),
     zonesOff: () => prefs.zones_off.slice(),

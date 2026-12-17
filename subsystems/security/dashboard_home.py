@@ -7,6 +7,8 @@ CARDS = ("scenes", "security", "documents", "feed", "arcade", "jukebox", "librar
 MEDIA = ("arcade", "jukebox", "library", "photos", "theater")
 ROWS = ("arcade_added", "jukebox_added", "library_added", "photos_added", "theater_added")
 MAX_ROWS = 5
+# The Feed card shows one of these many rows to a page.
+FEED_ROWS = (3, 6, 9, 12)
 MAX_ZONES = 50
 MAX_ZONE_NAME = 80
 # part -> (stored list, the cards it applies to)
@@ -31,6 +33,10 @@ def public_prefs(saved):
     # Documents has no default count: unset, the card picks two rows, or three when narrow.
     if type(rows.get("documents")) is int and 1 <= rows["documents"] <= MAX_ROWS:
         prefs["rows"]["documents"] = rows["documents"]
+
+    # Feed has no stored default either: unset, the card shows six rows.
+    if type(rows.get("feed")) is int and rows["feed"] in FEED_ROWS:
+        prefs["rows"]["feed"] = rows["feed"]
 
     # The Weather card reads in exact figures unless this person chose words.
     prefs["fuzzy"] = saved.get("fuzzy") is True
@@ -60,7 +66,7 @@ def changed_prefs(saved, card, part, value):
 
     part is "card", "now" or "added" (true shows it), or "now_rows"/"added_rows" for a section with rows:
     0 hides it and keeps its row count, 1 to 5 shows it with that many rows. The Documents card takes part
-    "rows", 1 to 5.
+    "rows", 1 to 5, and the Feed card takes part "rows", 3, 6, 9 or 12.
     """
     prefs = public_prefs(saved)
     card = str(card or "")
@@ -71,6 +77,11 @@ def changed_prefs(saved, card, part, value):
             raise ValueError("unknown dashboard setting")
 
         prefs["rows"]["documents"] = value
+    elif card == "feed" and part == "rows":
+        if type(value) is not int or value not in FEED_ROWS:
+            raise ValueError("unknown dashboard setting")
+
+        prefs["rows"]["feed"] = value
     elif card == "weather" and part == "fuzzy":
         if type(value) is not bool:
             raise ValueError("unknown dashboard setting")
@@ -109,7 +120,7 @@ def changed_prefs(saved, card, part, value):
 def stored_prefs(prefs):
     """Only what differs from the default."""
     saved = {key: prefs[key] for key, _ in SHOWN.values() if prefs[key]}
-    rows = {name: count for name, count in prefs["rows"].items() if count != 1 or name == "documents"}
+    rows = {name: count for name, count in prefs["rows"].items() if count != 1 or name in ("documents", "feed")}
 
     if rows:
         saved["rows"] = rows

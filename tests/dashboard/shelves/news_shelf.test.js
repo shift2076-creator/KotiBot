@@ -26,6 +26,7 @@ class Node {
     this.hidden = false;
     this.value = '';
     this.listeners = {};
+    this.style = { setProperty(name, value) { this[name] = value; } };
   }
   appendChild(child) { this.children.push(child); return child; }
   replaceChildren(...kids) { this.children = kids; }
@@ -45,9 +46,12 @@ const has = (n, name) => n.className.split(' ').includes(name);
 const flush = (ms = 20) => new Promise(resolve => setTimeout(resolve, ms));
 
 // routes: (url, options) => { ok?, body } ; the default serves the feed.
-async function run(items, { routes, extra = {}, timers, bootstrap, early } = {}) {
+async function run(items, { routes, extra = {}, timers, bootstrap, early, pageRows = 5 } = {}) {
   const faded = [];
-  const window = { dashboardFadeIn: node => faded.push(node) };
+  // The rows to a page come from the person's pref; these tests default to five, the new tests pick their own.
+  const window = { dashboardFadeIn: node => faded.push(node), dashboardHomePrefs: { feedRows: () => pageRows } };
+  const tools = [];
+  window.attachDashboardCardTools = (card, head, searchControl) => { tools.push(card); searchControl.attach(head); };
 
   if (bootstrap !== undefined) window.KOTIBOT_NEWS_BOOTSTRAP = bootstrap;
 
@@ -87,7 +91,7 @@ async function run(items, { routes, extra = {}, timers, bootstrap, early } = {})
   await flush();
   ctx.document.querySelector = () => section;
   window.syncDashboardHomeNewsShelf(home);
-  return { section, window, calls, created, faded };
+  return { section, window, calls, created, faded, tools };
 }
 
 let counter = 0;
@@ -379,4 +383,30 @@ test('an icon that is not loaded yet starts transparent and is shown when it arr
   assert.ok(has(img, 'is-pending'));
   img.listeners.load();
   assert.ok(!has(img, 'is-pending'));
+});
+
+test('the title row hands the card to the shared tools, which add the three dots menu after the search', async () => {
+  const { tools } = await run(manyItems(3));
+  assert.deepEqual(tools, ['feed']);
+});
+
+test('the rows to a page follow the pref: 12 rows show 12 stories and keep two pages ready', async () => {
+  const { section, calls } = await run(manyItems(60), { pageRows: 12 });
+  await flush();
+  assert.equal(rows(section).length, 12);
+  assert.deepEqual(titles(section), range(0, 11));
+  assert.equal(section.children[1].style['--news-rows'], '12');
+  assert.deepEqual(feedCalls(calls).map(c => c.url.split('offset=')[1]), ['0', '10', '20']);
+});
+
+test('three rows show three stories a page', async () => {
+  const { section } = await run(manyItems(8), { pageRows: 3 });
+  assert.deepEqual(titles(section), range(0, 2));
+  await turn(section, 'next');
+  assert.deepEqual(titles(section), range(3, 5));
+});
+
+test('without a pref the card shows six rows', async () => {
+  const { section } = await run(manyItems(9), { pageRows: null });
+  assert.equal(rows(section).length, 6);
 });

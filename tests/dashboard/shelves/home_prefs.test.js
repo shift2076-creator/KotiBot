@@ -88,6 +88,29 @@ test('a media card menu: Now playing on or off, then Recently added rows from a 
   assert.equal(added.dataset.on, 'false');
 });
 
+test('the Feed menu is one Rows pick of 3, 6, 9 and 12, with six showing', () => {
+  const node = (tag) => ({
+    tag, children: [], attrs: {}, dataset: {}, listeners: {}, textContent: '',
+    classList: { add() {}, toggle() {} },
+    appendChild(child) { this.children.push(child); return child; },
+    append(...items) { this.children.push(...items); },
+    setAttribute(name, value) { this.attrs[name] = value; },
+    addEventListener(type, run) { this.listeners[type] = this.listeners[type] || run; },
+  });
+  const window = { dashboardLayout: undefined, dashboardFetch: async () => ({ ok: false }) };
+  const document = { createElement: node, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null };
+  vm.runInContext(source, vm.createContext({ window, document }));
+
+  const head = node('div');
+  window.attachDashboardCardTools('feed', head, { attach() {} });
+
+  const [, menu] = head.children;
+  assert.deepEqual(menu.children.map(item => item.children[1].textContent), ['Rows']);
+  const select = menu.children[0].children[2];
+  assert.deepEqual(select.children.map(option => option.textContent), ['3 rows', '6 rows', '9 rows', '12 rows']);
+  assert.equal(select.value, '6');
+});
+
 test('the Documents menu picks 1 to 5 rows, and nothing is chosen until then', async () => {
   const { prefs, sent } = load({}, [{ ok: true, prefs: { rows: { documents: 4 } } }]);
 
@@ -97,6 +120,18 @@ test('the Documents menu picks 1 to 5 rows, and nothing is chosen until then', a
   await saving;
   assert.equal(prefs.documentRows(), 4);
   assert.deepEqual(sent, [['/api/security/my-dashboard', { card: 'documents', part: 'rows', value: 4 }]]);
+});
+
+test('the Feed menu picks 3, 6, 9 or 12 rows, six until one is chosen', async () => {
+  const { prefs, sent, window } = load({}, [{ ok: true, prefs: { rows: { feed: 12 } } }]);
+
+  assert.equal(prefs.feedRows(), 6);
+  const saving = prefs.set('feed', 'rows', 12);
+  assert.equal(prefs.feedRows(), 12);
+  await saving;
+  assert.equal(prefs.feedRows(), 12);
+  assert.deepEqual(sent, [['/api/security/my-dashboard', { card: 'feed', part: 'rows', value: 12 }]]);
+  assert.equal(typeof window.attachDashboardCardTools, 'function');
 });
 
 test('a change the server did not save is taken back', async () => {

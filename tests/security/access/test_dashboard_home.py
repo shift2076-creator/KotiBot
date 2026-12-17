@@ -36,6 +36,17 @@ class DashboardHomePrefsTests(unittest.TestCase):
             with self.subTest(part=part, value=value), self.assertRaises(ValueError):
                 changed_prefs(saved, "documents", part, value)
 
+    def test_feed_rows_are_three_six_nine_or_twelve_and_stored_once_chosen(self):
+        self.assertNotIn("feed", public_prefs(None)["rows"])
+        saved = stored_prefs(changed_prefs(None, "feed", "rows", 12))
+        self.assertEqual(saved, {"rows": {"feed": 12}})
+        saved = stored_prefs(changed_prefs(saved, "documents", "rows", 2))
+        self.assertEqual(saved["rows"], {"documents": 2, "feed": 12})
+        for value in (0, 1, 5, 10, 13, True, "6"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                changed_prefs(saved, "feed", "rows", value)
+        self.assertNotIn("feed", public_prefs({"rows": {"feed": 7}})["rows"])
+
     def test_weather_words_are_off_until_chosen(self):
         self.assertFalse(public_prefs(None)["fuzzy"])
         saved = stored_prefs(changed_prefs(None, "weather", "fuzzy", True))

@@ -2806,9 +2806,9 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 .dashboard-home .dashboard-home-pager .koti-icon { --icon-size: 1.25rem; }
 
 /*
- * News list: a page of five entries with two-line titles. Each entry is its own
+ * News list: a page of 3, 6, 9 or 12 entries (--news-rows) with two-line titles. Each entry is its own
  * row, one --outer-space apart; the rest are on other pages. The row height comes
- * from the Home text size so the five-row window follows it.
+ * from the Home text size so the window follows it.
  */
 .dashboard-home-news-list {
   /* Three lines of the shared Home text (two of title, one of source), the row padding and its border. */
@@ -2816,7 +2816,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   display: flex;
   flex-direction: column;
   gap: var(--outer-space);
-  block-size: calc((var(--news-row-size) * 5) + (var(--outer-space) * 4));
+  block-size: calc((var(--news-row-size) * var(--news-rows, 6)) + (var(--outer-space) * (var(--news-rows, 6) - 1)));
   overflow: hidden;
 }
 

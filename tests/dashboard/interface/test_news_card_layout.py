@@ -30,11 +30,11 @@ class NewsCardLayoutTests(unittest.TestCase):
         self.assertIn("background: transparent;", row)
         self.assertIn("border: 1px solid transparent;", row)
 
-    def test_the_list_window_is_five_rows_and_four_gaps_tall_and_pages(self):
+    def test_the_list_window_is_the_chosen_rows_and_their_gaps_tall_and_pages(self):
         listing = rule(self.css, ".dashboard-home-news-list")
-        self.assertIn("block-size: calc((var(--news-row-size) * 5) + (var(--outer-space) * 4));", listing)
+        self.assertIn("block-size: calc((var(--news-row-size) * var(--news-rows, 6)) + (var(--outer-space) * (var(--news-rows, 6) - 1)));", listing)
         self.assertIn("overflow: hidden;", listing)
-        self.assertIn("const PAGE = 5;", self.js)
+        self.assertIn("const PAGE_DEFAULT = 6;", self.js)
         pager = rule(self.css, ".dashboard-home .dashboard-home-pager")
         self.assertIn("grid-area: 2 / 1 / 3 / 2;", pager)
         self.assertIn("border: 1px solid transparent;", pager)
