@@ -18,8 +18,9 @@ class AddUserPageTests(unittest.TestCase):
         self.assertNotIn("invite-preset", self.page + self.events)
         self.assertNotIn("Family", self.page)
 
-    def test_it_asks_for_name_email_and_role_and_never_shows_on_off(self):
-        for text in ("Name", "Email", "Role", "No access", "Create invitation", "Cancel invitation"):
+    def test_it_asks_for_name_and_role_never_an_email_and_never_shows_on_off(self):
+        self.assertNotIn("Email", self.page)
+        for text in ("Name", "Role", "No access", "Create invitation", "Cancel invitation"):
             self.assertIn(text, self.page)
         self.assertNotIn('"On"', self.page)
 

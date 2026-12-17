@@ -3,7 +3,7 @@
 {% block body_attrs %} data-mode="join"{% endblock %}
 {% block heading %}<h1 id="page-title">Join KotiBot</h1>{% endblock %}
 {% block content %}
-  <form method="post" action="/join">
+  <form method="post" action="/join" data-address-domain="{{ address_domain }}">
     <div class="layout">
       <section class="account">
         {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
@@ -15,8 +15,9 @@
           <input id="code" name="code" placeholder="Enter your code" maxlength="8" minlength="6" pattern="[A-Za-z0-9 \-]{6,8}" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
         </div>
         <div class="field">
-          <label for="email">Email</label>
-          <input type="email" id="email" name="email" value="{{ email }}" maxlength="254" autocomplete="username" placeholder="you@example.com" required>
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username" value="{{ username }}" minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,31}" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Choose a username" aria-describedby="username-hint" required>
+          <p id="username-hint" class="secondary">You sign in with this. It cannot be changed later. Use 3 to 32 letters, numbers, dots, dashes or underscores.</p>
         </div>
         <div class="field">
           <label for="password">Password</label>

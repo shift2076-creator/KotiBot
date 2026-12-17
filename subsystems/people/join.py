@@ -4,9 +4,10 @@ The caller (KotiBot's join routes) owns the password hash and the sign-in; this 
 """
 import json
 import logging
-import re
 
 from itsdangerous import BadSignature, URLSafeTimedSerializer
+
+from server_core import usernames
 
 from . import invitations
 from .enrollment import Person, SetupConfigurationError, enrollment_person, manifest_for, plan_identity
@@ -29,24 +30,18 @@ def _serializer():
     return URLSafeTimedSerializer(_signer['secret'], salt=PLAN_SALT)
 
 
-def _email(value):
-    email = str(value or '').strip().lower()
-    if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email) or len(email) > 254:
-        raise AccountError('Enter a valid email address.')
-    return email
+def _address(username):
+    """The account address KotiBot makes from a username (nobody types an email)."""
+    try:
+        return usernames.address(username)
+    except ValueError as error:
+        raise AccountError(str(error)) from None
 
 
-def _invited(code, email):
-    invitation = invitations.find_valid(code)
-    if invitation['email'] and invitation['email'] != email:
-        raise AccountError('This invitation is for a different email address.')
-    return invitation
-
-
-def plan(code, email):
+def plan(code, username):
     """What the browser must build before joining: nothing, or the vault's entries and a short-lived token."""
-    email = _email(email)
-    invitation = _invited(code, email)
+    email = _address(username)
+    invitation = invitations.find_valid(code)
     person = enrollment_person(invitation, email)
     if person.service_access.get('passwords', 'none') == 'none':
         return {'vault_required': False}
@@ -103,7 +98,7 @@ class Joined:
         self.person, self.created, self.passkey_link, self.invitation = person, created, passkey_link, invitation
 
 
-def join(code, email, password, confirm, posted_bundle, *, ip, save, notify, check=lambda person, password: None):
+def join(code, username, password, confirm, posted_bundle, *, ip, save, notify, check=lambda person, password: None):
     """Make the person's accounts. ``save(person)`` stores the KotiBot account and may refuse; if it does,
     every service account made so far is taken back and the invitation is given back too.
 
@@ -112,14 +107,12 @@ def join(code, email, password, confirm, posted_bundle, *, ip, save, notify, che
     if not invitations.rate_limit(ip, 'join'):
         error = AccountError('Too many attempts. Try again later.', code=429)
         raise error
-    email = _email(email)
+    email = _address(username)
     if password != confirm:
         raise AccountError('Passwords do not match.')
     if len(password) > 1024:
-        raise AccountError('Email or password is too long.')
+        raise AccountError('Password is too long.')
     invitation = invitations.find_valid(code)
-    if invitation['email'] and invitation['email'] != email:
-        raise AccountError('This invitation is for a different email address.')
     person = enrollment_person(invitation, email)
     # The password rules are KotiBot's own; refuse before anything is made.
     check(person, password)

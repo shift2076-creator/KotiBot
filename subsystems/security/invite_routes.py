@@ -8,7 +8,6 @@ import json
 import logging
 import os
 from pathlib import Path
-import re
 import secrets
 
 from cryptography.hazmat.primitives import hashes, hmac, padding
@@ -147,13 +146,10 @@ def register_invite_routes(app, security, *, portal=call_portal, is_admin=librar
         data = request.get_json(silent=True)
         data = data if isinstance(data, dict) else {}
         name = str(data.get('name') or '').strip()
-        email = str(data.get('email') or '').strip().lower()
         role = str(data.get('role') or 'user')
         access = data.get('access')
         if not name or len(name) > NAME_LIMIT:
             return refused('Enter a name of 1 to 50 characters.', 400)
-        if len(email) > 254 or not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email):
-            return refused('Enter their email address.', 400)
         if role not in ('user', 'admin'):
             return refused('Choose User or Admin.', 400)
         if (not isinstance(access, dict) or set(access) - set(SERVICES) - set(OWN) - set(HOME) - {'passwords'}
@@ -168,7 +164,7 @@ def register_invite_routes(app, security, *, portal=call_portal, is_admin=librar
         # Shared logins travel in the new person's vault; with no Password Manager there is nothing to copy them into.
         entries, missing = shared_entries(access, is_admin) if vault else ({}, [])
         secret = secrets.token_bytes(32)
-        body = {'name': name, 'email': email, 'role': role,
+        body = {'name': name, 'role': role,
                 'services': {**{key: 'none' for key in SERVICES}, **access, 'passwords': 'isolated' if vault else 'none'},
                 'shared_keys': sorted(entries), 'sealed': seal(entries, secret) if entries else '',
                 'key': base64.urlsafe_b64encode(secret).decode().rstrip('=') if entries else ''}
@@ -179,8 +175,9 @@ def register_invite_routes(app, security, *, portal=call_portal, is_admin=librar
             return refused(str(error) or 'Joining did not answer.', 400 if str(error) else 503)
         except (KeyError, TypeError):
             return refused('Joining did not answer.', 503)
-        security.remember_invite(email, home)
-        security.remember_invite_phone(answer['code'], email)
+        # The person chooses their own username when they join, so the invitation is known by its code alone.
+        security.remember_invite(answer['code'], home)
+        security.remember_invite_phone(answer['code'], name)
         security.audit('invitation_made', status=200)
         response = jsonify({'ok': True, 'missing': missing, **answer})
         response.headers['Cache-Control'] = 'no-store'

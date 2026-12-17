@@ -187,10 +187,12 @@
     const error = document.getElementById('vault-setup-error');
     button.disabled = true; error.hidden = true;
     try {
-      const email = form.elements.email.value.trim().toLowerCase();
+      // Nobody types an email: the account address is the username plus the ending the server gave the form.
+      const username = form.elements.username.value.trim().toLowerCase();
+      const email = username + '@' + form.dataset.addressDomain;
       const response = await fetch('/join/plan',{method:'POST',credentials:'same-origin',
         headers:{'X-CSRFToken':form.elements.csrfmiddlewaretoken.value,'Content-Type':'application/x-www-form-urlencoded'},
-        body:new URLSearchParams({code:form.elements.code ? form.elements.code.value : '',email})});
+        body:new URLSearchParams({code:form.elements.code ? form.elements.code.value : '',username})});
       const plan = await response.json();
       if (!response.ok) throw new Error(plan.error || 'Could not prepare account setup.');
       if (plan.vault_required) {

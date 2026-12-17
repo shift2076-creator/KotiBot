@@ -66,8 +66,7 @@ class InviteRouteTests(unittest.TestCase):
         return {'code': 'AB12CD', 'join_url': 'https://join', 'qr': 'cXI=', 'minutes': 30}
 
     def invite(self, access, **extra):
-        return self.client.post('/api/invite', json={'name': 'Alex', 'email': 'Alex@Example.com',
-                                                    'access': access, **extra})
+        return self.client.post('/api/invite', json={'name': 'Alex', 'access': access, **extra})
 
     def test_rows_are_grouped_media_office_then_smart_home_and_alphabetical(self):
         keys = [row[0] for row in invite_routes.ROWS]
@@ -99,16 +98,14 @@ class InviteRouteTests(unittest.TestCase):
     def test_bad_requests_reach_no_portal(self):
         self.assertEqual(self.invite({'games': 'everything'}).status_code, 400)
         self.assertEqual(self.invite({'nope': 'shared'}).status_code, 400)
-        self.assertEqual(self.client.post('/api/invite', json={'name': '', 'email': 'a@b.co', 'access': {}}).status_code, 400)
-        for email in ('', 'nobody', 'a@b', 'a b@c.co'):
-            self.assertEqual(self.client.post('/api/invite', json={'name': 'Alex', 'email': email, 'access': {}}).status_code, 400, email)
+        self.assertEqual(self.client.post('/api/invite', json={'name': '', 'access': {}}).status_code, 400)
         self.assertEqual(self.invite({}, role='owner').status_code, 400)
         self.assertEqual(self.invite({'contacts': 'shared'}).status_code, 400)
         self.assertEqual(self.sent, [])
 
     def test_the_code_is_kept_so_the_phone_it_belongs_to_can_be_approved_and_cancelling_forgets_it(self):
         self.assertEqual(self.invite({}).status_code, 200)
-        self.assertEqual(self.security.phones, {'AB12CD': 'alex@example.com'})
+        self.assertEqual(self.security.phones, {'AB12CD': 'Alex'})
         self.client.post('/api/invite/cancel', json={'code': 'AB12CD'})
         self.assertEqual(self.security.phones, {})
 
@@ -143,8 +140,10 @@ class InviteRouteTests(unittest.TestCase):
         body = self.sent[0]
         self.assertNotIn('kotibot_controls', json.dumps(body))
         self.assertNotIn('contacts', json.dumps(body))
-        self.assertEqual((body['email'], body['role']), ('alex@example.com', 'user'))
-        self.assertEqual(self.security.remembered, [('alex@example.com', {
+        # Nobody types an email for the person: the invitation carries no email and is remembered by its code.
+        self.assertNotIn('email', body)
+        self.assertEqual(body['role'], 'user')
+        self.assertEqual(self.security.remembered, [('AB12CD', {
             'kotibot_controls': 'on', 'kotibot_monitor': 'on', 'contacts': 'none'})])
 
     def test_no_password_manager_is_passed_on_and_no_shared_logins_are_sealed(self):

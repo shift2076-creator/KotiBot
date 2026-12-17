@@ -21,7 +21,7 @@ import qrcode.image.svg
 from flask import abort, jsonify, make_response, redirect, render_template, request, send_file
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
-from server_core import app_sign_ins
+from server_core import app_sign_ins, usernames
 from subsystems.people import invitations
 from subsystems.pivault_admin import client_packages as clients
 from subsystems.people import join as joining
@@ -106,7 +106,7 @@ def register_join_routes(app, security, *, notify=None, now=None):
         return security.dashboard_session_role() == 'admin'
 
     def page(template, status=200, **context):
-        response = make_response(render_template(template, **context), status)
+        response = make_response(render_template(template, address_domain=usernames.DOMAIN, **context), status)
         response.headers['Cache-Control'] = 'no-store'
         return response
 
@@ -138,7 +138,7 @@ def register_join_routes(app, security, *, notify=None, now=None):
         if request.method == 'GET':
             return page('join/join.html')
         reference = secrets.token_hex(4)
-        email = request.form.get('email', '').strip().lower()
+        username = usernames.clean(request.form.get('username', ''))
 
         def save(person):
             security.add_joined_user(person.email, person.display_name, person.role, person.service_access,
@@ -148,13 +148,15 @@ def register_join_routes(app, security, *, notify=None, now=None):
             try:
                 security.check_new_password(person.email, password)
             except ValueError as error:
+                if 'already uses' in str(error):
+                    raise AccountError('That username is taken. Choose another.') from None
                 raise AccountError(str(error)[:1].upper() + str(error)[1:] + '.') from None
 
         def tell(title, message, details=None):
             notify(reference, title, message)
 
         try:
-            result = joining.join(request.form.get('code', ''), email, request.form.get('password', ''),
+            result = joining.join(request.form.get('code', ''), username, request.form.get('password', ''),
                                   request.form.get('password_confirm', ''), request.form.get('vault_bundle', ''),
                                   ip=security.client_ip(), save=save, notify=tell, check=check)
         except Exception as error:
@@ -171,7 +173,7 @@ def register_join_routes(app, security, *, notify=None, now=None):
                 LOGGER.exception('Join failed (%s)', reference)
                 status, message = 500, 'Account setup failed.'
             security.audit('join_failed', status=status)
-            response = page('join/join.html', status, error=message + ' Setup reference: ' + reference + '.', email=email)
+            response = page('join/join.html', status, error=message + ' Setup reference: ' + reference + '.', username=username)
             response.headers['X-PiVault-Setup-ID'] = reference
             return response
         for receipt in result.created:
@@ -181,7 +183,7 @@ def register_join_routes(app, security, *, notify=None, now=None):
                     app_sign_ins.store(entry[0], result.person.email, entry[1])
                 except (OSError, RuntimeError):
                     LOGGER.warning('A new person\'s app sign-in could not be saved')
-        home = security.claim_invite(result.person.email)
+        home = security.claim_invite(request.form.get('code', ''))
         if home:
             security.set_dashboard_user_services(result.person.email, home)
         security.audit('person_joined', status=200)
@@ -198,7 +200,7 @@ def register_join_routes(app, security, *, notify=None, now=None):
         try:
             if not invitations.rate_limit(security.client_ip(), 'vault-plan'):
                 return jsonify({'error': 'Too many attempts. Try again later.'}), 429
-            answer = joining.plan(request.form.get('code', ''), request.form.get('email', ''))
+            answer = joining.plan(request.form.get('code', ''), request.form.get('username', ''))
         except joining.SetupConfigurationError:
             return jsonify({'error': 'Could not prepare account setup.'}), 503
         except AccountError as error:

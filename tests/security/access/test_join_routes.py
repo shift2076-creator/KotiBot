@@ -82,16 +82,21 @@ class JoinRouteTests(unittest.TestCase):
         self.client = app.test_client()
 
     def invite(self, **extra):
-        return invitations.issue('Alex Morgan', 'user', {'documents': 'isolated'}, email='alex@example.com')[1]
+        return invitations.issue('Alex Morgan', 'user', {'documents': 'isolated'})[1]
 
     def post(self, code, **extra):
-        form = {'code': code, 'email': 'alex@example.com', 'password': PASSWORD, 'password_confirm': PASSWORD,
+        form = {'code': code, 'username': 'alex', 'password': PASSWORD, 'password_confirm': PASSWORD,
                 'vault_bundle': ''}
         form.update(extra)
         return self.client.post('/join', data=form)
 
     def test_the_join_page_and_its_scripts_are_public(self):
-        self.assertEqual(self.client.get('/join').status_code, 200)
+        page = self.client.get('/join')
+        self.assertEqual(page.status_code, 200)
+        # Nobody types an email: the form asks for a username and carries the ending the browser adds to it.
+        self.assertIn(b'name="username"', page.data)
+        self.assertIn(b'data-address-domain="kotibot.invalid"', page.data)
+        self.assertNotIn(b'name="email"', page.data)
         for path in ('/users/kotibot.css', '/users/account-form.js', '/users/vault.js', '/users/app-icons/kotibot.png'):
             self.assertEqual(request_policy('GET', path), 'public', path)
             self.assertEqual(self.client.get(path).status_code, 200, path)
@@ -102,22 +107,27 @@ class JoinRouteTests(unittest.TestCase):
 
     def test_joining_makes_the_account_signs_them_in_and_uses_up_the_code(self):
         code = self.invite()
-        self.security.home['alex@example.com'] = {'contacts': 'isolated'}
+        self.security.home[code] = {'contacts': 'isolated'}
         response = self.post(code)
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.headers['Location'], '/')
-        self.assertEqual(self.security.cookies, ['alex@example.com'])
-        user = self.security.users['alex@example.com']
+        self.assertEqual(self.security.cookies, ['alex@kotibot.invalid'])
+        user = self.security.users['alex@kotibot.invalid']
         self.assertEqual(user['service_access']['documents'], 'isolated')
         self.assertEqual(user['home'], {'contacts': 'isolated'})
-        self.assertEqual(app_sign_ins.connected('paperless-tokens', 'alex@example.com'), {'token': 't'})
+        self.assertEqual(app_sign_ins.connected('paperless-tokens', 'alex@kotibot.invalid'), {'token': 't'})
         self.assertEqual(self.post(code).status_code, 400)
 
-    def test_a_wrong_email_or_weak_password_is_refused_before_anything_is_made(self):
+    def test_a_bad_or_taken_username_or_weak_password_is_refused_before_anything_is_made(self):
         code = self.invite()
-        wrong = self.post(code, email='other@example.com')
+        wrong = self.post(code, username='other@example.com')
         self.assertEqual(wrong.status_code, 400)
-        self.assertIn(b'different email', wrong.data)
+        self.assertIn(b'3 to 32', wrong.data)
+        self.security.users['alex@kotibot.invalid'] = {'role': 'user'}
+        taken = self.post(code)
+        self.assertEqual(taken.status_code, 400)
+        self.assertIn(b'That username is taken', taken.data)
+        self.security.users.pop('alex@kotibot.invalid')
         weak = self.post(code, password='short', password_confirm='short')
         self.assertEqual(weak.status_code, 400)
         self.assertEqual(self.security.users, {})
@@ -133,9 +143,9 @@ class JoinRouteTests(unittest.TestCase):
 
     def test_the_plan_needs_a_valid_code(self):
         code = self.invite()
-        good = self.client.post('/join/plan', data={'code': code, 'email': 'alex@example.com'})
+        good = self.client.post('/join/plan', data={'code': code, 'username': 'alex'})
         self.assertEqual(good.get_json(), {'vault_required': False})
-        bad = self.client.post('/join/plan', data={'code': 'ZZZZZZ', 'email': 'alex@example.com'})
+        bad = self.client.post('/join/plan', data={'code': 'ZZZZZZ', 'username': 'alex'})
         self.assertEqual(bad.status_code, 400)
 
     def test_the_apps_page_needs_their_own_session_and_the_proxy_needs_an_admin(self):
@@ -201,7 +211,7 @@ class LocalInvitationTests(unittest.TestCase):
         from subsystems.security import invite_routes
         offered = invite_routes.call_portal()['modes']
         self.assertEqual(offered['documents'], ['isolated'])
-        made = invite_routes.call_portal({'name': 'Alex', 'email': 'alex@example.com', 'role': 'user',
+        made = invite_routes.call_portal({'name': 'Alex', 'role': 'user',
                                           'services': {'documents': 'isolated'}, 'shared_keys': [], 'sealed': '',
                                           'key': ''})
         self.assertEqual(made['join_url'], 'https://join.test/join')

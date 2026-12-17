@@ -1,6 +1,6 @@
 "use strict";
 
-// Settings, Add User: Name, Email, Role, what they get, then an invitation to scan or type. KotiBot and the Users
+// Settings, Add User: Name, Role, what they get, then an invitation to scan or type. KotiBot and the Users
 // portal make every account when they join (subsystems/security/invite_routes.py).
 (function () {
   const ICONS = {
@@ -25,7 +25,7 @@
 
   let services = [];
   let chosen = {};
-  let person = { name: "", email: "", role: "user" };
+  let person = { name: "", role: "user" };
   let invite = null;
   let busy = false;
   let clock = 0;
@@ -72,7 +72,6 @@
 
     return `<section class="service-card invite-form">
         ${field("dashboardInviteName", "Name", "text", person.name)}
-        ${field("dashboardInviteEmail", "Email", "email", person.email, ' autocapitalize="off" spellcheck="false"')}
         <div class="service-row"><h2>Role</h2><span class="service-gap"></span><div class="invite-choices" role="group" aria-label="Role">${roles}</div></div>
       </section>
       ${groups()}
@@ -133,7 +132,7 @@
         <img src="data:image/svg+xml;base64,${escAttr(invite.qr)}" alt="Invitation to scan">
         <h2 aria-label="Invitation code ${escAttr(invite.code.split("").join(" "))}">${esc(text)}</h2>
         <span id="dashboardInviteLeft">Expires in ${left()}</span>
-        <span>${esc(person.name)}, ${esc(person.email)}</span>
+        <span>${esc(person.name)}</span>
       </section>
       <section class="service-card invite-form" id="dashboardInviteAccounts"${invite.accounts ? "" : " hidden"}>${accounts()}</section>
       ${missing}
@@ -148,16 +147,12 @@
 
   function typed() {
     const name = document.getElementById("dashboardInviteName");
-    const email = document.getElementById("dashboardInviteEmail");
     if (name) person.name = name.value;
-    if (email) person.email = email.value;
   }
 
   async function make() {
     person.name = person.name.trim();
-    person.email = person.email.trim();
     if (!person.name) return say("Enter their name.", "error");
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(person.email)) return say("Enter their email address.", "error");
     busy = true;
     draw();
     let result = { ok: false, data: {} };
@@ -188,7 +183,7 @@
   function reset() {
     stop();
     invite = null;
-    person = { name: "", email: "", role: "user" };
+    person = { name: "", role: "user" };
     chosen = initial();
   }
 

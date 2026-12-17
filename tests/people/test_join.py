@@ -22,14 +22,14 @@ class JoinTests(TestCase):
         self.notes = []
         self.notify = lambda title, message, details: self.notes.append((title, details))
 
-    def invite(self, services=None, email='alex@example.com'):
-        return invitations.issue('Alex Morgan', 'user', services or {'documents': 'isolated'}, email=email)
+    def invite(self, services=None):
+        return invitations.issue('Alex Morgan', 'user', services or {'documents': 'isolated'})
 
     def run_join(self, code, **kwargs):
-        args = dict(email='alex@example.com', password='A-long-password-1', confirm='A-long-password-1',
+        args = dict(username='alex', password='A-long-password-1', confirm='A-long-password-1',
                     posted_bundle='', ip='10.0.0.1', save=Mock(), notify=self.notify)
         args.update(kwargs)
-        return join.join(code, args.pop('email'), args.pop('password'), args.pop('confirm'),
+        return join.join(code, args.pop('username'), args.pop('password'), args.pop('confirm'),
                          args.pop('posted_bundle'), **args)
 
     def adapter(self, rollback):
@@ -46,7 +46,7 @@ class JoinTests(TestCase):
         rollback, save = self.rollback, Mock()
         joined = self.run_join(code, save=save)
         save.assert_called_once()
-        self.assertEqual(joined.person.email, 'alex@example.com')
+        self.assertEqual(joined.person.email, 'alex@kotibot.invalid')
         self.assertEqual(joined.person.display_name, 'Alex Morgan')
         rollback.assert_not_called()
         with self.assertRaises(AccountError):
@@ -69,9 +69,10 @@ class JoinTests(TestCase):
         self.assertEqual(caught.exception.cleanup_failures, [{'service': 'documents', 'native_id': 'n1'}])
         self.assertEqual(self.notes[0][0], 'User setup needs review')
 
-    def test_wrong_email_mismatched_passwords_and_bad_codes_make_nothing(self):
+    def test_a_bad_username_mismatched_passwords_and_bad_codes_make_nothing(self):
         row, code = self.invite()
-        for kwargs in ({'email': 'someone@else.com'}, {'confirm': 'different'}, {'email': 'nope'}):
+        for kwargs in ({'username': 'someone@else.com'}, {'confirm': 'different'}, {'username': 'no'},
+                       {'username': 'admin'}, {'username': 'two words'}, {'username': ''}):
             with self.assertRaises(AccountError):
                 self.run_join(code, **kwargs)
         with self.assertRaises(AccountError):
@@ -89,6 +90,11 @@ class JoinTests(TestCase):
 
     def test_the_plan_needs_no_vault_when_the_password_manager_is_off(self):
         row, code = self.invite({'passwords': 'none'})
-        self.assertEqual(join.plan(code, 'alex@example.com'), {'vault_required': False})
+        self.assertEqual(join.plan(code, 'alex'), {'vault_required': False})
         with self.assertRaises(AccountError):
             join.plan(code, 'someone@else.com')
+
+    def test_any_valid_username_can_use_a_code_and_capitals_are_folded(self):
+        row, code = self.invite()
+        joined = self.run_join(code, username=' Sam.Lee_2 ')
+        self.assertEqual(joined.person.email, 'sam.lee_2@kotibot.invalid')
