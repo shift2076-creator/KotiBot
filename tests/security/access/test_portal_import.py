@@ -133,9 +133,24 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(again.claim_invite("new@example.com"), {"kotibot_controls": "on", "kotibot_monitor": "off"})
         self.assertIsNone(again.claim_invite("new@example.com"))
         with self.assertRaises(ValueError):
-            self.security.remember_invite("nobody", {})
+            self.security.remember_invite("short", {})
         with self.assertRaises(ValueError):
             self.security.remember_invite("a@example.com", {"kotibot_controls": "shared"})
+
+    def test_an_invitation_is_remembered_by_its_code_and_nobody_needs_an_email(self):
+        self.security.remember_invite("ab1 2cd", {"kotibot_controls": "on", "kotibot_monitor": "off"})
+        self.assertNotIn("AB12CD", str(self.security.state["pending_invites"]))
+        self.assertIsNone(self.security.claim_invite("ZZ99ZZ"))
+        self.assertEqual(self.security.claim_invite("AB12CD"), {"kotibot_controls": "on", "kotibot_monitor": "off"})
+        self.assertIsNone(self.security.claim_invite("AB12CD"))
+
+    def test_a_plain_username_signs_in_as_the_address_made_for_it(self):
+        self.security.add_joined_user("sam@kotibot.invalid", "Sam", "user", {}, "", PASSWORD)
+        self.assertTrue(self.security.verify_dashboard_login("sam", PASSWORD))
+        self.assertTrue(self.security.verify_dashboard_login(" SAM ", PASSWORD))
+        self.assertTrue(self.security.verify_dashboard_login("sam@kotibot.invalid", PASSWORD))
+        self.assertFalse(self.security.verify_dashboard_login("sam", PASSWORD + "x"))
+        self.assertFalse(self.security.verify_dashboard_login("nobody", PASSWORD))
 
     def test_remembered_choices_that_ran_out_are_not_applied(self):
         self.security.remember_invite("old@example.com", {"kotibot_controls": "on"})

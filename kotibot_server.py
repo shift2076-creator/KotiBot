@@ -748,7 +748,7 @@ def handshake():
             c['clientRole'] = normalize_client_roles(CLIENT_ROLE_KEY)
             c['zone_name'] = ''
             c['provisioned'] = True
-            c['invitedEmail'] = invited
+            c['invitedName'] = invited
             c.setdefault('pending_command', {})
             SECURITY.audit('device_approved_by_invitation', status=200, deviceID=deviceID)
 

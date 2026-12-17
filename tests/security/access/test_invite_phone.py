@@ -22,19 +22,19 @@ class InvitePhoneTests(unittest.TestCase):
         self.addCleanup(self.context.pop)
 
     def test_a_code_approves_one_phone_once(self):
-        self.security.remember_invite_phone('ABC DEF', 'Nova@Example.com')
-        self.assertEqual(self.security.claim_invite_phone('abcdef'), 'nova@example.com')
+        self.security.remember_invite_phone('ABC DEF', 'Nova  Reyes')
+        self.assertEqual(self.security.claim_invite_phone('abcdef'), 'Nova Reyes')
         self.assertIsNone(self.security.claim_invite_phone('ABCDEF'))
 
     def test_wrong_short_and_cancelled_codes_approve_nothing(self):
-        self.security.remember_invite_phone('ABCDEF', 'nova@example.com')
+        self.security.remember_invite_phone('ABCDEF', 'Nova')
         for code in ('ABCDEG', 'ABC', '', None):
             self.assertIsNone(self.security.claim_invite_phone(code))
         self.security.forget_invite_phone('ABC DEF')
         self.assertIsNone(self.security.claim_invite_phone('ABCDEF'))
 
     def test_codes_are_stored_hashed_and_expire(self):
-        self.security.remember_invite_phone('ABCDEF', 'nova@example.com')
+        self.security.remember_invite_phone('ABCDEF', 'Nova')
         stored = str(self.security.state['invite_phones'])
         self.assertNotIn('ABCDEF', stored)
         for entry in self.security.state['invite_phones'].values():
@@ -42,7 +42,7 @@ class InvitePhoneTests(unittest.TestCase):
         self.assertIsNone(self.security.claim_invite_phone('ABCDEF'))
 
     def test_guessing_is_limited_per_address(self):
-        self.security.remember_invite_phone('ABCDEF', 'nova@example.com')
+        self.security.remember_invite_phone('ABCDEF', 'Nova')
         for guess in range(10):
             self.assertIsNone(self.security.claim_invite_phone('AAAAA%d' % guess))
         self.assertIsNone(self.security.claim_invite_phone('ABCDEF'))

@@ -26,6 +26,7 @@ from flask import (
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from server_core import usernames
 from server_core.io import (
     JsonStateMissingError,
     JsonStateReadError,
@@ -1743,7 +1744,8 @@ class KotiBotSecurity:
         return _safe_eq(self._hash_secret(password), expected_hash)
 
     def _normalize_dashboard_email(self, email: str) -> str:
-        return str(email or "").strip().lower()
+        # A plain username (no "@") is the account address KotiBot made for that person at joining.
+        return usernames.complete(email)
 
     def _validate_dashboard_user(self, email: str, password: str) -> tuple[str, str]:
         email = self._normalize_dashboard_email(email)
@@ -2010,12 +2012,27 @@ class KotiBotSecurity:
 
         return {"email": email, "service_access": access}
 
-    def remember_invite(self, email: str, home: dict) -> None:
-        """What an Admin chose for KotiBot's own pages, kept until that person joins (two hours at most)."""
-        email = self._normalize_dashboard_email(email)
+    @staticmethod
+    def _invite_code_key(code) -> str:
+        clean = "".join(ch for ch in str(code or "").upper() if ch.isalnum())
+        return hashlib.sha256(("invite-phone:" + clean).encode("utf-8")).hexdigest() if len(clean) == 6 else ""
 
-        if not email or "@" not in email:
-            raise ValueError("valid email required")
+    def _invite_slot(self, who) -> str:
+        """Where an invitation's choices are kept: its code (hashed), or an email for the older kind of invitation."""
+        value = str(who or "").strip()
+
+        if "@" in value:
+            return value.lower()
+
+        return self._invite_code_key(value)
+
+    def remember_invite(self, who: str, home: dict) -> None:
+        """What an Admin chose for KotiBot's own pages, kept until that person joins (two hours at most).
+        ``who`` is the invitation's code; an email still works for an invitation made for one."""
+        slot = self._invite_slot(who)
+
+        if not slot:
+            raise ValueError("invitation code required")
 
         normalize_service_access({key: home[key] for key in OWN_KEYS if key in home})
 
@@ -2026,30 +2043,25 @@ class KotiBotSecurity:
             for old in [key for key, value in pending.items() if now - int(value.get("at", 0)) > 7200]:
                 del pending[old]
 
-            pending[email] = {"home": {key: home[key] for key in OWN_KEYS if key in home}, "at": now}
+            pending[slot] = {"home": {key: home[key] for key in OWN_KEYS if key in home}, "at": now}
             self._save_state()
 
-    @staticmethod
-    def _invite_code_key(code) -> str:
-        clean = "".join(ch for ch in str(code or "").upper() if ch.isalnum())
-        return hashlib.sha256(("invite-phone:" + clean).encode("utf-8")).hexdigest() if len(clean) == 6 else ""
-
-    def remember_invite_phone(self, code: str, email: str) -> None:
+    def remember_invite_phone(self, code: str, name: str) -> None:
         """An open invitation's code, kept hashed so the phone that presents it can be approved (two hours at most)."""
         key = self._invite_code_key(code)
-        email = self._normalize_dashboard_email(email)
+        name = " ".join(str(name or "").split())[:80]
 
-        if not key or not email:
+        if not key or not name:
             return
 
         with self._state_lock:
             phones = self.state.setdefault("invite_phones", {})
             now = _now()
 
-            for old in [name for name, value in phones.items() if now - int(value.get("at", 0)) > 7200]:
+            for old in [stale for stale, value in phones.items() if now - int(value.get("at", 0)) > 7200]:
                 del phones[old]
 
-            phones[key] = {"email": email, "at": now}
+            phones[key] = {"name": name, "at": now}
             self._save_state()
 
     def forget_invite_phone(self, code: str) -> None:
@@ -2060,7 +2072,7 @@ class KotiBotSecurity:
                 self._save_state()
 
     def claim_invite_phone(self, code: str):
-        """The email an open invitation was made for, once, when a phone presents its code; None otherwise.
+        """The name an open invitation was made for, once, when a phone presents its code; None otherwise.
         Guesses are limited per source address."""
         key = self._invite_code_key(code)
 
@@ -2077,16 +2089,16 @@ class KotiBotSecurity:
         if not entry or _now() - int(entry.get("at", 0)) > 7200:
             return None
 
-        return entry.get("email") or None
+        return entry.get("name") or entry.get("email") or None
 
-    def claim_invite(self, email: str):
-        """The choices remembered for this person, once; None when there are none (or they ran out)."""
-        email = self._normalize_dashboard_email(email)
+    def claim_invite(self, who: str):
+        """The choices remembered for this invitation (its code), once; None when there are none (or they ran out)."""
+        email = self._invite_slot(who)
 
         with self._state_lock:
             pending = self.state.get("pending_invites")
 
-            if not isinstance(pending, dict) or email not in pending:
+            if not isinstance(pending, dict) or not email or email not in pending:
                 return None
 
             entry = pending.pop(email)
