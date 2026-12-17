@@ -8161,7 +8161,7 @@ body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-camera-r
 body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-sensor-row { --smart-fill: var(--smart-sen); }
 
 body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row > :is(.dashboard-device-card, .cameracard, .tapo-camera-card) {
-  background: var(--dashboard-aside-bg);
+  background: var(--dashboard-footer-bg);
   border: 0;
   border-radius: var(--outer-radius);
   box-shadow: none;
@@ -8185,6 +8185,9 @@ body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row
 }
 
 body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-camera-row .camera-preview-head.dashboard-device-card-head {
+  background: none;
+  border: 0;
+  box-shadow: none;
   padding: var(--outer-space) !important;
   block-size: auto !important;
   min-block-size: 0 !important;
@@ -8201,7 +8204,7 @@ body[data-dashboard-page="smarthome"] :is(.dashboard-device-card, .cameracard) .
 }
 
 body[data-dashboard-page="smarthome"] :is(.dashboard-device-card, .cameracard) :is(.ui-icon-circle, .icon-btn, .icon-menu) {
-  background: var(--dashboard-footer-bg);
+  background: var(--dashboard-aside-bg);
   border: 0;
   border-radius: 50%;
 }

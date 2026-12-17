@@ -147,7 +147,7 @@
   --smart-ctl: color-mix(in srgb, var(--orange-4) 22%, var(--smart-base));
   --smart-cam: color-mix(in srgb, #592bff 15.7%, var(--smart-base));
   --smart-sen: color-mix(in srgb, #00ffff 19.7%, var(--smart-base));
-  --smart-line: var(--dashboard-footer-bg);
+  --smart-line: var(--dashboard-aside-bg);
 }
 
 /* The time picker glyph follows the theme. */

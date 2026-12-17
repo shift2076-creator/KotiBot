@@ -158,5 +158,5 @@
   --smart-ctl: var(--orange-1);
   --smart-cam: #bcabfa;
   --smart-sen: #8bd2d2;
-  --smart-line: var(--dashboard-footer-bg);
+  --smart-line: var(--dashboard-aside-bg);
 }

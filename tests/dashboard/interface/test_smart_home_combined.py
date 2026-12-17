@@ -72,7 +72,7 @@ class SmartHomeCombinedTests(unittest.TestCase):
         for token in ("var(--dashboard-aside-bg)", "var(--outer-radius)", "var(--outer-space)", "var(--dashboard-title-size)"):
             self.assertIn(token, block)
         self.assertNotIn("--smart-tile", block)
-        self.assertIn("--smart-line: var(--dashboard-footer-bg);", read("static/css/theme-dark.css"))
+        self.assertIn("--smart-line: var(--dashboard-aside-bg);", read("static/css/theme-dark.css"))
 
 
 if __name__ == "__main__":
