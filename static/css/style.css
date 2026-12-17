@@ -8208,14 +8208,15 @@ body[data-dashboard-page="smarthome"] #clientCards.room-dashboard :is(.dashboard
   gap: calc(var(--smart-icon-inset) + var(--inner-space) * .75);
 }
 
-/* Every icon button is a round dashboard circle: the card colour on a device box, the footer colour on the zone header. */
-body[data-dashboard-page="smarthome"] #clientCards.room-dashboard :is(.icon-btn, .icon-menu, .tapo-scheme-toggle, .room-light-settings, .ui-icon-circle:not(.dashboard-zone-icon)) {
+/* Every icon button is a round dashboard circle in every state, hover and focus included (the doubled id outranks the
+   dashboard's transparent and hover button rules): the card colour on a device box, the footer colour on the zone header. */
+body[data-dashboard-page="smarthome"] #clientCards#clientCards.room-dashboard :is(.icon-btn, .icon-menu, .tapo-scheme-toggle, .room-light-settings, .ui-icon-circle:not(.dashboard-zone-icon)) {
   background: var(--dashboard-footer-bg) !important;
   border: 0 !important;
   border-radius: 50% !important;
 }
 
-body[data-dashboard-page="smarthome"] #clientCards.room-dashboard :is(.dashboard-device-card, .cameracard) :is(.icon-btn, .icon-menu, .tapo-scheme-toggle, .ui-icon-circle) {
+body[data-dashboard-page="smarthome"] #clientCards#clientCards.room-dashboard :is(.dashboard-device-card, .cameracard) :is(.icon-btn, .icon-menu, .tapo-scheme-toggle, .ui-icon-circle) {
   background: var(--dashboard-aside-bg) !important;
 }
 
