@@ -50,6 +50,8 @@ function page() {
     dashboardSyncHomeModeButtons: () => {},
     dashboardHomeEnvironmentLoadingSection: () => '',
     dashboardHomeEnvironmentResumeDrift: () => {},
+    dashboardHomeEnvironmentFitRooms: () => {},
+    dashboardHomeEnvironmentWatchRooms: () => {},
   });
 
   return { weather, columns, render: window.renderDashboardHome, set: value => { reading = value; } };

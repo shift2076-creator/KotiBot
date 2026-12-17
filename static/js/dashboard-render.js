@@ -2489,6 +2489,36 @@ function dashboardHomeEnvironmentResumeDrift(slot, nowSeconds = Date.now() / 100
   if (drift) drift.style.animationDelay = `-${(nowSeconds % DASHBOARD_HOME_ENVIRONMENT_DRIFT_SECONDS).toFixed(1)}s`;
 }
 
+// A room name that would be cut short ("Master Bedr…") sends every room to its own row, where each name has the
+// whole width. Measured with the rooms in two columns, so a card that grows wide again returns to two.
+function dashboardHomeEnvironmentFitRooms(slot) {
+  const rooms = slot?.querySelector?.(".dashboard-home-environment-rooms");
+
+  if (!rooms) return;
+
+  rooms.classList.remove("is-stacked");
+
+  const cut = Array.from(rooms.querySelectorAll(".dashboard-home-environment-room-name"))
+    .some(name => name.scrollWidth > name.clientWidth);
+
+  if (cut) rooms.classList.add("is-stacked");
+}
+
+// Looks again whenever the tile's width changes; one observer for the life of the slot, no polling.
+function dashboardHomeEnvironmentWatchRooms(slot) {
+  if (!slot || slot.__dashboardHomeRoomsWatch || typeof ResizeObserver !== "function") return;
+
+  let width = slot.clientWidth;
+
+  slot.__dashboardHomeRoomsWatch = new ResizeObserver(() => {
+    if (slot.clientWidth === width) return;
+
+    width = slot.clientWidth;
+    dashboardHomeEnvironmentFitRooms(slot);
+  });
+  slot.__dashboardHomeRoomsWatch.observe(slot);
+}
+
 // A black or white canopy (by theme) on a brown handle. Shapes: Font Awesome Free 6.7.2 "umbrella",
 // split into its two parts (https://fontawesome.com/license/free, CC BY 4.0).
 function dashboardHomeEnvironmentUmbrellaSvg() {
@@ -2917,7 +2947,10 @@ window.renderDashboardHome = function () {
     weatherSlot.innerHTML = weatherMarkup;
     weatherSlot.__dashboardHomeWeatherMarkup = weatherMarkup;
     dashboardHomeEnvironmentResumeDrift(weatherSlot);
+    dashboardHomeEnvironmentFitRooms(weatherSlot);
   }
+
+  dashboardHomeEnvironmentWatchRooms(weatherSlot);
 
   if (!syncDashboardHomeFoundSection(homeControls, S.currentClients || [])) {
     setTimeout(() => {

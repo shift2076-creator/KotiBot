@@ -1978,6 +1978,11 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   gap: var(--inner-space);
 }
 
+/* A room name that would be cut short drops every room into its own row (set by the tile's script). */
+.dashboard-home-environment-rooms.is-stacked {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .dashboard-home-environment-room {
   display: flex;
   align-items: center;
@@ -2016,6 +2021,16 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 @container home-column (max-width: 28rem) {
   .dashboard-home-environment-rooms {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* One column between the paragraph and the gauges: the paragraph starts where the first gauge's arc does and
+   stops the same distance from the right, so it lines up with the gauges beneath it. The arc box is
+   --control-size * 72/44 wide, drawn 6 of 72 units in from its edge; the gauges are three equal columns. */
+@container home-column (max-width: 33.99rem) {
+  .dashboard-home-environment-forecast {
+    padding-inline: max(0px, calc((100% - 2 * var(--inner-space) * .5) / 6 - var(--control-size) * 30 / 44));
+    text-wrap: balance;
   }
 }
 

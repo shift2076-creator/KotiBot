@@ -114,5 +114,17 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertIn("window.dashboardHomeEnvironmentTileHtml = dashboardHomeEnvironmentLoadingSection;", JS)
 
 
+    def test_a_narrow_one_column_card_indents_the_paragraph_to_the_gauges(self):
+        start = CSS.index("@container home-column (max-width: 33.99rem) {")
+        block = CSS[start:CSS.index("\n}\n", start)]
+        self.assertIn(".dashboard-home-environment-forecast {", block)
+        self.assertIn("padding-inline: max(0px, calc((100% - 2 * var(--inner-space) * .5) / 6 - var(--control-size) * 30 / 44));", block)
+        self.assertIn("text-wrap: balance;", block)
+
+    def test_rooms_stack_into_rows_when_a_name_is_cut_short(self):
+        start = CSS.index(".dashboard-home-environment-rooms.is-stacked {")
+        self.assertIn("grid-template-columns: minmax(0, 1fr);", CSS[start:CSS.index("}", start)])
+
+
 if __name__ == "__main__":
     unittest.main()

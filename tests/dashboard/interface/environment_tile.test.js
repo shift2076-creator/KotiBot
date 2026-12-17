@@ -180,6 +180,24 @@ test('a rebuilt tile resumes the crossing where the clock has it', () => {
   ctx.dashboardHomeEnvironmentResumeDrift({ querySelector: () => null }, 5);
 });
 
+test('rooms drop into rows when a name is cut short, and go back to two columns when none is', () => {
+  const ctx = load({});
+  const marks = new Set();
+  const room = (scrollWidth, clientWidth) => ({ scrollWidth, clientWidth });
+  let names = [room(80, 80), room(120, 100)];
+  const rooms = {
+    classList: { add: name => marks.add(name), remove: name => marks.delete(name) },
+    querySelectorAll: () => names,
+  };
+  const slot = { querySelector: selector => (selector === '.dashboard-home-environment-rooms' ? rooms : null) };
+  ctx.dashboardHomeEnvironmentFitRooms(slot);
+  assert.ok(marks.has('is-stacked'));
+  names = [room(80, 80), room(90, 100)];
+  ctx.dashboardHomeEnvironmentFitRooms(slot);
+  assert.ok(!marks.has('is-stacked'));
+  ctx.dashboardHomeEnvironmentFitRooms({ querySelector: () => null });
+});
+
 test('the sun gauge reads day or night, on the next day too', () => {
   const sky = load().dashboardHomeEnvironmentSky;
   const noon = (sun.sunrise + sun.sunset) / 2;
