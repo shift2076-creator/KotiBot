@@ -28,7 +28,7 @@ from subsystems.people import join as joining
 from subsystems.people.errors import AccountError
 from subsystems.people.integrations.native_http import NativeError
 from subsystems.people.runtime import PUBLIC_URLS
-from subsystems.people.services import ADAPTERS
+from subsystems.people.services import ADAPTERS, SIGN_IN
 
 LOGGER = logging.getLogger(__name__)
 ROOT = Path(__file__).resolve().parents[2]
@@ -298,5 +298,29 @@ def register_join_routes(app, security, *, notify=None, now=None):
         if status >= 400:
             return jsonify({'error': 'The Password Manager rejected the request.', 'status': status}), status
         return jsonify(value)
+
+    @app.post('/api/security/dashboard-users/passkey-link')
+    def passkey_link():
+        """An Admin's new one-time link for someone who lost their passkey (Pocket ID). Shown once, never kept."""
+        if security.dashboard_session_role() != 'admin':
+            return jsonify({'ok': False, 'error': 'Only an Admin can do that.'}), 403
+        data = request.get_json(silent=True)
+        email = usernames.complete(data.get('email') if isinstance(data, dict) else '')
+        accounts = SIGN_IN.get('pocket_id')
+        if not accounts:
+            return jsonify({'ok': False, 'error': 'Passkey sign-in is not set up.'}), 503
+        if not email or email not in security.dashboard_users():
+            return jsonify({'ok': False, 'error': 'That person has no KotiBot account.'}), 404
+        try:
+            link = accounts.recovery_link(email)
+        except NativeError:
+            LOGGER.warning('A passkey link could not be made')
+            return jsonify({'ok': False, 'error': 'Pocket ID did not answer.'}), 502
+        if not link:
+            return jsonify({'ok': False, 'error': 'That person has no passkey sign-in account.'}), 404
+        security.audit('passkey_link_made', status=200)
+        response = jsonify({'ok': True, 'link': link, 'minutes': 60})
+        response.headers['Cache-Control'] = 'no-store'
+        return response
 
     return True

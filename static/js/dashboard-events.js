@@ -861,6 +861,10 @@
       );
       return true;
     },
+    "dashboard-user-passkey-link": async (el) => {
+      await window.passkeyLinkForDashboardUserFromSettings?.(el.dataset.dashboardUserEmail);
+      return true;
+    },
     "remove-dashboard-user": async (el) => {
       await window.removeDashboardUserFromSettings?.(el.dataset.dashboardUserEmail);
       return true;

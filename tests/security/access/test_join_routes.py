@@ -10,7 +10,8 @@ from flask import Flask
 from server_core import app_sign_ins
 from subsystems.people import invitations
 from subsystems.people.integrations.native_http import CreatedAccount
-from subsystems.people.services import ADAPTERS
+from subsystems.people.integrations.native_http import NativeError
+from subsystems.people.services import ADAPTERS, SIGN_IN
 from subsystems.security import join_routes
 from subsystems.security.security_routes import request_policy
 
@@ -140,6 +141,45 @@ class JoinRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 500)
         self.rollback.assert_called_once()
         self.assertEqual(self.post(code).status_code, 302)
+
+    def passkey(self, **links):
+        accounts = SimpleNamespace(recovery_link=mock.Mock(**links))
+        patcher = mock.patch.dict(SIGN_IN, {'pocket_id': accounts})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return accounts
+
+    def test_only_an_admin_gets_a_passkey_link_for_a_person_who_has_an_account(self):
+        accounts = self.passkey(return_value='https://id.test/lc/x')
+        self.security.users['sam@kotibot.invalid'] = {'role': 'user'}
+        self.security.users['boss@example.com'] = {'role': 'admin'}
+        ask = lambda email: self.client.post('/api/security/dashboard-users/passkey-link', json={'email': email})
+        self.security.session = 'sam@kotibot.invalid'
+        self.assertEqual(ask('sam').status_code, 403)
+        accounts.recovery_link.assert_not_called()
+        self.security.session = 'boss@example.com'
+        done = ask('Sam')
+        self.assertEqual(done.get_json(), {'ok': True, 'link': 'https://id.test/lc/x', 'minutes': 60})
+        self.assertEqual(done.headers['Cache-Control'], 'no-store')
+        accounts.recovery_link.assert_called_once_with('sam@kotibot.invalid')
+        self.assertIn('passkey_link_made', self.security.audits)
+        self.assertEqual(ask('nobody').status_code, 404)
+        self.assertEqual(accounts.recovery_link.call_count, 1)
+
+    def test_a_missing_pocket_id_account_or_a_silent_pocket_id_is_reported_not_guessed(self):
+        self.security.users['sam@kotibot.invalid'] = {'role': 'user'}
+        self.security.users['boss@example.com'] = {'role': 'admin'}
+        self.security.session = 'boss@example.com'
+        ask = lambda: self.client.post('/api/security/dashboard-users/passkey-link', json={'email': 'sam'})
+        with mock.patch.dict(SIGN_IN, clear=True):
+            self.assertEqual(ask().status_code, 503)
+        self.passkey(return_value=None)
+        self.assertEqual(ask().status_code, 404)
+        self.passkey(side_effect=NativeError('Sign-in'))
+        self.assertEqual(ask().status_code, 502)
+
+    def test_the_passkey_link_route_is_an_admin_route(self):
+        self.assertEqual(request_policy('POST', '/api/security/dashboard-users/passkey-link'), 'admin')
 
     def test_the_plan_needs_a_valid_code(self):
         code = self.invite()

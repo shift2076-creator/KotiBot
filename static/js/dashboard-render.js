@@ -5557,6 +5557,17 @@ function renderDashboardUserRows(users = [], currentEmail = "") {
             <span>Password</span>
           </button>
 
+          <button
+            class="settings-item settings-dashboard-user-action"
+            type="button"
+            title="New passkey link for ${escAttr(email)}"
+            aria-label="New passkey link for ${escAttr(email)}"
+            data-dashboard-action="dashboard-user-passkey-link"
+            data-dashboard-user-email="${escAttr(email)}"
+          >
+            <span>Passkey link</span>
+          </button>
+
           ${recoveryAvailable ? `
             <button
               class="settings-item settings-dashboard-user-action"

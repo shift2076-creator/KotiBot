@@ -819,6 +819,22 @@ window.setDashboardUserAccess = async function (email, access) {
   return data;
 };
 
+window.createDashboardPasskeyLink = async function (email) {
+  const res = await dashboardFetch("/api/security/dashboard-users/passkey-link", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email })
+  });
+
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok || data.ok === false) {
+    throw new Error(data.error || "Failed to make a passkey link");
+  }
+
+  return data;
+};
+
 window.addDashboardSecurityUser = async function (email, password, role = "user", service_access = undefined) {
   const res = await dashboardFetch("/api/security/dashboard-users", {
     method: "POST",

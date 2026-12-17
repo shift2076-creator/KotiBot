@@ -55,6 +55,18 @@ class PocketIdAccountTests(SimpleTestCase):
         receipt, _ = accounts(fake).create(USER)
         self.assertEqual(receipt.native_id, 'new-id')
 
+    def test_a_person_who_lost_their_passkey_gets_a_new_link_and_nothing_else_changes(self):
+        fake = Fake(rows=[{'email': 'SAM@kotibot.invalid', 'id': 'u-9'}, {'email': 'samuel@kotibot.invalid', 'id': 'u-8'}])
+        link = accounts(fake).recovery_link(' Sam@kotibot.invalid ')
+        self.assertEqual(link, 'https://id.kotibot.app/lc/abc123')
+        self.assertEqual([call[:2] for call in fake.calls],
+                         [('GET', '/api/users'), ('POST', '/api/users/u-9/one-time-access-token')])
+
+    def test_no_link_is_made_for_someone_without_an_account(self):
+        fake = Fake(rows=[{'email': 'other@kotibot.invalid', 'id': 'u-1'}])
+        self.assertIsNone(accounts(fake).recovery_link('sam@kotibot.invalid'))
+        self.assertEqual([call[0] for call in fake.calls], ['GET'])
+
     def test_no_link_still_keeps_the_account(self):
         receipt, link = accounts(Fake(no_link=True)).create(USER)
         self.assertEqual((receipt.native_id, link), ('new-id', ''))

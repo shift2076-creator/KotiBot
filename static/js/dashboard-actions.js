@@ -7108,6 +7108,32 @@ window.finalizeDashboardUserPasswordFromSettings = async function (
   }
 };
 
+// A person who lost their passkey gets a new one-time link from an Admin. It is shown once and is not kept.
+window.passkeyLinkForDashboardUserFromSettings = async function (email) {
+  const cleanEmail = String(email || "").trim().toLowerCase();
+
+  if (!cleanEmail) return;
+  if (!confirm(`Make a new passkey link for ${cleanEmail}? Whoever opens it can sign in as them, so give it only to them.`)) return;
+
+  try {
+    const data = await createDashboardPasskeyLink(cleanEmail);
+    let copied = false;
+
+    try {
+      await navigator.clipboard.writeText(data.link);
+      copied = true;
+    } catch (err) {
+      /* the link is in the message below */
+    }
+
+    setDashboardSecurityStatus?.(
+      `Passkey link for ${cleanEmail}, good for ${data.minutes} minutes${copied ? " (copied)" : ""}: ${data.link}`
+    );
+  } catch (err) {
+    setDashboardSecurityStatus?.(err?.message || "Failed to make a passkey link.");
+  }
+};
+
 window.removeDashboardUserFromSettings = async function (email) {
   const cleanEmail = String(email || "").trim().toLowerCase();
 

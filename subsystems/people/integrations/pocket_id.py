@@ -26,12 +26,35 @@ class PocketIdAccounts:
             raise ValueError('A Pocket ID API key is required.')
         self.client = client_factory('Sign-in', base_url, {'X-API-Key': api_key})
 
-    def _exists(self, email):
+    def _find(self, email):
+        """The Pocket ID account with exactly this email, or None."""
         reply = self.client.request('GET', '/api/users?' + urlencode({'search': email, 'pagination[limit]': 100}))
         rows = reply.get('data') if isinstance(reply, dict) else None
         if not isinstance(rows, list):
             raise NativeError('Sign-in')
-        return any(str((row or {}).get('email') or '').casefold() == email.casefold() for row in rows)
+        for row in rows:
+            if str((row or {}).get('email') or '').casefold() == email.casefold():
+                return row
+        return None
+
+    def _exists(self, email):
+        return self._find(email) is not None
+
+    def recovery_link(self, email):
+        """A new one-time link where a person who lost their passkey makes another; None when they have no account.
+
+        Whoever holds the link can sign in as that person, so only an Admin asks for it and the page shows it once.
+        """
+        found = self._find(email.strip().lower())
+        if found is None:
+            return None
+        if not isinstance(found.get('id'), str) or not found['id']:
+            raise NativeError('Sign-in', uncertain=True)
+        token = self.client.request('POST', '/api/users/' + quote(found['id'], safe='') + '/one-time-access-token',
+                                    {'ttl': LINK_LIFE})
+        if not isinstance(token, dict) or not isinstance(token.get('token'), str) or not token['token']:
+            raise NativeError('Sign-in', uncertain=True)
+        return ISSUER + '/lc/' + quote(token['token'], safe='')
 
     def create(self, user):
         """(receipt, passkey link). (None, '') when the email already has a Pocket ID account.
