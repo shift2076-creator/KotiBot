@@ -2480,13 +2480,16 @@ function dashboardHomeEnvironmentCloudSvg(percent) {
   if (frac > 0) {
     weights.forEach((weight) => {
       const span = frac * weight;
-      const count = Math.max(2, Math.round(span * Math.PI * 30 / 6.5) + 1);
+      // A patch is at least a little puff (end, bump, end), smaller the narrower it is, so a small cover is not
+      // two stray dots.
+      const count = Math.max(3, Math.round(span * Math.PI * 30 / 6.5) + 1);
+      const size = Math.min(1, Math.max(0.4, span * Math.PI * 30 / 9));
 
       for (let i = 0; i < count; i += 1) {
         const share = at + span * i / (count - 1);
         const end = i === 0 || i === count - 1;
         const [r, out] = end ? [3, 0] : i % 2 ? [5.2, 1.2] : [4.2, 0.4];
-        puffs += circle(share, 28.8 + out, r) + circle(share, 28.2, 2.6);
+        puffs += circle(share, 28.8 + out * size, r * size) + circle(share, 28.2, 2.6 * size);
       }
 
       at += span + gap;
