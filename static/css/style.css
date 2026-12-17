@@ -8216,6 +8216,35 @@ body[data-dashboard-page="smarthome"] #clientCards.room-dashboard :is(.dashboard
   filter: var(--icon-role-core-filter, none) drop-shadow(0 0 var(--device-card-title-icon-shadow-size) color-mix(in srgb, var(--koti-icon-glow-color, var(--icon-role-core-color)) var(--device-card-title-icon-shadow-alpha), #0000));
 }
 
+/* A device with power has its title icon as the power button: the same circle, glowing only when on (hover is the normal button fill). */
+body[data-dashboard-page="smarthome"] #clientCards#clientCards.room-dashboard .status-area > .tapo-title-power {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 var(--control-size);
+  inline-size: var(--control-size);
+  block-size: var(--control-size);
+  padding: 0;
+  background: var(--dashboard-aside-bg) !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  overflow: visible;
+  cursor: pointer;
+}
+
+body[data-dashboard-page="smarthome"] #clientCards#clientCards.room-dashboard .status-area > .tapo-title-power:is(:hover, :focus-visible) {
+  background: var(--tapo-card-menu-hover-bg) !important;
+}
+
+body[data-dashboard-page="smarthome"] #clientCards#clientCards.room-dashboard .tapo-title-power .koti-icon {
+  --icon-size: var(--circle-glyph-size);
+}
+
+body[data-dashboard-page="smarthome"] #clientCards#clientCards.room-dashboard .tapo-title-power:not(.active) .koti-icon {
+  filter: grayscale(1) !important;
+  opacity: .45;
+}
+
 /* Icon buttons are round and show a filled circle only on hover (the doubled id outranks the dashboard's button rules). */
 body[data-dashboard-page="smarthome"] #clientCards#clientCards.room-dashboard :is(.icon-btn, .icon-menu, .tapo-scheme-toggle, .room-light-settings) {
   border: 0 !important;

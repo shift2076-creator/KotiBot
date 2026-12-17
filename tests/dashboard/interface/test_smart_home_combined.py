@@ -74,6 +74,13 @@ class SmartHomeCombinedTests(unittest.TestCase):
         self.assertNotIn("--smart-tile", block)
         self.assertIn("--smart-line: var(--dashboard-aside-bg);", read("static/css/theme-dark.css"))
 
+    def test_the_title_icon_is_the_power_button_and_the_card_has_no_other(self):
+        render = read("subsystems/client-tapo/static/js/tapo-render.js")
+        self.assertIn("iconHtml: titleIconHtml", render)
+        self.assertIn('${iconHtml ? "tapo-title-power" : "icon-btn"}', render)
+        card = render[render.index("const titleHtml = supportsPower"):]
+        self.assertNotIn("renderTapoPowerButton(", card[card.index("${powerButtonsHtml}") - 400:card.index("${powerButtonsHtml}")])
+
 
 if __name__ == "__main__":
     unittest.main()

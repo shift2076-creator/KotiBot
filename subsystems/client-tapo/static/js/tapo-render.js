@@ -1032,7 +1032,8 @@ function renderTapoPowerButton({
   childIndex = "",
   titlePrefix = "",
   forcedAction = "",
-  label = ""
+  label = "",
+  iconHtml = ""
 }) {
   const isOn = powerState === "on";
   const isUnknown = powerState === "unknown";
@@ -1046,7 +1047,7 @@ function renderTapoPowerButton({
 
   return `
             <button
-              class="icon-btn tapo-power-toggle power-toggle${isOn ? " active" : ""}${isUnknown ? " unknown" : ""}"
+              class="${iconHtml ? "tapo-title-power" : "icon-btn"} tapo-power-toggle power-toggle${isOn ? " active" : ""}${isUnknown ? " unknown" : ""}"
               type="button"
               title="${tapoEsc(title)}"
               aria-label="${tapoEsc(title)}"
@@ -1059,8 +1060,8 @@ function renderTapoPowerButton({
               ${childIndex !== "" ? `data-tapo-child-index="${tapoEsc(childIndex)}"` : ""}
               ${childName ? `data-tapo-child-name="${tapoEsc(childName)}"` : ""}
             >
-              ${window.dashboardIconHtml("power_settings_new")}
-              <span class="tapo-button-label">${tapoEsc(buttonLabel)}</span>
+              ${iconHtml || window.dashboardIconHtml("power_settings_new")}
+              ${iconHtml ? "" : `<span class="tapo-button-label">${tapoEsc(buttonLabel)}</span>`}
             </button>
   `;
 }
@@ -1209,18 +1210,21 @@ window.renderTapoClientCard = function (c) {
             })).join("")}
           </div>
       `
-    : supportsPower
-      ? renderTapoPowerButton({
-          id: commandID,
-          tapoId,
-          powerState,
-          childId,
-          childName,
-          childPosition,
-          childIndex,
-          titlePrefix: childName
-        })
-      : "";
+    : "";
+  const titleIconHtml = window.dashboardIconHtml(iconName, tapoTitleIconClass(iconClass));
+  const titleHtml = supportsPower
+    ? renderTapoPowerButton({
+        id: commandID,
+        tapoId,
+        powerState,
+        childId,
+        childName,
+        childPosition,
+        childIndex,
+        titlePrefix: childName,
+        iconHtml: titleIconHtml
+      })
+    : titleIconHtml;
   const batteryValue = c.battery ?? c.tapo_battery ?? c.tapo_battery_percent ?? c.tapo_battery_level;
   const batteryHtml = batteryValue === undefined || batteryValue === null || batteryValue === ""
     ? ""
@@ -1241,7 +1245,7 @@ window.renderTapoClientCard = function (c) {
     >
       <div class="card-head lone" data-tapo-power-state="${powerState}">
         <div class="status-area">
-          ${window.dashboardIconHtml(iconName, tapoTitleIconClass(iconClass))}
+          ${titleHtml}
 
           <div class="card-title-group">
             <div class="card-title">${tapoEsc(c.clientName || c.tapo_alias || model)}</div>
