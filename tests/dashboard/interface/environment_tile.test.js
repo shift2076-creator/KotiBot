@@ -188,7 +188,7 @@ test('a rebuilt tile resumes the crossing where the clock has it', () => {
   const drift = { style: {} };
   const slot = { querySelector: selector => (selector === '.dashboard-home-environment-drift' ? drift : null) };
   ctx.dashboardHomeEnvironmentResumeDrift(slot, 1800000045.5);
-  assert.equal(drift.style.animationDelay, '-' + (1800000045.5 % 60).toFixed(1) + 's');
+  assert.equal(drift.style.animationDelay, '-' + (1800000045.5 % 120).toFixed(1) + 's');
   ctx.dashboardHomeEnvironmentResumeDrift({ querySelector: () => null }, 5);
 });
 

@@ -2355,7 +2355,7 @@ function dashboardHomeEnvironmentMetricHtml(metric = {}) {
 const DASHBOARD_HOME_ENVIRONMENT_DAY = 86400;
 const DASHBOARD_HOME_ENVIRONMENT_ARC_STEP = 300;
 // A cloud takes this long to cross the arc from the left end to the right.
-const DASHBOARD_HOME_ENVIRONMENT_DRIFT_SECONDS = 60;
+const DASHBOARD_HOME_ENVIRONMENT_DRIFT_SECONDS = 120;
 const DASHBOARD_HOME_ENVIRONMENT_ARC = "M6 36A30 30 0 0 1 66 36";
 // Green, yellow, red: the air quality colours, shared by the wind and rain gauges.
 const DASHBOARD_HOME_ENVIRONMENT_STATUS = ["#00E400", "#FFFF00", "#FF0000"];

@@ -1904,11 +1904,11 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   fill: color-mix(in srgb, #EBF1F5, #7D8386 calc(var(--cloud-grey, 0) * 100%));
 }
 
-/* The pattern is half a circle round, so turning it half a turn in a minute carries each cloud from the
+/* The pattern is half a circle round, so turning it half a turn in two minutes carries each cloud from the
    left end to the right while the next rises behind it, then starts over. Still when motion is reduced. */
 .dashboard-home-environment-drift {
   transform-origin: 36px 36px;
-  animation: dashboard-home-environment-drift 60s linear infinite;
+  animation: dashboard-home-environment-drift 120s linear infinite;
 }
 
 @keyframes dashboard-home-environment-drift {

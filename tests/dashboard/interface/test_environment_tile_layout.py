@@ -41,13 +41,13 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertNotIn("drop-shadow", rule(".dashboard-home-environment-sun-dot") if ".dashboard-home-environment-sun-dot {" in CSS else "")
 
     def test_the_clouds_cross_the_arc_in_a_minute_unless_motion_is_reduced(self):
-        self.assertIn("animation: dashboard-home-environment-drift 60s linear infinite;",
+        self.assertIn("animation: dashboard-home-environment-drift 120s linear infinite;",
                       rule(".dashboard-home-environment-drift"))
         self.assertIn("transform-origin: 36px 36px;", rule(".dashboard-home-environment-drift"))
         self.assertIn("to { transform: rotate(180deg); }", CSS)
         self.assertIn("@media (prefers-reduced-motion: reduce) {\n  .dashboard-home-environment-drift {\n"
                       "    animation: none;", CSS)
-        self.assertIn("DASHBOARD_HOME_ENVIRONMENT_DRIFT_SECONDS = 60;", JS)
+        self.assertIn("DASHBOARD_HOME_ENVIRONMENT_DRIFT_SECONDS = 120;", JS)
 
     def test_each_room_is_its_own_box_in_the_band_colour(self):
         room = rule(".dashboard-home-environment-room")
