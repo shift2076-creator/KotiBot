@@ -236,7 +236,7 @@ test('new games show as covers that open the game, with nothing played yet', asy
 test('the search button looks up games and shows them in the card', async () => {
   const page = fixture([card(), { ok: true, available: true, items: [game({ id: 'f1', title: 'Pitfall' })] }]);
   await page.sync();
-  all(page.section, 'dashboard-home-card-search-btn')
+  all(page.section, 'card-tool')
     .find(n => !n.className.includes('dashboard-home-card-tool')).listeners.click();
   const [input] = all(page.section, 'dashboard-home-card-search-input');
   input.value = 'pit';

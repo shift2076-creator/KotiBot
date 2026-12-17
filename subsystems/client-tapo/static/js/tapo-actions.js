@@ -5110,7 +5110,7 @@ function renderTapoManagerCards() {
     clone.classList.add("tapo-manager-card");
 
     clone.querySelectorAll(
-      ".tapo-power-toggle, .tapo-scheme-button-row, .icon-menu, .tapo-camera-record-btn"
+      ".tapo-power-toggle, .tapo-scheme-button-row, .card-tool, .tapo-camera-record-btn"
     ).forEach(control => control.remove());
 
     const actions = clone.querySelector(".card-actions");

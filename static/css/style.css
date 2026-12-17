@@ -960,13 +960,7 @@ body:has(.dashboard-home) {
    Buttons / Menus
    ========================================================================== */
 
-.dashboard-home :where(
-  button,
-  [role="button"],
-  a.settings-item,
-  .icon-btn,
-  .icon-menu
-) {
+.dashboard-home :where(button, [role="button"], a.settings-item, .icon-btn) {
   --icon-size: inherit;
 }
 
@@ -3625,15 +3619,29 @@ a.dashboard-home-media-link:focus-visible {
   display: none;
 }
 
-.dashboard-home .dashboard-home-card-search-btn {
-  /* Set here so the general button hover colours do not replace the circle's. */
+/* The one corner button: every search, ellipsis and gear at the top right of a box. Subdued at rest, the Home hover look as a circle. */
+.ui-icon-circle.card-tool {
+  --ui-icon-circle-bg: transparent;
+  --ui-icon-circle-color: var(--subdued-control);
+  --ui-icon-circle-border-color: transparent;
   background: var(--ui-icon-circle-bg);
   color: var(--ui-icon-circle-color);
   margin-inline-start: auto;
   cursor: pointer;
 }
 
-.dashboard-home .dashboard-home-nowplaying-brand.dashboard-home-card-search-btn .koti-icon {
+.ui-icon-circle.card-tool.dashboard-home-card-tool {
+  margin-inline-start: 0;
+}
+
+.ui-icon-circle.card-tool:is(:hover, :focus-visible) {
+  --ui-icon-circle-bg: var(--tapo-card-menu-hover-bg);
+  --ui-icon-circle-color: var(--tapo-card-menu-hover-color);
+  --ui-icon-circle-border-color: var(--tapo-card-menu-hover-border);
+  outline: none;
+}
+
+.card-tool .koti-icon {
   --icon-size: var(--circle-glyph-size);
 }
 
@@ -3781,7 +3789,7 @@ a.dashboard-home-media-link:focus-visible {
 }
 
 /* Service marks that are links, and each card's search button, show the Home hover look as a circle. */
-.dashboard-home :is(a.dashboard-home-nowplaying-brand, button.dashboard-home-card-search-btn):is(:hover, :focus-visible) {
+.dashboard-home :is(a.dashboard-home-nowplaying-brand):is(:hover, :focus-visible) {
   --ui-icon-circle-bg: var(--tapo-card-menu-hover-bg);
   --ui-icon-circle-color: var(--tapo-card-menu-hover-color);
   --ui-icon-circle-border-color: var(--tapo-card-menu-hover-border);
@@ -5708,31 +5716,6 @@ body:not([data-dashboard-navigation-settled="1"]) .dashboard-aside {
   white-space: nowrap;
 }
 
-.icon-menu {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 var(--control-size);
-  inline-size: var(--control-size);
-  min-inline-size: var(--control-size);
-  max-inline-size: var(--control-size);
-  block-size: var(--control-size);
-  min-block-size: var(--control-size);
-  max-block-size: var(--control-size);
-  aspect-ratio: 1 / 1;
-  padding: 0;
-  margin: 0;
-  background: transparent;
-  border: 0;
-  border-radius: var(--inner-radius);
-  color: var(--text);
-  cursor: pointer;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.icon-menu .koti-icon,
 .settings-item .koti-icon {
   color: currentColor;
 }
@@ -5746,7 +5729,6 @@ body:not([data-dashboard-navigation-settled="1"]) .dashboard-aside {
 button,
 .settings-item,
 .icon-btn,
-.icon-menu,
 .camera-record-btn {
   border: 1px solid transparent;
   border-radius: var(--inner-radius);
@@ -5755,7 +5737,6 @@ button,
 button:hover,
 .settings-item:hover,
 .icon-btn:hover,
-.icon-menu:hover,
 .camera-record-btn:hover {
   background: var(--btn-hover-bg);
   color: var(--btn-hover-text);
@@ -5764,8 +5745,7 @@ button:hover,
 }
 
 .room-actions button,
-.room-actions .icon-btn,
-.room-actions .icon-menu {
+.room-actions .icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5773,41 +5753,8 @@ button:hover,
   min-inline-size: var(--control-size);
   padding: 0;
 }
-.room-actions .icon-menu {
-  inline-size: var(--control-size);
-  max-inline-size: var(--control-size);
-}
-#clientCards.room-dashboard .room-control-row .card-actions .icon-menu {
-  grid-column: 2;
-  justify-self: center;
-  inline-size: var(--control-size);
-  min-inline-size: var(--control-size);
-}
-#clientCards.room-dashboard :is(.room-sensor-row) .card-actions .icon-menu {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: calc((var(--control-size) + var(--inner-space)) * .9);
-  min-inline-size: calc((var(--control-size) + var(--inner-space)) * .9);
-  block-size: auto;
-  min-block-size: 0;
-  margin: 0;
-  padding: 0;
-  background: var(--tapo-card-menu-bg);
-  border: 0;
-  border-inline-start: 1px solid var(--tapo-card-menu-border);
-  border-radius: 0 var(--outer-radius) var(--outer-radius) 0;
-  color: var(--tapo-card-menu-color);
-  box-shadow: var(--tapo-card-menu-shadow);
-  z-index: 3;
-}
-#clientCards.room-dashboard :is(.room-sensor-row) .card-actions .icon-menu .client-button-label {
-  display: none;
-}
-#clientCards.room-dashboard :is(.room-sensor-row) :is(.icon-btn, .icon-menu) {
+
+#clientCards.room-dashboard :is(.room-sensor-row) :is(.icon-btn) {
   flex-direction: column;
   gap: calc(var(--inner-space) * .18);
   inline-size: auto;
@@ -5817,8 +5764,8 @@ button:hover,
   padding-block: calc(var(--inner-space) * .32);
   padding-inline: calc(var(--inner-space) * 1.15);
 }
-#clientCards.room-dashboard :is(.room-sensor-row) :is(.icon-btn, .icon-menu):not(.active):not(.unknown),
-#clientCards.room-dashboard .room-control-row :is(.icon-btn, .icon-menu):not(.active):not(.unknown) {
+#clientCards.room-dashboard :is(.room-sensor-row) :is(.icon-btn):not(.active):not(.unknown),
+#clientCards.room-dashboard .room-control-row :is(.icon-btn):not(.active):not(.unknown) {
   background:
     linear-gradient(
       180deg,
@@ -5829,23 +5776,17 @@ button:hover,
   color: var(--text);
   box-shadow: none;
 }
-#clientCards.room-dashboard :is(.room-sensor-row) :is(.icon-btn, .icon-menu):hover:not(.unknown),
-#clientCards.room-dashboard .room-control-row :is(.icon-btn, .icon-menu):hover:not(.unknown) {
+#clientCards.room-dashboard :is(.room-sensor-row) :is(.icon-btn):hover:not(.unknown),
+#clientCards.room-dashboard .room-control-row :is(.icon-btn):hover:not(.unknown) {
   background: var(--tapo-card-menu-hover-bg);
   border-color: var(--tapo-card-menu-hover-border);
   color: var(--tapo-card-menu-hover-color);
   box-shadow: var(--tapo-card-menu-hover-shadow);
 }
-#clientCards.room-dashboard :is(.room-control-row, .room-sensor-row) .icon-menu:not(.active):not(.unknown) {
-  border: 1px solid var(--tapo-card-menu-border);
-}
-#clientCards.room-dashboard :is(.room-control-row, .room-sensor-row) .icon-menu:hover:not(.unknown) {
-  border: 1px solid var(--tapo-card-menu-hover-border);
-}
+
 @media (min-aspect-ratio: 2/3) {
 
-  #clientCards.room-dashboard .room-sensor-row .card-actions > .icon-menu,
-#clientCards.room-dashboard .room-sensor-row .card-actions > .menu-container {
+  #clientCards.room-dashboard .room-sensor-row .card-actions > .menu-container {
     position: absolute;
     inset-block: 0;
     inset-inline-end: 0;
@@ -5861,57 +5802,13 @@ button:hover,
     z-index: 3;
   }
 
-  #clientCards.room-dashboard .room-sensor-row .card-actions > .icon-menu,
-#clientCards.room-dashboard .room-sensor-row .card-actions > .menu-container > .icon-menu {
-    position: static;
-    inset: auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 1 1 auto;
-    inline-size: 100%;
-    min-inline-size: 100%;
-    max-inline-size: 100%;
-    block-size: 100%;
-    min-block-size: 100%;
-    max-block-size: 100%;
-    margin: 0;
-    padding: 0;
-    background: var(--tapo-card-menu-bg);
-    border: 0;
-    border-inline-start: 1px solid var(--tapo-card-menu-border);
-    border-radius: 0 var(--outer-radius) var(--outer-radius) 0;
-    color: var(--tapo-card-menu-color);
-    box-shadow: var(--tapo-card-menu-shadow);
-  }
+  
 
-  #clientCards.room-dashboard :is(.room-sensor-row) .card-actions > .icon-menu:hover,
-#clientCards.room-dashboard :is(.room-sensor-row) .card-actions > .menu-container:has(> .icon-menu) > .icon-menu:hover {
-    background: var(--tapo-card-menu-hover-bg);
-    border: 0;
-    border-inline-start: 1px solid var(--tapo-card-menu-hover-border);
-    color: var(--tapo-card-menu-hover-color);
-    box-shadow: var(--tapo-card-menu-hover-shadow);
-  }
+  
 
-  #clientCards.room-dashboard .room-camera-row .camera-card-actions > .menu-container:has(> .icon-menu),
-:is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) .camera-card-actions > .menu-container:has(> .icon-menu) {
-    position: static;
-    inset: auto;
-    display: inline-flex;
-    flex: 0 0 auto;
-    inline-size: auto;
-    min-inline-size: 0;
-    block-size: auto;
-    min-block-size: 0;
-    margin: 0;
-    padding: 0;
-    z-index: 15;
-  }
+  
 
-  #clientCards.room-dashboard .room-camera-row .camera-card-actions .icon-menu,
-:is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) .camera-card-actions .icon-menu,
-#clientCards.room-dashboard .room-camera-row :is(.camera-talk-btn, .camera-motion-btn),
+  #clientCards.room-dashboard .room-camera-row :is(.camera-talk-btn, .camera-motion-btn),
 :is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) :is(.camera-talk-btn, .camera-motion-btn) {
     position: static;
     inset: auto;
@@ -5935,9 +5832,7 @@ button:hover,
     box-shadow: var(--tapo-control-shadow, none);
   }
 
-  #clientCards.room-dashboard .room-camera-row .camera-card-actions .icon-menu:hover,
-:is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) .camera-card-actions .icon-menu:hover,
-#clientCards.room-dashboard .room-camera-row :is(.camera-talk-btn, .camera-motion-btn):hover,
+  #clientCards.room-dashboard .room-camera-row :is(.camera-talk-btn, .camera-motion-btn):hover,
 :is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) :is(.camera-talk-btn, .camera-motion-btn):hover {
     background: var(--tapo-card-menu-hover-bg);
     border-color: var(--tapo-card-menu-hover-border);
@@ -5947,40 +5842,13 @@ button:hover,
 }
 @media (max-aspect-ratio: 2/3) {
 
-  #clientCards.room-dashboard :is(.room-control-row, .room-sensor-row) .card-actions .icon-menu,
-#clientCards.room-dashboard .room-camera-row .camera-card-actions .icon-menu,
-:is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) .camera-card-actions .icon-menu {
-    position: static;
-    inset: auto;
-    order: 20;
-    flex: 0 0 var(--control-size);
-    inline-size: var(--control-size);
-    min-inline-size: var(--control-size);
-    max-inline-size: var(--control-size);
-    block-size: var(--control-size);
-    min-block-size: var(--control-size);
-    max-block-size: var(--control-size);
-    margin: 0;
-    padding: 0;
-    background: var(--tapo-card-menu-bg);
-    border: 1px solid var(--tapo-card-menu-border);
-    border-radius: var(--inner-radius);
-    color: var(--tapo-card-menu-color);
-    box-shadow: var(--tapo-card-menu-shadow);
-  }
+  
 
-  #clientCards.room-dashboard :is(.room-control-row, .room-sensor-row) .card-actions .icon-menu:hover,
-#clientCards.room-dashboard .room-camera-row .camera-card-actions .icon-menu:hover,
-:is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) .camera-card-actions .icon-menu:hover {
-    background: var(--tapo-card-menu-hover-bg);
-    border-color: var(--tapo-card-menu-hover-border);
-    color: var(--tapo-card-menu-hover-color);
-    box-shadow: var(--tapo-card-menu-hover-shadow);
-  }
+  
 
-  #clientCards.room-dashboard :is(.room-control-row, .room-sensor-row) :is(.icon-btn, .icon-menu),
-#clientCards.room-dashboard .room-camera-row :is(.icon-btn, .icon-menu, .camera-talk-btn, .camera-motion-btn),
-:is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) :is(.icon-btn, .icon-menu, .camera-talk-btn, .camera-motion-btn) {
+  #clientCards.room-dashboard :is(.room-control-row, .room-sensor-row) :is(.icon-btn),
+#clientCards.room-dashboard .room-camera-row :is(.icon-btn, .camera-talk-btn, .camera-motion-btn),
+:is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) :is(.icon-btn, .camera-talk-btn, .camera-motion-btn) {
     flex-direction: row;
     gap: 0;
     padding: 0;
@@ -6003,37 +5871,9 @@ button:hover,
     box-shadow: none;
   }
 
-  #clientCards.room-dashboard .room-sensor-row .card-actions > .icon-menu,
-#clientCards.room-dashboard .room-sensor-row .card-actions > .menu-container > .icon-menu {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-end: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    inline-size: calc(var(--control-size) + var(--inner-space));
-    min-inline-size: calc(var(--control-size) + var(--inner-space));
-    block-size: auto;
-    min-block-size: 0;
-    margin: 0;
-    padding: 0;
-    background: var(--tapo-card-menu-bg);
-    border: 0;
-    border-inline-start: 1px solid var(--tapo-card-menu-border);
-    border-radius: 0 var(--outer-radius) var(--outer-radius) 0;
-    color: var(--tapo-card-menu-color);
-    box-shadow: var(--tapo-card-menu-shadow);
-    z-index: 3;
-  }
+  
 
-  #clientCards.room-dashboard .room-sensor-row .card-actions > .icon-menu:hover,
-#clientCards.room-dashboard .room-sensor-row .card-actions > .menu-container > .icon-menu:hover {
-    background: var(--tapo-card-menu-hover-bg);
-    border: 0;
-    border-inline-start: 1px solid var(--tapo-card-menu-hover-border);
-    color: var(--tapo-card-menu-hover-color);
-    box-shadow: var(--tapo-card-menu-hover-shadow);
-  }
+  
 
   #clientCards.room-dashboard .room-camera-row .camera-card-actions > .menu-container,
 :is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) .camera-card-actions > .menu-container {
@@ -6053,9 +5893,7 @@ button:hover,
     padding: 0;
   }
 
-  #clientCards.room-dashboard .room-camera-row .camera-card-actions .icon-menu,
-:is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) .camera-card-actions .icon-menu,
-#clientCards.room-dashboard .room-camera-row :is(.camera-talk-btn, .camera-motion-btn),
+  #clientCards.room-dashboard .room-camera-row :is(.camera-talk-btn, .camera-motion-btn),
 :is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) :is(.camera-talk-btn, .camera-motion-btn) {
     box-sizing: border-box;
     display: inline-flex;
@@ -6077,17 +5915,15 @@ button:hover,
     box-shadow: var(--tapo-control-shadow, none);
   }
 
-  #clientCards.room-dashboard :is(.room-control-row, .room-sensor-row) .card-actions > :not(.icon-menu),
-#clientCards.room-dashboard .room-camera-row .camera-card-actions > :not(.icon-menu),
-:is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) .camera-card-actions > :not(.icon-menu) {
+  #clientCards.room-dashboard :is(.room-control-row, .room-sensor-row) .card-actions > :not(.card-tool),
+#clientCards.room-dashboard .room-camera-row .camera-card-actions > :not(.card-tool),
+:is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) .camera-card-actions > :not(.card-tool) {
     order: 10;
   }
 }
 
 .room-tapo-actions .room-light-power,
-.room-tapo-actions .tapo-scheme-toggle,
-.room-tapo-actions .room-light-settings,
-.room-tapo-actions .icon-menu {
+.room-tapo-actions .tapo-scheme-toggle {
   border-radius: var(--inner-radius);
 }
 
@@ -6118,46 +5954,6 @@ button:hover,
   box-shadow: none;
 }
 
-.room-tapo-actions .icon-menu,
-.room-tapo-actions .room-light-settings {
-  box-sizing: border-box;
-  align-self: center;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: var(--tapo-control-size);
-  min-inline-size: var(--tapo-control-size);
-  max-inline-size: var(--tapo-control-size);
-  block-size: var(--tapo-control-size);
-  min-block-size: var(--tapo-control-size);
-  max-block-size: var(--tapo-control-size);
-  margin: 0;
-  padding: 0;
-  background: var(--tapo-room-menu-bg);
-  border: 1px solid var(--tapo-room-menu-border);
-  border-radius: var(--inner-radius);
-  color: var(--tapo-room-menu-color);
-  box-shadow: none;
-  overflow: hidden;
-}
-
-.room-tapo-actions .icon-menu:hover,
-.room-tapo-actions .room-light-settings:hover {
-  background: var(--tapo-room-menu-hover-bg);
-  border-color: var(--tapo-room-menu-hover-border);
-  color: var(--tapo-room-menu-hover-color);
-  box-shadow: none;
-}
-
-#clientCards.room-dashboard .room-control-row .card[data-node-card="tapo"] .card-actions .icon-menu,
-#clientCards.room-dashboard .room-control-row .tapo-card .card-actions .icon-menu,
-.room-tapo-actions .icon-menu,
-.room-tapo-actions .room-light-settings {
-  z-index: 3;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-
 .tapo-camera-card .camera-preview-container {
   position: relative;
   aspect-ratio: 16 / 9;
@@ -6182,9 +5978,7 @@ button:hover,
 }
 
 .room-tapo-actions .room-light-power,
-.room-tapo-actions .tapo-scheme-toggle,
-.room-tapo-actions .room-light-settings,
-.room-tapo-actions .icon-menu {
+.room-tapo-actions .tapo-scheme-toggle {
   border-radius: var(--inner-radius) !important;
 }
 
@@ -6208,25 +6002,7 @@ button:hover,
   box-shadow: none !important;
 }
 
-:is(
-  #clientCards,
-  #cameraClients,
-  .dashboard-camera-group,
-  .sensor-group-cameras
-) :is(
-  .card-actions,
-  .room-actions
-) :is(
-  .icon-btn,
-  .icon-menu,
-  .tapo-power-toggle,
-  .tapo-scheme-toggle,
-  .room-light-power,
-  .room-light-settings,
-  .camera-talk-btn,
-  .camera-motion-btn,
-  .battery-container
-) {
+:is(#clientCards, #cameraClients, .dashboard-camera-group, .sensor-group-cameras) :is(.card-actions, .room-actions) :is(.icon-btn, .tapo-power-toggle, .tapo-scheme-toggle, .room-light-power, .camera-talk-btn, .camera-motion-btn, .battery-container) {
   position: static !important;
   inset: auto !important;
   box-sizing: border-box !important;
@@ -7210,7 +6986,6 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   gap: var(--inner-space);
 }
 
-
 .dashboard-home-library-body {
   gap: var(--outer-space);
 }
@@ -7572,9 +7347,6 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
 }
 
 /* A media card's title buttons sit together at the right end: on is teal, off is the subdued grey. */
-.dashboard-home .dashboard-home-nowplaying-brand.dashboard-home-card-search-btn.dashboard-home-card-tool {
-  margin-inline-start: 0;
-}
 
 /* The three dots' menu on a card: Now playing (teal when on), then rows to pick from a dropdown. */
 .dashboard-home .dashboard-home-card-menu {
@@ -8246,7 +8018,7 @@ body[data-dashboard-page="smarthome"] #clientCards#clientCards.room-dashboard .t
 }
 
 /* Icon buttons are round and show a filled circle only on hover (the doubled id outranks the dashboard's button rules). */
-body[data-dashboard-page="smarthome"] #clientCards#clientCards.room-dashboard :is(.icon-btn, .icon-menu, .tapo-scheme-toggle, .room-light-settings) {
+body[data-dashboard-page="smarthome"] #clientCards#clientCards.room-dashboard :is(.icon-btn, .tapo-scheme-toggle) {
   border: 0 !important;
   border-radius: 50% !important;
 }
@@ -8254,7 +8026,7 @@ body[data-dashboard-page="smarthome"] #clientCards#clientCards.room-dashboard :i
 /* One glyph size in every button circle and device card button, matching the
    card search and ellipsis buttons. Card title icons are not buttons. */
 :is(.dashboard-home-mode-circle:not(.dashboard-home-nowplaying-brand), .smart-home-filter-circle, .settings-tile-circle, .videos-circle) > .koti-icon,
-#clientCards.room-dashboard :is(.dashboard-device-card, .cameracard, .tapo-camera-card) :is(.icon-btn, .icon-menu) .koti-icon {
+#clientCards.room-dashboard :is(.dashboard-device-card, .cameracard, .tapo-camera-card) .icon-btn .koti-icon {
   --icon-size: var(--circle-glyph-size);
 }
 
@@ -8593,12 +8365,8 @@ a:where(:not([class])) {
 }
 
 /* Secondary controls share one subdued colour (owner, 2026-12-09): the card menu and card search buttons and the page chevrons. It follows the theme through the text and card colours; hover and focus keep the one Home hover look. The web search magnifier is not one of them. */
-.dashboard-home {
+:root {
   --subdued-control: color-mix(in srgb, color-mix(in srgb, var(--text) 62%, var(--dashboard-aside-bg)) 82%, var(--teal-3));
-}
-
-.dashboard-home .dashboard-home-nowplaying-brand.dashboard-home-card-search-btn {
-  --ui-icon-circle-color: var(--subdued-control);
 }
 
 .dashboard-home .dashboard-home-pager {

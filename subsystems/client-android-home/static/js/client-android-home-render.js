@@ -84,7 +84,7 @@ window.renderDoorCard = function (c) {
           </button>
 
           <button
-            class="icon-menu"
+            class="ui-icon-circle card-tool"
             type="button"
             aria-label="Open ${escAttr(c.clientName || "door sensor")} settings"
             data-dashboard-action="open-client-menu"
@@ -130,7 +130,7 @@ window.renderAndroidMotionSensorCard = function (c) {
           ${renderBattery(c.battery)}
 
           <button
-            class="icon-menu"
+            class="ui-icon-circle card-tool"
             type="button"
             title="Motion detection settings"
             aria-label="Motion detection settings"
@@ -233,7 +233,7 @@ window.renderCameraCard = function (c) {
             <span class="camera-record-label">REC</span>
           </button>
           <button
-            class="icon-menu"
+            class="ui-icon-circle card-tool"
             type="button"
             aria-label="Open ${escAttr(c.clientName || "camera")} settings"
             data-dashboard-action="open-client-menu"

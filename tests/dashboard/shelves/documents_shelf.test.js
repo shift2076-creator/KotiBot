@@ -181,7 +181,7 @@ test('off the kotibot domains the server public address is used, and anything no
 test('there are no tabs: one list is asked for', async () => {
   const { section, calls } = await run([doc('A')]);
 
-  assert.deepEqual(walk(section).filter(n => n.tag === 'button' && !has(n, 'dashboard-home-card-search-btn') && !has(n, 'dashboard-home-pager')), []);
+  assert.deepEqual(walk(section).filter(n => n.tag === 'button' && !has(n, 'card-tool') && !has(n, 'dashboard-home-pager')), []);
   assert.ok(calls.every(u => !u.includes('tab=')));
 });
 

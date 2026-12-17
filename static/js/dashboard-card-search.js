@@ -24,7 +24,7 @@
   window.createDashboardCardSearch = function ({ label, onInput, onSubmit, onToggle }) {
     const form = el("form", "dashboard-home-card-search");
     const input = el("input", "dashboard-home-card-search-input");
-    const button = el("button", "ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand dashboard-home-card-search-btn");
+    const button = el("button", "ui-icon-circle card-tool");
     const glyph = el("span");
     let row = null;
     let open = false;

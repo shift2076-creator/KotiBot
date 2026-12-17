@@ -183,7 +183,7 @@
   }
 
   function button(name, label) {
-    const node = el("button", "ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand dashboard-home-card-search-btn dashboard-home-card-tool");
+    const node = el("button", "ui-icon-circle card-tool dashboard-home-card-tool");
     const glyph = el("span", `koti-icon koti-fa-${name}`);
 
     node.type = "button";

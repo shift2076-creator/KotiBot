@@ -2773,7 +2773,7 @@ function dashboardHomeEnvironmentLoadingSection() {
         valueReady: outdoorReady,
         hero: true
       })}
-        <button class="ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand dashboard-home-card-search-btn" type="button" data-dashboard-action="show-environment-settings" title="Weather settings" aria-label="Weather settings"><span class="koti-icon koti-fa-ellipsis-vertical"></span></button>
+        <button class="ui-icon-circle card-tool" type="button" data-dashboard-action="show-environment-settings" title="Weather settings" aria-label="Weather settings"><span class="koti-icon koti-fa-ellipsis-vertical"></span></button>
       </span>
       <span class="dashboard-home-environment-forecast">${forecast
         ? dashboardHomeEnvironmentEsc(forecastName ? `${forecastName}: ${forecast}` : forecast)
@@ -2912,7 +2912,7 @@ window.renderDashboardHome = function () {
       <div class="dashboard-home-nowplaying-head dashboard-home-card-head">
         <span class="ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand" aria-hidden="true">${window.dashboardIconHtml("emoji_objects", "dashboard-home-mode-icon")}</span>
         <h2 class="dashboard-home-nowplaying-title">Scenes</h2>
-        <button class="ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand dashboard-home-card-search-btn" type="button" data-dashboard-action="show-home-lighting-settings" title="Scenes settings" aria-label="Scenes settings"><span class="koti-icon koti-fa-ellipsis-vertical"></span></button>
+        <button class="ui-icon-circle card-tool" type="button" data-dashboard-action="show-home-lighting-settings" title="Scenes settings" aria-label="Scenes settings"><span class="koti-icon koti-fa-ellipsis-vertical"></span></button>
       </div>
       <div class="dashboard-home-light-row">
         <button class="settings-item dashboard-home-light-btn power-toggle" type="button" data-dashboard-action="set-home-light-mode" data-mode="day">
@@ -2943,7 +2943,7 @@ window.renderDashboardHome = function () {
       <div class="dashboard-home-nowplaying-head dashboard-home-card-head">
         <span class="ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand" aria-hidden="true">${window.dashboardIconHtml("security", "dashboard-home-mode-icon")}</span>
         <h2 class="dashboard-home-nowplaying-title">Security</h2>
-        <button class="ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand dashboard-home-card-search-btn" type="button" data-dashboard-action="show-home-arming-settings" title="Security settings" aria-label="Security settings"><span class="koti-icon koti-fa-ellipsis-vertical"></span></button>
+        <button class="ui-icon-circle card-tool" type="button" data-dashboard-action="show-home-arming-settings" title="Security settings" aria-label="Security settings"><span class="koti-icon koti-fa-ellipsis-vertical"></span></button>
       </div>
       <div class="dashboard-home-arm-row">
         <button class="settings-item dashboard-home-arm-btn power-toggle" type="button" data-dashboard-action="set-home-arm-mode" data-mode="day">
@@ -3443,7 +3443,7 @@ window.updateCard = function (el, c) {
     );
   }
 
-  el.querySelectorAll('button.icon-menu, button[data-dashboard-action="open-client-menu"]').forEach(button => {
+  el.querySelectorAll('button.card-tool, button[data-dashboard-action="open-client-menu"]').forEach(button => {
     if (button.matches(".camera-record-btn, .tapo-camera-record-btn, .camera-motion-btn, .camera-talk-btn")) return;
 
     setDashboardButtonHint(button, "Open Settings");
@@ -3843,7 +3843,7 @@ function dashboardRenderRegistryClientCard(c, groupByRoom) {
 
         <div class="modal-device-card-actions card-actions">
           <button
-            class="icon-menu"
+            class="ui-icon-circle card-tool"
             type="button"
             title="Open settings for ${escAttr(name)}"
             aria-label="Open settings for ${escAttr(name)}"

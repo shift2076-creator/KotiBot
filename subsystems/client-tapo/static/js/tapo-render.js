@@ -857,7 +857,7 @@ window.renderTapoRoomActions = function (room, roomBulbs = [], roomControls = []
             ${roomPowerControls}
 
             <button
-                class="icon-menu room-light-settings"
+                class="ui-icon-circle card-tool room-light-settings"
                 type="button"
                 title="Room light settings"
                 aria-label="Room light settings"
@@ -924,7 +924,7 @@ root.innerHTML = devices.map((d) => {
         </div>
 
         <div class="card-actions">
-          <button class="icon-menu" type="button" title="Tapo menu" aria-label="Open Tapo menu" data-dashboard-action="toggle-menu">
+          <button class="ui-icon-circle card-tool" type="button" title="Tapo menu" aria-label="Open Tapo menu" data-dashboard-action="toggle-menu">
             ${window.dashboardIconHtml("more_vert")}
           </button>
 
@@ -987,7 +987,7 @@ window.renderTapoCameraCard = function (c) {
               <span class="camera-record-label">REC</span>
             </button>
             <button
-              class="icon-menu tapo-camera-settings-open"
+              class="ui-icon-circle card-tool tapo-camera-settings-open"
               type="button"
               title="Tapo camera settings"
               aria-label="Tapo camera settings"
@@ -1261,7 +1261,7 @@ window.renderTapoClientCard = function (c) {
           </div>
 
           <button
-            class="icon-menu tapo-settings-open"
+            class="ui-icon-circle card-tool tapo-settings-open"
             type="button"
             title="${tapoEsc(settingsTitle)}"
             aria-label="${tapoEsc(settingsTitle)}"

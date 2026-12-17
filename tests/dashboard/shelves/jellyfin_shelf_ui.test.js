@@ -104,7 +104,7 @@ test('shows one title: year after it, overview, length with a progress bar, post
   const [bar] = findAll(meta, 'dashboard-home-nowplaying-track');
   assert.equal(bar.attrs['aria-valuenow'], '25');
   assert.equal(findAll(section, 'dashboard-home-nowplaying-brand')
-    .filter(n => !n.className.includes('dashboard-home-card-search-btn')).length, 1);
+    .filter(n => !n.className.includes('card-tool')).length, 1);
   assert.match(findAll(section, 'dashboard-home-nowplaying-brand')[0].href, /\/web\/$/);
   // The title row says Theater with the film icon, and the film's name sits one line below it.
   assert.equal(findAll(section, 'dashboard-home-nowplaying-mark').length, 0);

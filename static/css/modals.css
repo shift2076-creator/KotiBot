@@ -147,12 +147,7 @@
   color: var(--system);
   box-shadow: none;
 }
-.room-settings-device-list .card-actions .icon-menu:hover {
-  background: var(--tapo-room-menu-hover-bg);
-  border-color: var(--tapo-room-menu-hover-border);
-  color: var(--tapo-room-menu-hover-color);
-  box-shadow: none;
-}
+
 .tapo-camera-modal-preview {
   position: relative;
   aspect-ratio: 16 / 9;
@@ -2021,26 +2016,7 @@ body.modal-open .modal .camera-preview {
 .room-settings-device-list .tapo-device-power-controls {
   gap: 0;
 }
-.room-settings-device-list .card-actions .icon-menu {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: var(--tapo-control-size);
-  min-inline-size: var(--tapo-control-size);
-  max-inline-size: var(--tapo-control-size);
-  block-size: var(--tapo-control-size);
-  min-block-size: var(--tapo-control-size);
-  max-block-size: var(--tapo-control-size);
-  margin: 0;
-  padding: 0;
-  background: var(--tapo-room-menu-bg);
-  border: 1px solid var(--tapo-room-menu-border);
-  border-radius: var(--inner-radius);
-  color: var(--tapo-room-menu-color);
-  box-shadow: none;
-  overflow: hidden;
-}
+
 #tapoLightSchemesSection,
 #tapoLightSchemePickerSection {
   padding-block-start: 0;

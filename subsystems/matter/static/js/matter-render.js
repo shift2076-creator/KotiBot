@@ -978,7 +978,7 @@ window.renderMatterClientCard = function (c) {
           ${batteryHtml}
 
           <button
-            class="icon-menu"
+            class="ui-icon-circle card-tool"
             type="button"
             data-dashboard-action="open-dashboard-client-settings"
             data-device-id="${id}"
@@ -1427,7 +1427,7 @@ function matterFoundTapoCard(c) {
           ${batteryHtml}
 
           <button
-            class="icon-menu"
+            class="ui-icon-circle card-tool"
             type="button"
             data-dashboard-action="open-dashboard-client-settings"
             data-device-id="${id}"
@@ -1488,7 +1488,7 @@ function matterFoundAndroidClientCard(c) {
           ${batteryHtml}
 
           <button
-            class="icon-menu"
+            class="ui-icon-circle card-tool"
             type="button"
             data-dashboard-action="open-dashboard-client-settings"
             data-device-id="${id}"

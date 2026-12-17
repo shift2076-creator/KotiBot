@@ -21,7 +21,7 @@ class HomeHoverTests(unittest.TestCase):
         self.assertIn("--ui-icon-circle-color: var(--dashboard-home-mode-icon-active);", circle)
 
     def test_title_circles_share_the_one_hover(self):
-        circle = next(b for s, b in RULES if "button.dashboard-home-card-search-btn):is(:hover" in s)
+        circle = next(b for s, b in RULES if s == ".ui-icon-circle.card-tool:is(:hover, :focus-visible)")
         self.assertIn("--ui-icon-circle-bg: var(--tapo-card-menu-hover-bg);", circle)
         self.assertIn("--ui-icon-circle-border-color: var(--tapo-card-menu-hover-border);", circle)
 

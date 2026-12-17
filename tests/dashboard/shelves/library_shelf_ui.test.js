@@ -134,7 +134,7 @@ test('the current book is laid out like Arcade: row, poster, main with name, lin
   assert.deepEqual(all(row, 'dashboard-home-light-btn').map(text), ['Read', 'Remove']);
 });
 
-const openSearch = section => all(section, 'dashboard-home-card-search-btn')
+const openSearch = section => all(section, 'card-tool')
   .find(n => !n.className.includes('dashboard-home-card-tool')).listeners.click();
 const type = (section, value) => {
   const input = all(section, 'dashboard-home-card-search-input')[0];
@@ -220,7 +220,7 @@ test('the title row is first and says Library, with the search; covers are never
   const head = body.children[0];
   assert.equal(head.className.split(' ')[0], 'dashboard-home-nowplaying-head');
   assert.equal(text(all(head, 'dashboard-home-nowplaying-title')[0]), 'Library');
-  assert.equal(all(head, 'dashboard-home-card-search-btn').length > 0, true);
+  assert.equal(all(head, 'card-tool').length > 0, true);
   assert.equal(all(page.section, 'dashboard-home-nowplaying-head').length, 1);
   assert.equal(all(head, 'dashboard-home-nowplaying-poster').length, 0);
   assert.deepEqual(all(page.section, 'dashboard-home-library-name').map(text), ['Dracula']);

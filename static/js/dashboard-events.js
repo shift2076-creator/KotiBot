@@ -121,7 +121,7 @@
       "[data-dashboard-action]",
       "[data-dashboard-change]",
       "[data-tapo-action]",
-      ".icon-menu",
+      ".card-tool",
       ".settings-item",
       ".modal",
       ".sensor-modal"
@@ -1095,7 +1095,7 @@
 
     if (
       !(event.target instanceof Element) ||
-      !event.target.closest(".menu-container, .menu-content, .icon-menu, [data-tapo-action], [data-dashboard-action], [data-action]")
+      !event.target.closest(".menu-container, .menu-content, .card-tool, [data-tapo-action], [data-dashboard-action], [data-action]")
     ) {
       window.closeAllMenus?.();
     }

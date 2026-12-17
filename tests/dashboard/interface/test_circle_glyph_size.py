@@ -12,14 +12,14 @@ class CircleGlyphSizeTests(unittest.TestCase):
             ":is(.dashboard-home-mode-circle:not(.dashboard-home-nowplaying-brand), "
             ".smart-home-filter-circle, .settings-tile-circle, .videos-circle) > .koti-icon,\n"
             "#clientCards.room-dashboard :is(.dashboard-device-card, .cameracard, .tapo-camera-card) "
-            ":is(.icon-btn, .icon-menu) .koti-icon {\n"
+            ".icon-btn .koti-icon {\n"
             "  --icon-size: var(--circle-glyph-size);\n",
             STYLE,
         )
 
     def test_card_search_and_ellipsis_use_the_same_size(self):
         self.assertIn(
-            ".dashboard-home-card-search-btn .koti-icon {\n  --icon-size: var(--circle-glyph-size);\n",
+            ".card-tool .koti-icon {\n  --icon-size: var(--circle-glyph-size);\n",
             STYLE,
         )
 
