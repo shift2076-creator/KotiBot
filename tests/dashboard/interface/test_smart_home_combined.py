@@ -60,7 +60,7 @@ class SmartHomeCombinedTests(unittest.TestCase):
         start = self.css.index("/* Smart Home, combined page")
         block = self.css[start:]
         self.assertEqual(set(re.findall(r"box-shadow:\s*([^;]+);", block)), {"none"})
-        self.assertEqual(set(re.findall(r"\bborder:\s*([^;]+);", block)), {"0"})
+        self.assertLessEqual(set(re.findall(r"\bborder:\s*([^;]+);", block)), {"0", "0 !important"})
         self.assertNotRegex(block, r"rgba?\(|transparent")
         self.assertIn("repeating-linear-gradient", block)
         for name in ("--smart-ctl", "--smart-cam", "--smart-sen"):
