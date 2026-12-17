@@ -67,10 +67,13 @@
     drop-shadow(0 0 calc(var(--inner-space) * .65) rgba(255, 72, 52, .78))
     drop-shadow(0 0 calc(var(--inner-space) * .95) rgba(230, 35, 25, .52));
 
-  --icon-size: calc(var(--inner-space) * 2);
-  --control-icon-size: calc(var(--inner-space) * 1.75);
-  --control-size: 2.75rem;
-  --circle-glyph-size: 1.375rem;
+  /* The Text Size setting scales the content (text, icons, thumbnails, buttons) by this; spacing and the
+     background marks keep their size. */
+  --text-scale: 1;
+  --icon-size: calc(var(--inner-space) * 2 * var(--text-scale));
+  --control-icon-size: calc(var(--inner-space) * 1.75 * var(--text-scale));
+  --control-size: calc(2.75rem * var(--text-scale));
+  --circle-glyph-size: calc(1.375rem * var(--text-scale));
   --dashboard-header-block-size: calc(var(--control-size) * 1.5);
   --ui-icon-circle-size: var(--control-size);
   --ui-icon-circle-border-width: 1px;
@@ -160,6 +163,10 @@ body {
 }
 
 /* Standard and Title/Hero in px at the 16 px root: Small 10 and 14, Normal 12 and 16, Large 14 and 16, Accessible 16 and 18. */
+/* The scale is the text size over Normal's 12 px. */
+:root:has(body[data-dashboard-text-size="small"]) { --text-scale: .8333; }
+:root:has(body[data-dashboard-text-size="large"]) { --text-scale: 1.1667; }
+:root:has(body[data-dashboard-text-size="accessible"]) { --text-scale: 1.3333; }
 body[data-dashboard-text-size="small"] { --dashboard-text-size: .625rem; --dashboard-title-size: .875rem; }
 body[data-dashboard-text-size="large"] { --dashboard-text-size: .875rem; --dashboard-title-size: 1rem; }
 body[data-dashboard-text-size="accessible"] { --dashboard-text-size: 1rem; --dashboard-title-size: 1.125rem; }
@@ -1628,8 +1635,8 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 }
 
 .dashboard-home {
-  --dashboard-home-title-icon: 1.9rem;
-  --dashboard-home-cover-height: 9.5rem;
+  --dashboard-home-title-icon: calc(1.9rem * var(--text-scale));
+  --dashboard-home-cover-height: calc(9.5rem * var(--text-scale));
   display: flex;
   flex-direction: column;
   gap: var(--outer-space);
@@ -2024,7 +2031,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 }
 
 .dashboard-home-environment-room-icon {
-  --icon-size: 1.15rem;
+  --icon-size: calc(1.15rem * var(--text-scale));
 }
 
 .dashboard-home-environment-room-name {
@@ -2044,7 +2051,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 }
 
 .dashboard-home-environment-room-humidity .koti-icon {
-  --icon-size: .65rem;
+  --icon-size: calc(.65rem * var(--text-scale));
 }
 
 @container home-column (max-width: 28rem) {
@@ -2847,7 +2854,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 .dashboard-home .dashboard-home-pager.is-previous { inset-inline-start: calc(var(--outer-space) * -1); }
 .dashboard-home .dashboard-home-pager.is-next { inset-inline-end: calc(var(--outer-space) * -1); }
 .dashboard-home .dashboard-home-pager[hidden] { display: none; }
-.dashboard-home .dashboard-home-pager .koti-icon { --icon-size: 1.25rem; }
+.dashboard-home .dashboard-home-pager .koti-icon { --icon-size: calc(1.25rem * var(--text-scale)); }
 
 /*
  * News list: a page of 3, 6, 9 or 12 entries (--news-rows) with two-line titles. Each entry is its own
@@ -2856,7 +2863,10 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
  */
 .dashboard-home-news-list {
   /* Three lines of the shared Home text (two of title, one of source), the row padding and its border. */
-  --news-row-size: calc((var(--dashboard-home-text-size) * var(--dashboard-home-text-line) * 3) + 1rem + 2px);
+  --news-favicon-size: calc(2rem * var(--text-scale));
+  /* The space between a title and its source. */
+  --news-gap: calc(var(--inner-space) * .35);
+  --news-row-size: calc((var(--dashboard-home-text-size) * var(--dashboard-home-text-line) * 3) + var(--news-gap) + 1rem + 2px);
   display: flex;
   flex-direction: column;
   gap: var(--outer-space);
@@ -2867,7 +2877,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 .dashboard-home-news-row {
   position: relative;
   display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr);
+  grid-template-columns: var(--news-favicon-size) minmax(0, 1fr);
   column-gap: calc(var(--inner-space) * 1.1);
   align-items: center;
   flex: 0 0 var(--news-row-size);
@@ -2876,6 +2886,13 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--inner-radius);
+}
+
+.dashboard-home-news-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--news-gap);
+  min-inline-size: 0;
 }
 
 .dashboard-home-news-row .dashboard-home-news-title {
@@ -3158,8 +3175,8 @@ body[data-search-open] .dashboard-header-search {
 }
 
 .dashboard-home-news-favicon {
-  inline-size: 2rem;
-  block-size: 2rem;
+  inline-size: var(--news-favicon-size, 2rem);
+  block-size: var(--news-favicon-size, 2rem);
   border-radius: 6px;
   object-fit: contain;
 }
@@ -3172,12 +3189,12 @@ body[data-search-open] .dashboard-header-search {
 
 .dashboard-home-news-favicon .koti-icon,
 .dashboard-home-news-kind {
-  --icon-size: 0.95rem;
+  --icon-size: calc(0.95rem * var(--text-scale));
   --koti-icon-color: var(--muted);
 }
 
 .dashboard-home-news-favicon .koti-icon {
-  --icon-size: 1.2rem;
+  --icon-size: calc(1.2rem * var(--text-scale));
 }
 
 a.dashboard-home-media-link:focus-visible {
@@ -6534,7 +6551,7 @@ body[data-search-open] .app-main > section:not(#sectionSearch) {
   flex: none;
   align-items: center;
   justify-content: center;
-  inline-size: 6rem;
+  inline-size: calc(6rem * var(--text-scale));
   background: var(--paper-teal);
   color: #fff;
   font-size: var(--dashboard-title-size);
@@ -6681,8 +6698,8 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
 }
 
 .videos-head > .koti-icon {
-  inline-size: 1.9rem;
-  block-size: 1.9rem;
+  inline-size: calc(1.9rem * var(--text-scale));
+  block-size: calc(1.9rem * var(--text-scale));
   --koti-icon-color: var(--text);
   color: var(--text);
 }
@@ -6808,8 +6825,8 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
 }
 
 .videos-drop > .koti-icon {
-  inline-size: 2.5rem;
-  block-size: 2.5rem;
+  inline-size: calc(2.5rem * var(--text-scale));
+  block-size: calc(2.5rem * var(--text-scale));
   color: var(--text);
 }
 
@@ -6890,16 +6907,16 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   display: flex;
   align-items: center;
   justify-content: center;
-  inline-size: 2.75rem;
-  block-size: 4rem;
+  inline-size: calc(2.75rem * var(--text-scale));
+  block-size: calc(4rem * var(--text-scale));
   background: linear-gradient(160deg, var(--system-muted), #123);
   border-radius: .4rem;
   color: #fff;
 }
 
 .videos-recording .videos-art {
-  inline-size: 6rem;
-  block-size: 3.4rem;
+  inline-size: calc(6rem * var(--text-scale));
+  block-size: calc(3.4rem * var(--text-scale));
 }
 
 .videos-group {
@@ -7595,7 +7612,7 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
 }
 
 .dashboard-home-card-menu-item .koti-icon {
-  --icon-size: 1.25rem;
+  --icon-size: calc(1.25rem * var(--text-scale));
   --koti-icon-color: var(--subdued-control);
   color: var(--subdued-control);
 }
@@ -7615,7 +7632,7 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
 }
 
 .dashboard-home-card-menu-pick > .koti-icon {
-  --icon-size: 1.25rem;
+  --icon-size: calc(1.25rem * var(--text-scale));
   --koti-icon-color: var(--subdued-control);
   color: var(--subdued-control);
 }
@@ -8418,7 +8435,7 @@ body[data-settings-page][data-settings-page] .app-main {
 
 /* Android Sync: the Jukebox card's tiles (cover, bold name, one line under it) as a grid of apps. */
 .android-sync-grid {
-  --dashboard-home-cover-height: 9.5rem;
+  --dashboard-home-cover-height: calc(9.5rem * var(--text-scale));
   display: grid;
   grid-template-columns: repeat(auto-fill, var(--dashboard-home-cover-height));
   justify-content: space-between;

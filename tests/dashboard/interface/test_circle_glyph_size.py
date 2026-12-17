@@ -7,7 +7,7 @@ STYLE = (Path(__file__).resolve().parents[3] / "static" / "css" / "style.css").r
 
 class CircleGlyphSizeTests(unittest.TestCase):
     def test_one_size_for_every_circle_button_and_device_card_button(self):
-        self.assertIn("--circle-glyph-size: 1.375rem;", STYLE)
+        self.assertIn("--circle-glyph-size: calc(1.375rem * var(--text-scale));", STYLE)
         self.assertIn(
             ":is(.dashboard-home-mode-circle:not(.dashboard-home-nowplaying-brand), "
             ".smart-home-filter-circle, .settings-tile-circle, .videos-circle) > .koti-icon,\n"

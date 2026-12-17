@@ -103,7 +103,7 @@ class HomeSectionLookTests(unittest.TestCase):
 
     def test_news_favicon_spans_both_text_lines_and_the_box_has_more_room(self):
         css = read("static/css/style.css")
-        self.assertIn("grid-template-columns: 2rem minmax(0, 1fr);", css)
+        self.assertIn("grid-template-columns: var(--news-favicon-size) minmax(0, 1fr);", css)
         self.assertIn(".dashboard-home .dashboard-home-news-section {", css)
         self.assertIn("dashboard-home-news-section", read("static/js/dashboard-render.js"))
 

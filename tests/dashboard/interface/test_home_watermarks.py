@@ -195,7 +195,7 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
     def test_title_icons_have_no_circle_and_match_the_weather_icon_size(self):
         brand = self.css[self.css.index(".dashboard-home .dashboard-home-nowplaying-brand {"):]
         self.assertIn("--ui-icon-circle-border-color: transparent;", brand[:brand.index("}")])
-        self.assertIn("--dashboard-home-title-icon: 1.9rem;", self.css)
+        self.assertIn("--dashboard-home-title-icon: calc(1.9rem * var(--text-scale));", self.css)
         self.assertEqual(self.css.count("var(--dashboard-home-title-icon);"), 4)
 
     def test_no_card_has_a_title_outside_it(self):

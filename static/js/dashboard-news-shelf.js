@@ -295,7 +295,7 @@
   function row(item, previous) {
     const href = safeLink(item.link);
     const wrap = el("div", "dashboard-home-news-row");
-    const body = el("div");
+    const body = el("div", "dashboard-home-news-body");
     const headline = el(href ? "a" : "span", href ? "dashboard-home-media-link dashboard-home-news-title" : "dashboard-home-news-title", item.title);
     // The section-head row centres the icon against the text; the subtitle class keeps the text green.
     const line = el("div", "dashboard-home-section-head");
