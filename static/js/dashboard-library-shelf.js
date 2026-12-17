@@ -220,7 +220,7 @@
     const row = el("div", "dashboard-home-current-row");
     const main = el("div", "dashboard-home-nowplaying-main");
     const controls = el("div", "dashboard-home-nowplaying-controls");
-    const read = link(control("a", "book", "Read", "is-primary"), bookUrl(book));
+    const read = link(control("a", "book-open", "Read", "is-primary"), bookUrl(book));
     const remove = control("button", "xmark", "Remove");
 
     remove.addEventListener("click", () => act(book, "remove", remove));

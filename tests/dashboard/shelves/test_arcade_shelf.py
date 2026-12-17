@@ -552,9 +552,9 @@ class LibraryIconTests(unittest.TestCase):
         self.read = lambda path: (self.root / path).read_text(encoding="utf-8")
         self.render = self.read("static/js/dashboard-render.js")
 
-    def test_the_card_is_a_building_and_the_footer_is_an_open_book(self):
+    def test_the_card_is_a_building_and_the_footer_is_a_closed_book(self):
         script = self.read("static/js/dashboard-library-shelf.js")
         self.assertIn('icon("landmark", "dashboard-home-mode-icon")', script)
         self.assertNotIn("watermark", script)
-        self.assertIn('control("a", "book", "Read", "is-primary")', script)
-        self.assertIn('{ label: "Library", icon: "koti-fa-book-open",', self.render)
+        self.assertIn('control("a", "book-open", "Read", "is-primary")', script)
+        self.assertIn('{ label: "Library", icon: "koti-fa-book",', self.render)

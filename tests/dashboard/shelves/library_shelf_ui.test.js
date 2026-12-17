@@ -243,14 +243,14 @@ test('Recently added has its own band, with or without a current book', async ()
   assert.equal(all(none.section, 'dashboard-home-recent').length, 1);
 });
 
-test('the Library card has no watermark and its Read button carries a book', async () => {
+test('the Library card has no watermark and its Read button carries an open book', async () => {
   const page = fixture([card({ reading: [book(1, 'Dracula')], added: [book(20, 'New')] })]);
   await page.sync();
   assert.equal(all(page.section, 'dashboard-home-watermark-area').length, 0);
   assert.equal(all(page.section, 'dashboard-home-watermark').length, 0);
   assert.equal(all(page.section, 'dashboard-home-marks').length, 0);
   const [read] = all(page.section, 'is-primary');
-  assert.equal(all(read, 'koti-fa-book').length, 1);
+  assert.equal(all(read, 'koti-fa-book-open').length, 1);
   assert.equal(all(read, 'koti-fa-play').length, 0);
 });
 
