@@ -8165,6 +8165,7 @@ body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row
   border: 0;
   border-radius: var(--outer-radius);
   box-shadow: none;
+  --smart-icon-inset: calc((var(--control-size) - 1.9rem * var(--text-scale)) / 2);
 }
 
 /* Device boxes pad like a dashboard card; the camera card is edge to edge, its head carries the padding. */
@@ -8174,7 +8175,7 @@ body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row
 
 body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row > .dashboard-device-card:not(.cameracard) .dashboard-device-card-head {
   background: none;
-  padding: 0 !important;
+  padding: 0 0 0 var(--smart-icon-inset) !important;
   block-size: var(--control-size) !important;
   min-block-size: var(--control-size) !important;
   max-block-size: var(--control-size) !important;
@@ -8188,7 +8189,7 @@ body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-camera-r
   background: none;
   border: 0;
   box-shadow: none;
-  padding: var(--outer-space) !important;
+  padding: var(--outer-space) var(--outer-space) var(--outer-space) calc(var(--outer-space) + var(--smart-icon-inset)) !important;
   block-size: calc(var(--control-size) + var(--outer-space) * 2) !important;
   min-block-size: calc(var(--control-size) + var(--outer-space) * 2) !important;
   max-block-size: calc(var(--control-size) + var(--outer-space) * 2) !important;
@@ -8201,6 +8202,10 @@ body[data-dashboard-page="smarthome"] :is(.dashboard-device-card, .cameracard) .
 
 body[data-dashboard-page="smarthome"] :is(.dashboard-device-card, .cameracard) .status-area > .koti-icon:first-child {
   --icon-size: calc(1.9rem * var(--text-scale));
+}
+
+body[data-dashboard-page="smarthome"] #clientCards.room-dashboard :is(.dashboard-device-card, .cameracard) .status-area {
+  gap: calc(var(--smart-icon-inset) + var(--inner-space) * .75);
 }
 
 body[data-dashboard-page="smarthome"] :is(.dashboard-device-card, .cameracard) :is(.ui-icon-circle, .icon-btn, .icon-menu) {
