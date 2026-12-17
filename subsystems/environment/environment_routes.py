@@ -383,7 +383,8 @@ def register_environment_routes(app, context):
         if not grid_url:
             return readings
 
-        data = fetch_json(grid_url)
+        # The grid is the largest NWS answer, so it gets longer than the others.
+        data = fetch_json(grid_url, timeout=25)
         properties = data.get("properties") if isinstance(data, dict) else {}
         now = float(now_epoch())
 
@@ -553,8 +554,23 @@ def register_environment_routes(app, context):
         for reader, key in ((grid_readings, "forecastGridData"), (forecast_summary, "forecast")):
             try:
                 weather_cache.update(reader(properties.get(key)))
-            except Exception:
-                app.logger.warning("Environment %s unavailable", key)
+            except Exception as exc:
+                app.logger.warning("Environment %s unavailable: %s", key, exc)
+
+        # A refresh that gets no cloud or rain reading keeps the last one for up to three hours.
+        last = weather_memory["cache"] if isinstance(weather_memory["cache"], dict) else {}
+
+        if (
+            weather_cache["cloud_cover_percent"] is None
+            and last.get("zip_code") == zip_code
+            and weather_cache["updated_at"] - float(last.get("grid_at") or 0) < 3 * 3600
+        ):
+            for key in ("cloud_cover_percent", "rain_next_6h_in", "precip_chance_6h_percent"):
+                weather_cache[key] = last.get(key)
+
+            weather_cache["grid_at"] = last.get("grid_at")
+        elif weather_cache["cloud_cover_percent"] is not None:
+            weather_cache["grid_at"] = weather_cache["updated_at"]
 
         try:
             weather_cache["flood_alert"] = flood_alert(point)

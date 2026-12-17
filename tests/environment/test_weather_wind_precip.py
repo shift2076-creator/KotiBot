@@ -172,6 +172,13 @@ class WindPrecipTests(unittest.TestCase):
         self.assertEqual(out["forecast_text"], "Mostly sunny, with a high near 46.")
         self.assertEqual(snapshot["sun"], {"sunrise": 1797250500, "sunset": 1797284400})
 
+        # A later refresh whose grid call fails keeps the last cloud and rain readings.
+        del responses[grid]
+        with patch.object(er.REMOTE_OPENER, "open", routes(responses)):
+            handlers["refresh_weather"]()
+        out = handlers["snapshot"]()["outdoor"]
+        self.assertEqual((out["cloud_cover_percent"], out["precip_chance_6h_percent"], out["rain_next_6h_in"]), (41, 60, 0.15))
+
     def test_an_active_flood_alert_sets_the_flood_flag(self):
         alerts = "https://api.weather.gov/alerts/active?point=40.0000,-75.0000"
 
