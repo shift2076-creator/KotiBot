@@ -7179,10 +7179,10 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   /* Watermark behind the hero, as in a theater: a projector high at the left, its beam opening to the cover's
      left edge so that it ends exactly at the cover's top and bottom. The cover is 2:3 and flush right. */
   .dashboard-home-movies .dashboard-home-nowplaying {
-    --projector-height: calc(var(--theater-hero-height) * .2);
-    --projector-width: calc(var(--projector-height) * 96 / 56);
+    --projector-height: calc(var(--theater-hero-height) * .26);
+    --projector-width: calc(var(--projector-height) * 116 / 80);
     --beam-top: calc(50% + var(--outer-space) / 2 - var(--theater-hero-height) / 2);
-    --beam-apex: calc(var(--theater-hero-height) * .12);
+    --beam-apex: calc(var(--theater-hero-height) * .14);
     --watermark-tint: hsl(from var(--text) h var(--watermark-s) var(--watermark-l));
   }
 
@@ -7196,7 +7196,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 
   .dashboard-home-movies .dashboard-home-nowplaying::before {
     inset-inline-start: var(--outer-space);
-    inset-block-start: calc(var(--beam-top) + var(--beam-apex) - var(--projector-height) * 27 / 56);
+    inset-block-start: calc(var(--beam-top) + var(--beam-apex) - var(--projector-height) * 57 / 80);
     inline-size: var(--projector-width);
     block-size: var(--projector-height);
     background: var(--watermark-tint);
@@ -7206,7 +7206,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 
   .dashboard-home-movies .dashboard-home-nowplaying::after {
     inset-block-start: var(--beam-top);
-    inset-inline-start: calc(var(--outer-space) + var(--projector-width));
+    inset-inline-start: calc(var(--outer-space) + var(--projector-width) * 113 / 116);
     inset-inline-end: calc(var(--theater-hero-height) * 2 / 3);
     block-size: var(--theater-hero-height);
     background: linear-gradient(90deg, var(--watermark-tint), color-mix(in srgb, var(--watermark-tint) 30%, transparent));
