@@ -788,6 +788,7 @@
     root = document.getElementById("sectionVideos");
     if (!root) return;
 
+    window.hideTheaterPage?.();
     window.showDashboardHome?.();
     document.body.dataset.videosOpen = "1";
     root.hidden = false;

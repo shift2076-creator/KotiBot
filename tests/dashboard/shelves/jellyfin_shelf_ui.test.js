@@ -88,7 +88,7 @@ const item = (extra = {}) => ({
 const two = () => ({ body: { available: true, items: [item(), item({ id: id('b'), title: 'Metropolis', year: 1927, percent: 60, minutes_left: 20, runtime_minutes: 150, image: '' })] } });
 
 test('shows one title: year after it, overview, length with a progress bar, poster', async () => {
-  const { section, sync } = fixture([two()]);
+  const { section, sync, context } = fixture([two()]);
   await sync();
   assert.equal(section.hidden, false);
   assert.equal(findAll(section, 'dashboard-home-nowplaying').length, 1);
@@ -105,7 +105,14 @@ test('shows one title: year after it, overview, length with a progress bar, post
   assert.equal(bar.attrs['aria-valuenow'], '25');
   assert.equal(findAll(section, 'dashboard-home-nowplaying-brand')
     .filter(n => !n.className.includes('card-tool')).length, 1);
-  assert.match(findAll(section, 'dashboard-home-nowplaying-brand')[0].href, /\/web\/$/);
+  // The title opens KotiBot's own Theater page; the covers and Resume still open Jellyfin.
+  const brand = findAll(section, 'dashboard-home-nowplaying-brand')[0];
+  assert.equal(brand.href, '#theater');
+  let shown = 0;
+  let prevented = 0;
+  context.window.showTheaterPage = () => { shown += 1; };
+  brand.listeners.click({ preventDefault: () => { prevented += 1; } });
+  assert.deepEqual([shown, prevented], [1, 1]);
   // The title row says Theater with the film icon, and the film's name sits one line below it.
   assert.equal(findAll(section, 'dashboard-home-nowplaying-mark').length, 0);
   assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[0].textContent, 'Theater');

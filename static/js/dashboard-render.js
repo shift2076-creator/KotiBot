@@ -955,7 +955,7 @@ const DASHBOARD_ASIDE_SERVICES_ENTERTAINMENT = [
   { label: "Jukebox", icon: "koti-fa-itunes-note", service: "jukebox" },
   { label: "Library", icon: "koti-fa-book", service: "library" },
   { label: "Photos", icon: "koti-fa-image", service: "photos" },
-  { label: "Theater", icon: "movie", service: "theater" }
+  { label: "Theater", icon: "movie", service: "theater", action: "show-theater" }
 ];
 
 function dashboardAsideServiceUrl(service) {
@@ -963,20 +963,24 @@ function dashboardAsideServiceUrl(service) {
 }
 
 function dashboardAsideServiceLinksHtml(services) {
-  return services.map(service => `
-      <a
+  return services.map(service => {
+    const open = service.action
+      ? `<button type="button" data-dashboard-action="${escAttr(service.action)}"`
+      : `<a href="${escAttr(dashboardAsideServiceUrl(service))}" target="_blank" rel="noopener noreferrer"`;
+    const close = service.action ? "button" : "a";
+
+    return `
+      ${open}
         class="aside-link"
         data-aside="${escAttr(service.service)}"
-        href="${escAttr(dashboardAsideServiceUrl(service))}"
-        target="_blank"
-        rel="noopener noreferrer"
         title="${escAttr(service.label)}"
         aria-label="${escAttr(service.label)}"
       >
         <span class="aside-circle">${window.dashboardIconHtml(service.icon)}</span>
         <span class="aside-label">${esc(service.label)}</span>
-      </a>
-  `).join("");
+      </${close}>
+  `;
+  }).join("");
 }
 
 // Portrait: the "More" panel is a popover. It closes when one of its links is picked or the page turns
@@ -2787,7 +2791,7 @@ window.dashboardHomeEnvironmentTileHtml = dashboardHomeEnvironmentLoadingSection
 function syncDashboardPageHeader() {
   const header = document.getElementById("dashboardHeader");
   if (!header) return null;
-  if (document.body.dataset.videosOpen || document.body.dataset.settingsPage || document.body.dataset.searchOpen) return header;
+  if (document.body.dataset.videosOpen || document.body.dataset.settingsPage || document.body.dataset.searchOpen || document.body.dataset.theaterOpen) return header;
 
   const mode = dashboardPageHeaderMode();
 

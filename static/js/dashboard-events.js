@@ -596,6 +596,11 @@
       await window.submitDashboardJob?.();
       return true;
     },
+    "show-theater": () => {
+      window.hideSettingsModal?.();
+      window.showTheaterPage?.();
+      return true;
+    },
     "show-videos": () => {
       window.hideSettingsModal?.();
       window.showVideosPage?.();

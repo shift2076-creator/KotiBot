@@ -98,6 +98,7 @@
 
     window.hideSearchPage?.();
     window.hideVideosPage?.();
+    window.hideTheaterPage?.();
     document.body.dataset.settingsPage = id;
     writeCrumbs(id);
     markAside();

@@ -153,11 +153,14 @@
     const brand = el("a", "dashboard-home-nowplaying-brand");
 
     brand.appendChild(icon("clapperboard", "dashboard-home-mode-icon"));
-    brand.href = window.dashboardServiceUrl("theater", "/web/");
-    brand.target = "_blank";
-    brand.rel = "noopener noreferrer";
+    // The title opens KotiBot's own Theater page (dashboard-theater-page.js); its covers open Jellyfin.
+    brand.href = "#theater";
     brand.title = "Open Theater";
     brand.setAttribute("aria-label", "Open Theater");
+    brand.addEventListener("click", event => {
+      event.preventDefault();
+      if (typeof window.showTheaterPage === "function") window.showTheaterPage();
+    });
     brand.appendChild(el("h2", "dashboard-home-nowplaying-title", "Theater"));
     row.appendChild(brand);
     search = search || window.createDashboardShelfSearch({
@@ -650,7 +653,10 @@
   // narrowest a cover gets is 85px, with 10px between covers.
   const coversFit = width => Math.max(4, Math.floor((width + 10) / 95) || 0);
 
-  window.dashboardShelfParts = { el, icon, control, marks, clearMarks, freeLayout, loop, paged, coversFit, coverRows, addedBlock };
+  window.dashboardShelfParts = {
+    el, icon, control, marks, clearMarks, freeLayout, loop, paged, coversFit, coverRows, addedBlock,
+    cover, poster, detailsUrl, postReset, percentOf
+  };
 
   window.syncDashboardHomeMediaShelf = function (home) {
     const section = home && home.querySelector("[data-home-media-shelf]");

@@ -7094,6 +7094,137 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   padding-block-end: 0;
 }
 
+/* The Theater page (static/js/dashboard-theater-page.js): the Home Theater card's own parts on a page of their own,
+   under the page header. While it shows, the other page sections stay hidden. On a phone it is the Home card as it is;
+   from tablet width up the cards and the hero are larger (owner, 2026-12-18: rows 15.875rem, hero 21.375rem). */
+body[data-theater-open] .app-main > section:not(#sectionTheater) {
+  display: none !important;
+}
+
+.theater-page {
+  padding-block-start: 0;
+  color: var(--text);
+}
+
+.theater-page[hidden] {
+  display: none;
+}
+
+.dashboard-home-movies .dashboard-home-nowplaying-main {
+  gap: var(--outer-space);
+}
+
+.dashboard-home-movies .theater-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--inner-space);
+}
+
+.dashboard-home-movies .dashboard-home-nowplaying-line .koti-icon {
+  --icon-size: 1em;
+  vertical-align: -.15em;
+}
+
+.dashboard-home-movies .dashboard-home-nowplaying-meta {
+  max-inline-size: 22rem;
+}
+
+.dashboard-home-movies .dashboard-home-nowplaying-track > span {
+  background: var(--muted);
+}
+
+.dashboard-home-movies .dashboard-home-rows > h2[role="button"] {
+  cursor: pointer;
+}
+
+.dashboard-home-movies .dashboard-home-nowplaying-poster {
+  block-size: var(--theater-hero-height, var(--dashboard-home-cover-height));
+}
+
+/* The filters are text: the Activity page's buttons at the title size, centred, the chosen one in the secondary colour. */
+.dashboard-home-movies .movies-filters {
+  display: flex;
+  justify-content: center;
+}
+
+.dashboard-home-movies .movies-filters .dashboard-activity-filter {
+  flex: 0 0 auto;
+  inline-size: auto;
+  padding-inline: var(--outer-space);
+}
+
+.dashboard-home-movies .movies-filters .dashboard-activity-filter.active {
+  color: var(--dashboard-crumb-accent);
+  border-color: transparent;
+  box-shadow: none;
+  background: var(--item-bg);
+}
+
+@media (min-width: 48rem) {
+  .theater-page .dashboard-home-columns > .dashboard-home-movies {
+    grid-column: 1 / -1;
+    --dashboard-home-cover-height: 15.875rem;
+    --theater-hero-height: 21.375rem;
+  }
+
+  /* The text and the cover sit together as one block in the middle of the card. */
+  .dashboard-home-movies .dashboard-home-nowplaying {
+    position: relative;
+    justify-content: flex-end;
+    align-items: center;
+    gap: calc(var(--outer-space) * 2);
+    padding-block-start: var(--outer-space);
+  }
+
+  /* Watermark behind the hero: a projector at the left, its beam widening to the cover's height at the right
+     edge, where the cover sits, so the beam ends at the cover's top and bottom. */
+  .dashboard-home-movies .dashboard-home-nowplaying::before,
+  .dashboard-home-movies .dashboard-home-nowplaying::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset-block-start: calc(50% + var(--outer-space) / 2);
+    translate: 0 -50%;
+    background: hsl(from var(--text) h var(--watermark-s) var(--watermark-l));
+    pointer-events: none;
+  }
+
+  .dashboard-home-movies .dashboard-home-nowplaying::before {
+    --projector-height: calc(var(--theater-hero-height) * .3);
+    inset-inline-start: var(--outer-space);
+    block-size: var(--projector-height);
+    aspect-ratio: 4 / 3;
+    -webkit-mask: url("../img/dashboard-icons/koti__projector.svg") no-repeat center / contain;
+    mask: url("../img/dashboard-icons/koti__projector.svg") no-repeat center / contain;
+  }
+
+  .dashboard-home-movies .dashboard-home-nowplaying::after {
+    inset-inline: calc(var(--outer-space) + var(--theater-hero-height) * .3 * 4 / 3) 0;
+    block-size: var(--theater-hero-height);
+    opacity: .6;
+    clip-path: polygon(0 calc(50% - var(--theater-hero-height) * .04), 100% 0, 100% 100%, 0 calc(50% + var(--theater-hero-height) * .04));
+  }
+
+  .dashboard-home-movies .dashboard-home-nowplaying-main {
+    flex: 0 1 48rem;
+  }
+
+  /* The hero does not scroll: it stays at the top while the rows move under it. */
+  /* clip keeps the card's rounded corners without making it a scroller, which would stop the pinning. */
+  .dashboard-home-movies .dashboard-home-media-section {
+    overflow: clip;
+  }
+
+  .dashboard-home-movies .theater-hero {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    margin-inline: calc(-1 * var(--outer-space));
+    padding: 0 var(--outer-space) var(--outer-space);
+    background: var(--dashboard-home-card-bg, var(--dashboard-aside-bg));
+  }
+}
+
 /* Search results: covers four across, scrolling inside the card. */
 .dashboard-home-library-results {
   display: grid;
