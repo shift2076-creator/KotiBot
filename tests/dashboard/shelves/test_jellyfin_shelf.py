@@ -11,6 +11,7 @@ from subsystems.media.jellyfin_shelf import (
     JellyfinShelf,
     clean_item_id,
     map_resume_item,
+    quality_badges,
     normalize_base_url,
     register_jellyfin_shelf_routes,
 )
@@ -167,6 +168,80 @@ class ShelfTestCase(unittest.TestCase):
             read_credentials=read_credentials,
             clock=self.clock,
         )
+
+
+FILM = {
+    "Id": MOVIE_ID,
+    "Name": "Blade Runner 2049",
+    "Type": "Movie",
+    "ProductionYear": 2017,
+    "Genres": ["Science Fiction", "Drama", "", "Thriller", "Mystery", "Action"],
+    "OfficialRating": "  R ",
+    "CommunityRating": 8.04,
+    "People": [
+        {"Name": "Denis Villeneuve", "Type": "Director"},
+        {"Name": "Ryan Gosling", "Type": "Actor"},
+        {"Name": "Harrison Ford", "Type": "Actor"},
+        {"Name": "Ryan Gosling", "Type": "Actor"},
+        {"Name": "Hampton Fancher", "Type": "Writer"},
+        "not a dict",
+        {"Name": "Ana de Armas", "Type": "Actor"},
+        {"Name": "Sylvia Hoeks", "Type": "Actor"},
+        {"Name": "Robin Wright", "Type": "Actor"},
+        {"Name": "Jared Leto", "Type": "Actor"},
+    ],
+    "MediaStreams": [
+        {"Type": "Video", "Width": 3840, "Height": 1608, "VideoRangeType": "DOVIWithHDR10"},
+        {"Type": "Audio", "Codec": "ac3", "Channels": 2, "IsDefault": False},
+        {"Type": "Audio", "Codec": "eac3", "Channels": 8, "IsDefault": True, "AudioSpatialFormat": "DolbyAtmos"},
+    ],
+}
+
+
+class DetailFieldTests(unittest.TestCase):
+    def test_a_film_carries_genres_rating_credits_and_quality(self):
+        item = map_resume_item(FILM)
+        self.assertEqual(item["genres"], ["Science Fiction", "Drama", "Thriller", "Mystery"])
+        self.assertEqual(item["rating"], "R")
+        self.assertEqual(item["score"], 8.0)
+        self.assertEqual(item["directors"], ["Denis Villeneuve"])
+        self.assertEqual(item["cast"], ["Ryan Gosling", "Harrison Ford", "Ana de Armas", "Sylvia Hoeks", "Robin Wright"])
+        self.assertEqual(item["quality"], ["4K", "Dolby Vision", "HDR10", "Dolby Atmos", "7.1"])
+
+    def test_a_title_without_details_has_empty_ones(self):
+        item = map_resume_item({"Id": MOVIE_ID, "Name": "X", "Type": "Movie"})
+        self.assertEqual(
+            (item["genres"], item["rating"], item["score"], item["directors"], item["cast"], item["quality"]),
+            ([], "", None, [], [], []),
+        )
+
+    def test_odd_detail_values_are_ignored(self):
+        item = map_resume_item({
+            "Id": MOVIE_ID, "Name": "X", "Type": "Movie", "Genres": "Drama", "People": "x",
+            "MediaStreams": [None, {"Type": "Video"}], "CommunityRating": True, "OfficialRating": "x" * 99,
+        })
+        self.assertEqual((item["genres"], item["cast"], item["quality"], item["score"]), ([], [], [], None))
+        self.assertEqual(len(item["rating"]), shelf_module.RATING_MAX_CHARS)
+
+    def test_quality_labels(self):
+        video = lambda **k: {"Type": "Video", **k}
+        audio = lambda **k: {"Type": "Audio", **k}
+        self.assertEqual(quality_badges([video(Width=1920, Height=800, VideoRangeType="SDR"), audio(Codec="ac3", Channels=6)]),
+                         ["1080p", "Dolby Digital", "5.1"])
+        self.assertEqual(quality_badges([video(Width=1280, Height=720, VideoRangeType="HDR10Plus")]), ["720p", "HDR10+"])
+        self.assertEqual(quality_badges([video(VideoRangeType="HLG"), audio(Codec="truehd", Channels=8)]),
+                         ["HLG", "Dolby TrueHD", "7.1"])
+        self.assertEqual(quality_badges([audio(Codec="aac", Channels=2)]), ["2.0"])
+        self.assertEqual(quality_badges(None), [])
+
+    def test_resume_request_asks_for_the_detail_fields(self):
+        fake = FakeJellyfin()
+        self.addCleanup(fake.close)
+        JellyfinShelf(fake.url, read_credentials=credentials, clock=Clock()).continue_watching()
+        resume = [p for m, p in fake.requests if m == "GET" and "/Items/Resume" in p][0]
+
+        for field in ("Genres", "People", "OfficialRating", "CommunityRating", "MediaStreams"):
+            self.assertIn(field, resume)
 
 
 class ContinueWatchingTests(ShelfTestCase):

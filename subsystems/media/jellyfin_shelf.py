@@ -47,6 +47,16 @@ IMAGE_CACHE_ENTRIES = 64
 MAX_JSON_BYTES = 2 * 1024 * 1024
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
 TICKS_PER_MINUTE = 600_000_000
+# The Theater page's whole-film list. Read rarely, so kept longer than the card's lists.
+LIBRARY_LIMIT = 600
+LIBRARY_CACHE_SECONDS = 300
+GENRE_LIMIT = 4
+CAST_LIMIT = 5
+DIRECTOR_LIMIT = 2
+NAME_MAX_CHARS = 80
+RATING_MAX_CHARS = 12
+# What the hero's detail fields need from Jellyfin, beyond year and overview.
+DETAIL_FIELDS = "ProductionYear,Overview,Genres,People,OfficialRating,CommunityRating,MediaStreams"
 
 ALLOWED_IMAGE_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
 _ITEM_ID_RE = re.compile(r"^[0-9a-f]{32}$")
@@ -117,6 +127,119 @@ def _number(value):
         return None
 
     return value
+
+
+def _short_text(value, limit):
+    return " ".join(str(value or "").split())[:limit]
+
+
+def _names(people, kind, limit):
+    """The names of one kind of credit (Director, Actor), in Jellyfin's order, once each."""
+    found = []
+
+    if not isinstance(people, list):
+        return found
+
+    for person in people:
+        if not isinstance(person, dict) or person.get("Type") != kind:
+            continue
+
+        name = _short_text(person.get("Name"), NAME_MAX_CHARS)
+
+        if name and name not in found:
+            found.append(name)
+
+        if len(found) >= limit:
+            break
+
+    return found
+
+
+_CHANNEL_LABELS = {1: "1.0", 2: "2.0", 6: "5.1", 7: "6.1", 8: "7.1"}
+
+
+def _picture_badges(stream):
+    """Resolution and dynamic range of the main video stream, as short labels."""
+    badges = []
+    width = _number(stream.get("Width")) or 0
+    height = _number(stream.get("Height")) or 0
+
+    if width >= 3600 or height >= 2000:
+        badges.append("4K")
+    elif width >= 1800 or height >= 1000:
+        badges.append("1080p")
+    elif width >= 1200 or height >= 700:
+        badges.append("720p")
+
+    kind = str(stream.get("VideoRangeType") or stream.get("VideoRange") or "").upper()
+
+    if "DOVI" in kind:
+        badges.append("Dolby Vision")
+
+    if "HDR10PLUS" in kind:
+        badges.append("HDR10+")
+    elif "HDR10" in kind:
+        badges.append("HDR10")
+    elif "HLG" in kind:
+        badges.append("HLG")
+    elif kind == "HDR" and "Dolby Vision" not in badges:
+        badges.append("HDR")
+
+    return badges
+
+
+def _sound_badges(stream):
+    """The Dolby format and channel layout of the default audio stream, as short labels."""
+    badges = []
+    codec = str(stream.get("Codec") or "").lower()
+    words = " ".join(
+        str(stream.get(key) or "") for key in ("AudioSpatialFormat", "Profile", "DisplayTitle", "Title")
+    ).lower()
+
+    if "atmos" in words:
+        badges.append("Dolby Atmos")
+    elif codec == "truehd":
+        badges.append("Dolby TrueHD")
+    elif codec in ("ac3", "eac3"):
+        badges.append("Dolby Digital")
+
+    channels = _number(stream.get("Channels"))
+
+    if channels and int(channels) in _CHANNEL_LABELS:
+        badges.append(_CHANNEL_LABELS[int(channels)])
+
+    return badges
+
+
+def quality_badges(streams):
+    """Short labels for how a film looks and sounds: 4K, Dolby Vision, Dolby Atmos, 7.1."""
+    if not isinstance(streams, list):
+        return []
+
+    streams = [stream for stream in streams if isinstance(stream, dict)]
+    video = next((s for s in streams if s.get("Type") == "Video"), None)
+    audio = [s for s in streams if s.get("Type") == "Audio"]
+    sound = next((s for s in audio if s.get("IsDefault")), audio[0] if audio else None)
+
+    return (_picture_badges(video) if video else []) + (_sound_badges(sound) if sound else [])
+
+
+def _detail_fields(raw):
+    """Genre, rating, credits and quality for one film, each empty when Jellyfin has none."""
+    genres = [
+        _short_text(genre, NAME_MAX_CHARS)
+        for genre in (raw.get("Genres") if isinstance(raw.get("Genres"), list) else [])
+    ]
+    score = _number(raw.get("CommunityRating"))
+
+    return {
+        "genres": [genre for genre in genres if genre][:GENRE_LIMIT],
+        "rating": _short_text(raw.get("OfficialRating"), RATING_MAX_CHARS),
+        "score": round(score, 1) if score else None,
+        "directors": _names(raw.get("People"), "Director", DIRECTOR_LIMIT),
+        "cast": _names(raw.get("People"), "Actor", CAST_LIMIT),
+        "quality": quality_badges(raw.get("MediaStreams")),
+    }
 
 
 def map_resume_item(raw):
@@ -190,6 +313,7 @@ def map_resume_item(raw):
         "minutes_left": minutes_left,
         "runtime_minutes": runtime_minutes,
         "image": image_url,
+        **_detail_fields(raw),
     }
 
 
@@ -341,7 +465,7 @@ class JellyfinShelf:
         query = urlparse.urlencode({
             "Limit": ITEM_LIMIT,
             "MediaTypes": "Video",
-            "Fields": "ProductionYear,Overview",
+            "Fields": DETAIL_FIELDS,
             "EnableTotalRecordCount": "false",
         })
         payload, _ = self._authorized_get(
