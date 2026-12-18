@@ -337,6 +337,9 @@ class JellyfinShelf:
         self._user_id = ""
         self._cache = None
         self._cache_at = 0.0
+        self._library = None
+        self._library_at = 0.0
+        self._library_lock = Lock()
         self._images = OrderedDict()
         self._last_reason = ""
 
@@ -516,6 +519,45 @@ class JellyfinShelf:
         except ShelfUnavailable:
             return []
 
+    def movies(self):
+        """Every film as a cover with its year and genres, for the Theater page's rows.
+
+        Read when the page opens and kept for a few minutes. If Jellyfin cannot be read the page
+        still shows Continue watching, so a failure is an "unavailable" answer, never an error.
+        """
+        if not self.base_url:
+            return {"ok": True, "available": False, "reason": "not_configured", "items": []}
+
+        with self._library_lock:
+            if self._library is not None and self._clock() - self._library_at < LIBRARY_CACHE_SECONDS:
+                return self._library
+
+            try:
+                titles = self._titles(
+                    {
+                        "includeItemTypes": "Movie",
+                        "sortBy": "SortName",
+                        "sortOrder": "Ascending",
+                        "fields": "ProductionYear,Genres",
+                    },
+                    LIBRARY_LIMIT,
+                )
+            except ShelfUnavailable as exc:
+                return {"ok": True, "available": False, "reason": exc.reason, "items": []}
+
+            result = {
+                "ok": True,
+                "available": True,
+                "items": [
+                    {key: title[key] for key in ("id", "title", "year", "image", "genres")}
+                    for title in titles
+                ],
+            }
+            self._library = result
+            self._library_at = self._clock()
+
+            return result
+
     def search(self, query):
         """Films and series matching what was typed. Nothing typed is kept or logged."""
         if not self.base_url:
@@ -683,6 +725,10 @@ def register_jellyfin_shelf_routes(app, context=None):
     @app.route("/api/shelves/jellyfin/continue", methods=["GET"])
     def api_jellyfin_continue():
         return jsonify(shelf.continue_watching())
+
+    @app.route("/api/shelves/jellyfin/movies", methods=["GET"])
+    def api_jellyfin_movies():
+        return jsonify(shelf.movies())
 
     @app.route("/api/shelves/jellyfin/search", methods=["GET"])
     def api_jellyfin_search():

@@ -372,6 +372,49 @@ class AddedAndSearchTests(ShelfTestCase):
         self.assertFalse(shelf.search("x")["available"])
 
 
+class MoviesTests(ShelfTestCase):
+    def setUp(self):
+        super().setUp()
+        self.fake.titles = [
+            {"Id": MOVIE_ID, "Name": "Nosferatu", "Type": "Movie", "ProductionYear": 1922,
+             "Genres": ["Horror", "Fantasy"], "ImageTags": {"Primary": "tagmovie"}, "Overview": "Long text."},
+        ]
+
+    def test_lists_films_with_year_and_genres_only(self):
+        result = self.shelf().movies()
+        self.assertTrue(result["available"])
+        (film,) = result["items"]
+        self.assertEqual(set(film), {"id", "title", "year", "image", "genres"})
+        self.assertEqual((film["title"], film["year"], film["genres"]), ("Nosferatu", 1922, ["Horror", "Fantasy"]))
+        (path,) = [p for m, p in self.fake.requests if p.startswith("/Items?")]
+        self.assertIn("includeItemTypes=Movie&", path)
+        self.assertNotIn("Series", path)
+        self.assertIn("fields=ProductionYear%2CGenres", path)
+        self.assertIn("limit=%d" % shelf_module.LIBRARY_LIMIT, path)
+
+    def test_the_list_is_kept_for_five_minutes(self):
+        shelf = self.shelf()
+        shelf.movies()
+        self.clock.now += shelf_module.LIBRARY_CACHE_SECONDS - 1
+        shelf.movies()
+        self.assertEqual(self.fake.count("GET", "/Items?"), 1)
+        self.clock.now += 2
+        shelf.movies()
+        self.assertEqual(self.fake.count("GET", "/Items?"), 2)
+
+    def test_a_failure_is_unavailable_and_is_not_kept(self):
+        self.fake.titles = None
+        shelf = self.shelf()
+        self.assertFalse(shelf.movies()["available"])
+        self.fake.titles = []
+        self.assertTrue(shelf.movies()["available"])
+
+    def test_not_configured_makes_no_requests(self):
+        result = self.shelf(url="").movies()
+        self.assertEqual((result["available"], result["reason"], result["items"]), (False, "not_configured", []))
+        self.assertEqual(self.fake.requests, [])
+
+
 class ImageTests(ShelfTestCase):
     def test_poster_is_proxied_with_token_and_cached(self):
         shelf = self.shelf()
@@ -455,12 +498,18 @@ class RouteTests(ShelfTestCase):
     def test_routes_require_dashboard_authentication(self):
         for path in (
             "/api/shelves/jellyfin/continue",
+            "/api/shelves/jellyfin/movies",
             "/api/shelves/jellyfin/image/" + MOVIE_ID,
         ):
             self.assertEqual(request_policy("GET", path), "dashboard", path)
 
     def test_continue_route_returns_items(self):
         response = self.client().get("/api/shelves/jellyfin/continue")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.get_json()["available"])
+
+    def test_movies_route_returns_films(self):
+        response = self.client().get("/api/shelves/jellyfin/movies")
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.get_json()["available"])
 
