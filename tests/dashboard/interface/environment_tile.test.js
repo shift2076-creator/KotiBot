@@ -45,9 +45,11 @@ test('the tile runs hero, forecast, gauges, rooms', () => {
   assert.match(html, /This Afternoon: Mostly &lt;sunny>\./);
 });
 
-test('the title row carries the settings button, and the tile is a div so the button can sit in it', () => {
+test('the title row is the link and carries the settings button; the rest of the card is not a button', () => {
   const html = load(snapshot).dashboardHomeEnvironmentLoadingSection();
-  assert.match(html, /^\s*<div class="dashboard-home-card dashboard-home-environment-section" role="button" tabindex="0"/);
+  assert.match(html, /^\s*<div class="dashboard-home-card dashboard-home-environment-section"/);
+  assert.doesNotMatch(html.split('environment-head')[0], /role="button"|show-environment-modal/);
+  assert.match(html, /<article role="button" tabindex="0" data-dashboard-action="show-environment-modal"[^>]*class="[^"]*metric-hero/);
   assert.match(html, /environment-head[\s\S]*metric-hero[\s\S]*data-dashboard-action="show-environment-settings"[\s\S]*koti-fa-ellipsis-vertical[\s\S]*environment-forecast/);
 });
 

@@ -406,11 +406,11 @@
 
     // Card title, in the same format as Documents and Now playing.
     const head = el("div", "dashboard-home-nowplaying-head");
-    const brand = el("span", "ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand");
+    const brand = el("div", "dashboard-home-nowplaying-brand");
 
     brand.appendChild(el("span", "koti-icon koti-fa-rss dashboard-home-mode-icon"));
+    brand.appendChild(el("h2", "dashboard-home-nowplaying-title", "Feed"));
     head.appendChild(brand);
-    head.appendChild(el("h2", "dashboard-home-nowplaying-title", "Feed"));
     search = search || window.createDashboardCardSearch({ label: "Search feed", onInput: changeQuery });
     // The title row's search and its three dots (the rows to a page).
     if (window.attachDashboardCardTools) window.attachDashboardCardTools("feed", head, search);

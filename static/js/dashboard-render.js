@@ -2348,7 +2348,7 @@ function dashboardHomeEnvironmentMetricHtml(metric = {}) {
     : `<span class="dashboard-home-environment-label">${dashboardHomeEnvironmentEsc(labelText)}</span>`;
 
   return `
-    <article class="dashboard-home-environment-metric dashboard-home-environment-metric-${dashboardHomeEnvironmentEscAttr(id)} dashboard-home-environment-icon-${dashboardHomeEnvironmentEscAttr(iconClass)}${metric.hero ? " dashboard-home-environment-metric-hero" : ""}" data-environment-metric="${dashboardHomeEnvironmentEscAttr(id)}"${metric.noLabel === true && labelText ? ` title="${dashboardHomeEnvironmentEscAttr(labelText)}" aria-label="${dashboardHomeEnvironmentEscAttr(labelText)}"` : ""}>
+    <article${metric.open ? ' role="button" tabindex="0" data-dashboard-action="show-environment-modal" aria-label="Open weather and conditions"' : ""} class="dashboard-home-environment-metric dashboard-home-environment-metric-${dashboardHomeEnvironmentEscAttr(id)} dashboard-home-environment-icon-${dashboardHomeEnvironmentEscAttr(iconClass)}${metric.hero ? " dashboard-home-environment-metric-hero" : ""}" data-environment-metric="${dashboardHomeEnvironmentEscAttr(id)}"${metric.noLabel === true && labelText ? ` title="${dashboardHomeEnvironmentEscAttr(labelText)}" aria-label="${dashboardHomeEnvironmentEscAttr(labelText)}"` : ""}>
       <span class="dashboard-home-environment-icon-wrap">
         ${window.dashboardIconHtml(icon, "dashboard-home-environment-icon")}
       </span>
@@ -2763,7 +2763,7 @@ function dashboardHomeEnvironmentLoadingSection() {
   const forecastName = String(outdoor.forecast_name || "").trim();
 
   return `
-    <div class="dashboard-home-card dashboard-home-environment-section" role="button" tabindex="0" data-dashboard-action="show-environment-modal" aria-label="Open weather and conditions"${aqiStyle}>
+    <div class="dashboard-home-card dashboard-home-environment-section"${aqiStyle}>
       <span class="dashboard-home-environment-head">
       ${dashboardHomeEnvironmentMetricHtml({
         id: "outdoor",
@@ -2771,7 +2771,8 @@ function dashboardHomeEnvironmentLoadingSection() {
         value: outdoor.temperature_text || "",
         label: String(outdoor.condition || "Outdoor"),
         valueReady: outdoorReady,
-        hero: true
+        hero: true,
+        open: true
       })}
         <button class="ui-icon-circle card-tool" type="button" data-dashboard-action="show-environment-settings" title="Weather settings" aria-label="Weather settings"><span class="koti-icon koti-fa-ellipsis-vertical"></span></button>
       </span>
@@ -2910,8 +2911,7 @@ window.renderDashboardHome = function () {
     <section class="dashboard-home-card dashboard-home-light-section" aria-label="Scenes">
       <span class="dashboard-home-watermark dashboard-home-watermark-scenes koti-fa-lightbulb" aria-hidden="true"></span>
       <div class="dashboard-home-nowplaying-head dashboard-home-card-head">
-        <span class="ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand" aria-hidden="true">${window.dashboardIconHtml("emoji_objects", "dashboard-home-mode-icon")}</span>
-        <h2 class="dashboard-home-nowplaying-title">Scenes</h2>
+        <div class="dashboard-home-nowplaying-brand">${window.dashboardIconHtml("emoji_objects", "dashboard-home-mode-icon")}<h2 class="dashboard-home-nowplaying-title">Scenes</h2></div>
         <button class="ui-icon-circle card-tool" type="button" data-dashboard-action="show-home-lighting-settings" title="Scenes settings" aria-label="Scenes settings"><span class="koti-icon koti-fa-ellipsis-vertical"></span></button>
       </div>
       <div class="dashboard-home-light-row">
@@ -2941,8 +2941,7 @@ window.renderDashboardHome = function () {
     <section class="dashboard-home-card dashboard-home-arm-section" aria-label="Security">
       <span class="dashboard-home-watermark dashboard-home-watermark-security koti-fa-shield-halved" aria-hidden="true"></span>
       <div class="dashboard-home-nowplaying-head dashboard-home-card-head">
-        <span class="ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand" aria-hidden="true">${window.dashboardIconHtml("security", "dashboard-home-mode-icon")}</span>
-        <h2 class="dashboard-home-nowplaying-title">Security</h2>
+        <div class="dashboard-home-nowplaying-brand">${window.dashboardIconHtml("security", "dashboard-home-mode-icon")}<h2 class="dashboard-home-nowplaying-title">Security</h2></div>
         <button class="ui-icon-circle card-tool" type="button" data-dashboard-action="show-home-arming-settings" title="Security settings" aria-label="Security settings"><span class="koti-icon koti-fa-ellipsis-vertical"></span></button>
       </div>
       <div class="dashboard-home-arm-row">

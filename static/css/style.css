@@ -1674,16 +1674,6 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   align-items: stretch;
   color: var(--text);
   text-align: left;
-  cursor: pointer;
-}
-
-.dashboard-home-environment-section:hover,
-.dashboard-home-environment-section:focus-visible {
-  background: var(--tapo-card-menu-hover-bg);
-  color: var(--tapo-card-menu-hover-color);
-  border-color: var(--tapo-card-menu-hover-border);
-  box-shadow: var(--tapo-card-menu-hover-shadow);
-  outline: none;
 }
 
 .dashboard-home-environment-grid {
@@ -1734,7 +1724,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   align-items: center;
   align-content: center;
   justify-items: start;
-  min-block-size: 0;
+  min-block-size: var(--control-size);
   column-gap: calc(var(--inner-space) * .75);
   text-align: start;
 }
@@ -1749,6 +1739,21 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 
 .dashboard-home-environment-section .dashboard-home-environment-metric-hero .dashboard-home-environment-icon {
   --icon-size: var(--dashboard-home-title-icon);
+}
+
+/* The temperature row is the card's link, the same box as every other card's title. */
+.dashboard-home-environment-section .dashboard-home-environment-metric-hero {
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  margin-inline-start: -1px;
+  padding-inline: 0 var(--inner-space);
+  border: 1px solid transparent;
+  border-radius: var(--inner-radius);
+  cursor: pointer;
+}
+
+.dashboard-home-environment-section .dashboard-home-environment-metric-hero:focus-visible {
+  outline: none;
 }
 
 /* The hero values use the card title font (.dashboard-home-nowplaying-title). */
@@ -1775,8 +1780,11 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 }
 
 .dashboard-home-environment-head > .dashboard-home-environment-metric {
-  flex: 1;
   min-inline-size: 0;
+}
+
+.dashboard-home-environment-head > .card-tool {
+  margin-inline-start: auto;
 }
 
 .dashboard-home-environment-forecast {
@@ -3611,13 +3619,6 @@ a.dashboard-home-media-link:focus-visible {
   flex-wrap: nowrap;
 }
 
-.dashboard-home-card-head > .dashboard-home-nowplaying-title {
-  flex: 1 1 0;
-}
-
-.dashboard-home-card-head.is-searching > .dashboard-home-nowplaying-title {
-  display: none;
-}
 
 /* The one corner button: every search, ellipsis and gear at the top right of a box. Subdued at rest, the Home hover look as a circle. */
 .ui-icon-circle.card-tool {
@@ -3761,11 +3762,36 @@ a.dashboard-home-media-link:focus-visible {
   --ui-icon-circle-bg: var(--green-5);
 }
 
-/* Title icons have no circle; their box stays the site-wide size, so every card's icon and title line up. */
+/* The title is the icon and the name together: one rounded box, and on a link the box takes the standard hover look.
+   The icon keeps the place it had in the site-wide control box, so every card's icon and title line up. */
 .dashboard-home .dashboard-home-nowplaying-brand {
-  --ui-icon-circle-bg: transparent;
   --ui-icon-circle-color: #fff;
-  --ui-icon-circle-border-color: transparent;
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  gap: var(--inner-space);
+  min-inline-size: 0;
+  min-block-size: var(--control-size);
+  box-sizing: border-box;
+  padding-block: 0;
+  padding-inline: calc((var(--control-size) - var(--dashboard-home-title-icon)) / 2 - 1px) var(--inner-space);
+  border: 1px solid transparent;
+  border-radius: var(--inner-radius);
+  color: var(--text);
+  text-decoration: none;
+  margin-inline-end: auto;
+}
+
+.dashboard-home .dashboard-home-nowplaying-brand > .dashboard-home-nowplaying-title {
+  min-inline-size: 0;
+}
+
+.dashboard-home .dashboard-home-nowplaying-head > .card-tool {
+  margin-inline-start: 0;
+}
+
+.dashboard-home .dashboard-home-card-head.is-searching > .dashboard-home-nowplaying-brand {
+  display: none;
 }
 
 .dashboard-home .dashboard-home-nowplaying-brand .koti-icon {
@@ -3788,11 +3814,9 @@ a.dashboard-home-media-link:focus-visible {
   margin-inline: calc(var(--outer-space) * -.5);
 }
 
-/* Service marks that are links, and each card's search button, show the Home hover look as a circle. */
-.dashboard-home :is(a.dashboard-home-nowplaying-brand):is(:hover, :focus-visible) {
-  --ui-icon-circle-bg: var(--tapo-card-menu-hover-bg);
+/* A title that is a link takes the standard hover (listed with the other Home hovers below); its icon follows the text colour. */
+.dashboard-home a.dashboard-home-nowplaying-brand:is(:hover, :focus-visible) {
   --ui-icon-circle-color: var(--tapo-card-menu-hover-color);
-  --ui-icon-circle-border-color: var(--tapo-card-menu-hover-border);
   outline: none;
 }
 
@@ -3871,7 +3895,8 @@ a.dashboard-home-media-link:focus-visible {
   .dashboard-home-docs-tile:is(:hover, :focus-visible),
   .dashboard-home-pager:is(:hover, :focus-visible),
   .dashboard-home-card-menu-item:is(:hover, :focus-visible),
-  .dashboard-home-environment-section:is(:hover, :focus-visible),
+  a.dashboard-home-nowplaying-brand:is(:hover, :focus-visible),
+  .dashboard-home-environment-metric-hero:is(:hover, :focus-visible),
   .dashboard-home-nowplaying-controls .dashboard-home-light-btn.settings-item:is(:hover, :focus-visible)
 ) {
   background: var(--tapo-card-menu-hover-bg);

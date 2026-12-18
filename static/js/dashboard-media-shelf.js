@@ -150,7 +150,7 @@
   // The title row: icon, "Theater", then the card's buttons.
   function head() {
     const row = el("div", "dashboard-home-nowplaying-head");
-    const brand = el("a", "ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand");
+    const brand = el("a", "dashboard-home-nowplaying-brand");
 
     brand.appendChild(icon("clapperboard", "dashboard-home-mode-icon"));
     brand.href = window.dashboardServiceUrl("theater", "/web/");
@@ -158,8 +158,8 @@
     brand.rel = "noopener noreferrer";
     brand.title = "Open Theater";
     brand.setAttribute("aria-label", "Open Theater");
+    brand.appendChild(el("h2", "dashboard-home-nowplaying-title", "Theater"));
     row.appendChild(brand);
-    row.appendChild(el("h2", "dashboard-home-nowplaying-title", "Theater"));
     search = search || window.createDashboardShelfSearch({
       label: "Search films and shows", hint: "Type a title", url: "/api/shelves/jellyfin/search",
       result: found, redraw: refresh

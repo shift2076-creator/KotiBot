@@ -120,13 +120,13 @@
   function head() {
     const { el, icon } = parts();
     const row = el("div", "dashboard-home-nowplaying-head");
-    const brand = link(el("a", "ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand"), libraryUrl("/"));
+    const brand = link(el("a", "dashboard-home-nowplaying-brand"), libraryUrl("/"));
 
     brand.title = "Open Library";
     brand.setAttribute("aria-label", "Open Library");
     brand.appendChild(icon("landmark", "dashboard-home-mode-icon"));
+    brand.appendChild(el("h2", "dashboard-home-nowplaying-title", "Library"));
     row.appendChild(brand);
-    row.appendChild(el("h2", "dashboard-home-nowplaying-title", "Library"));
     search = search || window.createDashboardCardSearch({
       label: "Search books", onInput: changeQuery, onSubmit: runSearch, onToggle: refresh
     });

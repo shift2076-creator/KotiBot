@@ -192,9 +192,10 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
         for source in (self.media, self.news, self.envjs):
             self.assertNotIn("dashboard-home-watermark", source)
 
-    def test_title_icons_have_no_circle_and_match_the_weather_icon_size(self):
+    def test_title_icon_and_name_are_one_box_and_match_the_weather_icon_size(self):
         brand = self.css[self.css.index(".dashboard-home .dashboard-home-nowplaying-brand {"):]
-        self.assertIn("--ui-icon-circle-border-color: transparent;", brand[:brand.index("}")])
+        self.assertIn("border: 1px solid transparent;", brand[:brand.index("}")])
+        self.assertIn("border-radius: var(--inner-radius);", brand[:brand.index("}")])
         self.assertIn("--dashboard-home-title-icon: calc(1.9rem * var(--text-scale));", self.css)
         self.assertEqual(self.css.count("var(--dashboard-home-title-icon);"), 4)
 
@@ -213,7 +214,7 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
     def test_home_hovers_share_the_footer_link_look(self):
         shared = self.css[self.css.index(":is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(\n  .dashboard-home-news-row:is(:hover"):]
         shared = shared[:shared.index("}")]
-        for part in ("docs-tile", "environment-section", "nowplaying-controls", "pager"):
+        for part in ("docs-tile", "environment-metric-hero", "nowplaying-brand", "nowplaying-controls", "pager"):
             self.assertIn(part, shared)
         footer = self.css[self.css.index(".aside-link:hover,"):]
         footer = footer[:footer.index("}")]

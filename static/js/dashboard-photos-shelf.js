@@ -98,13 +98,13 @@
   function head() {
     const { el, icon } = parts();
     const row = el("div", "dashboard-home-nowplaying-head");
-    const brand = link(el("a", "ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand"), photosUrl("/photos/"));
+    const brand = link(el("a", "dashboard-home-nowplaying-brand"), photosUrl("/photos/"));
 
     brand.title = "Open Photos";
     brand.setAttribute("aria-label", "Open Photos");
     brand.appendChild(icon("image", "dashboard-home-mode-icon"));
+    brand.appendChild(el("h2", "dashboard-home-nowplaying-title", "Photo Album"));
     row.appendChild(brand);
-    row.appendChild(el("h2", "dashboard-home-nowplaying-title", "Photo Album"));
     search = search || window.createDashboardShelfSearch({
       label: "Search photos", hint: "Type an album or photo name", url: `${API}/search`,
       result: found, redraw: refresh

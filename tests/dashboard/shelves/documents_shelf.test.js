@@ -202,13 +202,14 @@ test('the card shows two rows, and three rows of four when narrow', () => {
 
 test('the card carries the Documents icon, linking to Paperless', async () => {
   const { section } = await run([doc('A')]);
-  const [brand, title] = section.children[0].children;
+  const [brand] = section.children[0].children;
+  const title = brand.children[1];
 
   assert.equal(title.textContent, 'Documents');
   assert.equal(brand.tag, 'a');
   assert.equal(brand.href, 'https://paperless.kotibot.lan/documents');
 
-  assert.equal(brand.className, 'ui-icon-circle dashboard-home-mode-circle dashboard-home-nowplaying-brand');
+  assert.equal(brand.className, 'dashboard-home-nowplaying-brand');
   assert.match(brand.children[0].className, /koti-fa-file-lines/);
 });
 
