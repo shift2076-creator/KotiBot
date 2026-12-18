@@ -56,6 +56,19 @@ class PrimaryChromeTests(unittest.TestCase):
         self.assertIn('.aside-link[data-aside="settings"] { --aside-circle-bg: transparent; --aside-circle-color: #fff; }', STYLE)
         self.assertIn('.aside-link[data-aside="contacts"] { --aside-circle-bg: #f1f4f4; --aside-circle-color: var(--yellow-5); }', STYLE)
 
+    def test_footer_hover_is_a_centred_scale_loop_not_a_recolour(self):
+        self.assertNotIn("filter: brightness(1.2);", STYLE)
+        self.assertIn("transform-origin: 50% 50%;", STYLE)
+        self.assertIn("aside-hover-in .24s cubic-bezier(.22, 1, .36, 1) both,", STYLE)
+        self.assertIn("aside-hover-pulse 1.1s cubic-bezier(.45, 0, .55, 1) .24s infinite;", STYLE)
+        self.assertIn("@keyframes aside-hover-in {\n    from { transform: scale(1); }\n    to { transform: scale(1.1); }", STYLE)
+        block = STYLE[STYLE.index("@keyframes aside-hover-pulse"):]
+        self.assertIn("0%, 100% { transform: scale(1.1); }\n    50% { transform: scale(1.18); }", block)
+        # No translate: the button grows from its centre, never from its bottom.
+        self.assertNotIn("translateY", STYLE[STYLE.index("@keyframes aside-hover-in"):STYLE.index("@keyframes aside-hover-in") + 400])
+        # Reduced motion holds a still scale.
+        self.assertIn("animation: none;\n      transform: scale(1.12);", STYLE)
+
 
 if __name__ == "__main__":
     unittest.main()

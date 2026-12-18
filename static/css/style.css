@@ -6876,9 +6876,37 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
     overflow: visible;
   }
 
-  .aside-group .aside-link:hover .aside-circle,
-  .aside-group .aside-link:focus-visible .aside-circle {
-    filter: brightness(1.2);
+  /* Hover is motion, not colour (owner, 2026-12-18): the button eases up to 110% from its centre, then
+     pulses between 110% and 118% while hovered. It drops back to its size on leave. */
+  .aside-group .aside-link {
+    transform-origin: 50% 50%;
+  }
+
+  .aside-group .aside-link:hover,
+  .aside-group .aside-link:focus-visible {
+    background: transparent;
+    box-shadow: none;
+    animation:
+      aside-hover-in .24s cubic-bezier(.22, 1, .36, 1) both,
+      aside-hover-pulse 1.1s cubic-bezier(.45, 0, .55, 1) .24s infinite;
+  }
+
+  @keyframes aside-hover-in {
+    from { transform: scale(1); }
+    to { transform: scale(1.1); }
+  }
+
+  @keyframes aside-hover-pulse {
+    0%, 100% { transform: scale(1.1); }
+    50% { transform: scale(1.18); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .aside-group .aside-link:hover,
+    .aside-group .aside-link:focus-visible {
+      animation: none;
+      transform: scale(1.12);
+    }
   }
 
   .aside-group .aside-link:focus-visible {
