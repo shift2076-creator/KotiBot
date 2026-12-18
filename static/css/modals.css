@@ -925,7 +925,7 @@ body.modal-open .modal .camera-preview {
   line-height: 1.35;
 }
 .dashboard-home-arming-action-summary-sound {
-  color: color-mix(in srgb, #ffd54d 86%, var(--text));
+  color: color-mix(in srgb, #ffe44d 86%, var(--text));
 }
 .dashboard-home-arming-action-summary-notification {
   color: var(--system);
@@ -2161,13 +2161,13 @@ body.modal-open .modal .camera-preview {
 }
 .tapo-light-scheme-settings.active > .koti-icon {
   filter:
-    drop-shadow(0 0 calc(var(--inner-space) * .25) rgba(166, 232, 143, .8))
-    drop-shadow(0 0 calc(var(--inner-space) * .65) rgba(166, 232, 143, .42));
+    drop-shadow(0 0 calc(var(--inner-space) * .25) rgba(143, 232, 143, .8))
+    drop-shadow(0 0 calc(var(--inner-space) * .65) rgba(143, 232, 143, .42));
 }
 .tapo-light-scheme-favorite:not(.active):hover {
   background: transparent;
   border: 0;
-  color: #ffd84d !important;
+  color: #ffe44d !important;
 }
 .tapo-light-scheme-settings:hover {
   background: transparent;

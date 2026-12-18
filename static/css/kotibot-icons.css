@@ -27,7 +27,7 @@
   .koti-icon-switches-plug
 ) {
   --koti-icon-color: var(--icon-plug-color);
-  --koti-icon-glow-color: #00F0FF;
+  --koti-icon-glow-color: #00FFFF;
 }
 
 /*
@@ -41,7 +41,7 @@
   .status-tapo-bulb
 ) {
   --koti-icon-color: var(--icon-bulb-color);
-  --koti-icon-glow-color: #FFBE2D;
+  --koti-icon-glow-color: #FFE02D;
 }
 
 :is(
@@ -58,7 +58,7 @@
   .koti-icon-camera-video
 ) {
   --koti-icon-color: var(--icon-camera-color);
-  --koti-icon-glow-color: #AA78FF;
+  --koti-icon-glow-color: #9578FF;
 }
 
 :is(
@@ -68,12 +68,12 @@
   .koti-icon-night-door-closed
 ) {
   --koti-icon-color: var(--icon-door-color);
-  --koti-icon-glow-color: #FF4834;
+  --koti-icon-glow-color: #FF3434;
 }
 
 .koti-fa-street-view {
   --koti-icon-color: var(--icon-occupancy-color);
-  --koti-icon-glow-color: #FF9E30;
+  --koti-icon-glow-color: #FF8D30;
 }
 
 :is(

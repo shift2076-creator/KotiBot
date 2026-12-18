@@ -50,7 +50,7 @@
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicons/favicon.svg') }}">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/favicons/apple-touch-icon.png') }}">
   <link rel="manifest" href="{{ url_for('static', filename='img/favicons/site.webmanifest') }}">
-  <meta name="theme-color" content="#01CFFF">
+  <meta name="theme-color" content="#01FFFF">
 </head>
 
 <body{% if home_access is defined and not home_access.controls %} data-no-controls{% endif %}{% if home_access is defined and not home_access.monitor %} data-no-monitor{% endif %}{% if smart_home_view is defined and smart_home_view == 'combined' %} data-smart-home-view="combined"{% endif %}>

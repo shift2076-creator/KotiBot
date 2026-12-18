@@ -95,14 +95,14 @@ test('readings and rooms show their values', () => {
   assert.match(gaugesAt({ humidity_percent: 58 }), /58%[\s\S]*Humidity/);
 });
 
-const colourOf = (html, id) => (html.match(new RegExp(`data-environment-gauge="${id}" style="--gauge-color: (#[0-9A-F]{6}|var\\(--tetrad-green\\))"`)) || [])[1];
+const colourOf = (html, id) => (html.match(new RegExp(`data-environment-gauge="${id}" style="--gauge-color: (#[0-9A-F]{6}|var\\(--tetrad-(?:green|yellow|red)\\))"`)) || [])[1];
 
 test('the wind gauge goes green, yellow, red at 20 and 40 mph', () => {
   const at = mph => colourOf(gaugesAt({ wind_mph: mph }), 'wind');
   assert.equal(at(19), 'var(--tetrad-green)');
-  assert.equal(at(20), '#FFFF00');
-  assert.equal(at(39), '#FFFF00');
-  assert.equal(at(40), '#FF0000');
+  assert.equal(at(20), 'var(--tetrad-yellow)');
+  assert.equal(at(39), 'var(--tetrad-yellow)');
+  assert.equal(at(40), 'var(--tetrad-red)');
   assert.equal(colourOf(gaugesAt({}), 'wind'), undefined);
   // Full at 60 mph: the fill is a share of the arc.
   assert.match(gaugesAt({ wind_mph: 30 }), /data-environment-gauge="wind"[\s\S]*?stroke-dasharray="50\.00 100"/);
@@ -111,13 +111,13 @@ test('the wind gauge goes green, yellow, red at 20 and 40 mph', () => {
 test('the rain gauge goes green, yellow, red by the amount, and red for a flood', () => {
   const at = outdoor => colourOf(gaugesAt({ precip_chance_6h_percent: 50, ...outdoor }), 'precip');
   assert.equal(at({ rain_next_6h_in: 0.1 }), 'var(--tetrad-green)');
-  assert.equal(at({ rain_next_6h_in: 0.25 }), '#FFFF00');
-  assert.equal(at({ rain_next_6h_in: 0.99 }), '#FFFF00');
-  assert.equal(at({ rain_next_6h_in: 1 }), '#FF0000');
+  assert.equal(at({ rain_next_6h_in: 0.25 }), 'var(--tetrad-yellow)');
+  assert.equal(at({ rain_next_6h_in: 0.99 }), 'var(--tetrad-yellow)');
+  assert.equal(at({ rain_next_6h_in: 1 }), 'var(--tetrad-red)');
   assert.equal(at({}), 'var(--tetrad-green)');
-  assert.equal(at({ rain_next_6h_in: 0.1, flood_alert: true }), '#FF0000');
-  assert.equal(at({ rain_next_6h_in: 0.1, forecast_name: 'Flash Flood Warning' }), '#FF0000');
-  assert.equal(at({ rain_next_6h_in: 0.1, forecast_text: 'A flood watch is in effect.' }), '#FF0000');
+  assert.equal(at({ rain_next_6h_in: 0.1, flood_alert: true }), 'var(--tetrad-red)');
+  assert.equal(at({ rain_next_6h_in: 0.1, forecast_name: 'Flash Flood Warning' }), 'var(--tetrad-red)');
+  assert.equal(at({ rain_next_6h_in: 0.1, forecast_text: 'A flood watch is in effect.' }), 'var(--tetrad-red)');
 });
 
 const values = (outdoor, fuzzy, air = { aqi: 38, label: 'Good' }) => {

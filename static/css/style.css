@@ -16,12 +16,12 @@
   --section-bg: var(--modal-bg);
   --item-bg: var(--theme-color-052);
 
-  --icon-role-core-color: #F6FFFC;
-  --icon-plug-color: color-mix(in srgb, var(--icon-role-core-color) 85%, #00F0FF 15%);
-  --icon-bulb-color: color-mix(in srgb, var(--icon-role-core-color) 85%, #FFBE2D 15%);
-  --icon-camera-color: color-mix(in srgb, var(--icon-role-core-color) 85%, #AA78FF 15%);
-  --icon-door-color: color-mix(in srgb, var(--icon-role-core-color) 85%, #FF4834 15%);
-  --icon-occupancy-color: color-mix(in srgb, var(--icon-role-core-color) 85%, #FF9E30 15%);
+  --icon-role-core-color: #F6FFFF;
+  --icon-plug-color: color-mix(in srgb, var(--icon-role-core-color) 85%, #00FFFF 15%);
+  --icon-bulb-color: color-mix(in srgb, var(--icon-role-core-color) 85%, #FFE02D 15%);
+  --icon-camera-color: color-mix(in srgb, var(--icon-role-core-color) 85%, #9578FF 15%);
+  --icon-door-color: color-mix(in srgb, var(--icon-role-core-color) 85%, #FF3434 15%);
+  --icon-occupancy-color: color-mix(in srgb, var(--icon-role-core-color) 85%, #FF8D30 15%);
   --icon-thermometer-color: color-mix(in srgb, var(--icon-role-core-color) 85%, var(--error) 15%);
 
   --device-card-title-icon-shadow-size: calc(var(--inner-space) * .5);
@@ -35,37 +35,37 @@
 
   --icon-plug-filter:
     var(--icon-role-core-filter)
-    drop-shadow(0 0 calc(var(--inner-space) * .6) rgba(0, 240, 255, .58));
+    drop-shadow(0 0 calc(var(--inner-space) * .6) rgba(0, 255, 255, .58));
 
   --icon-bulb-filter:
     var(--icon-role-core-filter)
-    drop-shadow(0 0 calc(var(--inner-space) * .6) rgba(255, 190, 45, .58));
+    drop-shadow(0 0 calc(var(--inner-space) * .6) rgba(255, 224, 45, .58));
 
   --icon-camera-filter:
     var(--icon-role-core-filter)
-    drop-shadow(0 0 calc(var(--inner-space) * .6) rgba(170, 120, 255, .58));
+    drop-shadow(0 0 calc(var(--inner-space) * .6) rgba(149, 120, 255, .58));
 
   --icon-door-filter:
     var(--icon-role-core-filter)
-    drop-shadow(0 0 calc(var(--inner-space) * .6) rgba(255, 72, 52, .58));
+    drop-shadow(0 0 calc(var(--inner-space) * .6) rgba(255, 52, 52, .58));
 
   --icon-occupancy-filter:
     var(--icon-role-core-filter)
-    drop-shadow(0 0 calc(var(--inner-space) * .6) rgba(255, 158, 48, .58));
+    drop-shadow(0 0 calc(var(--inner-space) * .6) rgba(255, 141, 48, .58));
 
   --icon-thermometer-filter:
     var(--icon-role-core-filter)
-    drop-shadow(0 0 calc(var(--inner-space) * .6) rgba(80, 255, 140, .58));
+    drop-shadow(0 0 calc(var(--inner-space) * .6) rgba(80, 255, 80, .58));
 
   --icon-camera-active-filter:
     var(--icon-role-active-core-filter)
-    drop-shadow(0 0 calc(var(--inner-space) * .65) rgba(170, 120, 255, .78))
-    drop-shadow(0 0 calc(var(--inner-space) * .95) rgba(138, 43, 255, .52));
+    drop-shadow(0 0 calc(var(--inner-space) * .65) rgba(149, 120, 255, .78))
+    drop-shadow(0 0 calc(var(--inner-space) * .95) rgba(89, 43, 255, .52));
 
   --icon-door-active-filter:
     var(--icon-role-active-core-filter)
-    drop-shadow(0 0 calc(var(--inner-space) * .65) rgba(255, 72, 52, .78))
-    drop-shadow(0 0 calc(var(--inner-space) * .95) rgba(230, 35, 25, .52));
+    drop-shadow(0 0 calc(var(--inner-space) * .65) rgba(255, 52, 52, .78))
+    drop-shadow(0 0 calc(var(--inner-space) * .95) rgba(230, 25, 25, .52));
 
   /* The Text Size setting scales the content (text, icons, thumbnails, buttons) by this; spacing and the
      background marks keep their size. */
@@ -99,8 +99,8 @@
       color-mix(in srgb, var(--system) 82%, #ffffff 18%),
       color-mix(in srgb, var(--system) 58%, var(--background-bottom) 42%)
     );
-  --tapo-control-active-color: #06100c;
-  --tapo-control-active-border: color-mix(in srgb, var(--system) 88%, #06100c 12%);
+  --tapo-control-active-color: #061010;
+  --tapo-control-active-border: color-mix(in srgb, var(--system) 88%, #061010 12%);
   --tapo-control-active-shadow:
     0 0 calc(var(--inner-space) * .3) rgba(255, 255, 255, .95),
     0 0 calc(var(--inner-space) * .8) color-mix(in srgb, var(--system) 55%, transparent),
@@ -5355,7 +5355,7 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row :is
 }
 
 .camera-record-btn {
-  --camera-record-active-color: #ff2038;
+  --camera-record-active-color: #ff2020;
   --camera-record-inactive-color: color-mix(in srgb, var(--error) 30%, var(--muted) 70%);
   display: inline-flex;
   flex: 0 0 auto;
@@ -5404,9 +5404,9 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row :is
   border-radius: inherit;
   background: radial-gradient(
     circle,
-    rgba(255, 32, 56, .88) 0%,
-    rgba(255, 32, 56, .46) 42%,
-    rgba(255, 32, 56, 0) 72%
+    rgba(255, 32, 32, .88) 0%,
+    rgba(255, 32, 32, .46) 42%,
+    rgba(255, 32, 32, 0) 72%
   );
   opacity: 0;
   transform: scale(.72);
@@ -5415,7 +5415,7 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row :is
 
 .camera-record-btn.active .camera-record-dot {
   background: var(--camera-record-active-color);
-  box-shadow: 0 0 calc(var(--inner-space) * .42) rgba(255, 32, 56, .92);
+  box-shadow: 0 0 calc(var(--inner-space) * .42) rgba(255, 32, 32, .92);
 }
 
 .camera-record-btn.active .camera-record-dot::after {
@@ -6685,7 +6685,7 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   justify-content: center;
   inline-size: calc(2.75rem * var(--text-scale));
   block-size: calc(4rem * var(--text-scale));
-  background: linear-gradient(160deg, var(--system-muted), #123);
+  background: linear-gradient(160deg, var(--system-muted), #113333);
   border-radius: .4rem;
   color: #fff;
 }
@@ -6928,7 +6928,7 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   .aside-link[data-aside="jukebox"] { --aside-circle-bg: var(--orange-4); --aside-circle-color: #fff; }
   .aside-link[data-aside="theater"] { --aside-circle-bg: var(--red-4); --aside-circle-color: #fff; }
   .aside-link[data-aside="wiki"] { --aside-circle-bg: #f1f4f4; --aside-circle-color: #2b3030; }
-  .aside-link[data-aside="contacts"] { --aside-circle-bg: #f1f4f4; --aside-circle-color: #e8a800; }
+  .aside-link[data-aside="contacts"] { --aside-circle-bg: #f1f4f4; --aside-circle-color: #e8c500; }
   .aside-link[data-aside="settings"] { --aside-circle-bg: hsl(0 0% 38%); --aside-circle-color: #fff; }
 
   /* Initial reveal: the footer grows in height instead of the old sidebar's width. */
@@ -7649,7 +7649,7 @@ select.dashboard-home-cards-select.is-off {
 
 .service-button[aria-pressed="true"],
 .service-text-button.service-primary {
-  background: #0e7490;
+  background: #0e9090;
   color: #fff;
 }
 
@@ -7717,7 +7717,7 @@ select.dashboard-home-cards-select.is-off {
 }
 
 .service-switch[aria-checked="true"] {
-  background: #0e7490;
+  background: #0e9090;
 }
 
 .service-switch[aria-checked="true"] span {
@@ -7765,7 +7765,7 @@ select.dashboard-home-cards-select.is-off {
 }
 
 .service-box:focus-within {
-  box-shadow: 0 0 0 1px #0e7490;
+  box-shadow: 0 0 0 1px #0e9090;
 }
 
 .service-card .service-box:focus-within {
@@ -7807,7 +7807,7 @@ select.dashboard-home-cards-select.is-off {
   place-items: center;
   inline-size: 1.6em;
   block-size: 1.6em;
-  background: #c2410c;
+  background: #c25e0c;
   border-radius: 50%;
 }
 
@@ -7820,13 +7820,13 @@ select.dashboard-home-cards-select.is-off {
 }
 
 .service-circle { background: var(--dashboard-footer-bg); color: #fff; --koti-icon-color: #fff; }
-.service-card[data-service="documents"] .service-circle { background: var(--paper, #f1f4f4); color: var(--paper-teal, #0e7490); --koti-icon-color: var(--paper-teal, #0e7490); }
-.service-card[data-service="photos"] .service-circle { background: var(--paper, #f1f4f4); color: var(--paper-purple, #6d4bd0); --koti-icon-color: var(--paper-purple, #6d4bd0); }
+.service-card[data-service="documents"] .service-circle { background: var(--paper, #f1f4f4); color: var(--paper-teal, #0e9090); --koti-icon-color: var(--paper-teal, #0e9090); }
+.service-card[data-service="photos"] .service-circle { background: var(--paper, #f1f4f4); color: var(--paper-purple, #684bd0); --koti-icon-color: var(--paper-purple, #684bd0); }
 .service-card[data-service="arcade"] .service-circle { background: var(--purple-4); }
 .service-card[data-service="library"] .service-circle { background: var(--green-4); }
 .service-card[data-service="jukebox"] .service-circle { background: var(--orange-4); }
 .service-card[data-service="theater"] .service-circle { background: var(--red-4); }
-.service-card[data-service="passwords"] .service-circle { background: #2f6fb3; }
+.service-card[data-service="passwords"] .service-circle { background: #2fb3b3; }
 .service-card[data-service="search"] .service-circle { background: #46504f; }
 .service-card[data-service="wiki"] .service-circle { background: #f1f4f4; color: #2b3030; --koti-icon-color: #2b3030; }
 
@@ -7849,14 +7849,14 @@ select.dashboard-home-cards-select.is-off {
 
 .invite-row[data-service="controls"] .service-circle { background: var(--orange-5); }
 .invite-row[data-service="monitor"] .service-circle { background: var(--purple-5); }
-.invite-row[data-service="documents"] .service-circle { background: var(--paper, #f1f4f4); color: var(--paper-teal, #0e7490); --koti-icon-color: var(--paper-teal, #0e7490); }
-.invite-row[data-service="photos"] .service-circle { background: var(--paper, #f1f4f4); color: var(--paper-purple, #6d4bd0); --koti-icon-color: var(--paper-purple, #6d4bd0); }
+.invite-row[data-service="documents"] .service-circle { background: var(--paper, #f1f4f4); color: var(--paper-teal, #0e9090); --koti-icon-color: var(--paper-teal, #0e9090); }
+.invite-row[data-service="photos"] .service-circle { background: var(--paper, #f1f4f4); color: var(--paper-purple, #684bd0); --koti-icon-color: var(--paper-purple, #684bd0); }
 .invite-row[data-service="arcade"] .service-circle { background: var(--purple-4); }
 .invite-row[data-service="library"] .service-circle { background: var(--green-4); }
 .invite-row[data-service="jukebox"] .service-circle { background: var(--orange-4); }
 .invite-row[data-service="theater"] .service-circle { background: var(--red-4); }
 .invite-row[data-service="passwords"] .service-circle { background: var(--paper, #f1f4f4); color: #d62828; --koti-icon-color: #d62828; }
-.invite-row[data-service="contacts"] .service-circle { background: var(--paper, #f1f4f4); color: #e8a800; --koti-icon-color: #e8a800; }
+.invite-row[data-service="contacts"] .service-circle { background: var(--paper, #f1f4f4); color: #e8c500; --koti-icon-color: #e8c500; }
 .invite-row[data-service="wiki"] .service-circle { background: #f1f4f4; color: #2b3030; --koti-icon-color: #2b3030; }
 
 .invite-form {
@@ -8354,6 +8354,7 @@ body[data-settings-page][data-settings-page] .app-main {
   --green-1: #81ED81; --green-2: #56E356; --green-3: #34D934; --green-4: #0FD00F; --green-5: #00A700;
   --orange-1: #FFBF8B; --orange-2: #FFA860; --orange-3: #FF953D; --orange-4: #FF7E13; --orange-5: #D05E00;
   --purple-1: #BEB3FF; --purple-2: #AA97FF; --purple-3: #9B82FE; --purple-4: #8E72F2; --purple-5: #6F58C0;
+  --yellow-1: #FFED8A; --yellow-2: #FFE761; --yellow-3: #FFE23D; --yellow-4: #FFDC14; --yellow-5: #D1B200;
 }
 
 :root {

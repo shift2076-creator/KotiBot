@@ -3646,7 +3646,7 @@ function dashboardHomeEsc(value) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
+    .replace(/'/g, "&#210099;");
 }
 
 function dashboardHomeEscAttr(value) {

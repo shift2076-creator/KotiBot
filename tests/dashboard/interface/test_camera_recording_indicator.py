@@ -80,7 +80,7 @@ class CameraRecordingIndicatorTests(unittest.TestCase):
             "background: var(--camera-record-active-color);",
             active_rule.group("body"),
         )
-        self.assertIn("#ff2038", style)
+        self.assertIn("#ff2020", style)
         self.assertIn("box-shadow:", active_rule.group("body"))
         self.assertIsNotNone(pulse_rule)
         self.assertIn(
