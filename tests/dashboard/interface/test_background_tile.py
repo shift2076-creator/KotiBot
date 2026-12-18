@@ -1,4 +1,5 @@
 import importlib.util
+import re
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -18,6 +19,25 @@ class BackgroundTileTests(unittest.TestCase):
         committed = (ROOT / "static/img/KotiBot-tile.svg").read_text(encoding="utf-8")
         self.assertEqual(committed, _generator().tile_svg())
         ET.fromstring(committed)
+
+    def test_the_theater_tile_is_what_the_generator_writes(self):
+        committed = (ROOT / "static/img/KotiBot-theater-tile.svg").read_text(encoding="utf-8")
+        self.assertEqual(committed, _generator().theater_tile_svg())
+        ET.fromstring(committed)
+
+    def test_the_theater_tile_keeps_every_place_and_tilt_of_the_logo_tile(self):
+        where = lambda name: re.findall(r'<use [^>]*translate\(([-\d.]+ [-\d.]+)\) rotate\(([-\d.]+)\)',
+                                        (ROOT / "static/img" / name).read_text(encoding="utf-8"))
+        self.assertEqual(where("KotiBot-theater-tile.svg"), where("KotiBot-tile.svg"))
+        self.assertEqual(len(where("KotiBot-tile.svg")), 68)
+
+    def test_the_theater_page_changes_only_the_pictures_of_the_background(self):
+        css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
+        rule = css[css.index("body[data-theater-open]::before {"):]
+        rule = rule[:rule.index("}")]
+        self.assertIn('mask-image: url("/static/img/KotiBot-theater-tile.svg");', rule)
+        for kept in ("background-color", "mask-size", "mask-position", "mask-repeat"):
+            self.assertNotIn(kept, rule)
 
     def test_the_page_masks_with_the_tile_at_its_own_size(self):
         tile = _generator()

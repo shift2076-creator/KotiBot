@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Write static/img/KotiBot-tile.svg, the repeating page watermark, from static/img/KotiBot.svg.
+"""Write static/img/KotiBot-tile.svg, the repeating page watermark, from static/img/KotiBot.svg, and
+static/img/KotiBot-theater-tile.svg, the Theater page's: the same layout (places, sizes, tilts) with a theater icon
+in place of each logo.
 
-Run after changing the logo or a number below. body::before in static/css/style.css must match
+Run after changing the logo, the icons or a number below. body::before in static/css/style.css must match
 BLOCK * (SIZE + PADDING) for mask-size. The numbers are the owner's (tiling sliders, 2026-12-12).
 """
 
@@ -28,11 +30,16 @@ def _rnd(column, row, channel):
     return (h ^ (h >> 16)) / 4294967296 * 2 - 1
 
 
-def tile_svg():
-    path = re.search(r'\sd="([^"]+)"', (IMG / "KotiBot.svg").read_text(encoding="utf-8")).group(1)
+# The Theater page's icons (Font Awesome Free, static/img/dashboard-icons), one picked at random for each cell.
+THEATER_ICONS = ("film", "clapperboard", "masks-theater", "ticket", "video", "photo-film")
+ICON_CHANNEL = 4
+
+
+def placements():
+    """Every logo of the tile: its centre, tilt, scale (of the logo's 1024 box) and its cell in the block."""
     edge = BLOCK * CELL
     reach = SIZE * (1 + SIZE_VARIATION)  # further than any tilted logo extends from its centre
-    uses = []
+    found = []
 
     for row in range(-1, BLOCK + 1):
         for column in range(-BLOCK, 2 * BLOCK):
@@ -44,8 +51,16 @@ def tile_svg():
             i, j = (column + row // BLOCK * ROW_SHIFT) % BLOCK, row % BLOCK
             scale = SIZE * (1 + _rnd(i, j, 2) * SIZE_VARIATION) / 1024
             tilt = _rnd(i, j, 3) * TILT_VARIATION
-            uses.append(f'<use href="#logo" transform="translate({x:g} {y:g}) rotate({tilt:.2f}) '
-                        f'scale({scale:.5f}) translate(-512 -512)"/>')
+            found.append((x, y, tilt, scale, i, j))
+
+    return found
+
+
+def tile_svg():
+    path = re.search(r'\sd="([^"]+)"', (IMG / "KotiBot.svg").read_text(encoding="utf-8")).group(1)
+    edge = BLOCK * CELL
+    uses = [f'<use href="#logo" transform="translate({x:g} {y:g}) rotate({tilt:.2f}) '
+            f'scale({scale:.5f}) translate(-512 -512)"/>' for x, y, tilt, scale, _, _ in placements()]
 
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {edge} {edge}" '
             f'width="{edge}" height="{edge}">\n'
@@ -53,5 +68,31 @@ def tile_svg():
             + "\n".join(uses) + "\n</svg>\n")
 
 
+def _icon(name):
+    text = (IMG / "dashboard-icons" / f"fas__{name}.svg").read_text(encoding="utf-8")
+    x, y, width, height = (float(n) for n in re.search(r'viewBox="([^"]+)"', text).group(1).split())
+    return x + width / 2, y + height / 2, max(width, height), re.search(r'\sd="([^"]+)"', text).group(1)
+
+
+def theater_tile_svg():
+    edge = BLOCK * CELL
+    icons = {name: _icon(name) for name in THEATER_ICONS}
+    defs = "".join(f'<path id="{name}" d="{icon[3]}"/>' for name, icon in icons.items())
+    uses = []
+
+    for x, y, tilt, scale, i, j in placements():
+        name = THEATER_ICONS[int((_rnd(i, j, ICON_CHANNEL) + 1) / 2 * len(THEATER_ICONS))]
+        cx, cy, longest, _ = icons[name]
+        # The icon's longer side takes the room of the logo's box.
+        size = scale * 1024 / longest
+        uses.append(f'<use href="#{name}" transform="translate({x:g} {y:g}) rotate({tilt:.2f}) '
+                    f'scale({size:.5f}) translate({-cx:g} {-cy:g})"/>')
+
+    return (f'<!-- Font Awesome Free icons (fontawesome.com/license/free, CC BY 4.0), laid out as KotiBot-tile.svg. -->\n'
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {edge} {edge}" width="{edge}" height="{edge}">\n'
+            f'<defs>{defs}</defs>\n' + "\n".join(uses) + "\n</svg>\n")
+
+
 if __name__ == "__main__":
     (IMG / "KotiBot-tile.svg").write_text(tile_svg(), encoding="utf-8")
+    (IMG / "KotiBot-theater-tile.svg").write_text(theater_tile_svg(), encoding="utf-8")

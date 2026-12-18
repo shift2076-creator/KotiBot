@@ -189,6 +189,12 @@ body::before {
   -webkit-mask-position: 232px 72px;
 }
 
+/* The Theater page keeps the background's colour, size and place and swaps the logos for theater icons laid out the same way. */
+body[data-theater-open]::before {
+  mask-image: url("/static/img/KotiBot-theater-tile.svg");
+  -webkit-mask-image: url("/static/img/KotiBot-theater-tile.svg");
+}
+
 img { max-inline-size: 100%; }
 
 :where(
