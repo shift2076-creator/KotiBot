@@ -1,0 +1,5 @@
+<!-- Footer house / KotiBot custom solid shape: the logo's body without its ears and antenna, plus a chimney (Smart Home footer buttons, used as a mask) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="125 122 769 892">
+  <path fill="#000" d="M125.0 444.0Q125 404 156.2 379.0L445.6 147.0Q508 97 570.6 146.8L862.7 379.1Q894 404 894.0 444.0L894.0 918.0Q894 1014 798.0 1014.0L221.0 1014.0Q125 1014 125.0 918.0Z"/>
+  <rect fill="#000" x="650" y="140" width="110" height="200" rx="14"/>
+</svg>

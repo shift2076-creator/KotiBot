@@ -6854,7 +6854,7 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
     column-gap: var(--space);
     inline-size: 100%;
     max-inline-size: none;
-    min-block-size: calc(var(--control-size) * 2.6);
+    min-block-size: calc(var(--control-size) * 2.15);
     margin-inline: auto;
     transform: scale(var(--aside-scale, 1));
     transform-origin: top center;
@@ -6930,8 +6930,35 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   .aside-link[data-aside="jukebox"] { --aside-circle-bg: var(--orange-4); --aside-circle-color: #fff; }
   .aside-link[data-aside="theater"] { --aside-circle-bg: var(--red-4); --aside-circle-color: #fff; }
   .aside-link[data-aside="wiki"] { --aside-circle-bg: #f1f4f4; --aside-circle-color: #2b3030; }
-  .aside-link[data-aside="contacts"] { --aside-circle-bg: #f1f4f4; --aside-circle-color: #e8c500; }
-  .aside-link[data-aside="settings"] { --aside-circle-bg: hsl(0 0% 38%); --aside-circle-color: #fff; }
+  .aside-link[data-aside="contacts"] { --aside-circle-bg: #f1f4f4; --aside-circle-color: var(--yellow-5); }
+  /* No circle: the gear keeps its white and its size, on the same button. */
+  .aside-link[data-aside="settings"] { --aside-circle-bg: transparent; --aside-circle-color: #fff; }
+
+  /* Button shapes (owner, 2026-12-18), all on the same button size and honeycomb spots. Smart Home: the
+     logo's house without ears and antenna, plus a chimney; its glyph sits in the walls. Office: portrait
+     rectangles, with the glyph filling more of them. Media stays round. */
+  .aside-link[data-aside="controls"] .aside-circle,
+  .aside-link[data-aside="monitor"] .aside-circle,
+  .aside-link[data-aside="sensors"] .aside-circle {
+    box-sizing: border-box;
+    inline-size: calc(var(--control-size) * .862);
+    padding-block-start: calc(var(--control-size) * .182);
+    border-radius: 0;
+    -webkit-mask: url("../img/dashboard-icons/koti__footer-house.svg") center / 100% 100% no-repeat;
+    mask: url("../img/dashboard-icons/koti__footer-house.svg") center / 100% 100% no-repeat;
+  }
+
+  .aside-link[data-aside="contacts"] .aside-circle,
+  .aside-link[data-aside="documents"] .aside-circle,
+  .aside-link[data-aside="wiki"] .aside-circle {
+    inline-size: calc(var(--control-size) * .773);
+    border-radius: var(--inner-radius);
+  }
+
+  /* The W is as wide as the two file-shaped glyphs, at its own proportions. */
+  .aside-link[data-aside="contacts"] .aside-circle > .koti-icon,
+  .aside-link[data-aside="documents"] .aside-circle > .koti-icon { --icon-size: calc(var(--control-size) * .727); }
+  .aside-link[data-aside="wiki"] .aside-circle > .koti-icon { --icon-size: calc(var(--control-size) * .618); }
 
   /* Initial reveal: the footer grows in height instead of the old sidebar's width. */
   body:not([data-dashboard-navigation-revealed="1"]) .dashboard-aside:not(.dashboard-navigation-measuring) {

@@ -35,13 +35,26 @@ class PrimaryChromeTests(unittest.TestCase):
                              ("controls", "var(--orange-5)"), ("monitor", "var(--purple-5)"),
                              ("sensors", "var(--teal-5)"), ("smarthome", "transparent"),
                              ("documents", "var(--paper)"), ("photos", "var(--paper-teal)"),
-                             ("wiki", "#f1f4f4"), ("contacts", "#f1f4f4"), ("settings", "hsl(0 0% 38%)")):
+                             ("wiki", "#f1f4f4"), ("contacts", "#f1f4f4"), ("settings", "transparent")):
             self.assertIn('.aside-link[data-aside="%s"] { --aside-circle-bg: %s;' % (name, colour), STYLE)
         for name, hue in (("documents", "teal"),):
             self.assertIn("--aside-circle-bg: var(--paper); --aside-circle-color: var(--paper-%s);" % hue, STYLE)
         render = (CSS_DIR.parent / "js/dashboard-render.js").read_text(encoding="utf-8")
         self.assertEqual(render.count('<span class="aside-circle">'), 9)
         self.assertIn('data-aside="${escAttr(service.service)}"', render)
+
+    def test_footer_button_shapes_are_house_portrait_and_round_on_the_same_button_size(self):
+        house = (CSS_DIR.parent / "img/dashboard-icons/koti__footer-house.svg").read_text(encoding="utf-8")
+        self.assertIn('<rect fill="#000" x="650" y="140"', house)  # the chimney
+        for name in ("controls", "monitor", "sensors"):
+            self.assertIn('.aside-link[data-aside="%s"] .aside-circle' % name, STYLE)
+        self.assertIn('mask: url("../img/dashboard-icons/koti__footer-house.svg") center / 100% 100% no-repeat;', STYLE)
+        for name in ("contacts", "documents", "wiki"):
+            self.assertIn('.aside-link[data-aside="%s"] .aside-circle' % name, STYLE)
+        self.assertIn("inline-size: calc(var(--control-size) * .773);\n    border-radius: var(--inner-radius);", STYLE)
+        # Settings keeps its white gear with no circle; Contacts takes the palette's yellow-5.
+        self.assertIn('.aside-link[data-aside="settings"] { --aside-circle-bg: transparent; --aside-circle-color: #fff; }', STYLE)
+        self.assertIn('.aside-link[data-aside="contacts"] { --aside-circle-bg: #f1f4f4; --aside-circle-color: var(--yellow-5); }', STYLE)
 
 
 if __name__ == "__main__":
