@@ -1,11 +1,14 @@
 "use strict";
 
-// The Theater page: the film being watched with its details, then every film in rows by genre or decade, or the
-// newest first. It is built from the Home Theater card's parts (dashboard-media-shelf.js) and KotiBot's own routes;
+// The Theater page: the film being watched with its details, then the films of a genre or an era, the newest, or the
+// favourites. It is built from the Home Theater card's parts (dashboard-media-shelf.js) and KotiBot's own routes;
 // the browser never talks to Jellyfin. Everything the routes return is untrusted text: nodes are built with
 // textContent, and the shared parts check every address and picture.
 (function () {
-  const MODES = [["recent", "Recently added"], ["genre", "Genre"], ["decade", "Decade"], ["favorites", "Favorites"]];
+  const MODES = [["recent", "New"], ["genre", "Genre"], ["decade", "Era"], ["favorites", "Favorites"]];
+  const MODE_ICONS = { recent: "wand-magic-sparkles", genre: "masks-theater", decade: "calendar-days", favorites: "star" };
+  // Eras by release year, oldest first; a film is in the first era whose last year it does not pass.
+  const ERAS = [["Silent", 1929], ["Golden Age", 1959], ["New Hollywood", 1979], ["Modern", Infinity]];
   const MODE_KEY = "kotibot.theater.filter";
   const MIN_PER = 4;
   const OTHER = "Other";
@@ -40,7 +43,7 @@
   let timer = 0;
   let heroBox = null;
   let rowSlot = null;
-  let fill = null;
+  let bars = [];
   let swapping = 0;
   const details = new Map();
   let per = MIN_PER;
@@ -99,16 +102,14 @@
     return row;
   }
 
-  function credit(iconName, label, names) {
+  // One line that keeps its place whether or not it has anything to say; a long list is cut with an ellipsis.
+  function credit(iconName, label, names, extra) {
     const { el, icon } = parts();
-
-    if (!names.length) return null;
-
     const name = el("span", "dashboard-home-nowplaying-year");
 
     name.append(icon(iconName), ` ${label}`);
 
-    return line(name, names.join(", "));
+    return line(name, el("span", "theater-credit-text", names.join(", ")), extra);
   }
 
   function runtime(minutes) {
@@ -117,15 +118,19 @@
     return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
   }
 
-  // The film being watched: title and year, rating and genres, how it looks and sounds, the overview, who made it, who
-  // is in it and how long it runs, how far along they are, and the buttons; its cover sits on the right.
+  // The film being watched: title and year, genres, rating and score, how it looks and sounds, the overview, who made
+  // it, who is in it, how long it runs and how far along they are, and the buttons; its cover sits on the right.
+  // Every line keeps its place whether or not it has anything to say, so the hero never moves from film to film.
   function hero(item) {
     const { el, icon, control, poster, detailsUrl, postReset, percentOf } = parts();
     const href = detailsUrl(item.id);
     const main = el("div", "dashboard-home-nowplaying-main");
 
     const head = group();
-    const title = line(el("div", "dashboard-home-nowplaying-title", item.title));
+    const name = el("div", "dashboard-home-nowplaying-title theater-title", item.title);
+    const title = line(name);
+
+    name.title = item.title;
 
     if (item.year || item.subtitle) title.appendChild(el("span", "dashboard-home-nowplaying-year", String(item.year || item.subtitle)));
 
@@ -138,50 +143,50 @@
       facts.appendChild(score);
     }
 
-    const genres = item.genres && item.genres.length
-      ? line(el("span", "dashboard-home-nowplaying-year", item.genres.join(", ")))
-      : null;
+    const genres = line(el("span", "dashboard-home-nowplaying-year", (item.genres || []).join(", ")));
 
-    head.append(...[title, genres, facts].filter(Boolean));
+    head.append(title, genres, facts);
     main.appendChild(head);
 
-    if (item.quality && item.quality.length) {
-      const quality = group();
+    const quality = group();
 
-      quality.appendChild(line(...item.quality.map(label => el("span", "videos-tag", label))));
-      main.appendChild(quality);
-    }
+    quality.appendChild(line(...(item.quality || []).map(label => el("span", "videos-tag", label))));
+    main.appendChild(quality);
 
-    if (item.overview) main.appendChild(el("p", "dashboard-home-nowplaying-overview", item.overview));
+    main.appendChild(el("p", "dashboard-home-nowplaying-overview", item.overview || ""));
 
+    // The progress bar follows the length on its line, and only a film that has been watched has one.
     const length = runtime(item.runtime_minutes);
-    const credits = [
-      credit("clapperboard", "Director", item.directors || []),
-      credit("user-group", "Cast", item.cast || []),
-      credit("clock", "Runtime", length ? [length] : [])
-    ].filter(Boolean);
+    const percent = percentOf(item);
+    let track = null;
+
+    if (percent > 0) {
+      track = el("span", "dashboard-home-nowplaying-track");
+
+      const fill = el("span");
+
+      fill.style.width = `${percent}%`;
+      track.setAttribute("role", "progressbar");
+      track.setAttribute("aria-valuemin", "0");
+      track.setAttribute("aria-valuemax", "100");
+      track.setAttribute("aria-valuenow", String(percent));
+      track.setAttribute("aria-label", `${item.title} progress`);
+      track.appendChild(fill);
+    }
 
     const people = group();
 
-    people.append(...credits);
-
-    const meta = el("div", "dashboard-home-nowplaying-meta");
-    const track = el("span", "dashboard-home-nowplaying-track");
-    const fill = el("span");
-
-    fill.style.width = `${percentOf(item)}%`;
-    track.setAttribute("role", "progressbar");
-    track.setAttribute("aria-valuemin", "0");
-    track.setAttribute("aria-valuemax", "100");
-    track.setAttribute("aria-valuenow", String(percentOf(item)));
-    track.setAttribute("aria-label", `${item.title} progress`);
-    track.appendChild(fill);
-    meta.appendChild(track);
-    people.appendChild(meta);
+    people.append(
+      credit("clapperboard", "Director", item.directors || []),
+      credit("user-group", "Cast", item.cast || []),
+      credit("clock", "Runtime", length ? [length] : [], track)
+    );
     main.appendChild(people);
 
+    // Until the film's details arrive its progress is not known, so the buttons wait (their room is kept).
     const controls = el("div", "dashboard-home-nowplaying-controls");
-    const started = Number(item.percent) > 0;
+    const ready = item.loaded !== false;
+    const started = percent > 0;
     const resume = control(href ? "a" : "button", "play", started ? "Resume" : "Play", "is-primary");
 
     if (href) {
@@ -206,7 +211,14 @@
       remove.disabled = true;
       postReset(item.id).then(reload);
     });
-    controls.append(...(started ? [resume, restart, remove] : [resume]));
+
+    if (!ready) {
+      resume.setAttribute("aria-hidden", "true");
+      resume.tabIndex = -1;
+      resume.classList.add("is-pending");
+    }
+
+    controls.append(...(ready && started ? [resume, restart, remove] : [resume]));
     main.appendChild(controls);
 
     const wrap = el("div", "dashboard-home-nowplaying");
@@ -216,7 +228,9 @@
     return wrap;
   }
 
-  // Films grouped for the rows: a film is listed under each of its genres, or under its decade.
+  const eraOf = year => ERAS.find(([, last]) => year <= last)[0];
+
+  // Films grouped by category: a film is listed under each of its genres, or under its era.
   function grouped(films, by = mode) {
     const rows = new Map();
     const put = (name, film) => {
@@ -230,7 +244,7 @@
       } else {
         const year = Number(film.year);
 
-        put(Number.isFinite(year) && year > 0 ? `${Math.floor(year / 10) * 10}s` : NO_YEAR, film);
+        put(Number.isFinite(year) && year > 0 ? eraOf(year) : NO_YEAR, film);
       }
     });
 
@@ -239,13 +253,26 @@
     return [...rows.entries()].sort(([a], [b]) => {
       if (a === last || b === last) return a === last ? 1 : -1;
 
+      if (by !== "genre") return ERAS.findIndex(([name]) => name === a) - ERAS.findIndex(([name]) => name === b);
+
       return a.localeCompare(b, undefined, { numeric: true });
     });
   }
 
   // A cover on this page picks the film for the hero instead of opening it; the film's details are fetched once.
   function tile(item) {
+    const { el } = parts();
     const node = parts().cover(item);
+
+    // The flow's progress runs along the foot of the cover the hero is showing, and nowhere else.
+    const flow = el("span", "theater-cover-flow");
+    const bar = el("span");
+
+    flow.hidden = true;
+    flow.dataset.film = item.id;
+    flow.appendChild(bar);
+    node.appendChild(flow);
+    bars.push({ node: flow, bar });
 
     node.addEventListener("click", event => {
       event.preventDefault();
@@ -309,21 +336,23 @@
     else runTimeline();
   }
 
-  // The timeline runs across the row while the hero shows a film: it fills from the start of that film's cover to the end.
+  // While the flow runs, the cover the hero shows fills along its foot over the film's time; the others show nothing.
   function runTimeline() {
-    if (!fill || !spot) return;
+    const current = spot && spot.list[spot.at];
 
-    const slots = Math.min(per, spot.list.length - Math.floor(spot.at / per) * per) || 1;
-    const slot = spot.at % per;
+    bars.forEach(({ node, bar }) => {
+      const on = !!timer && !!current && node.dataset.film === current.id;
 
-    fill.style.transition = "none";
-    fill.style.width = `${(slot / slots) * 100}%`;
-    void fill.offsetWidth;
+      bar.style.transition = "none";
+      bar.style.width = "0%";
+      node.hidden = !on;
 
-    if (timer) {
-      fill.style.transition = `width ${FLOW_MS}ms linear`;
-      fill.style.width = `${((slot + 1) / slots) * 100}%`;
-    }
+      if (!on) return;
+
+      void bar.offsetWidth;
+      bar.style.transition = `width ${FLOW_MS}ms linear`;
+      bar.style.width = "100%";
+    });
   }
 
   // A fade out, the change, then a fade in; a newer change takes over one still waiting.
@@ -350,14 +379,17 @@
   function detail(film) {
     if (details.has(film.id)) return details.get(film.id);
 
-    details.set(film.id, { percent: 0, overview: "", ...film });
+    details.set(film.id, { percent: 0, overview: "", ...film, loaded: false });
 
     const mine = token;
 
     get(`/api/shelves/jellyfin/movie/${encodeURIComponent(film.id)}`).then(found => {
-      if (mine !== token || !isOpen() || !found || !found.available || !found.item) return;
+      if (mine !== token || !isOpen()) return;
 
-      details.set(film.id, found.item);
+      // Without details the film still plays; only its progress is unknown.
+      const ok = found && found.available && found.item;
+
+      details.set(film.id, ok ? { ...found.item, loaded: true } : { ...details.get(film.id), loaded: true });
 
       if (picked ? picked.id === film.id : spot && spot.list[spot.at].id === film.id) fillHero();
     });
@@ -377,10 +409,7 @@
       const film = detail(spot.list[spot.at]);
 
       detail(spot.list[loop(spot.at + 1, spot.list.length)]);
-      shown = paged(hero(film), spot.list.length, ["Previous title", "Next title"], delta => {
-        startFlow();
-        goTo(spot.at + delta);
-      });
+      shown = hero(film);
     } else if (data.watching.length) {
       shown = paged(hero(data.watching[index]), data.watching.length, ["Previous title", "Next title"], delta => {
         index = loop(index + delta, data.watching.length);
@@ -412,18 +441,11 @@
     const covers = coverRows({
       list: spot.list, page, per, rows: 1, rowClass: "dashboard-home-library-covers", itemClass: "dashboard-home-library-cover", tile
     });
-    const track = el("div", "theater-timeline");
-
-    fill = el("span");
-    track.appendChild(fill);
-
-    if (spot.kind === "genre" || spot.kind === "decade") box.appendChild(el("h2", "dashboard-home-nowplaying-title", spot.genre));
 
     box.appendChild(paged(covers, count, ["Previous films", "Next films"], delta => {
       startFlow();
       goTo(loop(page + delta, count) * per);
     }));
-    box.appendChild(track);
 
     return box;
   }
@@ -434,7 +456,7 @@
     const slot = rowSlot;
 
     fade(slot, () => {
-      fill = null;
+      bars = [];
       slot.replaceChildren(...(spot ? [row()] : []));
       runTimeline();
     }, animate);
@@ -453,18 +475,27 @@
     draw();
   }
 
+  // The filters are the title row: an icon at the left of each name. Genre and Era carry the chosen category after
+  // their name, in the secondary colour.
   function filters() {
     const { el, icon } = parts();
     const bar = el("div", "dashboard-activity-filters movies-filters");
 
     MODES.forEach(([key, label]) => {
       const choice = el("span", "movies-filter-choice");
-      const button = el("button", `dashboard-activity-filter dashboard-home-nowplaying-title${mode === key ? " active" : ""}`, label);
+      const chosen = (key === "genre" || key === "decade") && mode === key && spot && spot.kind === key ? spot.genre : "";
+      const button = el("button", `dashboard-activity-filter dashboard-home-nowplaying-title${mode === key ? " active" : ""}${chosen ? " has-value" : ""}`);
+
+      button.append(icon(MODE_ICONS[key]), el("span", "", label));
+
+      if (chosen) button.appendChild(el("span", "theater-filter-value", chosen));
 
       button.type = "button";
       button.setAttribute("aria-pressed", String(mode === key));
       button.addEventListener("click", () => {
-        if (mode === key) return;
+        // The filter already showing, with the flow running, has nothing to change; after a cover was picked it
+        // sends the hero through the films again.
+        if (mode === key && !picked) return;
 
         mode = key;
         saveMode(key);
@@ -474,7 +505,7 @@
       });
       choice.appendChild(button);
 
-      // Genre and Decade have an arrow at their right that lists the categories.
+      // Genre and Era have an arrow at their right that lists the categories.
       if (key === "genre" || key === "decade") {
         const arrow = el("span", "movies-filter-arrow");
         const select = el("select", "movies-filter-select");
@@ -640,7 +671,7 @@
     spot = null;
     heroBox = null;
     rowSlot = null;
-    fill = null;
+    bars = [];
     document.querySelector('[data-aside="theater"]')?.classList.remove("active");
 
     const header = document.getElementById("dashboardHeader");

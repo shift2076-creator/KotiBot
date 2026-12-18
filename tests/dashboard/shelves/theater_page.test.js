@@ -98,9 +98,10 @@ function fixture({ shelf, movies, store = {} } = {}) {
   vm.createContext(context);
   vm.runInContext('Math.random = () => 0;', context);
   scripts.forEach(source => vm.runInContext(source, context));
-  const rows = () => findAll(sectionTheater, 'dashboard-home-rows').filter(node => findAll(node, 'dashboard-home-nowplaying-title').length && node.children[0].tagName === 'h2');
-  const names = () => rows().map(node => node.children[0].textContent);
-  const filterButton = label => findAll(sectionTheater, 'dashboard-activity-filter').find(node => node.textContent === label);
+  const rows = () => findAll(sectionTheater, 'theater-row');
+  // The chosen genre or era shows after its filter's name; there are no row headings.
+  const names = () => findAll(sectionTheater, 'theater-filter-value').map(text);
+  const filterButton = label => findAll(sectionTheater, 'dashboard-activity-filter').find(node => node.children[1].textContent === label);
   const open = () => context.window.showTheaterPage();
   return { sectionTheater, title, document, context, calls, ticks, store, rows, names, filterButton, open };
 }
@@ -134,8 +135,10 @@ test('the film being watched shows its facts, quality, credits and progress, wit
   assert.equal((words.match(/2h 44m/g) || []).length, 1);
   const order = ['Director', 'Cast', 'Runtime'].map(label => words.indexOf(label));
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
-  const people = findAll(main, 'theater-group').find(node => text(node).includes('Runtime'));
-  assert.ok(people.children.indexOf(findAll(people, 'dashboard-home-nowplaying-meta')[0]) > 2);
+  // The bar sits on the Runtime line, after the length.
+  const runtimeLine = findAll(main, 'dashboard-home-nowplaying-line').find(node => text(node).includes('Runtime'));
+  assert.equal(findAll(runtimeLine, 'dashboard-home-nowplaying-track').length, 1);
+  assert.ok(runtimeLine.children.indexOf(findAll(runtimeLine, 'dashboard-home-nowplaying-track')[0]) > 1);
   const genreAt = words.indexOf('Drama');
   assert.ok(genreAt > words.indexOf('Blade') && genreAt < words.indexOf('Director'));
   assert.equal(findAll(main, 'dashboard-home-nowplaying-length').length, 0);
@@ -143,14 +146,26 @@ test('the film being watched shows its facts, quality, credits and progress, wit
   assert.deepEqual(findAll(main, 'dashboard-home-light-btn').map(text), ['Resume', 'Restart', 'Remove']);
 });
 
-test('a film without details leaves out the rows it has nothing for', async () => {
-  const bare = hero({ overview: '', runtime_minutes: null, genres: [], rating: '', score: null, directors: [], cast: [], quality: [] });
+test('a film without details keeps every line in place, empty, so the hero does not move', async () => {
+  const bare = hero({ overview: '', runtime_minutes: null, genres: [], rating: '', score: null, directors: [], cast: [], quality: [], percent: 0 });
+  const full = fixture({ shelf: available(), movies: library([]) });
   const f = fixture({ shelf: available([bare]), movies: library([]) });
+  await full.open();
   await f.open();
+  const lines = fixture => findAll(findAll(fixture.sectionTheater, 'dashboard-home-nowplaying-main')[0], 'dashboard-home-nowplaying-line').length;
   const [main] = findAll(f.sectionTheater, 'dashboard-home-nowplaying-main');
   assert.equal(findAll(main, 'videos-tag').length, 0);
-  assert.equal(findAll(main, 'dashboard-home-nowplaying-overview').length, 0);
-  assert.doesNotMatch(text(main), /Director|Cast|Runtime/);
+  assert.equal(findAll(main, 'dashboard-home-nowplaying-overview').length, 1);
+  assert.equal(findAll(main, 'dashboard-home-nowplaying-track').length, 0);
+  assert.match(text(main), /Director.*Cast.*Runtime/);
+  assert.equal(lines(f), lines(full));
+  assert.deepEqual(findAll(main, 'dashboard-home-light-btn').map(text), ['Play']);
+});
+
+test('the watched bar is on the Runtime line only for a film that has been watched', async () => {
+  const f = fixture({ shelf: available([hero({ percent: 0 })]), movies: library([]) });
+  await f.open();
+  assert.equal(findAll(f.sectionTheater, 'dashboard-home-nowplaying-track').length, 0);
 });
 
 const options = (f, label) => findAll(f.filterButton(label).parent, 'movies-filter-select')[0];
@@ -160,7 +175,8 @@ test('one row shows at a time; Genre lists its categories alphabetically, the re
   const f = fixture({ shelf: available(), movies: library(FILMS) });
   await f.open();
   assert.deepEqual(optionNames(f, 'Genre'), ['Comedy', 'Drama', 'Horror', 'Science Fiction', 'Other']);
-  assert.equal(f.names().length, 1);
+  assert.deepEqual(f.names(), ['Comedy']);
+  assert.equal(f.rows().length, 1);
   options(f, 'Genre').value = 'Drama';
   options(f, 'Genre').listeners.change();
   assert.deepEqual(f.names(), ['Drama']);
@@ -168,38 +184,50 @@ test('one row shows at a time; Genre lists its categories alphabetically, the re
     'Metropolis · 1927', 'The General · 1926', 'Undated']);
 });
 
-test('Decade lists decades oldest first with no year last, and its arrow switches to it', async () => {
-  const f = fixture({ shelf: available(), movies: library(FILMS) });
+test('Era lists eras oldest first with no year last, and its arrow switches to it', async () => {
+  const f = fixture({ shelf: available(), movies: library([...FILMS, film(6, 'Seven', 1995, ['Thriller']), film(7, 'Dune', 2021, ['Science Fiction'])]) });
   await f.open();
-  assert.deepEqual(optionNames(f, 'Decade'), ['1920s', '1930s', 'No year']);
-  options(f, 'Decade').value = '1930s';
-  options(f, 'Decade').listeners.change();
-  assert.deepEqual(f.names(), ['1930s']);
-  assert.match(f.filterButton('Decade').className, /\bactive\b/);
+  assert.deepEqual(optionNames(f, 'Era'), ['Silent', 'Golden Age', 'Modern', 'No year']);
+  options(f, 'Era').value = 'Golden Age';
+  options(f, 'Era').listeners.change();
+  assert.deepEqual(f.names(), ['Golden Age']);
+  assert.match(f.filterButton('Era').className, /\bactive\b/);
   assert.doesNotMatch(f.filterButton('Genre').className, /\bactive\b/);
   assert.equal(f.store['kotibot.theater.filter'], 'decade');
 });
 
-test('Recently added is a filter, not a row heading, and lists the newest films without headings', async () => {
+test('New is a filter, not a row heading, and lists the newest films without headings', async () => {
   const added = FILMS.map(item => ({ ...item, title: `New ${item.title}` }));
   const f = fixture({ shelf: available([hero()], added), movies: library(FILMS) });
   await f.open();
-  f.filterButton('Recently added').listeners.click();
+  f.filterButton('New').listeners.click();
   assert.deepEqual(f.names(), []);
   assert.equal(findAll(f.sectionTheater, 'dashboard-home-library-cover').length, 5);
-  assert.deepEqual(findAll(f.sectionTheater, 'dashboard-activity-filter').map(node => node.textContent),
-    ['Recently added', 'Genre', 'Decade', 'Favorites']);
+  assert.deepEqual(findAll(f.sectionTheater, 'dashboard-activity-filter').map(text), ['New', 'Genre', 'Era', 'Favorites']);
 });
 
-test('the filters are text only, at the title size', async () => {
+test('the filters are the title row: an icon at the left of each name, at the title size', async () => {
   const f = fixture({ shelf: available(), movies: library(FILMS) });
   await f.open();
   const buttons = findAll(f.sectionTheater, 'dashboard-activity-filter');
   assert.equal(buttons.length, 4);
-  buttons.forEach(node => {
-    assert.match(node.className, /dashboard-home-nowplaying-title/);
-    assert.equal(node.children.length, 0);
-  });
+  assert.deepEqual(buttons.map(node => node.children[0].className.match(/koti-fa-[a-z-]+/)[0]),
+    ['koti-fa-wand-magic-sparkles', 'koti-fa-masks-theater', 'koti-fa-calendar-days', 'koti-fa-star']);
+  buttons.forEach(node => assert.match(node.className, /dashboard-home-nowplaying-title/));
+  assert.equal(findAll(f.sectionTheater, 'dashboard-home-rows').filter(node => node.children[0] && node.children[0].tagName === 'h2').length, 0);
+});
+
+test('Genre and Era show the chosen category after their name; the others show none', async () => {
+  const f = fixture({ shelf: available(), movies: library(FILMS) });
+  await f.open();
+  options(f, 'Genre').value = 'Horror';
+  options(f, 'Genre').listeners.change();
+  const genre = f.filterButton('Genre');
+  assert.deepEqual(genre.children.map(text), ['', 'Genre', 'Horror']);
+  assert.match(genre.className, /has-value/);
+  assert.equal(findAll(f.sectionTheater, 'theater-filter-value').length, 1);
+  f.filterButton('Favorites').listeners.click();
+  assert.equal(findAll(f.sectionTheater, 'theater-filter-value').length, 0);
 });
 
 test('as many covers fit a row as the cover size allows, and a longer row pages', async () => {
@@ -271,6 +299,7 @@ test('a picked cover takes the hero and stops the flow', async () => {
   assert.ok(prevented);
   assert.equal(heroTitle(f), 'Drama 2');
   assert.equal(f.ticks.length, 0);
+  assert.equal(findAll(f.sectionTheater, 'theater-cover-flow').filter(node => !node.hidden).length, 0);
   assert.ok(f.calls.some(url => url.endsWith('/movie/' + id('2').replace(/^2/, '2'))) || f.calls.some(url => url.includes('/movie/')));
 });
 
@@ -310,7 +339,7 @@ test('the row follows the hero: at the end of a page it loads the next one, and 
   await f.open();
   const firstCover = () => findAll(f.sectionTheater, 'dashboard-home-library-cover')[0].attrs['aria-label'];
   const covers = () => findAll(f.sectionTheater, 'dashboard-home-library-cover').length;
-  assert.equal(findAll(f.sectionTheater, 'theater-timeline').length, 1);
+  assert.equal(findAll(f.sectionTheater, 'theater-cover-flow').length, 5);
   assert.equal(firstCover(), 'Film 0 · 1950');
   assert.equal(covers(), 5);
   for (let n = 0; n < 5; n += 1) f.ticks[0]();
@@ -322,12 +351,47 @@ test('the row follows the hero: at the end of a page it loads the next one, and 
   assert.equal(firstCover(), 'Film 0 · 1950');
 });
 
-test('the timeline fills across the page while the hero shows a film', async () => {
+test('the flow fills along the foot of the cover the hero shows, and no other', async () => {
   const many = Array.from({ length: 4 }, (unused, n) => film(600 + n, `Film ${n}`, 1950, ['Drama']));
   const f = fixture({ shelf: available(), movies: library(many) });
   await f.open();
-  const [bar] = findAll(f.sectionTheater, 'theater-timeline');
-  assert.equal(bar.children[0].style.width, '25%');
+  const shown = () => findAll(f.sectionTheater, 'dashboard-home-library-cover')
+    .map(cover => findAll(cover, 'theater-cover-flow')[0]).map(flow => !flow.hidden);
+  assert.deepEqual(shown(), [true, false, false, false]);
+  assert.equal(findAll(f.sectionTheater, 'theater-cover-flow')[0].children[0].style.width, '100%');
   f.ticks[0]();
-  assert.equal(bar.children[0].style.width, '25%'.replace('25', '50'));
+  assert.deepEqual(shown(), [false, true, false, false]);
+});
+
+test('a cover click stops the flow and shows no bar; a filter turns it back on', async () => {
+  const f = fixture({ shelf: available(), movies: library(DRAMAS) });
+  await f.open();
+  findAll(f.rows()[0], 'dashboard-home-library-cover')[1].listeners.click({ preventDefault() {} });
+  assert.equal(f.ticks.length, 0);
+  assert.equal(findAll(f.sectionTheater, 'theater-cover-flow').filter(node => !node.hidden).length, 0);
+  // The filter that is already chosen starts the flow again after a cover was picked.
+  f.filterButton('Genre').listeners.click();
+  assert.equal(f.ticks.length, 1);
+  assert.equal(findAll(f.sectionTheater, 'theater-cover-flow').filter(node => !node.hidden).length, 1);
+});
+
+test('the hero has no arrows of its own, and its buttons wait for the film\'s details', async () => {
+  const f = fixture({ shelf: available(), movies: library(DRAMAS) });
+  await f.open();
+  const [heroBox] = findAll(f.sectionTheater, 'theater-hero');
+  assert.equal(findAll(heroBox, 'dashboard-home-pager').length, 0);
+  assert.match(findAll(heroBox, 'dashboard-home-light-btn')[0].className, /is-pending/);
+  await settle();
+  assert.doesNotMatch(findAll(findAll(f.sectionTheater, 'theater-hero')[0], 'dashboard-home-light-btn')[0].className, /is-pending/);
+});
+
+test('a film with progress shows Resume, Restart and Remove once its details arrive', async () => {
+  const f = fixture({ shelf: available(), movies: library(DRAMAS) });
+  const base = f.context.fetch;
+  f.context.fetch = async url => (url.includes('/movie/')
+    ? { ok: true, json: async () => ({ available: true, item: hero({ id: id('2'), title: 'Drama 0', percent: 40 }) }) }
+    : base(url));
+  await f.open();
+  await settle();
+  assert.deepEqual(findAll(findAll(f.sectionTheater, 'theater-hero')[0], 'dashboard-home-light-btn').map(text), ['Resume', 'Restart', 'Remove']);
 });
