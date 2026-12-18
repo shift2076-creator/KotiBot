@@ -7151,7 +7151,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   block-size: .1875rem;
   margin-block-start: var(--inner-space);
   background: color-mix(in srgb, var(--text) 16%, transparent);
-  border-radius: 999px;
+  border-radius: var(--inner-radius);
   overflow: hidden;
 }
 
