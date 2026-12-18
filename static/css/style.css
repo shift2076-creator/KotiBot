@@ -7176,33 +7176,41 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
     padding-block-start: var(--outer-space);
   }
 
-  /* Watermark behind the hero: a projector at the left, its beam widening to the cover's height at the right
-     edge, where the cover sits, so the beam ends at the cover's top and bottom. */
+  /* Watermark behind the hero, as in a theater: a projector high at the left, its beam opening to the cover's
+     left edge so that it ends exactly at the cover's top and bottom. The cover is 2:3 and flush right. */
+  .dashboard-home-movies .dashboard-home-nowplaying {
+    --projector-height: calc(var(--theater-hero-height) * .2);
+    --projector-width: calc(var(--projector-height) * 96 / 56);
+    --beam-top: calc(50% + var(--outer-space) / 2 - var(--theater-hero-height) / 2);
+    --beam-apex: calc(var(--theater-hero-height) * .12);
+    --watermark-tint: hsl(from var(--text) h var(--watermark-s) var(--watermark-l));
+  }
+
   .dashboard-home-movies .dashboard-home-nowplaying::before,
   .dashboard-home-movies .dashboard-home-nowplaying::after {
     content: "";
     position: absolute;
     z-index: -1;
-    inset-block-start: calc(50% + var(--outer-space) / 2);
-    translate: 0 -50%;
-    background: hsl(from var(--text) h var(--watermark-s) var(--watermark-l));
     pointer-events: none;
   }
 
   .dashboard-home-movies .dashboard-home-nowplaying::before {
-    --projector-height: calc(var(--theater-hero-height) * .3);
     inset-inline-start: var(--outer-space);
+    inset-block-start: calc(var(--beam-top) + var(--beam-apex) - var(--projector-height) * 27 / 56);
+    inline-size: var(--projector-width);
     block-size: var(--projector-height);
-    aspect-ratio: 4 / 3;
-    -webkit-mask: url("../img/dashboard-icons/koti__projector.svg") no-repeat center / contain;
-    mask: url("../img/dashboard-icons/koti__projector.svg") no-repeat center / contain;
+    background: var(--watermark-tint);
+    -webkit-mask: url("../img/dashboard-icons/koti__projector.svg") no-repeat center / 100% 100%;
+    mask: url("../img/dashboard-icons/koti__projector.svg") no-repeat center / 100% 100%;
   }
 
   .dashboard-home-movies .dashboard-home-nowplaying::after {
-    inset-inline: calc(var(--outer-space) + var(--theater-hero-height) * .3 * 4 / 3) 0;
+    inset-block-start: var(--beam-top);
+    inset-inline-start: calc(var(--outer-space) + var(--projector-width));
+    inset-inline-end: calc(var(--theater-hero-height) * 2 / 3);
     block-size: var(--theater-hero-height);
-    opacity: .6;
-    clip-path: polygon(0 calc(50% - var(--theater-hero-height) * .04), 100% 0, 100% 100%, 0 calc(50% + var(--theater-hero-height) * .04));
+    background: linear-gradient(90deg, var(--watermark-tint), color-mix(in srgb, var(--watermark-tint) 30%, transparent));
+    clip-path: polygon(0 var(--beam-apex), 100% 0, 100% 100%, 0 var(--beam-apex));
   }
 
   .dashboard-home-movies .dashboard-home-nowplaying-main {
