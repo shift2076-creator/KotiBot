@@ -30,10 +30,10 @@ class PrimaryChromeTests(unittest.TestCase):
         self.assertNotIn("border-inline-start: 1px solid var(--border);\n  }\n\n  .aside-group-home", STYLE)
         self.assertNotRegex(STYLE, r"\.aside-group \+ \.aside-group")
         self.assertIn(".aside-group .aside-link.active:not(:hover):not(:focus-visible) {\n    color: var(--text);", STYLE)
-        for name, colour in (("home", "transparent"), ("arcade", "var(--purple-5)"), ("library", "var(--green-5)"),
-                             ("jukebox", "var(--orange-5)"), ("theater", "var(--red-5)"),
-                             ("controls", "hsl(27 100% 30%)"), ("monitor", "hsl(253 100% 30%)"),
-                             ("sensors", "hsl(180 100% 30%)"), ("smarthome", "transparent"),
+        for name, colour in (("home", "transparent"), ("arcade", "var(--purple-4)"), ("library", "var(--green-4)"),
+                             ("jukebox", "var(--orange-4)"), ("theater", "var(--red-4)"),
+                             ("controls", "var(--orange-5)"), ("monitor", "var(--purple-5)"),
+                             ("sensors", "var(--teal-5)"), ("smarthome", "transparent"),
                              ("documents", "var(--paper)"), ("photos", "var(--paper-teal)"),
                              ("wiki", "#f1f4f4"), ("contacts", "#f1f4f4"), ("settings", "hsl(0 0% 38%)")):
             self.assertIn('.aside-link[data-aside="%s"] { --aside-circle-bg: %s;' % (name, colour), STYLE)
