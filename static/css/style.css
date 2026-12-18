@@ -7147,6 +7147,71 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   justify-content: center;
 }
 
+.dashboard-home-movies .theater-timeline {
+  block-size: .1875rem;
+  margin-block-start: var(--inner-space);
+  background: color-mix(in srgb, var(--text) 16%, transparent);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.dashboard-home-movies .theater-timeline > span {
+  display: block;
+  block-size: 100%;
+  inline-size: 0;
+  background: var(--dashboard-crumb-accent);
+}
+
+/* The hero and the row fade out and in when the film or the page changes. */
+.dashboard-home-movies .theater-hero,
+.dashboard-home-movies .theater-row {
+  transition: opacity .35s ease;
+}
+
+.dashboard-home-movies .theater-hero.is-leaving,
+.dashboard-home-movies .theater-row.is-leaving {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-home-movies .theater-hero,
+  .dashboard-home-movies .theater-row {
+    transition: none;
+  }
+}
+
+.dashboard-home-movies .movies-filter-choice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.dashboard-home-movies .movies-filter-choice .dashboard-activity-filter {
+  padding-inline-end: 0;
+}
+
+.dashboard-home-movies .movies-filter-arrow {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding-inline-end: var(--outer-space);
+  color: inherit;
+}
+
+.dashboard-home-movies .movies-filter-arrow .koti-icon {
+  --icon-size: 1em;
+}
+
+/* The list is the browser's own; it sits over the arrow, invisible, so the arrow is what is seen and pressed. */
+.dashboard-home-movies .movies-filter-select {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
 .dashboard-home-movies .movies-filters .dashboard-activity-filter {
   flex: 0 0 auto;
   inline-size: auto;
@@ -7163,73 +7228,21 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 @media (min-width: 48rem) {
   .theater-page .dashboard-home-columns > .dashboard-home-movies {
     grid-column: 1 / -1;
-    --dashboard-home-cover-height: 15.875rem;
-    --theater-hero-height: 21.375rem;
+    /* A full player on load: the hero and one row of covers fit the screen, so both follow its height. */
+    --dashboard-home-cover-height: clamp(9.5rem, calc(100dvh - 47rem), 22rem);
+    --theater-hero-height: clamp(21rem, calc(100dvh - 41rem), 22rem);
   }
 
   /* The text and the cover sit together as one block in the middle of the card. */
   .dashboard-home-movies .dashboard-home-nowplaying {
-    position: relative;
-    justify-content: flex-end;
+    justify-content: center;
     align-items: center;
     gap: calc(var(--outer-space) * 2);
     padding-block-start: var(--outer-space);
   }
 
-  /* Watermark behind the hero, as in a theater: a projector high at the left, its beam opening to the cover's
-     left edge so that it ends exactly at the cover's top and bottom. The cover is 2:3 and flush right. */
-  .dashboard-home-movies .dashboard-home-nowplaying {
-    --projector-height: calc(var(--theater-hero-height) * .26);
-    --projector-width: calc(var(--projector-height) * 116 / 80);
-    --beam-top: calc(50% + var(--outer-space) / 2 - var(--theater-hero-height) / 2);
-    --beam-apex: calc(var(--theater-hero-height) * .14);
-    --watermark-tint: hsl(from var(--text) h var(--watermark-s) var(--watermark-l));
-  }
-
-  .dashboard-home-movies .dashboard-home-nowplaying::before,
-  .dashboard-home-movies .dashboard-home-nowplaying::after {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    pointer-events: none;
-  }
-
-  .dashboard-home-movies .dashboard-home-nowplaying::before {
-    inset-inline-start: var(--outer-space);
-    inset-block-start: calc(var(--beam-top) + var(--beam-apex) - var(--projector-height) * 57 / 80);
-    inline-size: var(--projector-width);
-    block-size: var(--projector-height);
-    background: var(--watermark-tint);
-    -webkit-mask: url("../img/dashboard-icons/koti__projector.svg") no-repeat center / 100% 100%;
-    mask: url("../img/dashboard-icons/koti__projector.svg") no-repeat center / 100% 100%;
-  }
-
-  .dashboard-home-movies .dashboard-home-nowplaying::after {
-    inset-block-start: var(--beam-top);
-    inset-inline-start: calc(var(--outer-space) + var(--projector-width) * 113 / 116);
-    inset-inline-end: calc(var(--theater-hero-height) * 2 / 3);
-    block-size: var(--theater-hero-height);
-    background: linear-gradient(90deg, var(--watermark-tint), color-mix(in srgb, var(--watermark-tint) 30%, transparent));
-    clip-path: polygon(0 var(--beam-apex), 100% 0, 100% 100%, 0 var(--beam-apex));
-  }
-
   .dashboard-home-movies .dashboard-home-nowplaying-main {
     flex: 0 1 48rem;
-  }
-
-  /* The hero does not scroll: it stays at the top while the rows move under it. */
-  /* clip keeps the card's rounded corners without making it a scroller, which would stop the pinning. */
-  .dashboard-home-movies .dashboard-home-media-section {
-    overflow: clip;
-  }
-
-  .dashboard-home-movies .theater-hero {
-    position: sticky;
-    inset-block-start: 0;
-    z-index: 2;
-    margin-inline: calc(-1 * var(--outer-space));
-    padding: 0 var(--outer-space) var(--outer-space);
-    background: var(--dashboard-home-card-bg, var(--dashboard-aside-bg));
   }
 }
 

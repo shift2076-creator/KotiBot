@@ -153,22 +153,31 @@ test('a film without details leaves out the rows it has nothing for', async () =
   assert.doesNotMatch(text(main), /Director|Cast|Runtime/);
 });
 
-test('genre rows are alphabetical, list a film under each genre and put the rest last', async () => {
+const options = (f, label) => findAll(f.filterButton(label).parent, 'movies-filter-select')[0];
+const optionNames = (f, label) => options(f, label).children.map(node => node.textContent);
+
+test('one row shows at a time; Genre lists its categories alphabetically, the rest last, a film under each genre', async () => {
   const f = fixture({ shelf: available(), movies: library(FILMS) });
   await f.open();
-  assert.deepEqual(f.names(), ['Comedy', 'Drama', 'Horror', 'Science Fiction', 'Other']);
-  const drama = f.rows()[1];
-  assert.deepEqual(findAll(drama, 'dashboard-home-library-cover').map(node => node.attrs['aria-label']), [
+  assert.deepEqual(optionNames(f, 'Genre'), ['Comedy', 'Drama', 'Horror', 'Science Fiction', 'Other']);
+  assert.equal(f.names().length, 1);
+  options(f, 'Genre').value = 'Drama';
+  options(f, 'Genre').listeners.change();
+  assert.deepEqual(f.names(), ['Drama']);
+  assert.deepEqual(findAll(f.rows()[0], 'dashboard-home-library-cover').map(node => node.attrs['aria-label']), [
     'Metropolis · 1927', 'The General · 1926', 'Undated']);
 });
 
-test('the Decade filter groups by decade, oldest first, with films that have no year last', async () => {
+test('Decade lists decades oldest first with no year last, and its arrow switches to it', async () => {
   const f = fixture({ shelf: available(), movies: library(FILMS) });
   await f.open();
-  f.filterButton('Decade').listeners.click();
-  assert.deepEqual(f.names(), ['1920s', '1930s', 'No year']);
+  assert.deepEqual(optionNames(f, 'Decade'), ['1920s', '1930s', 'No year']);
+  options(f, 'Decade').value = '1930s';
+  options(f, 'Decade').listeners.change();
+  assert.deepEqual(f.names(), ['1930s']);
   assert.match(f.filterButton('Decade').className, /\bactive\b/);
   assert.doesNotMatch(f.filterButton('Genre').className, /\bactive\b/);
+  assert.equal(f.store['kotibot.theater.filter'], 'decade');
 });
 
 test('Recently added is a filter, not a row heading, and lists the newest films without headings', async () => {
@@ -265,11 +274,11 @@ test('a picked cover takes the hero and stops the flow', async () => {
   assert.ok(f.calls.some(url => url.endsWith('/movie/' + id('2').replace(/^2/, '2'))) || f.calls.some(url => url.includes('/movie/')));
 });
 
-test('a row heading sends the hero through that row, picked cover or not', async () => {
+test('picking a category sends the hero through its films', async () => {
   const f = fixture({ shelf: available(), movies: library([...DRAMAS, film(300, 'Scream', 1996, ['Horror']), film(301, 'It', 2017, ['Horror'])]) });
   await f.open();
-  const horror = f.rows().find(node => node.children[0].textContent === 'Horror');
-  horror.children[0].listeners.click();
+  options(f, 'Genre').value = 'Horror';
+  options(f, 'Genre').listeners.change();
   assert.equal(heroTitle(f), 'Scream');
   assert.equal(f.ticks.length, 1);
   f.ticks[0]();
@@ -293,4 +302,32 @@ test('Recently added sends the hero through the newest films', async () => {
   const f = fixture({ shelf: available([hero()], DRAMAS), movies: library(FILMS), store: { 'kotibot.theater.filter': 'recent' } });
   await f.open();
   assert.equal(heroTitle(f), 'Drama 0');
+});
+
+test('the row follows the hero: at the end of a page it loads the next one, and after the last it is back to the first', async () => {
+  const many = Array.from({ length: 7 }, (unused, n) => film(500 + n, `Film ${n}`, 1950, ['Drama']));
+  const f = fixture({ shelf: available(), movies: library(many) });
+  await f.open();
+  const firstCover = () => findAll(f.sectionTheater, 'dashboard-home-library-cover')[0].attrs['aria-label'];
+  const covers = () => findAll(f.sectionTheater, 'dashboard-home-library-cover').length;
+  assert.equal(findAll(f.sectionTheater, 'theater-timeline').length, 1);
+  assert.equal(firstCover(), 'Film 0 · 1950');
+  assert.equal(covers(), 5);
+  for (let n = 0; n < 5; n += 1) f.ticks[0]();
+  assert.equal(heroTitle(f), 'Film 5');
+  assert.equal(firstCover(), 'Film 5 · 1950');
+  assert.equal(covers(), 2);
+  for (let n = 0; n < 2; n += 1) f.ticks[0]();
+  assert.equal(heroTitle(f), 'Film 0');
+  assert.equal(firstCover(), 'Film 0 · 1950');
+});
+
+test('the timeline fills across the page while the hero shows a film', async () => {
+  const many = Array.from({ length: 4 }, (unused, n) => film(600 + n, `Film ${n}`, 1950, ['Drama']));
+  const f = fixture({ shelf: available(), movies: library(many) });
+  await f.open();
+  const [bar] = findAll(f.sectionTheater, 'theater-timeline');
+  assert.equal(bar.children[0].style.width, '25%');
+  f.ticks[0]();
+  assert.equal(bar.children[0].style.width, '25%'.replace('25', '50'));
 });

@@ -10,6 +10,7 @@
   const MIN_PER = 4;
   const OTHER = "Other";
   const FLOW_MS = 12000;
+  const FADE_MS = 350;
   const NO_YEAR = "No year";
 
   function savedMode() {
@@ -38,9 +39,11 @@
   let spot = null;
   let timer = 0;
   let heroBox = null;
+  let rowSlot = null;
+  let fill = null;
+  let swapping = 0;
   const details = new Map();
   let per = MIN_PER;
-  const pages = new Map();
 
   const parts = () => window.dashboardShelfParts;
   const isOpen = () => document.body.dataset.theaterOpen === "1";
@@ -214,7 +217,7 @@
   }
 
   // Films grouped for the rows: a film is listed under each of its genres, or under its decade.
-  function grouped(films) {
+  function grouped(films, by = mode) {
     const rows = new Map();
     const put = (name, film) => {
       if (!rows.has(name)) rows.set(name, []);
@@ -222,7 +225,7 @@
     };
 
     films.forEach(film => {
-      if (mode === "genre") {
+      if (by === "genre") {
         (film.genres && film.genres.length ? film.genres : [OTHER]).forEach(name => put(name, film));
       } else {
         const year = Number(film.year);
@@ -231,7 +234,7 @@
       }
     });
 
-    const last = mode === "genre" ? OTHER : NO_YEAR;
+    const last = by === "genre" ? OTHER : NO_YEAR;
 
     return [...rows.entries()].sort(([a], [b]) => {
       if (a === last || b === last) return a === last ? 1 : -1;
@@ -254,12 +257,12 @@
 
   // A random genre for the hero, picked once each time the page opens: its films flow through the hero slowly.
   function chooseSpot() {
-    if (mode === "recent") return data.added.length ? { genre: "Recently added", list: data.added, at: 0 } : null;
+    if (mode === "recent") return data.added.length ? { kind: "recent", genre: "Recently added", list: data.added, at: 0 } : null;
 
     if (mode === "favorites") {
       const list = favorites();
 
-      return list.length ? { genre: "Favorites", list, at: 0 } : null;
+      return list.length ? { kind: "favorites", genre: "Favorites", list, at: 0 } : null;
     }
 
     const groups = grouped(data.films).filter(([name]) => name !== OTHER && name !== NO_YEAR);
@@ -268,7 +271,7 @@
 
     const [genre, list] = groups[Math.floor(Math.random() * groups.length)];
 
-    return { genre, list, at: 0 };
+    return { kind: mode, genre, list, at: 0 };
   }
 
   function favorites() {
@@ -289,10 +292,58 @@
     timer = setInterval(() => {
       if (!isOpen() || !spot || picked) return stopFlow();
 
-      spot.at = parts().loop(spot.at + 1, spot.list.length);
-      fillHero();
+      goTo(spot.at + 1);
     }, FLOW_MS);
     timer.unref?.();
+    runTimeline();
+  }
+
+  // The hero and the row move together: the hero shows the film at spot.at, and the row shows the page it is on.
+  function goTo(at) {
+    const before = Math.floor(spot.at / per);
+
+    spot.at = parts().loop(at, spot.list.length);
+    fillHero(true);
+
+    if (Math.floor(spot.at / per) !== before) fillRow(true);
+    else runTimeline();
+  }
+
+  // The timeline runs across the row while the hero shows a film: it fills from the start of that film's cover to the end.
+  function runTimeline() {
+    if (!fill || !spot) return;
+
+    const slots = Math.min(per, spot.list.length - Math.floor(spot.at / per) * per) || 1;
+    const slot = spot.at % per;
+
+    fill.style.transition = "none";
+    fill.style.width = `${(slot / slots) * 100}%`;
+    void fill.offsetWidth;
+
+    if (timer) {
+      fill.style.transition = `width ${FLOW_MS}ms linear`;
+      fill.style.width = `${((slot + 1) / slots) * 100}%`;
+    }
+  }
+
+  // A fade out, the change, then a fade in; a newer change takes over one still waiting.
+  function fade(box, change, animate) {
+    swapping += 1;
+
+    const mine = swapping;
+
+    if (!animate || !box || typeof setTimeout !== "function") {
+      change();
+      return;
+    }
+
+    box.classList.add("is-leaving");
+    setTimeout(() => {
+      if (mine !== swapping || !isOpen()) return;
+
+      change();
+      setTimeout(() => box.classList.remove("is-leaving"), 40);
+    }, FADE_MS);
   }
 
   // A film's details, once fetched; until then what the list has.
@@ -314,7 +365,7 @@
     return details.get(film.id);
   }
 
-  function fillHero() {
+  function fillHero(animate = false) {
     if (!heroBox) return;
 
     const { loop, paged } = parts();
@@ -327,9 +378,8 @@
 
       detail(spot.list[loop(spot.at + 1, spot.list.length)]);
       shown = paged(hero(film), spot.list.length, ["Previous title", "Next title"], delta => {
-        spot.at = loop(spot.at + delta, spot.list.length);
         startFlow();
-        fillHero();
+        goTo(spot.at + delta);
       });
     } else if (data.watching.length) {
       shown = paged(hero(data.watching[index]), data.watching.length, ["Previous title", "Next title"], delta => {
@@ -338,8 +388,12 @@
       });
     }
 
-    if (shown) heroBox.replaceChildren(shown);
-    else heroBox.replaceChildren();
+    const box = heroBox;
+
+    fade(box, () => {
+      if (shown) box.replaceChildren(shown);
+      else box.replaceChildren();
+    }, animate);
   }
 
   function select(film) {
@@ -348,46 +402,63 @@
     draw();
   }
 
-  function row(name, list) {
+  // The row under the hero: the films of the hero's list, the page the hero is on, chevrons to turn the page, and
+  // the running timeline under the covers.
+  function row() {
     const { el, loop, paged, coverRows } = parts();
-    const count = Math.max(1, Math.ceil(list.length / per));
-    const page = loop(pages.get(`${mode}:${name}`) || 0, count);
+    const count = Math.max(1, Math.ceil(spot.list.length / per));
+    const page = Math.floor(spot.at / per);
     const box = el("div", "dashboard-home-rows");
     const covers = coverRows({
-      list, page, per, rows: 1, rowClass: "dashboard-home-library-covers", itemClass: "dashboard-home-library-cover", tile
+      list: spot.list, page, per, rows: 1, rowClass: "dashboard-home-library-covers", itemClass: "dashboard-home-library-cover", tile
     });
+    const track = el("div", "theater-timeline");
 
-    // The heading is a button: it sends the hero through this row's films, as a random genre does on opening.
-    const heading = el("h2", "dashboard-home-nowplaying-title", name);
-    const flow = () => {
-      picked = null;
-      spot = { genre: name, list, at: 0 };
-      draw();
-    };
+    fill = el("span");
+    track.appendChild(fill);
 
-    heading.setAttribute("role", "button");
-    heading.setAttribute("tabindex", "0");
-    heading.addEventListener("click", flow);
-    heading.addEventListener("keydown", event => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        flow();
-      }
-    });
-    box.appendChild(heading);
-    box.appendChild(paged(covers, count, [`Previous ${name}`, `Next ${name}`], delta => {
-      pages.set(`${mode}:${name}`, loop(page + delta, count));
-      draw();
+    if (spot.kind === "genre" || spot.kind === "decade") box.appendChild(el("h2", "dashboard-home-nowplaying-title", spot.genre));
+
+    box.appendChild(paged(covers, count, ["Previous films", "Next films"], delta => {
+      startFlow();
+      goTo(loop(page + delta, count) * per);
     }));
+    box.appendChild(track);
 
     return box;
   }
 
+  function fillRow(animate = false) {
+    if (!rowSlot) return;
+
+    const slot = rowSlot;
+
+    fade(slot, () => {
+      fill = null;
+      slot.replaceChildren(...(spot ? [row()] : []));
+      runTimeline();
+    }, animate);
+  }
+
+  // The hero and the row both follow the category: a genre or decade picked from a filter's arrow.
+  function choose(by, name) {
+    const found = grouped(data.films, by).find(([label]) => label === name);
+
+    if (!found) return;
+
+    mode = by;
+    saveMode(by);
+    picked = null;
+    spot = { kind: by, genre: name, list: found[1], at: 0 };
+    draw();
+  }
+
   function filters() {
-    const { el } = parts();
+    const { el, icon } = parts();
     const bar = el("div", "dashboard-activity-filters movies-filters");
 
     MODES.forEach(([key, label]) => {
+      const choice = el("span", "movies-filter-choice");
       const button = el("button", `dashboard-activity-filter dashboard-home-nowplaying-title${mode === key ? " active" : ""}`, label);
 
       button.type = "button";
@@ -401,7 +472,28 @@
         spot = null;
         draw();
       });
-      bar.appendChild(button);
+      choice.appendChild(button);
+
+      // Genre and Decade have an arrow at their right that lists the categories.
+      if (key === "genre" || key === "decade") {
+        const arrow = el("span", "movies-filter-arrow");
+        const select = el("select", "movies-filter-select");
+
+        arrow.appendChild(icon("chevron-down"));
+        select.setAttribute("aria-label", `Choose a ${label.toLowerCase()}`);
+        grouped(data.films, key).forEach(([name]) => {
+          const option = el("option", "", name);
+
+          option.value = name;
+          option.selected = mode === key && !!spot && spot.kind === key && spot.genre === name;
+          select.appendChild(option);
+        });
+        select.addEventListener("change", () => choose(key, select.value));
+        arrow.appendChild(select);
+        choice.appendChild(arrow);
+      }
+
+      bar.appendChild(choice);
     });
 
     return bar;
@@ -414,18 +506,10 @@
 
     rows.appendChild(filters());
 
-    if (mode === "recent" || mode === "favorites") {
-      const list = mode === "recent" ? data.added : favorites();
-
-      if (list.length) {
-        rows.appendChild(coverRows({
-          list, page: 0, per, rows: Math.ceil(list.length / per),
-          rowClass: "dashboard-home-library-covers", itemClass: "dashboard-home-library-cover", tile
-        }));
-      }
-    } else {
-      grouped(data.films).forEach(([name, list]) => rows.appendChild(row(name, list)));
-    }
+    // One row at a time, the films the hero is flowing through; the timeline in it runs with the hero.
+    rowSlot = el("div", "theater-row");
+    rows.appendChild(rowSlot);
+    fillRow();
 
     box.appendChild(rows);
 
@@ -440,7 +524,6 @@
 
     if (next !== per) {
       per = next;
-      pages.clear();
     }
 
     index = loop(index, data.watching.length);
@@ -522,7 +605,6 @@
       document.body.dataset.theaterOpen = "1";
       root.hidden = false;
       document.getElementById("asideHomeLogoToggle")?.classList.remove("active");
-      pages.clear();
       index = 0;
       picked = null;
       spot = null;
@@ -557,6 +639,8 @@
     picked = null;
     spot = null;
     heroBox = null;
+    rowSlot = null;
+    fill = null;
     document.querySelector('[data-aside="theater"]')?.classList.remove("active");
 
     const header = document.getElementById("dashboardHeader");
