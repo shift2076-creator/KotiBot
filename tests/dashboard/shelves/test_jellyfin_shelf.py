@@ -208,6 +208,10 @@ class DetailFieldTests(unittest.TestCase):
         self.assertEqual(item["cast"], ["Ryan Gosling", "Harrison Ford", "Ana de Armas", "Sylvia Hoeks", "Robin Wright"])
         self.assertEqual(item["quality"], ["4K", "Dolby Vision", "HDR10", "Dolby Atmos", "7.1"])
 
+    def test_a_favourite_is_marked(self):
+        self.assertIs(map_resume_item({**FILM, "UserData": {"IsFavorite": True}})["favorite"], True)
+        self.assertIs(map_resume_item(FILM)["favorite"], False)
+
     def test_a_title_without_details_has_empty_ones(self):
         item = map_resume_item({"Id": MOVIE_ID, "Name": "X", "Type": "Movie"})
         self.assertEqual(
@@ -384,8 +388,9 @@ class MoviesTests(ShelfTestCase):
         result = self.shelf().movies()
         self.assertTrue(result["available"])
         (film,) = result["items"]
-        self.assertEqual(set(film), {"id", "title", "year", "image", "genres"})
+        self.assertEqual(set(film), {"id", "title", "year", "image", "genres", "favorite"})
         self.assertEqual((film["title"], film["year"], film["genres"]), ("Nosferatu", 1922, ["Horror", "Fantasy"]))
+        self.assertIs(film["favorite"], False)
         (path,) = [p for m, p in self.fake.requests if p.startswith("/Items?")]
         self.assertIn("includeItemTypes=Movie&", path)
         self.assertNotIn("Series", path)
@@ -408,6 +413,22 @@ class MoviesTests(ShelfTestCase):
         self.assertFalse(shelf.movies()["available"])
         self.fake.titles = []
         self.assertTrue(shelf.movies()["available"])
+
+    def test_one_film_comes_with_its_details(self):
+        self.fake.titles[0]["People"] = [{"Name": "Max Schreck", "Type": "Actor"}]
+        result = self.shelf().film(MOVIE_ID)
+        self.assertTrue(result["available"])
+        self.assertEqual(result["item"]["title"], "Nosferatu")
+        self.assertEqual(result["item"]["cast"], ["Max Schreck"])
+        (path,) = [p for m, p in self.fake.requests if p.startswith("/Items?")]
+        self.assertIn("ids=" + MOVIE_ID, path)
+
+    def test_a_bad_film_id_is_not_asked_for(self):
+        self.assertIsNone(self.shelf().film("../etc"))
+        self.assertEqual(self.fake.count("GET", "/Items?"), 0)
+
+    def test_film_not_configured_is_unavailable(self):
+        self.assertFalse(self.shelf(url="").film(MOVIE_ID)["available"])
 
     def test_not_configured_makes_no_requests(self):
         result = self.shelf(url="").movies()

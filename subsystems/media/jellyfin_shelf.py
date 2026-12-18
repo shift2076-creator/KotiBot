@@ -231,6 +231,7 @@ def _detail_fields(raw):
         for genre in (raw.get("Genres") if isinstance(raw.get("Genres"), list) else [])
     ]
     score = _number(raw.get("CommunityRating"))
+    user_data = raw.get("UserData") if isinstance(raw.get("UserData"), dict) else {}
 
     return {
         "genres": [genre for genre in genres if genre][:GENRE_LIMIT],
@@ -239,6 +240,7 @@ def _detail_fields(raw):
         "directors": _names(raw.get("People"), "Director", DIRECTOR_LIMIT),
         "cast": _names(raw.get("People"), "Actor", CAST_LIMIT),
         "quality": quality_badges(raw.get("MediaStreams")),
+        "favorite": bool(user_data.get("IsFavorite")),
     }
 
 
@@ -549,7 +551,7 @@ class JellyfinShelf:
                 "ok": True,
                 "available": True,
                 "items": [
-                    {key: title[key] for key in ("id", "title", "year", "image", "genres")}
+                    {key: title[key] for key in ("id", "title", "year", "image", "genres", "favorite")}
                     for title in titles
                 ],
             }
@@ -557,6 +559,42 @@ class JellyfinShelf:
             self._library_at = self._clock()
 
             return result
+
+    def film(self, item_id):
+        """One film with its details, for the Theater page's hero when a cover is picked.
+
+        Returns None for an address that is not an item id or an item Jellyfin does not have.
+        """
+        clean = clean_item_id(item_id)
+
+        if not clean:
+            return None
+
+        if not self.base_url:
+            return {"ok": True, "available": False, "reason": "not_configured"}
+
+        def path(user_id):
+            return "/Items?" + urlparse.urlencode({
+                "userId": user_id,
+                "ids": clean,
+                "fields": DETAIL_FIELDS,
+                "enableTotalRecordCount": "false",
+            })
+
+        try:
+            payload, _ = self._authorized_get(path, MAX_JSON_BYTES)
+            items = json.loads(payload.decode("utf-8")).get("Items")
+        except ShelfUnavailable:
+            return {"ok": True, "available": False, "reason": "unavailable"}
+        except (ValueError, AttributeError):
+            return {"ok": True, "available": False, "reason": "unavailable"}
+
+        mapped = map_resume_item(items[0]) if isinstance(items, list) and items else None
+
+        if mapped is None:
+            return None
+
+        return {"ok": True, "available": True, "item": mapped}
 
     def search(self, query):
         """Films and series matching what was typed. Nothing typed is kept or logged."""
@@ -729,6 +767,15 @@ def register_jellyfin_shelf_routes(app, context=None):
     @app.route("/api/shelves/jellyfin/movies", methods=["GET"])
     def api_jellyfin_movies():
         return jsonify(shelf.movies())
+
+    @app.route("/api/shelves/jellyfin/movie/<item_id>", methods=["GET"])
+    def api_jellyfin_movie(item_id):
+        found = shelf.film(item_id)
+
+        if found is None:
+            return jsonify({"ok": False, "error": "not_found"}), 404
+
+        return jsonify(found)
 
     @app.route("/api/shelves/jellyfin/search", methods=["GET"])
     def api_jellyfin_search():
