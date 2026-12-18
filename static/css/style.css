@@ -7125,12 +7125,62 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   vertical-align: -.15em;
 }
 
-.dashboard-home-movies .dashboard-home-nowplaying-meta {
-  max-inline-size: 22rem;
+/* The watched graph: the footer colour unfilled, the theme's muted grey filled (visible on the footer colour in every theme). */
+.dashboard-home-movies .dashboard-home-nowplaying-track {
+  background: var(--dashboard-footer-bg, var(--dashboard-aside-bg));
 }
 
 .dashboard-home-movies .dashboard-home-nowplaying-track > span {
   background: var(--muted);
+}
+
+/* The hero never moves from film to film: every line keeps its height, the overview is always five lines, a long
+   title or list is cut with an ellipsis, and the buttons keep their room until the film's progress is known. */
+.dashboard-home-movies .dashboard-home-nowplaying-line {
+  min-block-size: calc(var(--dashboard-home-text-line) * 1em);
+}
+
+.dashboard-home-movies .theater-group .dashboard-home-nowplaying-line {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.dashboard-home-movies .theater-title {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-home-movies .theater-group .dashboard-home-nowplaying-year:only-child {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-home .dashboard-home-movies .dashboard-home-nowplaying-overview {
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+  block-size: calc(var(--dashboard-home-text-line) * 1em * 5);
+}
+
+.dashboard-home-movies .theater-credit-text {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-home-movies .theater-credit-text + .dashboard-home-nowplaying-track {
+  flex: 0 0 7rem;
+  inline-size: 7rem;
+  align-self: center;
+}
+
+.dashboard-home-movies .dashboard-home-light-btn.is-pending {
+  visibility: hidden;
 }
 
 .dashboard-home-movies .dashboard-home-rows > h2[role="button"] {
@@ -7144,22 +7194,56 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 /* The filters are text: the Activity page's buttons at the title size, centred, the chosen one in the secondary colour. */
 .dashboard-home-movies .movies-filters {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
 }
 
-.dashboard-home-movies .theater-timeline {
-  block-size: .1875rem;
-  margin-block-start: var(--inner-space);
-  background: color-mix(in srgb, var(--text) 16%, transparent);
-  border-radius: var(--inner-radius);
-  overflow: hidden;
+.dashboard-home-movies .movies-filters .dashboard-activity-filter {
+  gap: var(--inner-space);
 }
 
-.dashboard-home-movies .theater-timeline > span {
+.dashboard-home-movies .movies-filters .dashboard-activity-filter.has-value {
+  color: var(--text);
+}
+
+.dashboard-home-movies .theater-filter-value {
+  color: var(--dashboard-crumb-accent);
+}
+
+/* The flow's progress runs along the foot of the cover the hero is showing, in the primary teal. */
+.dashboard-home-movies .theater-cover-flow {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: .1875rem;
+  background: color-mix(in srgb, var(--text) 16%, transparent);
+}
+
+.dashboard-home-movies .theater-cover-flow[hidden] {
+  display: none;
+}
+
+.dashboard-home-movies .theater-cover-flow > span {
   display: block;
   block-size: 100%;
   inline-size: 0;
-  background: var(--dashboard-crumb-accent);
+  background: var(--primary);
+}
+
+/* No panel behind the hero; the media row is a rounded box of its own, its covers a standard gap apart and
+   centred, so whatever room is left over goes into the row's padding, not between the covers. */
+.theater-page .dashboard-home .dashboard-home-media-section {
+  background: none;
+}
+
+.theater-page .dashboard-home .dashboard-home-recent {
+  border-radius: var(--outer-radius);
+}
+
+.dashboard-home-movies .dashboard-home-library-covers,
+.dashboard-home-movies .dashboard-home-library-covers.is-short {
+  justify-content: center;
+  gap: var(--inner-space);
 }
 
 /* The hero and the row fade out and in when the film or the page changes. */
