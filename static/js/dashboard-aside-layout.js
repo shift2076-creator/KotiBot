@@ -29,7 +29,7 @@
 
   // counts: the icons in each group, left to right; `centered[i]` is true for a single icon (Home,
   // Settings) that sits between the rows instead of on the honeycomb. Returns each group's circle centres,
-  // the width and height of the icons, and where each group's name goes.
+  // the width and height of the icons.
   function lattice(counts, ratio, size, gap, centered = []) {
     const step = size + gap;
     const rows = step * ROW;
@@ -155,12 +155,6 @@
       links: [...group.querySelectorAll(":scope > .aside-link")].filter(link => link.getClientRects().length)
     }));
 
-    for (const { group, links } of groups) {
-      const title = group.querySelector(":scope > .aside-group-title");
-
-      if (title) title.hidden = links.length === 0;
-    }
-
     const used = groups.filter(entry => entry.links.length);
     const circle = nav.querySelector(".aside-circle");
     const size = circle?.getBoundingClientRect().width || 0;
@@ -176,39 +170,16 @@
     const { ratio, scale } = fitRatio(counts, available, size, gap, centered);
     const result = lattice(counts, ratio, size, gap, centered);
 
-    const titles = [];
-
-    used.forEach(({ group, links }, index) => {
+    used.forEach(({ links }, index) => {
       const place = result.groups[index];
 
       links.forEach((link, i) => {
         link.style.setProperty("--x", `${place.points[i][0] - size / 2}px`);
         link.style.setProperty("--y", `${place.points[i][1] - size / 2}px`);
       });
-
-      const title = group.querySelector(":scope > .aside-group-title");
-
-      if (title) {
-        title.style.setProperty("--x", `${place.centerX}px`);
-        titles.push({ title, centerX: place.centerX, width: title.getBoundingClientRect().width });
-      }
     });
 
-    // Names sit under their groups. Two neighbours that are too close for both names on one line (a pair of
-    // single-icon categories) put the second one a line lower.
-    const line = titles.reduce((tallest, entry) => Math.max(tallest, entry.title.getBoundingClientRect().height), 0);
-    const reached = [-Infinity, -Infinity];
-    let lines = 0;
-
-    for (const { title, centerX, width } of titles) {
-      const row = reached[0] + gap / 2 <= centerX - width / 2 ? 0 : 1;
-
-      reached[row] = centerX + width / 2;
-      lines = Math.max(lines, row + 1);
-      title.style.setProperty("--y", `${result.height + gap / 2 + row * line}px`);
-    }
-
-    const height = result.height + (lines ? gap / 2 + lines * line : 0);
+    const height = result.height;
 
     nav.style.inlineSize = `${result.width}px`;
     nav.style.blockSize = `${height}px`;

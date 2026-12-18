@@ -46,8 +46,8 @@ class AsideServiceLinksTests(unittest.TestCase):
         self.assertNotIn("aside-brand-subtitle", self.render)
         self.assertEqual(order, sorted(order))
         self.assertEqual(nav.count('class="aside-group '), 5)
-        # Each category is named once, under its group; Home and Settings have no name.
-        self.assertEqual(re.findall(r'<span class="aside-group-title">([^<]+)</span>', nav), ["Smart Home", "Office", "Media"])
+        # The footer shows no group names (owner, 2026-12-18).
+        self.assertNotIn("aside-group-title", nav)
         # The brand lives in the page header, not the footer.
         self.assertNotIn("aside-brand", nav)
         self.assertNotIn("aside-double-space", self.render)
@@ -88,9 +88,9 @@ class AsideServiceLinksTests(unittest.TestCase):
         self.assertIn("left: var(--x, 0);", landscape)
         self.assertIn("top: var(--y, 0);", landscape)
         self.assertNotIn("@container koti-footer", css)
-        # The per-icon labels are portrait only; the group names are landscape only.
+        # The per-icon labels are portrait only; the landscape footer has no group names.
         self.assertIn(".aside-group .aside-label {\n    display: none;", landscape)
-        self.assertIn(".aside-group-title {\n  display: none;", block)
+        self.assertNotIn("aside-group-title", css)
         index = (ROOT / "templates/index.html").read_text(encoding="utf-8")
         self.assertLess(index.index("dashboard-aside-layout.js"), index.index("dashboard-render.js"))
         self.assertIn("window.layoutDashboardAside?.(el);", self.render)
@@ -100,7 +100,7 @@ class AsideServiceLinksTests(unittest.TestCase):
         nav = nav[:nav.index("</nav>")]
         self.assertIn('aside-group-home ${combinedView ? "aside-group-combined" : ""}', nav)
         self.assertIn('dashboardIconHtml("kotibot", "aside-smarthome-icon")', nav)
-        self.assertIn('${combinedView ? "" : \'        <span class="aside-group-title">Smart Home</span>\'}', nav)
+        self.assertNotIn("aside-group-title", nav)
         layout = (ROOT / "static/js/dashboard-aside-layout.js").read_text(encoding="utf-8")
         self.assertIn(".aside-group-brand, .aside-group-combined, .aside-group-settings", layout)
         css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")

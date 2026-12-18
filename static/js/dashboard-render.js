@@ -1069,8 +1069,8 @@ window.renderDashboardAside = function () {
 
   el.dataset.asideSignature = asideSignature;
 
-  // Landscape: one honeycomb of icons in groups (Home, Smart Home, Office, Media, Settings) with the
-  // group names underneath; dashboard-aside-layout.js places them.
+  // Landscape: one honeycomb of icons in groups (Home, Smart Home, Office, Media, Settings), with no
+  // names; dashboard-aside-layout.js places them.
   // Portrait: the home links and "More" are a tab bar; the other links sit in the More panel.
   // In landscape the panel wrapper has no box and "More" is hidden.
   el.innerHTML = `
@@ -1157,7 +1157,6 @@ ${combinedView ? `
           <span class="aside-circle">${window.dashboardIconHtml("koti-fa-grip")}</span>
           <span class="aside-label">More</span>
         </button>
-${combinedView ? "" : '        <span class="aside-group-title">Smart Home</span>'}
       </div>
 
       <div id="asideMoreSheet" class="aside-sheet" popover>
@@ -1174,12 +1173,10 @@ ${combinedView ? "" : '        <span class="aside-group-title">Smart Home</span>
           <span class="aside-label">Contacts</span>
         </button>
         ${dashboardAsideServiceLinksHtml(DASHBOARD_ASIDE_SERVICES_TOP)}
-        <span class="aside-group-title">Office</span>
       </div>
 
       <div class="aside-group aside-group-entertainment">
         ${dashboardAsideServiceLinksHtml(DASHBOARD_ASIDE_SERVICES_ENTERTAINMENT)}
-        <span class="aside-group-title">Media</span>
       </div>
 
       <div class="aside-group aside-group-settings">
