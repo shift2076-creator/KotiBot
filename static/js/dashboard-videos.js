@@ -424,7 +424,10 @@
       renderMenu();
     });
     ui.pick.setAttribute("aria-haspopup", "true");
-    head.append(ui.pick, button("videos-pill", "Upload videos", () => input.click()), input,
+    const upload = button("videos-pill", "Upload videos", () => input.click());
+
+    upload.setAttribute("aria-pressed", "true");
+    head.append(ui.pick, upload, input,
       circle("koti-fa-circle-info", "Video naming for metadata", openNaming));
 
     ui.menu = node("div", "videos-names-more");
@@ -443,15 +446,26 @@
       try { window.localStorage.setItem(REFRESH_KEY, state.refresh ? "on" : "off"); } catch (error) { /* not remembered */ }
     });
     const option = node("div", "videos-option");
-    option.append(node("span", "", "Refresh metadata"), refresh);
+    const tile = (title, note, extra) => {
+      const text = node("span", "videos-pill-label");
+      text.append(node("b", "", title), node("span", "videos-muted", note));
+      return text;
+    };
+    option.append(tile("Refresh metadata", "After each upload"), refresh);
 
     // Sync to folder (Admin): one row, its status, and a button for the Syncthing steps.
     ui.syncOption = node("div", "videos-option");
     ui.syncOption.hidden = true;
     ui.syncStatus = node("span", "videos-muted");
-    ui.syncOption.append(node("span", "", "Sync to folder"), ui.syncStatus,
-      button("videos-pill", "Set up", openSync, "koti-fa-rotate"));
+    const syncText = node("span", "videos-pill-label");
+    syncText.append(node("b", "", "Sync to folder"), ui.syncStatus);
+    ui.syncOption.append(syncText, button("videos-pill", "Set up", openSync));
     const options = node("div", "videos-pills");
+
+    options.style.cssText = "display:grid;grid-template-columns:repeat(2,minmax(0,1fr))";
+    for (const tileNode of [option, ui.syncOption]) {
+      tileNode.style.cssText = "background:var(--item-bg);border-radius:var(--inner-space);padding:.75rem 1rem";
+    }
     options.append(option, ui.syncOption);
     body.append(ui.menu, options, ui.queue);
 
@@ -464,6 +478,8 @@
       state.limit = LIMIT;
       renderList();
     });
+    search.style.flex = "1";
+    searchRow.style.flexWrap = "nowrap";
     searchRow.append(icon("koti-fa-magnifying-glass"), search);
     ui.filters = node("div", "videos-filters");
     ui.list = node("div", "videos-list");
@@ -479,7 +495,10 @@
 
   const pickLabel = folder => {
     const label = node("span", "videos-pill-label");
-    label.append(node("span", "", folder ? folder.name : "No folder"), node("span", "videos-pill-sub", folder?.path || ""));
+    const name = node("span", "", folder ? folder.name : "No folder");
+
+    name.style.cssText = "font-size:1.25rem;font-weight:700";
+    label.append(name, node("span", "videos-pill-sub", folder?.path || ""));
     return label;
   };
 
