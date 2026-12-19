@@ -4027,21 +4027,6 @@ class KotiBotSecurity:
                 "kotiKeySecret": pending["secret"],
             }
 
-    def device_key_summary(self, device_id: str) -> dict:
-        """Whether a device has an active key, and its ID and issue time. Never the secret."""
-        device_id = self.normalize_device_id(device_id)
-        record = self.state.get("device_keys", {}).get(device_id, {}) if device_id else {}
-        current = record.get("current") if isinstance(record, dict) else None
-
-        if not isinstance(current, dict) or current.get("status") != "active":
-            return {"issued": False}
-
-        return {
-            "issued": True,
-            "keyID": str(current.get("key_id") or ""),
-            "issuedAt": int(current.get("issued_at") or 0),
-        }
-
     def device_key_is_current(
         self,
         device_id: str,

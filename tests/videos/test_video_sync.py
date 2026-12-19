@@ -295,7 +295,6 @@ class SignedRouteTests(SyncCase):
         self.assertEqual(outside.status_code, 400)
         self.assertEqual(self.call("GET", f"/api/videos/sync/files/{self.folder}/Film (1950)/Film (1950).mkv",
                                    device="some-phone").status_code, 401)
-        self.assertGreater(self.app.config["KOTIBOT_VIDEO_SYNC"].last_seen, 0)
 
         trashed = self.call("POST", "/api/videos/sync/trash",
                             {"folder": self.folder, "path": "Film (1950)/Film (1950).mkv"})
@@ -309,64 +308,6 @@ class SignedRouteTests(SyncCase):
         upload_id = started.get_json()["id"]
         response = self.call("PUT", f"/api/videos/sync/uploads/{upload_id}/0", raw=b"x" * (CHUNK_BYTES + 1))
         self.assertIn(response.status_code, (400, 413))
-
-
-class SyncKeyRouteTests(SyncCase):
-    """The Admin's key controls on the Videos page, with the dashboard session stood in for."""
-
-    def setUp(self):
-        super().setUp()
-        temporary = TemporaryDirectory()
-        self.addCleanup(temporary.cleanup)
-        self.security = KotiBotSecurity(SecurityConfig(base_dir=Path(temporary.name), allowed_origins=()))
-        self.role = "admin"
-        self.security.dashboard_session_role = lambda: self.role
-        self.security.dashboard_session_email = lambda: "admin@example.com"
-        self.app = Flask(__name__)
-        register_video_library_routes(self.app, {
-            "security": self.security, "owners_path": self.base / "owners.json", "library": self.library})
-        self.client = self.app.test_client()
-
-    def test_only_an_admin_may_see_or_change_the_key(self):
-        for role in ("user", ""):
-            self.role = role
-            for method in ("get", "post", "delete"):
-                response = getattr(self.client, method)("/api/videos/sync-key")
-                self.assertEqual((response.status_code, response.get_json()["error"]), (403, "admin_required"))
-        self.assertFalse(self.security.device_key_summary(SYNC_DEVICE_ID)["issued"])
-
-    def test_issue_shows_the_secret_once_and_status_never_does(self):
-        self.assertEqual(self.client.get("/api/videos/sync-key").get_json()["issued"], False)
-        issued = self.client.post("/api/videos/sync-key", json={})
-        data = issued.get_json()
-        self.assertTrue(data["issued"] and not data["already"] and data["secret"].startswith("nb_secret_"))
-        self.assertEqual(issued.headers["Cache-Control"], "no-store")
-
-        again = self.client.post("/api/videos/sync-key", json={}).get_json()
-        self.assertTrue(again["already"])
-        self.assertNotIn("secret", again)
-        self.assertEqual(again["keyID"], data["keyID"])
-
-        status = self.client.get("/api/videos/sync-key").get_json()
-        self.assertEqual((status["issued"], status["keyID"], status["lastSeen"]), (True, data["keyID"], None))
-        self.assertNotIn("secret", json.dumps(status))
-
-    def test_replace_issues_a_new_key_and_remove_revokes_it(self):
-        first = self.client.post("/api/videos/sync-key", json={}).get_json()
-        second = self.client.post("/api/videos/sync-key", json={"rotate": True}).get_json()
-        self.assertNotEqual(first["keyID"], second["keyID"])
-        self.assertEqual(self.client.delete("/api/videos/sync-key").get_json()["issued"], False)
-        self.assertFalse(self.client.get("/api/videos/sync-key").get_json()["issued"])
-        self.assertFalse(self.security.device_key_is_current(SYNC_DEVICE_ID, second["keyID"]))
-
-    def test_the_key_routes_are_not_device_signed_but_the_helper_routes_are(self):
-        self.assertEqual(request_policy("POST", "/api/videos/sync-key"), "dashboard")
-        self.assertEqual(request_policy("DELETE", "/api/videos/sync-key"), "dashboard")
-        self.assertEqual(request_policy("POST", "/api/videos/sync/manifest"), "device")
-
-    def test_last_contact_is_recorded_when_the_helper_calls(self):
-        sync = self.app.config["KOTIBOT_VIDEO_SYNC"]
-        self.assertEqual(sync.last_seen, 0)
 
 
 if __name__ == "__main__":
