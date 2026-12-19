@@ -97,11 +97,11 @@ test('readings and rooms show their values', () => {
   assert.match(gaugesAt({ humidity_percent: 58 }), /58%[\s\S]*Humidity/);
 });
 
-const colourOf = (html, id) => (html.match(new RegExp(`data-environment-gauge="${id}" style="--gauge-color: (#[0-9A-F]{6}|var\\(--tetrad-(?:green|yellow|red)\\))"`)) || [])[1];
+const colourOf = (html, id) => (html.match(new RegExp(`data-environment-gauge="${id}" style="--gauge-color: (#[0-9A-F]{6}|var\\(--tetrad-(?:teal|yellow|red)\\))"`)) || [])[1];
 
-test('the wind gauge goes green, yellow, red at 20 and 40 mph', () => {
+test('the wind gauge goes teal, yellow, red at 20 and 40 mph', () => {
   const at = mph => colourOf(gaugesAt({ wind_mph: mph }), 'wind');
-  assert.equal(at(19), 'var(--tetrad-green)');
+  assert.equal(at(19), 'var(--tetrad-teal)');
   assert.equal(at(20), 'var(--tetrad-yellow)');
   assert.equal(at(39), 'var(--tetrad-yellow)');
   assert.equal(at(40), 'var(--tetrad-red)');
@@ -110,13 +110,13 @@ test('the wind gauge goes green, yellow, red at 20 and 40 mph', () => {
   assert.match(gaugesAt({ wind_mph: 30 }), /data-environment-gauge="wind"[\s\S]*?stroke-dasharray="50\.00 100"/);
 });
 
-test('the rain gauge goes green, yellow, red by the amount, and red for a flood', () => {
+test('the rain gauge goes teal, yellow, red by the amount, and red for a flood', () => {
   const at = outdoor => colourOf(gaugesAt({ precip_chance_6h_percent: 50, ...outdoor }), 'precip');
-  assert.equal(at({ rain_next_6h_in: 0.1 }), 'var(--tetrad-green)');
+  assert.equal(at({ rain_next_6h_in: 0.1 }), 'var(--tetrad-teal)');
   assert.equal(at({ rain_next_6h_in: 0.25 }), 'var(--tetrad-yellow)');
   assert.equal(at({ rain_next_6h_in: 0.99 }), 'var(--tetrad-yellow)');
   assert.equal(at({ rain_next_6h_in: 1 }), 'var(--tetrad-red)');
-  assert.equal(at({}), 'var(--tetrad-green)');
+  assert.equal(at({}), 'var(--tetrad-teal)');
   assert.equal(at({ rain_next_6h_in: 0.1, flood_alert: true }), 'var(--tetrad-red)');
   assert.equal(at({ rain_next_6h_in: 0.1, forecast_name: 'Flash Flood Warning' }), 'var(--tetrad-red)');
   assert.equal(at({ rain_next_6h_in: 0.1, forecast_text: 'A flood watch is in effect.' }), 'var(--tetrad-red)');
@@ -182,9 +182,9 @@ test('the sun reads the next sunrise or sunset, and the sky is teal by day and p
   assert.match(gaugesAt({ cloud_cover_percent: 0 }, sun.sunrise - 3600), /data-environment-gauge="cloud"[\s\S]*?environment-track is-night"/);
 });
 
-test('air quality is the secondary green while it is good', () => {
+test('air quality is the primary teal while it is good', () => {
   const air = (aqi, label) => colourOf(gaugesAt({}, noon, { aqi, label }), 'air_quality');
-  assert.equal(air(50, 'Good'), 'var(--tetrad-green)');
+  assert.equal(air(50, 'Good'), 'var(--tetrad-teal)');
   assert.equal(air(80, 'Moderate'), undefined);
 });
 

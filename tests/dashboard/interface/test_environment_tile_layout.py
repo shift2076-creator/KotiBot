@@ -62,10 +62,15 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertNotIn("padding-block-end: 0;", rule(".dashboard-home .dashboard-home-environment-section"))
 
     def test_the_rings_take_their_colour_from_the_reading(self):
-        self.assertIn(".dashboard-home-environment-fill {\n  stroke: var(--gauge-color, var(--tetrad-green));", CSS)
+        self.assertIn(".dashboard-home-environment-fill {\n  stroke: var(--gauge-color, var(--tetrad-teal));", CSS)
         leaf = rule('.dashboard-home-environment-section [data-environment-gauge="air_quality"] .dashboard-home-environment-glyph')
         self.assertIn("color: var(--tetrad-green);", leaf)
         self.assertIn("--gauge-color: var(--environment-aqi-color, var(--normal));", rule('[data-environment-gauge="air_quality"]'))
+
+    def test_the_sun_and_moon_dots_are_the_primary_teal(self):
+        for name in ("sun", "night", "moon"):
+            self.assertIn(f".dashboard-home-environment-{name}-dot", CSS)
+        self.assertIn("  fill: var(--tetrad-teal);\n}\n\n.dashboard-home-environment-moon-dark", CSS)
 
     def test_the_umbrella_is_white_black_on_light_with_a_brown_handle(self):
         self.assertIn("fill: #fff;", rule("\n.dashboard-home-environment-umbrella-canopy"))

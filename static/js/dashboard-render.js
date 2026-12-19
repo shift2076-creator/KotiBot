@@ -2372,9 +2372,9 @@ const DASHBOARD_HOME_ENVIRONMENT_ARC_STEP = 300;
 // A cloud takes this long to cross the arc from the left end to the right.
 const DASHBOARD_HOME_ENVIRONMENT_DRIFT_SECONDS = 120;
 const DASHBOARD_HOME_ENVIRONMENT_ARC = "M6 36A30 30 0 0 1 66 36";
-// Green, yellow, red, shared by the wind and rain gauges.
-// The lowest level is the theme's secondary green; the rest are the air quality colours.
-const DASHBOARD_HOME_ENVIRONMENT_STATUS = ["var(--tetrad-green)", "var(--tetrad-yellow)", "var(--tetrad-red)"];
+// Teal, yellow, red, shared by the wind, rain and air quality gauges.
+// The lowest level is the primary teal.
+const DASHBOARD_HOME_ENVIRONMENT_STATUS = ["var(--tetrad-teal)", "var(--tetrad-yellow)", "var(--tetrad-red)"];
 // Wind fills its arc at 60 mph; yellow from 20 mph, red from 40 mph (an NWS high wind warning).
 const DASHBOARD_HOME_ENVIRONMENT_WIND_FULL = 60;
 // Rain shows when the chance over the next 6 h is at least this (below it NWS says "unlikely"), else humidity.

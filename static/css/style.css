@@ -1863,7 +1863,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 }
 
 .dashboard-home-environment-fill {
-  stroke: var(--gauge-color, var(--tetrad-green));
+  stroke: var(--gauge-color, var(--tetrad-teal));
 }
 
 .dashboard-home-environment-section .dashboard-home-environment-glyph {
@@ -1901,7 +1901,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   fill: #B07A50;
 }
 
-/* Green, yellow or red for rain and wind comes with the gauge; air quality takes the server's colour. */
+/* Teal, yellow or red for rain and wind comes with the gauge; air quality takes the server's colour. */
 [data-environment-gauge="air_quality"] {
   --gauge-color: var(--environment-aqi-color, var(--normal));
 }
@@ -1956,17 +1956,11 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   color: #FFD900;
 }
 
-/* The sun and moon ride the arc as white dots, black on the light base. */
+/* The sun and moon ride the arc as primary teal dots. */
 .dashboard-home-environment-sun-dot,
 .dashboard-home-environment-night-dot,
 .dashboard-home-environment-moon-dot {
-  fill: #fff;
-}
-
-[data-theme="light"] .dashboard-home-environment-sun-dot,
-[data-theme="light"] .dashboard-home-environment-night-dot,
-[data-theme="light"] .dashboard-home-environment-moon-dot {
-  fill: #000;
+  fill: var(--tetrad-teal);
 }
 
 .dashboard-home-environment-moon-dark {
