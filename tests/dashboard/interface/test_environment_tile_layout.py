@@ -20,13 +20,15 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertIn("grid-template-columns: auto auto minmax(0, 1fr);", hero)
         self.assertNotIn("grid-template-rows", hero)
 
-    def test_readings_are_three_by_two_and_sit_right_of_the_text_when_wide(self):
-        self.assertIn("grid-template-columns: repeat(3, minmax(0, 1fr));", rule(".dashboard-home-environment-gauges"))
-        wide = CSS[CSS.index("@container home-column (min-width: 34rem) {\n  .dashboard-home .dashboard-home-environment-section"):]
-        wide = wide[:wide.index("\n}\n")]
-        self.assertIn('grid-template-areas: "hero hero" "rooms gauges" "forecast gauges";', wide)
-        self.assertIn("grid-template-columns: repeat(2, minmax(0, 1fr));", wide)
-        self.assertIn("grid-template-rows: auto auto 1fr;", wide)
+    def test_readings_are_three_by_two_and_share_a_centred_board_with_the_rooms(self):
+        self.assertIn("grid-template-columns: repeat(3, calc(var(--control-size) * 84 / 44));", rule(".dashboard-home-environment-gauges"))
+        board = rule(".dashboard-home-environment-board")
+        self.assertIn("grid-area: board;", board)
+        self.assertIn("flex-wrap: wrap;", board)
+        self.assertIn("justify-content: center;", board)
+        tile = rule(".dashboard-home .dashboard-home-environment-section")
+        self.assertIn('grid-template-areas: "hero" "forecast" "board";', tile)
+        self.assertNotIn("min-width: 34rem) {\n  .dashboard-home .dashboard-home-environment-section", CSS)
 
     def test_each_round_holds_its_icon_under_its_arc_with_no_circle(self):
         body = rule(".dashboard-home-environment-round")
@@ -54,14 +56,19 @@ class EnvironmentTileLayout(unittest.TestCase):
                       "    animation: none;", CSS)
         self.assertIn("DASHBOARD_HOME_ENVIRONMENT_DRIFT_SECONDS = 120;", JS)
 
-    def test_each_room_is_its_own_box_in_the_band_colour(self):
+    def test_each_room_is_a_house_in_the_band_colour_filled_down_then_across(self):
+        rooms = rule(".dashboard-home-environment-rooms")
+        self.assertIn("grid-template-rows: repeat(2, auto);", rooms)
+        self.assertIn("grid-auto-flow: column;", rooms)
+        self.assertIn("gap: calc(var(--outer-space) * 1.5) calc(var(--inner-space) * .5);", rooms)
         room = rule(".dashboard-home-environment-room")
-        self.assertIn("background: var(--dashboard-band-bg, var(--dashboard-footer-bg));", room)
-        self.assertIn("padding: var(--outer-space);", room)
-        self.assertIn("border-radius: var(--inner-radius);", room)
-        self.assertIn("gap: calc(var(--outer-space) * .75);", rule(".dashboard-home-environment-rooms"))
         self.assertIn("flex-direction: column;", room)
-        self.assertIn("inline-size: var(--control-size);", rule(".dashboard-home-environment-room-round"))
+        house = rule(".dashboard-home-environment-room::before")
+        self.assertIn("background: var(--dashboard-band-bg, var(--dashboard-footer-bg));", house)
+        self.assertIn('mask: url("../img/dashboard-icons/koti__footer-house.svg") center / 100% 100% no-repeat;', house)
+        self.assertNotIn("border-radius", house)
+        round_ = rule(".dashboard-home-environment-room-round")
+        self.assertIn("block-size: calc(var(--control-size) * 58 / 44);", round_)
         self.assertIn("--dashboard-home-text-weight: 700;", rule(".dashboard-home-environment-room-temp"))
         self.assertNotIn("padding-block-end: 0;", rule(".dashboard-home .dashboard-home-environment-section"))
 
@@ -127,15 +134,6 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertIn("window.dashboardHomeEnvironmentTileHtml = dashboardHomeEnvironmentLoadingSection;", JS)
 
 
-    def test_a_narrow_one_column_card_indents_the_paragraph_to_the_gauges(self):
-        start = CSS.index("@container home-column (max-width: 33.99rem) {")
-        block = CSS[start:CSS.index("\n}\n", start)]
-        self.assertIn(".dashboard-home-environment-forecast {", block)
-        self.assertIn("padding-inline: max(0px, calc((100% - 2 * var(--inner-space) * .5) / 6 - var(--control-size) * 30 / 44));", block)
-        # Lines run out to the right indent; balancing would pack them left and leave a wide gap on the right.
-        self.assertIn("text-wrap: pretty;", block)
-        self.assertNotIn("balance", block)
-
     def test_the_tile_has_more_whitespace_than_the_bare_rows_of_other_cards(self):
         start = CSS.index(".dashboard-home .dashboard-home-environment-section {")
         tile = CSS[start:CSS.index("}", start)]
@@ -143,8 +141,6 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertIn("padding-block: calc(var(--outer-space) * 1.5);", tile)
         start = CSS.index(".dashboard-home-environment-gauges {")
         self.assertIn("gap: calc(var(--outer-space) * 1.5) calc(var(--inner-space) * .5);", CSS[start:CSS.index("}", start)])
-        start = CSS.index(".dashboard-home-environment-rooms {")
-        self.assertIn("gap: calc(var(--outer-space) * .75);", CSS[start:CSS.index("}", start)])
 
 
 if __name__ == "__main__":

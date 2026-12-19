@@ -1709,14 +1709,14 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 /*
  * Home weather tile only (every rule below is scoped to the Home card; the
  * Environment window reuses the generic classes above and keeps its own look).
- * Top to bottom: hero, forecast paragraph, six readings, the sun
- * or moon arc, and the rooms in a band that runs to the card's foot.
+ * Top to bottom: hero, the forecast paragraph across the card, then one centred board holding the rooms
+ * (house shapes, up to two rows by three columns) and the six readings.
  */
 /* The same room between its parts as the Jukebox, Library and Arcade cards. */
 .dashboard-home .dashboard-home-environment-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "hero" "rooms" "forecast" "gauges";
+  grid-template-areas: "hero" "forecast" "board";
   gap: var(--outer-space);
   /* Airier than the other cards' bare rows: twice the usual room between parts, and above and below (owner, 2026-12-17). */
   row-gap: calc(var(--outer-space) * 2);
@@ -1799,11 +1799,21 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   min-block-size: 2.6em;
 }
 
-/* Three by two in a narrow card; wide, the readings take the right half (see the container rule below). */
+/* The rooms and the six readings are one group, centred in the card: with no rooms the readings sit alone in the middle,
+   and each room added pushes the readings over. It wraps below the rooms when the card is too narrow for both. */
+.dashboard-home-environment-board {
+  grid-area: board;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: calc(var(--outer-space) * 2);
+}
+
+/* Three by two, each column the width of the arc and its margin. */
 .dashboard-home-environment-gauges {
-  grid-area: gauges;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, calc(var(--control-size) * 84 / 44));
   gap: calc(var(--outer-space) * 1.5) calc(var(--inner-space) * .5);
 }
 
@@ -2009,31 +2019,49 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   content: "\00a0";
 }
 
+/* Rooms fill down the first column, then the next: two rows by three columns at most. Rows keep the readings' row gap. */
 .dashboard-home-environment-rooms {
-  grid-area: rooms;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(calc(var(--control-size) * 1.9), 1fr));
-  gap: calc(var(--outer-space) * .75);
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: calc(var(--control-size) * 84 / 44);
+  gap: calc(var(--outer-space) * 1.5) calc(var(--inner-space) * .5);
 }
 
-/* A room reads like a gauge: its icon in a round, then the temperature, then the humidity. */
+/* A room reads like a gauge, inside the footer's Smart Home house: its icon, then the temperature, then the humidity.
+   Each house is as wide as a reading, and its temperature and humidity lines sit level with the readings' value and label lines. */
 .dashboard-home-environment-room {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: calc(var(--inner-space) * .4);
+  inline-size: calc(var(--control-size) * 84 / 44);
   min-inline-size: 0;
-  padding: var(--outer-space);
+}
+
+.dashboard-home-environment-room::before {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(var(--control-size) * -4 / 44);
+  inset-inline: 0;
+  block-size: calc(var(--control-size) * 103 / 44);
   /* The media cards' "Recently added" band colour: the footer colour, or a theme's own band colour. */
   background: var(--dashboard-band-bg, var(--dashboard-footer-bg));
-  border-radius: var(--inner-radius);
+  -webkit-mask: url("../img/dashboard-icons/koti__footer-house.svg") center / 100% 100% no-repeat;
+  mask: url("../img/dashboard-icons/koti__footer-house.svg") center / 100% 100% no-repeat;
+}
+
+.dashboard-home-environment-room > * {
+  position: relative;
 }
 
 .dashboard-home-environment-room-round {
+  box-sizing: border-box;
   display: grid;
   place-items: center;
-  inline-size: var(--control-size);
-  block-size: var(--control-size);
+  block-size: calc(var(--control-size) * 58 / 44);
+  padding-block-start: calc(var(--control-size) * 14 / 44);
+  margin-block-end: calc(var(--inner-space) * .5);
 }
 
 .dashboard-home-environment-room-icon {
@@ -2052,32 +2080,6 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 
 .dashboard-home-environment-room-humidity .koti-icon {
   --icon-size: calc(.65rem * var(--text-scale));
-}
-
-/* One column between the paragraph and the gauges: the paragraph starts where the first gauge's arc does and
-   stops the same distance from the right, so it lines up with the gauges beneath it. The arc box is
-   --control-size * 72/44 wide, drawn 6 of 72 units in from its edge; the gauges are three equal columns. */
-@container home-column (max-width: 33.99rem) {
-  .dashboard-home-environment-forecast {
-    padding-inline: max(0px, calc((100% - 2 * var(--inner-space) * .5) / 6 - var(--control-size) * 30 / 44));
-    text-wrap: pretty;
-  }
-}
-
-/* A wide card: the hero keeps the title row; below it the forecast and rooms are on the left and the six readings
-   on the right, three across, all in the content area. */
-@container home-column (min-width: 34rem) {
-  .dashboard-home .dashboard-home-environment-section {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas: "hero hero" "rooms gauges" "forecast gauges";
-    /* The readings are taller than the rooms and the paragraph together: the paragraph's row takes the extra,
-       so the rooms stay their own height. */
-    grid-template-rows: auto auto 1fr;
-  }
-
-  .dashboard-home-environment-gauges {
-    align-self: center;
-  }
 }
 
 .dashboard-home-environment-metric {

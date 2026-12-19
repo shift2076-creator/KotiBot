@@ -36,9 +36,9 @@ const snapshot = {
 
 const gauges = html => [...html.matchAll(/data-environment-gauge="([a-z_]+)"/g)].map(m => m[1]);
 
-test('the tile runs hero, rooms, forecast, gauges', () => {
+test('the tile runs hero, forecast, rooms, gauges', () => {
   const html = load(snapshot).dashboardHomeEnvironmentLoadingSection();
-  const order = ['metric-hero', 'environment-rooms', 'environment-forecast', 'environment-gauges']
+  const order = ['metric-hero', 'environment-forecast', 'environment-rooms', 'environment-gauges']
     .map(name => html.indexOf(name));
   assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), String(order));
   assert.ok(!html.includes('environment-sky'));
@@ -307,4 +307,13 @@ test('a room is named by its zone, even when two sensors share it', () => {
   ] } }).dashboardHomeEnvironmentLoadingSection();
   const names = [...html.matchAll(/environment-room" role="group" title="([^"]*)"/g)].map(m => m[1]);
   assert.deepEqual(names, ['Living Room', 'Living Room', 'T310 C']);
+});
+
+test('the rooms and readings share one board, and at most six rooms show', () => {
+  const names = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+  const html = load({ indoor: { devices: names.map(n => ({ name: n, zone_name: n, temperature_f: 70, humidity_percent: 40 })) } })
+    .dashboardHomeEnvironmentLoadingSection();
+  assert.match(html, /environment-board">\s*<span class="dashboard-home-environment-rooms">[\s\S]*<span class="dashboard-home-environment-gauges">/);
+  assert.equal([...html.matchAll(/environment-room" role="group"/g)].length, 6);
+  assert.ok(!html.includes('title="G"'));
 });

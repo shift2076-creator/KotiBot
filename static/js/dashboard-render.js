@@ -2674,6 +2674,8 @@ function dashboardHomeEnvironmentGaugesHtml(snapshot, nowSeconds, fuzzy = window
   ].map((gauge) => dashboardHomeEnvironmentGaugeHtml({ ...gauge, fuzzy })).join("");
 }
 
+const DASHBOARD_HOME_ENVIRONMENT_MAX_ROOMS = 6;
+
 function dashboardHomeEnvironmentRoomsHtml(snapshot) {
   const devices = (typeof window.dashboardEnvironmentIndoorDevices === "function"
     ? window.dashboardEnvironmentIndoorDevices(snapshot)
@@ -2689,7 +2691,10 @@ function dashboardHomeEnvironmentRoomsHtml(snapshot) {
   };
 
   const nameOf = (device) => zoneOf(device) || String(device.name || "Sensor");
-  const shown = devices.filter((device) => window.dashboardHomePrefs?.zoneShown?.(nameOf(device)) !== false);
+  // Two rows by three columns at most: six rooms.
+  const shown = devices
+    .filter((device) => window.dashboardHomePrefs?.zoneShown?.(nameOf(device)) !== false)
+    .slice(0, DASHBOARD_HOME_ENVIRONMENT_MAX_ROOMS);
 
   if (!shown.length) return "";
 
@@ -2733,11 +2738,13 @@ function dashboardHomeEnvironmentLoadingSection() {
       })}
         <button class="ui-icon-circle card-tool" type="button" data-dashboard-action="show-environment-settings" title="Weather settings" aria-label="Weather settings"><span class="koti-icon koti-fa-ellipsis-vertical"></span></button>
       </span>
-      ${dashboardHomeEnvironmentRoomsHtml(snapshot)}
       <span class="dashboard-home-environment-forecast">${forecast
         ? dashboardHomeEnvironmentEsc(forecastName ? `${forecastName}: ${forecast}` : forecast)
         : ""}</span>
-      <span class="dashboard-home-environment-gauges">${dashboardHomeEnvironmentGaugesHtml(snapshot, nowSeconds)}</span>
+      <span class="dashboard-home-environment-board">
+        ${dashboardHomeEnvironmentRoomsHtml(snapshot)}
+        <span class="dashboard-home-environment-gauges">${dashboardHomeEnvironmentGaugesHtml(snapshot, nowSeconds)}</span>
+      </span>
     </div>
   `;
 }
