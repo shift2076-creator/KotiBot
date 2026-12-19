@@ -21,7 +21,7 @@ RUN pip install --no-cache-dir -r /tmp/requirements.txt \
 
 # Declared after every slow step so a new commit never invalidates them.
 # Full commit of github.com/shift2076-creator/KotiBot. Change it together with the image tag in the Compose file.
-ARG KOTIBOT_REF=76738f20b3804f0715fe0b9156ccbd6965c531f5
+ARG KOTIBOT_REF=fed1da161475c86f75bed069286e12f511ede768
 
 # Source goes in root-owned and read-only to the service user: KotiBot must never write beneath its source tree.
 # The build fails if KotiBot's requirements.txt at the pinned commit differs from the copy above.
