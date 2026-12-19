@@ -1797,6 +1797,8 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   grid-area: forecast;
   display: block;
   min-block-size: 2.6em;
+  /* Airy: one more --outer-space in from each side (owner, 2026-12-19). */
+  padding-inline: var(--outer-space);
 }
 
 /* The rooms and the six readings are one group, centred in the card: with no rooms the readings sit alone in the middle,

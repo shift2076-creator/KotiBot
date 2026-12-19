@@ -134,6 +134,9 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertIn("window.dashboardHomeEnvironmentTileHtml = dashboardHomeEnvironmentLoadingSection;", JS)
 
 
+    def test_the_paragraph_is_indented_one_space_from_each_side(self):
+        self.assertIn("padding-inline: var(--outer-space);", rule(".dashboard-home-environment-forecast"))
+
     def test_the_tile_has_more_whitespace_than_the_bare_rows_of_other_cards(self):
         start = CSS.index(".dashboard-home .dashboard-home-environment-section {")
         tile = CSS[start:CSS.index("}", start)]
