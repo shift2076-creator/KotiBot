@@ -796,7 +796,7 @@ def register_video_library_routes(app, context):
 
     # Imported here because the sync module imports this one.
     from subsystems.media.video_sync import register_video_sync_routes
-    register_video_sync_routes(app, library)
+    register_video_sync_routes(app, library, security)
 
     def person():
         if security is None:

@@ -77,6 +77,7 @@ class VideoSync:
         self.reserve = library.reserve if reserve is None else reserve
         self._lock = Lock()
         self._uploads = {}
+        self.last_seen = 0
 
     # -- paths --------------------------------------------------------------
 
@@ -307,7 +308,7 @@ class VideoSync:
                 continue
 
 
-def register_video_sync_routes(app, library):
+def register_video_sync_routes(app, library, security=None):
     sync = VideoSync(library)
     app.config["KOTIBOT_VIDEO_SYNC"] = sync
 
@@ -315,6 +316,8 @@ def register_video_sync_routes(app, library):
         # The security gate has already verified the signature; only the one sync device may continue.
         if getattr(g, "kotibot_device_id", "") != SYNC_DEVICE_ID:
             return jsonify({"ok": False, "error": "sync_device_required"}), 403
+
+        sync.last_seen = int(time.time())
 
         try:
             result = work()
@@ -371,3 +374,49 @@ def register_video_sync_routes(app, library):
     def api_videos_sync_trash():
         data = body()
         return answer(lambda: sync.trash(data.get("folder"), data.get("path")))
+
+    # -- the key, for the Videos page (an Admin's signed-in browser, not the helper) ---------------------------
+    # These live at /api/videos/sync-key, outside the device-signed /api/videos/sync/ prefix.
+
+    def admin_answer(work):
+        if security is None or security.dashboard_session_role() != "admin":
+            return jsonify({"ok": False, "error": "admin_required"}), 403
+
+        response = jsonify({"ok": True, **work()})
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    def audit(event):
+        try:
+            security.audit(event, status=200)
+        except Exception:  # an audit failure must not undo or hide the change itself
+            LOGGER.warning("Video sync key audit failed", exc_info=True)
+
+    @app.route("/api/videos/sync-key", methods=["GET"])
+    def api_videos_sync_key_status():
+        return admin_answer(lambda: {**security.device_key_summary(SYNC_DEVICE_ID),
+                                     "lastSeen": sync.last_seen or None})
+
+    @app.route("/api/videos/sync-key", methods=["POST"])
+    def api_videos_sync_key_issue():
+        data = body()
+
+        def issue():
+            issued = security.issue_device_key(SYNC_DEVICE_ID, rotate=bool(data.get("rotate")))
+
+            if issued.get("alreadyIssued"):
+                return {"issued": True, "already": True, "keyID": issued.get("keyID")}
+
+            audit("video_sync_key_issued")
+            return {"issued": True, "already": False, "keyID": issued["keyID"], "secret": issued["secret"]}
+
+        return admin_answer(issue)
+
+    @app.route("/api/videos/sync-key", methods=["DELETE"])
+    def api_videos_sync_key_revoke():
+        def revoke():
+            security.revoke_device_key(SYNC_DEVICE_ID)
+            audit("video_sync_key_revoked")
+            return {"issued": False}
+
+        return admin_answer(revoke)
