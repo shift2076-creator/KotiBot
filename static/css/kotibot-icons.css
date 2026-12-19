@@ -245,6 +245,7 @@
 .koti-fa-image { --koti-icon-url: url("../img/dashboard-icons/fas__image.svg"); }
 .koti-fa-book { --koti-icon-url: url("../img/dashboard-icons/fas__book.svg"); }
 .koti-fa-calendar-days { --koti-icon-url: url("../img/dashboard-icons/fas__calendar-days.svg"); }
+.koti-fa-calendar-plus { --koti-icon-url: url("../img/dashboard-icons/fas__calendar-plus.svg"); }
 .koti-fa-globe { --koti-icon-url: url("../img/dashboard-icons/fas__globe.svg"); }
 .koti-fa-circle { --koti-icon-url: url("../img/dashboard-icons/fas__circle.svg"); }
 .koti-fa-circle-dot { --koti-icon-url: url("../img/dashboard-icons/fas__circle-dot.svg"); }

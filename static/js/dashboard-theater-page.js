@@ -5,30 +5,41 @@
 // the browser never talks to Jellyfin. Everything the routes return is untrusted text: nodes are built with
 // textContent, and the shared parts check every address and picture.
 (function () {
-  const MODES = [["recent", "New"], ["genre", "Genre"], ["decade", "Era"], ["favorites", "Favorites"]];
-  const MODE_ICONS = { recent: "wand-magic-sparkles", genre: "masks-theater", decade: "calendar-days", favorites: "star" };
+  // New and Favorites are switches; Genre and Era each hold a choice ("" is All). Every one narrows the same list.
+  const FILTERS = [["recent", "New"], ["genre", "Genre"], ["decade", "Era"], ["favorites", "Favorites"]];
+  const FILTER_ICONS = { recent: "calendar-plus", genre: "masks-theater", decade: "calendar-days", favorites: "star" };
+  const ALL = "All";
   // Eras by release year, oldest first; a film is in the first era whose last year it does not pass.
   const ERAS = [["Silent", 1929], ["Golden Age", 1959], ["New Hollywood", 1979], ["Modern", Infinity]];
-  const MODE_KEY = "kotibot.theater.filter";
+  const MODE_KEY = "kotibot.theater.filters";
   const MIN_PER = 4;
   const OTHER = "Other";
   const FLOW_MS = 12000;
   const FADE_MS = 350;
   const NO_YEAR = "No year";
 
-  function savedMode() {
-    try {
-      const saved = window.localStorage.getItem(MODE_KEY);
+  const NO_FILTERS = { recent: false, genre: "", decade: "", favorites: false };
 
-      return MODES.some(([key]) => key === saved) ? saved : "genre";
+  function savedFilters() {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(MODE_KEY) || "null");
+
+      if (!saved || typeof saved !== "object") return { ...NO_FILTERS };
+
+      return {
+        recent: saved.recent === true,
+        genre: typeof saved.genre === "string" ? saved.genre : "",
+        decade: typeof saved.decade === "string" ? saved.decade : "",
+        favorites: saved.favorites === true
+      };
     } catch (_) {
-      return "genre";
+      return { ...NO_FILTERS };
     }
   }
 
-  function saveMode(key) {
+  function saveFilters() {
     try {
-      window.localStorage.setItem(MODE_KEY, key);
+      window.localStorage.setItem(MODE_KEY, JSON.stringify(filter));
     } catch (_) {}
   }
 
@@ -36,7 +47,7 @@
   let token = 0;
   let data = null;
   let ui = null;
-  let mode = savedMode();
+  let filter = savedFilters();
   let index = 0;
   let picked = null;
   let spot = null;
@@ -126,7 +137,7 @@
     return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
   }
 
-  // The film being watched: title and year, genres, rating and score, how it looks and sounds, the overview, who made
+  // The film being watched: title and year, genres, the overview, rating and score and how it looks and sounds, who made
   // it, who is in it, how long it runs and how far along they are, and the buttons; its cover sits on the right.
   // Every line keeps its place whether or not it has anything to say, so the hero never moves from film to film.
   function hero(item) {
@@ -142,31 +153,38 @@
 
     if (item.year || item.subtitle) title.appendChild(el("span", "dashboard-home-nowplaying-year", String(item.year || item.subtitle)));
 
-    const facts = line(item.rating ? el("span", "videos-tag", item.rating) : null);
+    const genres = line(el("span", "dashboard-home-nowplaying-year", (item.genres || []).join(", ")));
 
-    facts.classList.add("theater-tags");
+    head.append(title, genres);
+    main.appendChild(head);
+
+    main.appendChild(el("p", "dashboard-home-nowplaying-overview", item.overview || ""));
+
+    // Under the overview, one row of capsules: the rating, the score, then how it looks and sounds; a sound label
+    // carries a speaker.
+    const capsules = group();
+    const tags = line(item.rating ? el("span", "videos-tag", item.rating) : null);
+    const sound = new Set(item.sound || []);
+
+    tags.classList.add("theater-tags");
 
     if (item.score) {
       const score = el("span");
 
       score.append(icon("star"), ` ${item.score.toFixed(1)}`);
-      facts.appendChild(score);
+      tags.appendChild(score);
     }
 
-    const genres = line(el("span", "dashboard-home-nowplaying-year", (item.genres || []).join(", ")));
+    (item.quality || []).forEach(label => {
+      const tag = el("span", "videos-tag");
 
-    head.append(title, genres, facts);
-    main.appendChild(head);
+      if (sound.has(label)) tag.appendChild(icon("volume-high"));
+      tag.append(label);
+      tags.appendChild(tag);
+    });
 
-    const quality = group();
-
-    const tags = line(...(item.quality || []).map(label => el("span", "videos-tag", label)));
-
-    tags.classList.add("theater-tags");
-    quality.appendChild(tags);
-    main.appendChild(quality);
-
-    main.appendChild(el("p", "dashboard-home-nowplaying-overview", item.overview || ""));
+    capsules.appendChild(tags);
+    main.appendChild(capsules);
 
     // The progress bar follows the length on its line, and only a film that has been watched has one.
     const length = runtime(item.runtime_minutes);
@@ -243,27 +261,38 @@
 
   const eraOf = year => ERAS.find(([, last]) => year <= last)[0];
 
-  // Films grouped by category: a film is listed under each of its genres, or under its era.
-  function grouped(films, by = mode) {
-    const rows = new Map();
-    const put = (name, film) => {
-      if (!rows.has(name)) rows.set(name, []);
-      rows.get(name).push(film);
-    };
+  const genresOf = film => (film.genres && film.genres.length ? film.genres : [OTHER]);
 
-    films.forEach(film => {
-      if (by === "genre") {
-        (film.genres && film.genres.length ? film.genres : [OTHER]).forEach(name => put(name, film));
-      } else {
-        const year = Number(film.year);
+  function eraOfFilm(film) {
+    const year = Number(film.year);
 
-        put(Number.isFinite(year) && year > 0 ? eraOf(year) : NO_YEAR, film);
-      }
+    return Number.isFinite(year) && year > 0 ? eraOf(year) : NO_YEAR;
+  }
+
+  // The films that pass every filter that is on: New narrows to the recently added, Favorites to the favourites, and
+  // Genre and Era to the chosen one ("" is All). `skip` leaves one filter out, to see what its choices would hold.
+  function matching(skip = "") {
+    const byId = new Map(data.films.map(film => [film.id, film]));
+    const base = filter.recent && skip !== "recent" ? data.added.map(item => byId.get(item.id) || item) : data.films;
+
+    return base.filter(film => {
+      if (filter.favorites && skip !== "favorites" && !film.favorite) return false;
+      if (filter.genre && skip !== "genre" && !genresOf(film).includes(filter.genre)) return false;
+      if (filter.decade && skip !== "decade" && eraOfFilm(film) !== filter.decade) return false;
+
+      return true;
     });
+  }
+
+  // The names a filter can take, in order: genres A to Z with Other last, eras oldest first with No year last.
+  function choices(by) {
+    const names = new Set();
+
+    data.films.forEach(film => (by === "genre" ? genresOf(film) : [eraOfFilm(film)]).forEach(name => names.add(name)));
 
     const last = by === "genre" ? OTHER : NO_YEAR;
 
-    return [...rows.entries()].sort(([a], [b]) => {
+    return [...names].sort((a, b) => {
       if (a === last || b === last) return a === last ? 1 : -1;
 
       if (by !== "genre") return ERAS.findIndex(([name]) => name === a) - ERAS.findIndex(([name]) => name === b);
@@ -295,27 +324,13 @@
     return node;
   }
 
-  // A random genre for the hero, picked once each time the page opens: its films flow through the hero slowly.
-  function chooseSpot() {
-    if (mode === "recent") return data.added.length ? { kind: "recent", genre: "Recently added", list: data.added, at: 0 } : null;
+  // The hero flows through the films that pass the filters, from a random one each time the page opens.
+  function chooseSpot(random = false) {
+    const list = matching();
 
-    if (mode === "favorites") {
-      const list = favorites();
+    if (!list.length) return null;
 
-      return list.length ? { kind: "favorites", genre: "Favorites", list, at: 0 } : null;
-    }
-
-    const groups = grouped(data.films).filter(([name]) => name !== OTHER && name !== NO_YEAR);
-
-    if (!groups.length) return null;
-
-    const [genre, list] = groups[Math.floor(Math.random() * groups.length)];
-
-    return { kind: mode, genre, list, at: 0 };
-  }
-
-  function favorites() {
-    return data.films.filter(film => film.favorite);
+    return { list, at: random ? Math.floor(Math.random() * list.length) : 0 };
   }
 
   function stopFlow() {
@@ -478,66 +493,55 @@
     }, animate);
   }
 
-  // The hero and the row both follow the category: a genre or decade picked from a filter's arrow.
-  function choose(by, name) {
-    const found = grouped(data.films, by).find(([label]) => label === name);
-
-    if (!found) return;
-
-    mode = by;
-    saveMode(by);
+  // A change to any filter sends the hero and the row through the films that pass them all, and is kept per browser.
+  function refilter(change) {
+    Object.assign(filter, change);
+    saveFilters();
     picked = null;
-    spot = { kind: by, genre: name, list: found[1], at: 0 };
+    spot = chooseSpot();
     draw();
   }
 
-  // The filters are the title row: an icon at the left of each name. Genre and Era carry the chosen category after
-  // their name, in the secondary colour.
+  // The filters are the title row: an icon, then the name or, for Genre and Era, the chosen value ("All" when none)
+  // with an arrow. New and Favorites are switches; a filter that narrows the list is in the secondary colour.
   function filters() {
     const { el, icon } = parts();
     const bar = el("div", "dashboard-activity-filters movies-filters");
 
-    MODES.forEach(([key, label]) => {
+    FILTERS.forEach(([key, label]) => {
+      const menu = key === "genre" || key === "decade";
+      const on = menu ? !!filter[key] : filter[key];
       const choice = el("span", "movies-filter-choice");
-      const chosen = (key === "genre" || key === "decade") && mode === key && spot && spot.kind === key ? spot.genre : "";
-      const button = el("button", `dashboard-activity-filter dashboard-home-nowplaying-title${mode === key ? " active" : ""}${chosen ? " has-value" : ""}`);
-
-      button.append(icon(MODE_ICONS[key]), el("span", "", label));
-
-      if (chosen) button.appendChild(el("span", "theater-filter-value", chosen));
+      const button = el("button", `dashboard-activity-filter dashboard-home-nowplaying-title${on ? " active" : ""}`);
 
       button.type = "button";
-      button.setAttribute("aria-pressed", String(mode === key));
-      button.addEventListener("click", () => {
-        // The filter already showing, with the flow running, has nothing to change; after a cover was picked it
-        // sends the hero through the films again.
-        if (mode === key && !picked) return;
-
-        mode = key;
-        saveMode(key);
-        picked = null;
-        spot = null;
-        draw();
-      });
+      button.append(icon(FILTER_ICONS[key]), el("span", "", menu ? filter[key] || ALL : label));
+      if (menu) button.appendChild(icon("chevron-down"));
       choice.appendChild(button);
 
-      // Genre and Era have an arrow at their right that lists the categories.
-      if (key === "genre" || key === "decade") {
-        const arrow = el("span", "movies-filter-arrow");
+      if (menu) {
+        // The list is the browser's own and covers the whole button, so a press anywhere on it opens the list.
         const select = el("select", "movies-filter-select");
+        const reach = new Set(matching(key).flatMap(film => (key === "genre" ? genresOf(film) : [eraOfFilm(film)])));
 
-        arrow.appendChild(icon("chevron-down"));
-        select.setAttribute("aria-label", `Choose a ${label.toLowerCase()}`);
-        grouped(data.films, key).forEach(([name]) => {
+        button.tabIndex = -1;
+        button.setAttribute("aria-hidden", "true");
+        select.setAttribute("aria-label", label);
+
+        [ALL, ...choices(key)].forEach(name => {
           const option = el("option", "", name);
 
-          option.value = name;
-          option.selected = mode === key && !!spot && spot.kind === key && spot.genre === name;
+          option.value = name === ALL ? "" : name;
+          option.selected = option.value === filter[key];
+          // A choice that no film passes together with the other filters is shown but cannot be picked.
+          option.disabled = name !== ALL && !reach.has(name) && option.value !== filter[key];
           select.appendChild(option);
         });
-        select.addEventListener("change", () => choose(key, select.value));
-        arrow.appendChild(select);
-        choice.appendChild(arrow);
+        select.addEventListener("change", () => refilter({ [key]: select.value }));
+        choice.appendChild(select);
+      } else {
+        button.setAttribute("aria-pressed", String(on));
+        button.addEventListener("click", () => refilter({ [key]: !filter[key] }));
       }
 
       bar.appendChild(choice);
@@ -578,7 +582,7 @@
     const content = [];
 
     // The hero stays put while the rows scroll under it (CSS pins it from tablet width up).
-    if (!spot && !picked) spot = chooseSpot();
+    if (!spot && !picked) spot = chooseSpot(true);
 
     heroBox = parts().el("div", "theater-hero");
     fillHero();

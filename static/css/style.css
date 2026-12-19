@@ -7179,6 +7179,25 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   block-size: calc(var(--dashboard-home-text-line) * 1em * 5);
 }
 
+/* A sound capsule carries a speaker; capsules keep to one line. */
+.dashboard-home-movies .videos-tag {
+  white-space: nowrap;
+}
+
+.dashboard-home-movies .dashboard-home-nowplaying-line .videos-tag .koti-icon {
+  margin-inline-end: .35em;
+}
+
+/* On a phone the capsules wrap, so the row keeps room for three lines and the hero still never moves. */
+@media (max-width: 47.99rem) {
+  .dashboard-home-movies .theater-group .dashboard-home-nowplaying-line.theater-tags {
+    flex-wrap: wrap;
+    row-gap: var(--inner-space);
+    align-content: flex-start;
+    min-block-size: calc((var(--dashboard-home-text-line) * 1em + .3rem) * 3 + var(--inner-space) * 2);
+  }
+}
+
 .dashboard-home-movies .theater-credit-text {
   min-inline-size: 0;
   overflow: hidden;
@@ -7215,12 +7234,8 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   gap: var(--inner-space);
 }
 
-.dashboard-home-movies .movies-filters .dashboard-activity-filter.has-value {
-  color: var(--text);
-}
-
-.dashboard-home-movies .theater-filter-value {
-  color: var(--dashboard-crumb-accent);
+.dashboard-home-movies .movies-filters .dashboard-activity-filter .koti-icon {
+  --icon-size: 1em;
 }
 
 /* The flow's progress runs along the foot of the cover the hero is showing, in the primary teal. */
@@ -7283,23 +7298,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   align-items: center;
 }
 
-.dashboard-home-movies .movies-filter-choice .dashboard-activity-filter {
-  padding-inline-end: 0;
-}
-
-.dashboard-home-movies .movies-filter-arrow {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  padding-inline-end: var(--outer-space);
-  color: inherit;
-}
-
-.dashboard-home-movies .movies-filter-arrow .koti-icon {
-  --icon-size: 1em;
-}
-
-/* The list is the browser's own; it sits over the arrow, invisible, so the arrow is what is seen and pressed. */
+/* The list is the browser's own; it sits over the whole button, invisible, so the button is what is seen and pressed. */
 .dashboard-home-movies .movies-filter-select {
   position: absolute;
   inset: 0;
