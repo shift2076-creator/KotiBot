@@ -1,4 +1,31 @@
 services:
+  syncthing:
+    image: syncthing/syncthing:2.1.7
+    container_name: syncthing
+    hostname: kotibot-syncthing
+    restart: unless-stopped
+    user: 1000:1000
+    env_file:
+    - /srv/pi-server/config/syncthing/syncthing.env
+    environment:
+      STNOUPGRADE: 'true'
+    ports:
+    - 172.18.0.1:8384:8384
+    - 22000:22000/tcp
+    - 22000:22000/udp
+    volumes:
+    - /srv/pi-server/config/syncthing:/var/syncthing/config
+    - /srv/disk3/videos:/folders/videos
+    - /srv/disk3/video-folders:/folders/video-folders
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: '1'
   pocket-id:
     image: ghcr.io/pocket-id/pocket-id:v3.0.0
     container_name: pocket-id
