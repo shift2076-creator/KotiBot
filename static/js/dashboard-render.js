@@ -2685,8 +2685,10 @@ function dashboardHomeEnvironmentGaugesHtml(snapshot, nowSeconds, fuzzy = window
       id: "sun", arc: dashboardHomeEnvironmentArcSvg(0, sky ? dashboardHomeEnvironmentDotSvg(sky.t, night ? "night" : "sun") : ""),
       round: night ? stars : glyph("sun"),
       // The next sunrise or sunset, whichever comes first.
-      value: sky ? dashboardHomeEnvironmentClock(night ? sky.rise : sky.set) : "—",
-      label: sky ? (night ? "Sunrise" : "Sunset") : "Sun"
+      // Fuzzy puts the name and the time in one phrase, like the other readings, and leaves the label empty.
+      value: !sky ? "—" : fuzzy ? `${night ? "Sunrise" : "Sunset"} ${dashboardHomeEnvironmentClock(night ? sky.rise : sky.set)}`
+        : dashboardHomeEnvironmentClock(night ? sky.rise : sky.set),
+      label: fuzzy ? "" : sky ? (night ? "Sunrise" : "Sunset") : "Sun"
     },
     {
       id: "cloud", arc: dashboardHomeEnvironmentCloudSvg(outdoor.cloud_cover_percent, sky ? (night ? "night" : "day") : ""), round: glyph("earth-americas"),

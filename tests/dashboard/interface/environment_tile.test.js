@@ -132,8 +132,20 @@ test('fuzzy words replace the figures and the label, in one short phrase', () =>
   const shown = values(snapshot.outdoor, true, { aqi: 38, label: 'Good' });
   assert.deepEqual([...shown.values.slice(0, 3), shown.values[4]], ['Light rain possible', 'Gentle breeze SW', 'Good air', 'Partly cloudy']);
   assert.equal(shown.values[5], 'Waxing crescent');
-  // The sun keeps its label; the rest say it all in the value.
-  assert.deepEqual(shown.labels, ['', '', '', 'Sun', '', '']);  // no sun times in this snapshot
+  // Every reading says it all in the value, the sun included, so no gauge has a second line.
+  assert.deepEqual(shown.labels, ['', '', '', '', '', '']);
+});
+
+test('fuzzy sun puts the event and its time on one line, like the other readings', () => {
+  const html = (now) => gaugesAt({ cloud_cover_percent: 0 }, now, undefined, true);
+  const sunPart = (now) => html(now).match(/data-environment-gauge="sun"[\s\S]*?>([^<]*)<\/span>\s*<span class="dashboard-home-environment-gauge-label">([^<]*)</);
+  const clock = at => new Date(at * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/i, '');
+  const day = sunPart(sun.sunrise + 3600);
+  assert.equal(day[1], `Sunset ${clock(sun.sunset)}`);
+  assert.equal(day[2], '');
+  const night = sunPart(sun.sunset + 3600);
+  assert.equal(night[1], `Sunrise ${clock(sun.sunrise)}`);
+  assert.equal(night[2], '');
 });
 
 test('the words step up with the readings', () => {
