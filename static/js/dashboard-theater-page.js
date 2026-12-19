@@ -44,7 +44,7 @@
   let heroBox = null;
   let rowSlot = null;
   let bars = [];
-  let swapping = 0;
+  const swaps = new WeakMap();
   const details = new Map();
   let per = MIN_PER;
 
@@ -144,6 +144,8 @@
 
     const facts = line(item.rating ? el("span", "videos-tag", item.rating) : null);
 
+    facts.classList.add("theater-tags");
+
     if (item.score) {
       const score = el("span");
 
@@ -158,7 +160,10 @@
 
     const quality = group();
 
-    quality.appendChild(line(...(item.quality || []).map(label => el("span", "videos-tag", label))));
+    const tags = line(...(item.quality || []).map(label => el("span", "videos-tag", label)));
+
+    tags.classList.add("theater-tags");
+    quality.appendChild(tags);
     main.appendChild(quality);
 
     main.appendChild(el("p", "dashboard-home-nowplaying-overview", item.overview || ""));
@@ -363,20 +368,23 @@
     });
   }
 
-  // A fade out, the change, then a fade in; a newer change takes over one still waiting.
+  // A fade out, the change, then a fade in. A newer change to the same box takes over one still waiting, and every
+  // box counts for itself, so the hero's fade is not cancelled by the row's when both change at once (a new page).
   function fade(box, change, animate) {
-    swapping += 1;
+    const mine = box ? (swaps.get(box) || 0) + 1 : 0;
 
-    const mine = swapping;
+    if (box) swaps.set(box, mine);
 
     if (!animate || !box || typeof setTimeout !== "function") {
       change();
+      // A change that took over a fade must not leave the box faded out.
+      if (box) box.classList.remove("is-leaving");
       return;
     }
 
     box.classList.add("is-leaving");
     setTimeout(() => {
-      if (mine !== swapping || !isOpen()) return;
+      if (mine !== swaps.get(box) || !isOpen()) return;
 
       change();
       setTimeout(() => box.classList.remove("is-leaving"), 40);

@@ -63,7 +63,7 @@ const FILMS = [
   film(5, 'Undated', null, ['Drama']),
 ];
 
-function fixture({ shelf, movies, store = {}, hash = '', painted = true } = {}) {
+function fixture({ shelf, movies, store = {}, hash = '', painted = true, timeouts = null } = {}) {
   const sectionTheater = new FakeNode('section');
   const header = new FakeNode('header');
   const title = new FakeNode('h1');
@@ -94,6 +94,7 @@ function fixture({ shelf, movies, store = {}, hash = '', painted = true } = {}) 
     location: { protocol: 'https:', hostname: '192.168.4.90' },
     document,
     setInterval: fn => { ticks.push(fn); return { unref() {} }; },
+    ...(timeouts ? { setTimeout: fn => { timeouts.push(fn); return 0; } } : {}),
     clearInterval: () => { ticks.length = 0; },
     fetch: async url => {
       calls.push(url);
@@ -424,4 +425,37 @@ test('a film with progress shows Resume, Restart and Remove once its details arr
   await f.open();
   await settle();
   assert.deepEqual(findAll(findAll(f.sectionTheater, 'theater-hero')[0], 'dashboard-home-light-btn').map(text), ['Resume', 'Restart', 'Remove']);
+});
+
+test('turning to a new page of films changes the hero too, and leaves neither it nor the row faded out', async () => {
+  const timeouts = [];
+  const many = Array.from({ length: 12 }, (_, n) => film(n + 1, `Comedy ${n + 1}`, 1990 + n, ['Comedy']));
+  const f = fixture({ shelf: available(), movies: library(many), timeouts });
+  await f.open();
+  const settle = () => { while (timeouts.length) timeouts.shift()(); };
+  const hero = () => findAll(f.sectionTheater, 'theater-hero')[0];
+  const row = () => findAll(f.sectionTheater, 'theater-row')[0];
+  const covers = () => findAll(row(), 'dashboard-home-library-cover').map(node => node.attrs['aria-label']);
+
+  // The hero's title is followed by the year, so both name the film.
+  const shows = n => text(hero()).startsWith(`Comedy ${n}${1989 + n}`);
+  assert.ok(shows(1));
+  const first = covers();
+
+  // The flow steps one film at a time; the sixth film is the first of the second page.
+  for (let step = 0; step < first.length; step += 1) {
+    f.ticks[0]();
+    settle();
+  }
+
+  assert.ok(shows(first.length + 1));
+  assert.notDeepEqual(covers(), first);
+  assert.doesNotMatch(hero().className, /is-leaving/);
+  assert.doesNotMatch(row().className, /is-leaving/);
+});
+
+test('the lines of capsules keep their height whether or not the film has capsules', async () => {
+  const f = fixture({ shelf: available([hero({ rating: '', score: null, quality: [] })]), movies: library([]) });
+  await f.open();
+  assert.equal(findAll(f.sectionTheater, 'theater-tags').length, 2);
 });

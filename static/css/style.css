@@ -7151,6 +7151,13 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   overflow: hidden;
 }
 
+/* A line of capsules is a text line plus the capsule's padding (.15rem above and below, `.videos-tag`), so an empty
+   one keeps that height too: a film without a rating or quality tags no longer moves everything under it. */
+.dashboard-home-movies .dashboard-home-nowplaying-line.theater-tags {
+  min-block-size: calc(var(--dashboard-home-text-line) * 1em + .3rem);
+  align-items: center;
+}
+
 .dashboard-home-movies .theater-title {
   min-inline-size: 0;
   overflow: hidden;
