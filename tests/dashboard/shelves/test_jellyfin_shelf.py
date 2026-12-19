@@ -12,6 +12,7 @@ from subsystems.media.jellyfin_shelf import (
     clean_item_id,
     map_resume_item,
     quality_badges,
+    sound_badges,
     normalize_base_url,
     register_jellyfin_shelf_routes,
 )
@@ -207,6 +208,7 @@ class DetailFieldTests(unittest.TestCase):
         self.assertEqual(item["directors"], ["Denis Villeneuve"])
         self.assertEqual(item["cast"], ["Ryan Gosling", "Harrison Ford", "Ana de Armas", "Sylvia Hoeks", "Robin Wright"])
         self.assertEqual(item["quality"], ["4K", "Dolby Vision", "HDR10", "Dolby Atmos", "7.1"])
+        self.assertEqual(item["sound"], ["Dolby Atmos", "7.1"])
 
     def test_a_favourite_is_marked(self):
         self.assertIs(map_resume_item({**FILM, "UserData": {"IsFavorite": True}})["favorite"], True)
@@ -237,6 +239,9 @@ class DetailFieldTests(unittest.TestCase):
                          ["HLG", "Dolby TrueHD", "7.1"])
         self.assertEqual(quality_badges([audio(Codec="aac", Channels=2)]), ["2.0"])
         self.assertEqual(quality_badges(None), [])
+        self.assertEqual(sound_badges([video(Width=1920, Height=800), audio(Codec="ac3", Channels=6)]), ["Dolby Digital", "5.1"])
+        self.assertEqual(sound_badges([video(Width=1920, Height=800)]), [])
+        self.assertEqual(sound_badges(None), [])
 
     def test_resume_request_asks_for_the_detail_fields(self):
         fake = FakeJellyfin()

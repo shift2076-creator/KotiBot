@@ -211,17 +211,29 @@ def _sound_badges(stream):
     return badges
 
 
-def quality_badges(streams):
-    """Short labels for how a film looks and sounds: 4K, Dolby Vision, Dolby Atmos, 7.1."""
+def _split_badges(streams):
+    """(picture labels, sound labels) for a film's streams."""
     if not isinstance(streams, list):
-        return []
+        return [], []
 
     streams = [stream for stream in streams if isinstance(stream, dict)]
     video = next((s for s in streams if s.get("Type") == "Video"), None)
     audio = [s for s in streams if s.get("Type") == "Audio"]
     sound = next((s for s in audio if s.get("IsDefault")), audio[0] if audio else None)
 
-    return (_picture_badges(video) if video else []) + (_sound_badges(sound) if sound else [])
+    return (_picture_badges(video) if video else []), (_sound_badges(sound) if sound else [])
+
+
+def quality_badges(streams):
+    """Short labels for how a film looks and sounds: 4K, Dolby Vision, Dolby Atmos, 7.1."""
+    picture, sound = _split_badges(streams)
+
+    return picture + sound
+
+
+def sound_badges(streams):
+    """Only the sound labels of quality_badges, so the page can mark them with a speaker."""
+    return _split_badges(streams)[1]
 
 
 def _detail_fields(raw):
@@ -240,6 +252,7 @@ def _detail_fields(raw):
         "directors": _names(raw.get("People"), "Director", DIRECTOR_LIMIT),
         "cast": _names(raw.get("People"), "Actor", CAST_LIMIT),
         "quality": quality_badges(raw.get("MediaStreams")),
+        "sound": sound_badges(raw.get("MediaStreams")),
         "favorite": bool(user_data.get("IsFavorite")),
     }
 
