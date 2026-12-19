@@ -2070,6 +2070,9 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   .dashboard-home .dashboard-home-environment-section {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas: "hero hero" "rooms gauges" "forecast gauges";
+    /* The readings are taller than the rooms and the paragraph together: the paragraph's row takes the extra,
+       so the rooms stay their own height. */
+    grid-template-rows: auto auto 1fr;
   }
 
   .dashboard-home-environment-gauges {

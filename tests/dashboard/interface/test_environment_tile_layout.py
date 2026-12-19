@@ -26,6 +26,7 @@ class EnvironmentTileLayout(unittest.TestCase):
         wide = wide[:wide.index("\n}\n")]
         self.assertIn('grid-template-areas: "hero hero" "rooms gauges" "forecast gauges";', wide)
         self.assertIn("grid-template-columns: repeat(2, minmax(0, 1fr));", wide)
+        self.assertIn("grid-template-rows: auto auto 1fr;", wide)
 
     def test_each_round_holds_its_icon_under_its_arc_with_no_circle(self):
         body = rule(".dashboard-home-environment-round")
