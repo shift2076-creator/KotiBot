@@ -34,6 +34,8 @@ DEVICE_SIGNED_PATHS = {
 DEVICE_SIGNED_PREFIXES = (
     '/api/camera-talk/client/',
     '/api/voice/client/',
+    # The Videos sync helper on another computer; each handler accepts only the device ID "video-sync".
+    '/api/videos/sync/',
 )
 
 # Contact sync apps have no dashboard session; every route here checks the
@@ -113,6 +115,7 @@ CONTACTS_IMPORT_PATH = '/api/contacts/import'
 CONTACTS_IMPORT_BODY_LIMIT = 32 * 1024 * 1024
 # A video is uploaded in pieces of at most 8 MiB, under Cloudflare's per-request cap.
 VIDEO_CHUNK_PREFIX = '/api/videos/uploads/'
+VIDEO_SYNC_CHUNK_PREFIX = '/api/videos/sync/uploads/'
 VIDEO_CHUNK_BODY_LIMIT = 8 * 1024 * 1024
 
 
@@ -219,7 +222,7 @@ def request_body_limit(path):
     if path == CONTACTS_IMPORT_PATH:
         return CONTACTS_IMPORT_BODY_LIMIT
 
-    if path.startswith(VIDEO_CHUNK_PREFIX):
+    if path.startswith((VIDEO_CHUNK_PREFIX, VIDEO_SYNC_CHUNK_PREFIX)):
         return VIDEO_CHUNK_BODY_LIMIT
 
     if request.is_json:

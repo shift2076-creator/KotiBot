@@ -794,6 +794,10 @@ def register_video_library_routes(app, context):
 
     app.config["KOTIBOT_VIDEO_LIBRARY"] = library
 
+    # Imported here because the sync module imports this one.
+    from subsystems.media.video_sync import register_video_sync_routes
+    register_video_sync_routes(app, library)
+
     def person():
         if security is None:
             return "", False
