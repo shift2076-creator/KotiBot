@@ -36,6 +36,8 @@
 
   const open = [];
   let shown = "";
+  // The page Settings was opened from, so the X in the header can go back to it.
+  let from = "";
 
   const element = id => document.getElementById(id);
   const popupOpen = () => document.querySelector(".modal:not(.settings-page):not([hidden])");
@@ -72,6 +74,21 @@
 
     window.syncDashboardPageHeader?.();
     window.renderDashboardAside?.();
+  }
+
+  // The header's Settings button is an X while a settings page is open.
+  function syncCloseButton() {
+    const button = document.querySelector('#dashboardHeader .dashboard-header-tools [data-dashboard-action="aside-show-settings"]');
+    if (!button) return;
+
+    const closing = Boolean(document.body.dataset.settingsPage);
+    const icon = button.querySelector(".koti-icon");
+    const name = button.querySelector(".smart-home-filter-label");
+
+    icon?.classList.toggle("koti-fa-xmark", closing);
+    icon?.classList.toggle("koti-fa-gear", !closing);
+    if (name) name.textContent = closing ? "Close" : "Settings";
+    button.setAttribute("aria-label", closing ? "Close Settings" : "Settings");
   }
 
   // Keeps the open pages in the order they were shown. Read from the windows themselves, so it is right
@@ -135,6 +152,17 @@
     ids.forEach(id => window[PAGES[id][2]]?.());
   }
 
+  // The X: closes every settings page and goes back to the page Settings was opened from.
+  function close() {
+    const back = from;
+
+    from = "";
+    closeAll();
+
+    // After the dashboard has put its own header and footer back, which the closing pages trigger.
+    if (back === "theater") Promise.resolve().then(() => window.showTheaterPage?.());
+  }
+
   function goTo(target) {
     if (target === ROOT) {
       closeAll();
@@ -148,6 +176,20 @@
     const parent = element(target);
     if (parent) parent.hidden = false;
   }
+
+  // Runs before every other click handler, the Theater page's included, which closes itself on Settings.
+  window.addEventListener("click", event => {
+    const el = event.target.closest?.('[data-dashboard-action="aside-show-settings"]');
+    if (!el) return;
+
+    if (!document.body.dataset.settingsPage) {
+      from = document.body.dataset.theaterOpen ? "theater" : "";
+    } else if (el.closest(".dashboard-header-tools")) {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    }
+  }, true);
 
   // Runs before the dashboard's own click handling.
   document.addEventListener("click", event => {
@@ -167,6 +209,9 @@
   new MutationObserver(records => {
     records.forEach(record => record.addedNodes.forEach(adopt));
   }).observe(document.body, { childList: true });
+
+  new MutationObserver(syncCloseButton).observe(document.body, { attributes: true, attributeFilter: ["data-settings-page"] });
+  syncCloseButton();
 
   new MutationObserver(() => {
     if (shown) sync();
