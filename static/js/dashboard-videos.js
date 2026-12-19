@@ -49,10 +49,11 @@
     refresh: savedRefresh(), view: "theater", filter: "all", query: "", folder: savedFolder(), camera: "", limit: LIMIT,
     catalog: null, dupes: null, recordings: null, adding: false, kind: "movies", menu: false, sync: null
   };
+  const PARALLEL = 3;
   const queue = [];
   let root = null;
   let ui = {};
-  let uploading = false;
+  let sending = 0;
   let pollTimer = null;
   let syncTimer = null;
 
@@ -281,26 +282,32 @@
     }
   }
 
-  async function runQueue() {
-    if (uploading) return;
-    uploading = true;
-
-    let item;
-    while ((item = queue.find(entry => !entry.done))) {
-      try {
-        await sendFile(item);
-        item.status = item.cancelled ? "Cancelled" : "Added";
-      } catch (error) {
-        item.status = error.message;
-        if (item.id) api(`/uploads/${item.id}`, { method: "DELETE" }).catch(() => {});
-      }
-
-      item.done = true;
-      renderQueue();
-      if (isOpen() && state.view === "theater") await refreshTheater();
+  // Up to PARALLEL files go at once (the server allows 4 per person; one is left free for a second tab).
+  async function sendQueued(item) {
+    try {
+      await sendFile(item);
+      item.status = item.cancelled ? "Cancelled" : "Added";
+    } catch (error) {
+      item.status = error.message;
+      if (item.id) api(`/uploads/${item.id}`, { method: "DELETE" }).catch(() => {});
     }
 
-    uploading = false;
+    item.done = true;
+    renderQueue();
+    if (isOpen() && state.view === "theater") await refreshTheater();
+  }
+
+  function runQueue() {
+    let item;
+
+    while (sending < PARALLEL && (item = queue.find(entry => !entry.done && !entry.started))) {
+      item.started = true;
+      sending += 1;
+      sendQueued(item).finally(() => {
+        sending -= 1;
+        runQueue();
+      });
+    }
   }
 
   function renderQueue() {
@@ -993,6 +1000,6 @@
   }
 
   window.addEventListener("beforeunload", event => {
-    if (uploading) event.preventDefault();
+    if (sending) event.preventDefault();
   });
 })();

@@ -1,3 +1,4 @@
+import re
 import unittest
 from pathlib import Path
 
@@ -86,6 +87,16 @@ class PageWiringTests(unittest.TestCase):
         self.assertIn("queue.findIndex(entry => !entry.done)", page)
         self.assertIn("queue.slice(first, first + 8)", page)
         self.assertIn("of ${queue.length} done", page)
+
+    def test_uploads_run_a_few_at_a_time_below_the_servers_limit(self):
+        page = self.read("static/js/dashboard-videos.js")
+        library = self.read("subsystems/media/video_library.py")
+        limit = int(re.search(r"^MAX_UPLOADS_PER_PERSON = (\d+)", library, re.M).group(1))
+        parallel = int(re.search(r"const PARALLEL = (\d+);", page).group(1))
+        self.assertGreater(parallel, 1)
+        self.assertLess(parallel, limit)
+        self.assertIn("sending < PARALLEL", page)
+        self.assertIn("entry => !entry.done && !entry.started", page)
 
 
 if __name__ == "__main__":
