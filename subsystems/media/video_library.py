@@ -793,6 +793,9 @@ def register_video_library_routes(app, context):
         )
 
     app.config["KOTIBOT_VIDEO_LIBRARY"] = library
+    from subsystems.media.video_syncthing import URL_ENVIRONMENT as SYNCTHING_ENVIRONMENT, Syncthing
+
+    syncthing = context.get("syncthing") or Syncthing(os.environ.get(SYNCTHING_ENVIRONMENT, ""))
 
     def person():
         if security is None:
@@ -868,3 +871,36 @@ def register_video_library_routes(app, context):
     @app.route("/api/videos/recordings/<recording_id>", methods=["DELETE"])
     def api_videos_recording_delete(recording_id):
         return answer(lambda email, admin: library.delete_recording(recording_id), admin_only=True)
+
+    @app.route("/api/videos/syncthing", methods=["GET"])
+    def api_videos_syncthing():
+        def status(email, admin):
+            if not syncthing.ready:
+                return {"syncthing": {"ready": False}}
+
+            return {"syncthing": {"ready": True, **syncthing.status(library._folder(request.args.get("folder", ""))["id"])}}
+
+        return answer(status, admin_only=True)
+
+    @app.route("/api/videos/syncthing/devices", methods=["POST"])
+    def api_videos_syncthing_accept():
+        data = body()
+        return answer(lambda email, admin: syncthing.accept(str(data.get("id") or ""), data.get("name")), admin_only=True)
+
+    @app.route("/api/videos/syncthing/folders/<folder_id>", methods=["POST"])
+    def api_videos_syncthing_link(folder_id):
+        data = body()
+
+        def link(email, admin):
+            folder = library._folder(folder_id)
+
+            if not folder:
+                raise VideoError("folder_not_found", 404)
+
+            syncthing.link(folder["id"], folder["path"], folder["name"], str(data.get("device") or ""))
+
+        return answer(link, admin_only=True)
+
+    @app.route("/api/videos/syncthing/folders/<folder_id>", methods=["DELETE"])
+    def api_videos_syncthing_unlink(folder_id):
+        return answer(lambda email, admin: syncthing.unlink(folder_id), admin_only=True)

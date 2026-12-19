@@ -305,6 +305,7 @@ services:
       KOTIBOT_PHOTOS_URL: http://172.18.0.1:8002
       KOTIBOT_WIKI_URL: http://172.18.0.1:8004
       KOTIBOT_VIDEO_ROOTS: /library/videos=/media/videos,/library/folders=/media/folders
+      KOTIBOT_SYNCTHING_URL: http://172.18.0.1:8384
       KOTIBOT_PEOPLE_CONFIG: /people/native.json
       KOTIBOT_PEOPLE_FOLDER: /data/kotibot-people
       KOTIBOT_JOIN_ORIGIN: https://192.168.4.90:8449

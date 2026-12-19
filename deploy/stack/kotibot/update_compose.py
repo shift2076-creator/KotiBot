@@ -52,6 +52,8 @@ ENVIRONMENT = [
     ('KOTIBOT_WIKI_URL', 'http://172.18.0.1:8004'),
     # Videos page: each pair is "folder in KotiBot=the same folder in Jellyfin". New folders go under the second.
     ('KOTIBOT_VIDEO_ROOTS', '/library/videos=/media/videos,/library/folders=/media/folders'),
+    # Videos page Sync to folder: Syncthing's web address, on the Compose bridge only. Its API key is the credential syncthing-api-key.
+    ('KOTIBOT_SYNCTHING_URL', 'http://172.18.0.1:8384'),
 ]
 # Mounts another service needs for a KotiBot feature.
 SHARED = [
