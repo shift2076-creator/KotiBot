@@ -2366,7 +2366,7 @@ function dashboardHomeEnvironmentMetricHtml(metric = {}) {
   `;
 }
 
-// The Home weather tile: hero, forecast paragraph, six gauges, then the rooms.
+// The Home weather tile: hero, the rooms, forecast paragraph, then six gauges.
 const DASHBOARD_HOME_ENVIRONMENT_DAY = 86400;
 const DASHBOARD_HOME_ENVIRONMENT_ARC_STEP = 300;
 // A cloud takes this long to cross the arc from the left end to the right.
@@ -2525,36 +2525,6 @@ function dashboardHomeEnvironmentCloudSvg(percent, track = "") {
 function dashboardHomeEnvironmentResumeDrift(slot, nowSeconds = Date.now() / 1000) {
   const drift = slot?.querySelector?.(".dashboard-home-environment-drift");
   if (drift) drift.style.animationDelay = `-${(nowSeconds % DASHBOARD_HOME_ENVIRONMENT_DRIFT_SECONDS).toFixed(1)}s`;
-}
-
-// A room name that would be cut short ("Master Bedr…") sends every room to its own row, where each name has the
-// whole width. Measured with the rooms in two columns, so a card that grows wide again returns to two.
-function dashboardHomeEnvironmentFitRooms(slot) {
-  const rooms = slot?.querySelector?.(".dashboard-home-environment-rooms");
-
-  if (!rooms) return;
-
-  rooms.classList.remove("is-stacked");
-
-  const cut = Array.from(rooms.querySelectorAll(".dashboard-home-environment-room-name"))
-    .some(name => name.scrollWidth > name.clientWidth);
-
-  if (cut) rooms.classList.add("is-stacked");
-}
-
-// Looks again whenever the tile's width changes; one observer for the life of the slot, no polling.
-function dashboardHomeEnvironmentWatchRooms(slot) {
-  if (!slot || slot.__dashboardHomeRoomsWatch || typeof ResizeObserver !== "function") return;
-
-  let width = slot.clientWidth;
-
-  slot.__dashboardHomeRoomsWatch = new ResizeObserver(() => {
-    if (slot.clientWidth === width) return;
-
-    width = slot.clientWidth;
-    dashboardHomeEnvironmentFitRooms(slot);
-  });
-  slot.__dashboardHomeRoomsWatch.observe(slot);
 }
 
 // A black or white canopy (by theme) on a brown handle. Shapes: Font Awesome Free 6.7.2 "umbrella",
@@ -2728,9 +2698,8 @@ function dashboardHomeEnvironmentRoomsHtml(snapshot) {
     const match = DASHBOARD_HOME_ENVIRONMENT_ROOM_ICONS.find(([pattern]) => pattern.test(name));
 
     return `
-      <span class="dashboard-home-environment-room">
-        <span class="koti-icon ${match ? match[1] : "koti-fa-temperature-half"} dashboard-home-environment-room-icon" aria-hidden="true"></span>
-        <span class="dashboard-home-environment-room-name">${dashboardHomeEnvironmentEsc(name)}</span>
+      <span class="dashboard-home-environment-room" role="group" title="${dashboardHomeEnvironmentEscAttr(name)}" aria-label="${dashboardHomeEnvironmentEscAttr(name)}">
+        <span class="dashboard-home-environment-room-round"><span class="koti-icon ${match ? match[1] : "koti-fa-temperature-half"} dashboard-home-environment-room-icon" aria-hidden="true"></span></span>
         <span class="dashboard-home-environment-room-temp">${dashboardHomeEnvironmentText(device.temperature_f, "°")}</span>
         <span class="dashboard-home-environment-room-humidity"><span class="koti-icon koti-fa-droplet" aria-hidden="true"></span>${dashboardHomeEnvironmentText(device.humidity_percent, "%")}</span>
       </span>
@@ -2764,11 +2733,11 @@ function dashboardHomeEnvironmentLoadingSection() {
       })}
         <button class="ui-icon-circle card-tool" type="button" data-dashboard-action="show-environment-settings" title="Weather settings" aria-label="Weather settings"><span class="koti-icon koti-fa-ellipsis-vertical"></span></button>
       </span>
+      ${dashboardHomeEnvironmentRoomsHtml(snapshot)}
       <span class="dashboard-home-environment-forecast">${forecast
         ? dashboardHomeEnvironmentEsc(forecastName ? `${forecastName}: ${forecast}` : forecast)
         : ""}</span>
       <span class="dashboard-home-environment-gauges">${dashboardHomeEnvironmentGaugesHtml(snapshot, nowSeconds)}</span>
-      ${dashboardHomeEnvironmentRoomsHtml(snapshot)}
     </div>
   `;
 }
@@ -3002,10 +2971,7 @@ window.renderDashboardHome = function () {
     weatherSlot.innerHTML = weatherMarkup;
     weatherSlot.__dashboardHomeWeatherMarkup = weatherMarkup;
     dashboardHomeEnvironmentResumeDrift(weatherSlot);
-    dashboardHomeEnvironmentFitRooms(weatherSlot);
   }
-
-  dashboardHomeEnvironmentWatchRooms(weatherSlot);
 
   if (!syncDashboardHomeFoundSection(homeControls, S.currentClients || [])) {
     setTimeout(() => {

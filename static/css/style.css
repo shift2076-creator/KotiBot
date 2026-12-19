@@ -1716,7 +1716,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 .dashboard-home .dashboard-home-environment-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "hero" "forecast" "gauges" "rooms";
+  grid-template-areas: "hero" "rooms" "forecast" "gauges";
   gap: var(--outer-space);
   /* Airier than the other cards' bare rows: twice the usual room between parts, and above and below (owner, 2026-12-17). */
   row-gap: calc(var(--outer-space) * 2);
@@ -2012,19 +2012,16 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 .dashboard-home-environment-rooms {
   grid-area: rooms;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--control-size) * 1.9), 1fr));
   gap: calc(var(--outer-space) * .75);
 }
 
-/* A room name that would be cut short drops every room into its own row (set by the tile's script). */
-.dashboard-home-environment-rooms.is-stacked {
-  grid-template-columns: minmax(0, 1fr);
-}
-
+/* A room reads like a gauge: its icon in a round, then the temperature, then the humidity. */
 .dashboard-home-environment-room {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: calc(var(--inner-space) * .75);
+  gap: calc(var(--inner-space) * .4);
   min-inline-size: 0;
   padding: var(--outer-space);
   /* The media cards' "Recently added" band colour: the footer colour, or a theme's own band colour. */
@@ -2032,34 +2029,29 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   border-radius: var(--inner-radius);
 }
 
-.dashboard-home-environment-room-icon {
-  --icon-size: calc(1.15rem * var(--text-scale));
+.dashboard-home-environment-room-round {
+  display: grid;
+  place-items: center;
+  inline-size: var(--control-size);
+  block-size: var(--control-size);
 }
 
-.dashboard-home-environment-room-name {
-  flex: 1;
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.dashboard-home-environment-room-icon {
+  --icon-size: var(--circle-glyph-size);
+}
+
+.dashboard-home-environment-room-temp {
+  --dashboard-home-text-weight: 700;
 }
 
 .dashboard-home-environment-room-humidity {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: calc(var(--inner-space) * .4);
-  min-inline-size: 3.2em;
 }
 
 .dashboard-home-environment-room-humidity .koti-icon {
   --icon-size: calc(.65rem * var(--text-scale));
-}
-
-@container home-column (max-width: 28rem) {
-  .dashboard-home-environment-rooms {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* One column between the paragraph and the gauges: the paragraph starts where the first gauge's arc does and
@@ -2077,15 +2069,11 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 @container home-column (min-width: 34rem) {
   .dashboard-home .dashboard-home-environment-section {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas: "hero hero" "forecast gauges" "rooms gauges";
+    grid-template-areas: "hero hero" "rooms gauges" "forecast gauges";
   }
 
   .dashboard-home-environment-gauges {
     align-self: center;
-  }
-
-  .dashboard-home-environment-rooms {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -7506,7 +7494,6 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   .dashboard-home-environment-forecast,
   .dashboard-home-environment-gauge-value,
   .dashboard-home-environment-gauge-label,
-  .dashboard-home-environment-room-name,
   .dashboard-home-environment-room-temp,
   .dashboard-home-environment-room-humidity
 ) {

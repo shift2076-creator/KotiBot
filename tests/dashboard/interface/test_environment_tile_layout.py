@@ -24,8 +24,8 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertIn("grid-template-columns: repeat(3, minmax(0, 1fr));", rule(".dashboard-home-environment-gauges"))
         wide = CSS[CSS.index("@container home-column (min-width: 34rem) {\n  .dashboard-home .dashboard-home-environment-section"):]
         wide = wide[:wide.index("\n}\n")]
-        self.assertIn('grid-template-areas: "hero hero" "forecast gauges" "rooms gauges";', wide)
-        self.assertIn("grid-template-columns: minmax(0, 1fr);", wide)
+        self.assertIn('grid-template-areas: "hero hero" "rooms gauges" "forecast gauges";', wide)
+        self.assertIn("grid-template-columns: repeat(2, minmax(0, 1fr));", wide)
 
     def test_each_round_holds_its_icon_under_its_arc_with_no_circle(self):
         body = rule(".dashboard-home-environment-round")
@@ -59,6 +59,9 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertIn("padding: var(--outer-space);", room)
         self.assertIn("border-radius: var(--inner-radius);", room)
         self.assertIn("gap: calc(var(--outer-space) * .75);", rule(".dashboard-home-environment-rooms"))
+        self.assertIn("flex-direction: column;", room)
+        self.assertIn("inline-size: var(--control-size);", rule(".dashboard-home-environment-room-round"))
+        self.assertIn("--dashboard-home-text-weight: 700;", rule(".dashboard-home-environment-room-temp"))
         self.assertNotIn("padding-block-end: 0;", rule(".dashboard-home .dashboard-home-environment-section"))
 
     def test_the_rings_take_their_colour_from_the_reading(self):
@@ -141,10 +144,6 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertIn("gap: calc(var(--outer-space) * 1.5) calc(var(--inner-space) * .5);", CSS[start:CSS.index("}", start)])
         start = CSS.index(".dashboard-home-environment-rooms {")
         self.assertIn("gap: calc(var(--outer-space) * .75);", CSS[start:CSS.index("}", start)])
-
-    def test_rooms_stack_into_rows_when_a_name_is_cut_short(self):
-        start = CSS.index(".dashboard-home-environment-rooms.is-stacked {")
-        self.assertIn("grid-template-columns: minmax(0, 1fr);", CSS[start:CSS.index("}", start)])
 
 
 if __name__ == "__main__":

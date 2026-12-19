@@ -36,9 +36,9 @@ const snapshot = {
 
 const gauges = html => [...html.matchAll(/data-environment-gauge="([a-z_]+)"/g)].map(m => m[1]);
 
-test('the tile runs hero, forecast, gauges, rooms', () => {
+test('the tile runs hero, rooms, forecast, gauges', () => {
   const html = load(snapshot).dashboardHomeEnvironmentLoadingSection();
-  const order = ['metric-hero', 'environment-forecast', 'environment-gauges', 'environment-rooms']
+  const order = ['metric-hero', 'environment-rooms', 'environment-forecast', 'environment-gauges']
     .map(name => html.indexOf(name));
   assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), String(order));
   assert.ok(!html.includes('environment-sky'));
@@ -239,24 +239,6 @@ test('a rebuilt tile resumes the crossing where the clock has it', () => {
   ctx.dashboardHomeEnvironmentResumeDrift({ querySelector: () => null }, 5);
 });
 
-test('rooms drop into rows when a name is cut short, and go back to two columns when none is', () => {
-  const ctx = load({});
-  const marks = new Set();
-  const room = (scrollWidth, clientWidth) => ({ scrollWidth, clientWidth });
-  let names = [room(80, 80), room(120, 100)];
-  const rooms = {
-    classList: { add: name => marks.add(name), remove: name => marks.delete(name) },
-    querySelectorAll: () => names,
-  };
-  const slot = { querySelector: selector => (selector === '.dashboard-home-environment-rooms' ? rooms : null) };
-  ctx.dashboardHomeEnvironmentFitRooms(slot);
-  assert.ok(marks.has('is-stacked'));
-  names = [room(80, 80), room(90, 100)];
-  ctx.dashboardHomeEnvironmentFitRooms(slot);
-  assert.ok(!marks.has('is-stacked'));
-  ctx.dashboardHomeEnvironmentFitRooms({ querySelector: () => null });
-});
-
 test('the sun gauge reads day or night, on the next day too', () => {
   const sky = load().dashboardHomeEnvironmentSky;
   const noon = (sun.sunrise + sun.sunset) / 2;
@@ -308,11 +290,21 @@ test('the moon phase follows the mean cycle', () => {
   assert.equal(moon(Date.UTC(2026, 11, 30) / 1000).label, 'Waning');
 });
 
+test('a room shows its icon, then the temperature, then the humidity, and its name only as a title', () => {
+  const html = load({ indoor: { devices: [{ name: 'T310', zone_name: 'Kitchen', temperature_f: 71, humidity_percent: 44 }] } })
+    .dashboardHomeEnvironmentLoadingSection();
+  const room = html.slice(html.indexOf('environment-room"'));
+  const order = ['room-round', 'koti-fa-kitchen-set', 'room-temp">71°', 'room-humidity', '44%'].map(text => room.indexOf(text));
+  assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), String(order));
+  assert.ok(room.includes('title="Kitchen" aria-label="Kitchen"'));
+  assert.ok(!html.includes('environment-room-name'));
+});
+
 test('a room is named by its zone, even when two sensors share it', () => {
   const room = (name, zone_name) => ({ name, zone_name, temperature_f: 70, humidity_percent: 40 });
   const html = load({ indoor: { devices: [
     room('T310 A', 'Living Room'), room('T310 B', 'Living Room'), room('T310 C', 'Unassigned')
   ] } }).dashboardHomeEnvironmentLoadingSection();
-  const names = [...html.matchAll(/environment-room-name">([^<]*)</g)].map(m => m[1]);
+  const names = [...html.matchAll(/environment-room" role="group" title="([^"]*)"/g)].map(m => m[1]);
   assert.deepEqual(names, ['Living Room', 'Living Room', 'T310 C']);
 });
