@@ -48,7 +48,7 @@ class HomeBackgroundTests(unittest.TestCase):
         self.assertIn(':root[data-shade="light"] :is(.dashboard-standard-header, .dashboard-aside) {', light)
 
     def test_recently_added_is_a_footer_coloured_band_with_no_line_above(self):
-        band = self.style[self.style.index("\n.dashboard-home .dashboard-home-recent {"):]
+        band = self.style[self.style.index("\n.dashboard-home .dashboard-home-recent,\n.videos-page .videos-band {"):]
         self.assertIn("background: var(--dashboard-band-bg, var(--dashboard-footer-bg, var(--dashboard-aside-bg)));",
                       band[:band.index("}")])
         self.assertNotIn("dashboard-home-library-rule", self.style)
@@ -59,7 +59,7 @@ class HomeBackgroundTests(unittest.TestCase):
     def test_the_media_cards_share_one_vertical_spacing(self):
         shared = self.style[self.style.index(":is(.dashboard-home-library-section, [data-home-media-shelf]) {"):]
         self.assertIn("padding-block-end: calc(var(--outer-space) * 2);", shared[:shared.index("}")])
-        band = self.style[self.style.index("\n.dashboard-home .dashboard-home-recent {"):]
+        band = self.style[self.style.index("\n.dashboard-home .dashboard-home-recent,\n.videos-page .videos-band {"):]
         self.assertIn("padding: calc(var(--outer-space) * 2) var(--cover-inset);", band[:band.index("}")])
         for rule in (".dashboard-home-media-section.dashboard-home-library-section {",
                      ".dashboard-home-media-section[data-home-media-shelf] {"):

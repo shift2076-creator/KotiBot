@@ -41,11 +41,44 @@ class PageWiringTests(unittest.TestCase):
                      "clip", "short", "trailer", "sample", "other"):
             self.assertIn(f"Title (Year)-{kind}.mkv", page)
         self.assertIn("Title (Year) - part a.mkv", page)
-        self.assertIn('node("span", "videos-pill-sub", folder.path || "")', page)
+        self.assertIn('node("span", "videos-pill-sub", folder?.path || "")', page)
         head = css[css.index(".videos-head > .koti-icon {"):]
         self.assertIn("color: var(--text);", head[:head.index("}")])
-        drop = css[css.index(".videos-drop > .koti-icon {"):]
-        self.assertIn("color: var(--text);", drop[:drop.index("}")])
+
+    def test_one_window_with_a_folder_menu_whole_window_drop_and_no_new_css(self):
+        page = self.read("static/js/dashboard-videos.js")
+        css = self.read("static/css/style.css")
+        # One card; no Add videos, Jellyfin folders or Catalog cards and no drop box.
+        self.assertEqual(page.count('node("section", "videos-card")'), 2)  # the window, and card() for the Security view
+        for gone in ('card("koti-fa-plus", "Add videos")', '"Jellyfin folders"', 'card("koti-fa-clapperboard", "Catalog")',
+                     "Drag videos here", "videos-drop"):
+            self.assertNotIn(gone, page)
+        self.assertIn('button("videos-pill", "Upload videos"', page)
+        # The title is a menu built from the existing Save to pills and the existing hidden-able list.
+        self.assertIn('node("div", "videos-names-more")', page)
+        self.assertIn('"Add directory"', page)
+        # The whole window takes dropped files and shows the existing highlight.
+        self.assertIn('win.addEventListener("drop"', page)
+        self.assertIn(".videos-card.is-over {\n  box-shadow: var(--btn-hover-glow);", css)
+        self.assertNotIn(".videos-drop", css)
+        # The search sits in the footer-coloured band, reusing the Home band's rule.
+        self.assertIn(".dashboard-home .dashboard-home-recent,\n.videos-page .videos-band {", css)
+        self.assertIn('icon("koti-fa-magnifying-glass")', page)
+        # The only new class names are reused ones: every class the new code puts on a node already has a rule.
+        for name in ("videos-card", "videos-head", "videos-body", "videos-pill", "videos-pill-path", "videos-pill-label",
+                     "videos-pill-sub", "videos-pills", "videos-option", "videos-names", "videos-names-more",
+                     "videos-search", "videos-filters", "videos-list", "videos-queue", "videos-band", "videos-muted",
+                     "videos-keep"):
+            self.assertIn("." + name, css, name)
+
+    def test_sync_is_admin_only_and_talks_only_to_the_syncthing_routes(self):
+        page = self.read("static/js/dashboard-videos.js")
+        self.assertIn("ui.syncOption.hidden = !admin;", page)
+        self.assertIn("state.catalog?.admin", page)
+        for route in ('"/syncthing/devices"', "`/syncthing/folders/${state.folder}`", "/syncthing?folder="):
+            self.assertIn(route, page)
+        self.assertNotIn("8384", page)
+        self.assertNotIn("api-key", page.lower())
 
 
 if __name__ == "__main__":

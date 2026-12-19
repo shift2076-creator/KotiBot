@@ -26,7 +26,13 @@
     not_your_upload: "Only an Admin can delete this video.",
     skip_list_not_writable: "Not deleted: the nightly job could not be told to skip it.",
     too_many_uploads: "Too many uploads at once.",
-    video_not_found: "That video is no longer there."
+    video_not_found: "That video is no longer there.",
+    syncthing_unavailable: "Syncthing did not answer.",
+    bad_device: "That is not a Syncthing device ID.",
+    bad_device_name: "That computer name is not allowed.",
+    device_not_accepted: "Accept that computer first.",
+    folder_not_shared: "That folder cannot be shared.",
+    folder_not_found: "That folder is no longer there."
   };
 
   // "Save to" remembers the last pick in this browser.
@@ -41,13 +47,14 @@
 
   const state = {
     refresh: savedRefresh(), view: "theater", filter: "all", query: "", folder: savedFolder(), camera: "", limit: LIMIT,
-    catalog: null, dupes: null, recordings: null, adding: false, kind: "movies"
+    catalog: null, dupes: null, recordings: null, adding: false, kind: "movies", menu: false, sync: null
   };
   const queue = [];
   let root = null;
   let ui = {};
   let uploading = false;
   let pollTimer = null;
+  let syncTimer = null;
 
   const isOpen = () => document.body.dataset.videosOpen === "1";
 
@@ -381,17 +388,16 @@
   // -- Theater view ---------------------------------------------------------
 
   function buildTheater() {
-    const column = node("div", "videos-column");
-    const add = card("koti-fa-plus", "Add videos");
-
-    add.head.append(circle("koti-fa-circle-info", "Video naming for metadata", openNaming));
-    const folders = card("koti-fa-folder", "Jellyfin folders");
-    const catalog = card("koti-fa-clapperboard", "Catalog");
+    const win = node("section", "videos-card");
+    const head = node("div", "videos-head");
+    const body = node("div", "videos-body");
     const input = node("input");
-    const drop = node("div", "videos-drop");
-    const target = node("span");
     const search = node("input", "videos-search");
+    const searchRow = node("div", "videos-pills");
 
+    // One window across the page; the whole window takes dropped files.
+    win.style.gridColumn = "1 / -1";
+    win.style.overflow = "hidden";
     input.type = "file";
     input.multiple = true;
     input.accept = ACCEPT.join(",");
@@ -400,22 +406,29 @@
       addFiles(Array.from(input.files));
       input.value = "";
     });
-    drop.append(icon("koti-fa-clapperboard"), node("b", "", "Drag videos here"), target,
-      node("span", "videos-muted", "MP4, MKV, AVI, MOV, WebM, M4V"),
-      button("videos-pill", "Choose files", () => input.click()), input);
-    drop.addEventListener("dragover", event => {
+    win.addEventListener("dragover", event => {
       event.preventDefault();
-      drop.classList.add("is-over");
+      win.classList.add("is-over");
     });
-    drop.addEventListener("dragleave", () => drop.classList.remove("is-over"));
-    drop.addEventListener("drop", event => {
+    win.addEventListener("dragleave", event => {
+      if (!win.contains(event.relatedTarget)) win.classList.remove("is-over");
+    });
+    win.addEventListener("drop", event => {
       event.preventDefault();
-      drop.classList.remove("is-over");
+      win.classList.remove("is-over");
       addFiles(Array.from(event.dataTransfer?.files || []));
     });
 
-    ui.saveTo = node("div", "videos-pills videos-pills-stacked");
-    ui.target = target;
+    ui.pick = button("videos-pill videos-pill-path", "", () => {
+      state.menu = !state.menu;
+      renderMenu();
+    });
+    ui.pick.setAttribute("aria-haspopup", "true");
+    head.append(ui.pick, button("videos-pill", "Upload videos", () => input.click()), input,
+      circle("koti-fa-circle-info", "Video naming for metadata", openNaming));
+
+    ui.menu = node("div", "videos-names-more");
+    ui.menu.hidden = true;
     ui.queue = node("div", "videos-queue");
     const refresh = node("button", "service-switch");
 
@@ -430,17 +443,17 @@
       try { window.localStorage.setItem(REFRESH_KEY, state.refresh ? "on" : "off"); } catch (error) { /* not remembered */ }
     });
     const option = node("div", "videos-option");
-
     option.append(node("span", "", "Refresh metadata"), refresh);
-    add.body.append(node("div", "videos-muted", "Save to"), ui.saveTo, option, drop, ui.queue);
 
-    ui.folderAdd = circle("koti-fa-plus", "Add folder", () => {
-      state.adding = !state.adding;
-      renderFolders();
-    });
-    ui.folderAdd.hidden = true;
-    folders.head.append(ui.folderAdd);
-    ui.folders = folders.body;
+    // Sync to folder (Admin): one row, its status, and a button for the Syncthing steps.
+    ui.syncOption = node("div", "videos-option");
+    ui.syncOption.hidden = true;
+    ui.syncStatus = node("span", "videos-muted");
+    ui.syncOption.append(node("span", "", "Sync to folder"), ui.syncStatus,
+      button("videos-pill", "Set up", openSync, "koti-fa-rotate"));
+    const options = node("div", "videos-pills");
+    options.append(option, ui.syncOption);
+    body.append(ui.menu, options, ui.queue);
 
     search.type = "search";
     search.placeholder = "Search titles, years, files";
@@ -451,40 +464,191 @@
       state.limit = LIMIT;
       renderList();
     });
-    catalog.head.append(search);
+    searchRow.append(icon("koti-fa-magnifying-glass"), search);
     ui.filters = node("div", "videos-filters");
     ui.list = node("div", "videos-list");
     ui.list.append(node("p", "videos-muted", "Loading…"));
-    catalog.body.append(ui.filters, ui.list);
+    ui.band = node("div", "videos-body videos-band");
+    ui.band.style.setProperty("--cover-inset", "var(--outer-space)");
+    ui.band.append(searchRow, ui.filters, ui.list);
 
-    column.append(add.section, folders.section);
-    root.append(column, catalog.section);
+    win.append(head, body, ui.band);
+    root.append(win);
     renderQueue();
   }
+
+  const pickLabel = folder => {
+    const label = node("span", "videos-pill-label");
+    label.append(node("span", "", folder ? folder.name : "No folder"), node("span", "videos-pill-sub", folder?.path || ""));
+    return label;
+  };
 
   function renderTheater() {
     if (state.view !== "theater" || !state.catalog) return;
 
-    const folders = state.catalog.folders;
-    const current = folders.find(folder => folder.id === state.folder);
+    const current = state.catalog.folders.find(folder => folder.id === state.folder);
 
-    ui.saveTo.replaceChildren(...folders.map(folder => {
-      const pill = button("videos-pill videos-pill-path", "", () => {
-        state.folder = folder.id;
-        try { window.localStorage.setItem(FOLDER_KEY, folder.id); } catch (error) { /* not remembered */ }
-        renderTheater();
-      }, "koti-fa-folder");
-      const label = node("span", "videos-pill-label");
-
-      label.append(node("span", "", folder.name), node("span", "videos-pill-sub", folder.path || ""));
-      pill.append(label);
-      pill.setAttribute("aria-pressed", String(folder.id === state.folder));
-      return pill;
-    }));
-    ui.target.replaceChildren("to ", node("b", "", current ? current.name : "no folder"));
-    ui.folderAdd.hidden = !state.catalog.folder_editing;
-    renderFolders();
+    ui.pick.replaceChildren(icon("koti-fa-folder"), pickLabel(current), icon("koti-fa-chevron-down"));
+    renderMenu();
+    renderSyncStatus();
     renderList();
+  }
+
+  // The title is a menu: pick another video folder, or add one (Admin, with a Jellyfin key).
+  function renderMenu() {
+    if (!ui.menu || !state.catalog) return;
+
+    ui.menu.hidden = !state.menu;
+    ui.pick.setAttribute("aria-expanded", String(state.menu));
+    if (!state.menu) return;
+
+    const editing = state.catalog.folder_editing;
+    const rows = state.catalog.folders.map(folder => {
+      const row = node("div", "videos-option");
+      const pick = button("videos-pill videos-pill-path", "", () => {
+        state.folder = folder.id;
+        state.menu = false;
+        try { window.localStorage.setItem(FOLDER_KEY, folder.id); } catch (error) { /* not remembered */ }
+        state.sync = null;
+        renderTheater();
+        loadSyncthing();
+      }, "koti-fa-folder");
+
+      pick.append(pickLabel(folder));
+      pick.setAttribute("aria-pressed", String(folder.id === state.folder));
+      row.append(pick, node("span", "videos-muted", `${folder.count} ${folder.count === 1 ? "video" : "videos"}`));
+
+      if (folder.removable && editing) {
+        row.append(circle("close", `Remove ${folder.name}`, () => confirmRemoval({
+          title: "Remove folder?", name: folder.name, detail: folder.path,
+          warning: "Jellyfin stops showing it. The files are kept.", action: "Remove folder",
+          run: async () => {
+            await api(`/folders/${folder.id}`, { method: "DELETE" });
+            await refreshTheater();
+          }
+        })));
+      }
+
+      return row;
+    });
+    const extra = [];
+
+    if (editing) {
+      extra.push(button("videos-pill", "Add directory", () => {
+        state.adding = !state.adding;
+        renderMenu();
+      }, "koti-fa-plus"));
+      if (state.adding) extra.push(ui.menu.querySelector(".videos-folder-form") || folderForm());
+    } else if (state.catalog.admin) {
+      extra.push(node("p", "videos-muted", "Adding folders needs a Jellyfin API key."));
+    }
+
+    ui.menu.replaceChildren(...rows, ...extra);
+  }
+
+  // -- sync to folder (Admin) -----------------------------------------------
+  // Syncthing does the copying; KotiBot sets it up and shows how it is going (/api/videos/syncthing).
+
+  async function loadSyncthing() {
+    clearTimeout(syncTimer);
+    if (state.view !== "theater" || !state.catalog?.admin || !state.folder) return;
+
+    try {
+      state.sync = (await api(`/syncthing?folder=${encodeURIComponent(state.folder)}`)).syncthing;
+    } catch (error) {
+      state.sync = null;
+    }
+
+    renderSyncStatus();
+    renderSync();
+    if (ui.syncBody?.isConnected) syncTimer = setTimeout(loadSyncthing, 5000);
+  }
+
+  function renderSyncStatus() {
+    if (!ui.syncOption) return;
+
+    const admin = Boolean(state.catalog?.admin);
+    const folder = state.sync?.folder;
+    ui.syncOption.hidden = !admin;
+    ui.syncStatus.textContent = !state.sync?.ready ? "Not set up"
+      : !folder?.linked ? "Not linked"
+      : folder.needFiles ? `${folder.needFiles} ${folder.needFiles === 1 ? "file" : "files"} left` : "In sync";
+  }
+
+  async function syncAct(work) {
+    try {
+      await work();
+      ui.message.textContent = "";
+    } catch (error) {
+      ui.message.textContent = error.message;
+    }
+
+    await loadSyncthing();
+  }
+
+  function renderSync() {
+    if (!ui.syncBody?.isConnected) return;
+
+    const info = state.sync;
+    const rows = [];
+
+    if (!info?.ready) {
+      rows.push(node("p", "videos-muted", "Syncthing is not set up on this server."));
+      ui.syncBody.replaceChildren(...rows);
+      return;
+    }
+
+    const folder = info.folder;
+    const mine = node("div", "videos-option");
+    const copy = button("videos-pill", "Copy", async () => {
+      try { await navigator.clipboard.writeText(info.deviceID); copy.querySelector("span").textContent = "Copied"; }
+      catch (error) { ui.message.textContent = "Select the ID and copy it by hand."; }
+    });
+    mine.append(node("span", "videos-muted", info.deviceID), copy);
+    rows.push(node("b", "", "This server's ID"), mine);
+
+    for (const device of info.pending) {
+      const row = node("div", "videos-option");
+      row.append(node("span", "", device.name || device.id),
+        button("videos-pill", "Accept", () => syncAct(() => api("/syncthing/devices", json("POST", { id: device.id, name: device.name })))));
+      rows.push(row);
+    }
+
+    for (const device of info.devices) {
+      const row = node("div", "videos-option");
+      const shared = folder.linked && folder.devices.includes(device.id);
+      row.append(node("span", "", device.name || device.id),
+        node("span", "videos-muted", device.connected ? "Connected" : "Not connected"));
+
+      if (!folder.linked) {
+        row.append(button("videos-pill", "Share this folder", () => syncAct(
+          () => api(`/syncthing/folders/${state.folder}`, json("POST", { device: device.id })))));
+      } else if (shared) {
+        row.append(node("span", "videos-keep", "Sharing"));
+      }
+
+      rows.push(row);
+    }
+
+    if (folder.linked) {
+      const line = node("div", "videos-option");
+      line.append(node("span", "", folder.state ? `${folder.state[0].toUpperCase()}${folder.state.slice(1)}` : "Waiting"),
+        node("span", "videos-muted", folder.needFiles ? `${folder.needFiles} files, ${size(folder.needBytes || 0)} left` : "Up to date"),
+        button("videos-pill", "Stop syncing", () => syncAct(() => api(`/syncthing/folders/${state.folder}`, { method: "DELETE" }))));
+      rows.push(line);
+    }
+
+    rows.push(node("p", "videos-muted", "On the other computer: accept the folder, then set File Versioning to Trash Can."));
+    ui.syncBody.replaceChildren(...rows);
+  }
+
+  function openSync() {
+    dialog("Sync to folder", section => {
+      section.classList.add("videos-names");
+      ui.syncBody = section;
+      renderSync();
+    });
+    loadSyncthing();
   }
 
   function folderForm() {
@@ -517,6 +681,7 @@
       try {
         await api("/folders", json("POST", { name: name.value, type: state.kind }));
         state.adding = false;
+        state.menu = false;
         await refreshTheater();
       } catch (error) {
         message.textContent = error.message;
@@ -524,40 +689,6 @@
       }
     });
     return form;
-  }
-
-  function renderFolders() {
-    if (!state.catalog) return;
-
-    const rows = state.catalog.folders.map(folder => {
-      const row = node("div", "videos-folder");
-      const text = node("div", "videos-name");
-      text.append(node("b", "", folder.name), node("span", "videos-muted", folder.path),
-        node("span", "videos-muted", `${folder.count} ${folder.count === 1 ? "video" : "videos"}`));
-      row.append(text);
-
-      if (folder.removable && state.catalog.folder_editing) {
-        row.append(circle("close", `Remove ${folder.name}`, () => confirmRemoval({
-          title: "Remove folder?", name: folder.name, detail: folder.path,
-          warning: "Jellyfin stops showing it. The files are kept.", action: "Remove folder",
-          run: async () => {
-            await api(`/folders/${folder.id}`, { method: "DELETE" });
-            await refreshTheater();
-          }
-        })));
-      }
-
-      return row;
-    });
-
-    const note = state.catalog.admin && !state.catalog.folder_editing
-      ? "Folder changes need a Jellyfin API key."
-      : state.catalog.folder_editing ? "Removing a folder keeps its files." : "";
-    const form = state.adding && state.catalog.folder_editing
-      ? (ui.folders.querySelector(".videos-folder-form") || folderForm())
-      : null;
-
-    ui.folders.replaceChildren(...[...(form ? [form] : []), ...rows, ...(note ? [node("p", "videos-muted", note)] : [])]);
   }
 
   function videoRow(video, { duplicate = false, keep = false } = {}) {
@@ -763,6 +894,7 @@
 
   function show(view) {
     clearTimeout(pollTimer);
+    clearTimeout(syncTimer);
     state.view = view;
     state.query = "";
     state.limit = LIMIT;
@@ -778,7 +910,7 @@
     } else {
       buildTheater();
       renderTheater();
-      refreshTheater();
+      refreshTheater().then(loadSyncthing);
     }
 
     window.dashboardFadeIn?.(root);
@@ -806,6 +938,7 @@
     if (!isOpen()) return;
 
     clearTimeout(pollTimer);
+    clearTimeout(syncTimer);
     delete document.body.dataset.videosOpen;
     root.hidden = true;
     root.replaceChildren();

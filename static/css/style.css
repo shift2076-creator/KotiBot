@@ -6620,24 +6620,7 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   gap: var(--inner-space);
 }
 
-.videos-drop {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--inner-space);
-  padding: 2.25rem 1rem;
-  background: var(--item-bg);
-  border-radius: var(--outer-radius);
-  text-align: center;
-}
-
-.videos-drop > .koti-icon {
-  inline-size: calc(2.5rem * var(--text-scale));
-  block-size: calc(2.5rem * var(--text-scale));
-  color: var(--text);
-}
-
-.videos-drop.is-over {
+.videos-card.is-over {
   box-shadow: var(--btn-hover-glow);
 }
 
@@ -7089,14 +7072,16 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
 
 /* "Recently added" is a band in the footer colour (a theme may give it its own, --dashboard-band-bg), from edge to edge down to the foot of the card; the card's
    own bottom padding moves inside it. No line divides it from what is above. */
-.dashboard-home .dashboard-home-recent {
+.dashboard-home .dashboard-home-recent,
+.videos-page .videos-band {
   margin-block-start: var(--outer-space);
   margin-inline: calc(-1 * var(--cover-inset));
   padding: calc(var(--outer-space) * 2) var(--cover-inset);
   background: var(--dashboard-band-bg, var(--dashboard-footer-bg, var(--dashboard-aside-bg)));
 }
 
-.dashboard-home .dashboard-home-media-section.dashboard-home-media-section:has(.dashboard-home-recent) {
+.dashboard-home .dashboard-home-media-section.dashboard-home-media-section:has(.dashboard-home-recent),
+.videos-page .videos-card:has(.videos-band) {
   padding-block-end: 0;
 }
 
