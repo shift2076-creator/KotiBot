@@ -306,7 +306,15 @@
   function renderQueue() {
     if (!ui.queue) return;
 
-    ui.queue.replaceChildren(...queue.slice(-8).map(item => {
+    // Show the file being sent and the ones after it, so a long batch never hides what is happening now.
+    const next = queue.findIndex(entry => !entry.done);
+    const first = next < 0 ? Math.max(0, queue.length - 8) : next;
+    const finished = queue.filter(entry => entry.done).length;
+    const summary = queue.length > 8
+      ? [node("div", "videos-muted", `${finished} of ${queue.length} done`)]
+      : [];
+
+    ui.queue.replaceChildren(...summary, ...queue.slice(first, first + 8).map(item => {
       const row = node("div", "videos-upload");
       const line = node("div", "videos-upload-line");
       const bar = node("div", "videos-bar");

@@ -80,6 +80,13 @@ class PageWiringTests(unittest.TestCase):
         self.assertNotIn("8384", page)
         self.assertNotIn("api-key", page.lower())
 
+    def test_the_upload_list_starts_at_the_file_being_sent_not_the_end_of_the_batch(self):
+        page = self.read("static/js/dashboard-videos.js")
+        self.assertNotIn("queue.slice(-8)", page)
+        self.assertIn("queue.findIndex(entry => !entry.done)", page)
+        self.assertIn("queue.slice(first, first + 8)", page)
+        self.assertIn("of ${queue.length} done", page)
+
 
 if __name__ == "__main__":
     unittest.main()
