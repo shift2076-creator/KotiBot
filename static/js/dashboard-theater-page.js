@@ -50,6 +50,14 @@
 
   const parts = () => window.dashboardShelfParts;
   const isOpen = () => document.body.dataset.theaterOpen === "1";
+  // The address keeps the page open across a refresh; the path and query are left as they are.
+  const HASH = "#theater";
+  const setHash = on => {
+    const where = window.location;
+
+    if (!where || (where.hash === HASH) === on) return;
+    window.history?.replaceState(null, "", where.pathname + where.search + (on ? HASH : ""));
+  };
 
   function get(url) {
     return fetch(url, { cache: "no-store", credentials: "same-origin" })
@@ -634,6 +642,7 @@
       window.hideSearchPage?.();
       window.showDashboardHome?.();
       document.body.dataset.theaterOpen = "1";
+      setHash(true);
       root.hidden = false;
       document.getElementById("asideHomeLogoToggle")?.classList.remove("active");
       index = 0;
@@ -663,6 +672,7 @@
     token += 1;
     stopFlow();
     delete document.body.dataset.theaterOpen;
+    setHash(false);
     root.hidden = true;
     root.replaceChildren();
     ui = null;
@@ -679,6 +689,14 @@
     const aside = document.getElementById("dashboardAside");
     if (aside) aside.dataset.asideSignature = "";
   };
+
+  // A refresh on this page comes back to it once the dashboard has drawn.
+  const restore = () => {
+    if (window.location?.hash === HASH) window.showTheaterPage();
+  };
+
+  if (window.dashboardInitialPaintDone) restore();
+  else window.addEventListener?.("dashboard:initial-paint", restore, { once: true });
 
   // Runs before the dashboard's own click handling, so the page it opens renders normally.
   document.addEventListener("click", event => {

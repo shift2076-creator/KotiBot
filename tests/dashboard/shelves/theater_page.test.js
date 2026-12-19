@@ -63,13 +63,15 @@ const FILMS = [
   film(5, 'Undated', null, ['Drama']),
 ];
 
-function fixture({ shelf, movies, store = {} } = {}) {
+function fixture({ shelf, movies, store = {}, hash = '', painted = true } = {}) {
   const sectionTheater = new FakeNode('section');
   const header = new FakeNode('header');
   const title = new FakeNode('h1');
   header.querySelector = () => title;
   const calls = [];
   const ticks = [];
+  const where = { pathname: '/', search: '?a=1', hash };
+  const listeners = {};
   const document = {
     body: { dataset: {} },
     createElement: tag => new FakeNode(tag),
@@ -84,6 +86,10 @@ function fixture({ shelf, movies, store = {} } = {}) {
       open() {},
       dashboardHeaderCrumbs: parts => parts.join(' > '),
       dashboardFadeIn() {},
+      location: where,
+      history: { replaceState: (_state, _title, url) => { where.hash = url.includes('#') ? url.slice(url.indexOf('#')) : ''; where.url = url; } },
+      addEventListener: (type, fn) => { listeners[type] = fn; },
+      dashboardInitialPaintDone: painted,
     },
     location: { protocol: 'https:', hostname: '192.168.4.90' },
     document,
@@ -103,7 +109,7 @@ function fixture({ shelf, movies, store = {} } = {}) {
   const names = () => findAll(sectionTheater, 'theater-filter-value').map(text);
   const filterButton = label => findAll(sectionTheater, 'dashboard-activity-filter').find(node => node.children[1].textContent === label);
   const open = () => context.window.showTheaterPage();
-  return { sectionTheater, title, document, context, calls, ticks, store, rows, names, filterButton, open };
+  return { sectionTheater, title, document, context, calls, ticks, store, rows, names, filterButton, open, where, listeners };
 }
 
 const available = (items = [hero()], added = []) => ({ available: true, items, added });
@@ -116,6 +122,30 @@ test('opening the page sets the header, shows the section and reads both routes'
   assert.equal(f.sectionTheater.hidden, false);
   assert.equal(f.title.innerHTML, 'KotiBot > Theater');
   assert.ok(f.calls.includes('/api/shelves/jellyfin/continue') && f.calls.includes('/api/shelves/jellyfin/movies'));
+});
+
+test('the page keeps itself in the address, so a refresh comes back to it, and clears it on leaving', async () => {
+  const f = fixture({ shelf: available(), movies: library(FILMS) });
+  await f.open();
+  assert.equal(f.where.hash, '#theater');
+  assert.equal(f.where.url, '/?a=1#theater');
+  f.context.window.hideTheaterPage();
+  assert.equal(f.where.hash, '');
+  assert.equal(f.where.url, '/?a=1');
+});
+
+test('a refresh with the page in the address opens it once the dashboard has drawn', async () => {
+  const early = fixture({ shelf: available(), movies: library(FILMS), hash: '#theater', painted: false });
+  assert.equal(early.document.body.dataset.theaterOpen, undefined);
+  early.listeners['dashboard:initial-paint']();
+  assert.equal(early.document.body.dataset.theaterOpen, '1');
+  assert.equal(early.where.hash, '#theater');
+
+  const late = fixture({ shelf: available(), movies: library(FILMS), hash: '#theater' });
+  assert.equal(late.document.body.dataset.theaterOpen, '1');
+
+  const other = fixture({ shelf: available(), movies: library(FILMS) });
+  assert.equal(other.document.body.dataset.theaterOpen, undefined);
 });
 
 test('the film being watched shows its facts, quality, credits and progress, with the length once', async () => {
