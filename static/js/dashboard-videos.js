@@ -41,7 +41,7 @@
 
   const state = {
     refresh: savedRefresh(), view: "theater", filter: "all", query: "", folder: savedFolder(), camera: "", limit: LIMIT,
-    catalog: null, dupes: null, recordings: null, adding: false, kind: "movies"
+    catalog: null, dupes: null, recordings: null, adding: false, kind: "movies", sync: null, syncLoading: false
   };
   const queue = [];
   let root = null;
@@ -386,6 +386,7 @@
 
     add.head.append(circle("koti-fa-circle-info", "Video naming for metadata", openNaming));
     const folders = card("koti-fa-folder", "Jellyfin folders");
+    const sync = card("koti-fa-rotate", "Sync to folder");
     const catalog = card("koti-fa-clapperboard", "Catalog");
     const input = node("input");
     const drop = node("div", "videos-drop");
@@ -441,6 +442,9 @@
     ui.folderAdd.hidden = true;
     folders.head.append(ui.folderAdd);
     ui.folders = folders.body;
+    ui.sync = sync.body;
+    ui.syncCard = sync.section;
+    sync.section.hidden = true;
 
     search.type = "search";
     search.placeholder = "Search titles, years, files";
@@ -457,7 +461,7 @@
     ui.list.append(node("p", "videos-muted", "Loading…"));
     catalog.body.append(ui.filters, ui.list);
 
-    column.append(add.section, folders.section);
+    column.append(add.section, folders.section, sync.section);
     root.append(column, catalog.section);
     renderQueue();
   }
@@ -484,7 +488,144 @@
     ui.target.replaceChildren("to ", node("b", "", current ? current.name : "no folder"));
     ui.folderAdd.hidden = !state.catalog.folder_editing;
     renderFolders();
+    renderSync();
     renderList();
+  }
+
+  // -- sync to folder (Admin) --------------------------------------------------
+  // A helper on another computer keeps a folder there in step with KotiBot. This card only manages its key;
+  // the helper talks to KotiBot's signed /api/videos/sync routes itself.
+
+  function contactText(seconds) {
+    if (!seconds) return "No contact since KotiBot started";
+    const minutes = Math.max(0, Math.round((Date.now() / 1000 - seconds) / 60));
+    if (minutes < 1) return "Last contact just now";
+    if (minutes < 60) return `Last contact ${minutes} min ago`;
+    const hours = Math.round(minutes / 60);
+    return hours < 48 ? `Last contact ${hours} h ago` : `Last contact ${Math.round(hours / 24)} days ago`;
+  }
+
+  async function loadSync() {
+    if (state.syncLoading) return;
+    state.syncLoading = true;
+
+    try {
+      state.sync = await api("/sync-key");
+    } catch (error) {
+      state.sync = null;
+      ui.message.textContent = error.message;
+    }
+
+    state.syncLoading = false;
+    renderSync();
+  }
+
+  function copyButton(value) {
+    const copy = button("settings-item", "Copy", async () => {
+      try {
+        await navigator.clipboard.writeText(value);
+        copy.querySelector("span").textContent = "Copied";
+      } catch (error) {
+        copy.querySelector("span").textContent = "Select it and copy by hand";
+      }
+    });
+    return copy;
+  }
+
+  function showKey(key) {
+    dialog("Sync key", section => {
+      section.append(
+        node("p", "", "Shown once. Paste both into the helper when it asks, then close this."),
+        node("b", "", "Key ID"), node("p", "videos-secret", key.keyID), copyButton(key.keyID),
+        node("b", "", "Key secret"), node("p", "videos-secret", key.secret), copyButton(key.secret),
+        node("p", "videos-muted", "KotiBot keeps the key, not a way to show it again. If it is lost, replace the key."));
+    });
+  }
+
+  async function issueKey(rotate) {
+    try {
+      const key = await api("/sync-key", json("POST", { rotate }));
+      state.sync = { ...state.sync, issued: true, keyID: key.keyID };
+      renderSync();
+      if (key.secret) showKey(key);
+    } catch (error) {
+      ui.message.textContent = error.message;
+    }
+  }
+
+  function confirmReplace() {
+    dialog("Replace sync key?", (section, close) => {
+      const message = node("p", "", "The current key stops working at once, so the helper stops until you give it the new key.");
+      const confirm = button("settings-item danger", "Replace key", async () => {
+        confirm.disabled = true;
+        close();
+        await issueKey(true);
+      });
+      section.append(message, confirm, button("settings-item", "Cancel", close));
+    });
+  }
+
+  function openSyncHelp() {
+    const names = (state.catalog?.folders || []).map(folder => folder.name).join(", ") || "Videos";
+    dialog("Set up the sync helper", section => {
+      const step = (text, command) => {
+        section.append(node("p", "", text));
+        if (command) section.append(node("p", "videos-secret", command));
+      };
+      step("1. Put tools/kotibot_video_sync.py from the KotiBot repository on the other computer. It needs Python 3.9 or newer and nothing else.");
+      step("2. Run init and answer its questions: KotiBot's address, the key ID and secret, then each pair of folders. "
+        + `KotiBot's folder names: ${names}.`, "python3 kotibot_video_sync.py init");
+      step("3. Check the key works.", "python3 kotibot_video_sync.py folders");
+      step("4. If films there sit loose, put each in its own Title (Year) folder first (shows what it would do; add --apply to do it).",
+        "python3 kotibot_video_sync.py organize");
+      step("5. See the plan, then do it.", "python3 kotibot_video_sync.py run");
+      section.append(node("p", "videos-secret", "python3 kotibot_video_sync.py run --apply"),
+        node("p", "videos-muted", "Films are only ever added, never overwritten. A changed tag file moves on its own, without the film. A file removed on one side goes to .kotibot-trash on the other."));
+    });
+  }
+
+  function renderSync() {
+    if (!ui.sync) return;
+
+    const admin = Boolean(state.catalog?.admin);
+    ui.syncCard.hidden = !admin;
+    if (!admin) return;
+    if (!state.sync && !state.syncLoading) loadSync();
+
+    const info = state.sync;
+    const rows = [node("p", "videos-muted",
+      "Keep a folder on another computer in step with KotiBot, both ways. A changed tag file moves on its own, not the film beside it.")];
+
+    if (!info) {
+      rows.push(node("p", "videos-muted", "Loading…"));
+    } else {
+      const status = node("div", "videos-option");
+      status.append(node("span", "", info.issued ? "Sync key active" : "No sync key yet"),
+        node("span", "videos-muted", info.issued ? contactText(info.lastSeen) : ""));
+      const actions = node("div", "videos-pills");
+
+      if (info.issued) {
+        actions.append(
+          button("videos-pill", "Replace key", confirmReplace, "koti-fa-key"),
+          button("videos-pill", "Remove key", () => confirmRemoval({
+            title: "Remove sync key?", name: "Sync key", detail: info.keyID || "",
+            warning: "The helper stops working until you create a new key. Files on both sides are kept.",
+            action: "Remove key",
+            run: async () => {
+              await api("/sync-key", { method: "DELETE" });
+              state.sync = { issued: false };
+              renderSync();
+            }
+          })));
+      } else {
+        actions.append(button("videos-pill", "Create sync key", () => issueKey(false), "koti-fa-key"));
+      }
+
+      actions.append(button("videos-pill", "Set up the helper", openSyncHelp, "koti-fa-circle-info"));
+      rows.push(status, actions);
+    }
+
+    ui.sync.replaceChildren(...rows);
   }
 
   function folderForm() {

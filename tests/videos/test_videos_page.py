@@ -47,6 +47,17 @@ class PageWiringTests(unittest.TestCase):
         drop = css[css.index(".videos-drop > .koti-icon {"):]
         self.assertIn("color: var(--text);", drop[:drop.index("}")])
 
+    def test_sync_card_is_admin_only_and_manages_only_the_key(self):
+        page = self.read("static/js/dashboard-videos.js")
+        css = self.read("static/css/style.css")
+        self.assertIn('card("koti-fa-rotate", "Sync to folder")', page)
+        self.assertIn("ui.syncCard.hidden = !admin;", page)
+        self.assertIn('api("/sync-key"', page)
+        self.assertNotIn("/sync/", page)  # the signed helper routes are never called from the browser
+        self.assertIn("showKey(key)", page)
+        self.assertIn(".videos-secret {", css)
+        self.assertEqual(page.count("innerHTML"), 2)
+
 
 if __name__ == "__main__":
     unittest.main()
