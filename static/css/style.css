@@ -6620,12 +6620,6 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   gap: var(--inner-space);
 }
 
-.videos-secret {
-  margin: 0;
-  word-break: break-all;
-  user-select: all;
-}
-
 .videos-drop {
   display: flex;
   flex-direction: column;
