@@ -2596,24 +2596,9 @@ function dashboardHomeEnvironmentRainWords(chance, amount) {
     : DASHBOARD_HOME_ENVIRONMENT_RAIN_ALONE[odds];
 }
 
-// The dew point (°F) from the temperature (°F) and relative humidity (Magnus formula), or null.
-function dashboardHomeEnvironmentDewPoint(tempF, humidity) {
-  const temp = dashboardHomeEnvironmentNumber(tempF);
-  const rh = dashboardHomeEnvironmentNumber(humidity);
-
-  if (temp === null || rh === null || rh <= 0) return null;
-
-  const celsius = (temp - 32) * 5 / 9;
-  const gamma = Math.log(Math.min(rh, 100) / 100) + 17.625 * celsius / (243.04 + celsius);
-
-  return 243.04 * gamma / (17.625 - gamma) * 9 / 5 + 32;
-}
-
-// How humid it feels is the dew point's call, not the percentage's (National Weather Service guidance).
+// The words follow the same relative humidity the gauge's arc shows, so the two always agree.
 function dashboardHomeEnvironmentHumidityWord(outdoor) {
-  const dew = dashboardHomeEnvironmentDewPoint(outdoor.temperature_f ?? parseFloat(outdoor.temperature_text), outdoor.humidity_percent);
-
-  return dew === null ? "—" : dashboardHomeEnvironmentWord(dew, [[50, "Dry"], [60, "Comfortable"], [70, "Humid"]], "Very Humid");
+  return dashboardHomeEnvironmentWord(outdoor.humidity_percent, [[30, "Dry"], [60, "Comfortable"], [80, "Humid"]], "Very Humid");
 }
 
 function dashboardHomeEnvironmentWindText(outdoor, fuzzy) {

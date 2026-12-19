@@ -139,11 +139,14 @@ test('fuzzy words replace the figures and the label, in one short phrase', () =>
 test('the words step up with the readings', () => {
   const at = (outdoor) => values(outdoor, true).values;
   const humid = (temperature_f, humidity_percent) => at({ temperature_f, humidity_percent })[0];
-  // By dew point: under 50 Dry, 50 to 59 Comfortable, 60 to 69 Humid, 70 and over Very Humid.
-  assert.equal(humid(70, 40), 'Dry');
-  assert.equal(humid(70, 60), 'Comfortable');
-  assert.equal(humid(70, 80), 'Humid');
-  assert.equal(humid(90, 70), 'Very Humid');
+  // By the relative humidity the arc shows: under 30 Dry, 30 to 59 Comfortable, 60 to 79 Humid, 80 and over Very Humid,
+  // whatever the temperature (a cold, damp day is not Dry).
+  assert.equal(humid(70, 25), 'Dry');
+  assert.equal(humid(70, 45), 'Comfortable');
+  assert.equal(humid(70, 65), 'Humid');
+  assert.equal(humid(90, 85), 'Very Humid');
+  assert.equal(humid(35, 65), 'Humid');
+  assert.equal(humid(35, 65), humid(90, 65));
   assert.equal(at({})[0], '—');
   assert.equal(at({ cloud_cover_percent: 0 })[4], 'Clear sky');
   assert.equal(at({ cloud_cover_percent: 100 })[4], 'Cloudy sky');
