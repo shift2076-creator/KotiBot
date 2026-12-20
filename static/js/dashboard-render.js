@@ -2968,6 +2968,10 @@ window.renderDashboardHome = function () {
     <section class="dashboard-home-card dashboard-home-media-section dashboard-home-library-section" aria-label="Photo Album" data-home-photos-shelf hidden></section>
     </div>
 
+    <div class="dashboard-home-block" data-layout-card="steam">
+    <section class="dashboard-home-card dashboard-home-media-section dashboard-home-library-section" aria-label="Steam" data-home-steam-shelf hidden></section>
+    </div>
+
     <div class="dashboard-home-block" data-layout-card="theater">
     <section class="dashboard-home-card dashboard-home-media-section" aria-label="Continue watching" data-home-media-shelf hidden></section>
     </div>
@@ -3005,6 +3009,7 @@ window.renderDashboardHome = function () {
   if (shows("theater")) window.syncDashboardHomeMediaShelf?.(home);
   if (shows("library")) window.syncDashboardHomeLibraryShelf?.(home);
   if (shows("arcade")) window.syncDashboardHomeArcadeShelf?.(home);
+  if (shows("steam")) window.syncDashboardHomeSteamShelf?.(home);
   if (shows("jukebox")) window.syncDashboardHomeJukeboxShelf?.(home);
   if (shows("photos")) window.syncDashboardHomePhotosShelf?.(home);
   if (shows("feed")) window.syncDashboardHomeNewsShelf?.(home);

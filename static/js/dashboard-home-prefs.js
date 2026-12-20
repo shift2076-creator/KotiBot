@@ -17,11 +17,14 @@
     ["jukebox", "Jukebox", "syncDashboardHomeJukeboxShelf", 3, [["tile", 4]]],
     ["library", "Library", "syncDashboardHomeLibraryShelf", 3, [["cover", 5]]],
     ["photos", "Photo Album", "syncDashboardHomePhotosShelf", 4, [["tile", 3], ["tile", 4]]],
+    ["steam", "Steam", "syncDashboardHomeSteamShelf", 3, [["cover", 1]]],
     ["theater", "Theater", "syncDashboardHomeMediaShelf", 3, [["line", 1], ["cover", 1]]]
   ];
-  const MEDIA = ["arcade", "jukebox", "library", "photos", "theater"];
+  const MEDIA = ["arcade", "jukebox", "library", "photos", "steam", "theater"];
   const ROWS = ["arcade_added", "jukebox_added", "library_added", "photos_added", "theater_added"];
   const MAX_ROWS = 5;
+  // Cards that have a "now" part and no "Recently added" one.
+  const NOW_ONLY = ["steam"];
   // The Feed card shows one of these many rows to a page; six until one is picked.
   const FEED_ROWS = [3, 6, 9, 12];
   const FEED_DEFAULT = 6;
@@ -94,7 +97,7 @@
   const HOME = {
     page: "home",
     cards: CARDS.map(([id, name, , size, shape]) => ({ id, name, size, shape })),
-    defaults: [["scenes", "security", "documents"], ["weather", "feed"], ["arcade", "jukebox", "library", "photos", "theater"]],
+    defaults: [["scenes", "security", "documents"], ["weather", "feed"], ["arcade", "jukebox", "library", "photos", "steam", "theater"]],
     columnSelector: ":scope > .dashboard-home-column",
     get hidden() { return prefs.hidden; }
   };
@@ -311,12 +314,14 @@
       now.dataset.homeTool = `${card}:now`;
       now.setAttribute("aria-pressed", String(on(card, "now")));
       now.addEventListener("click", () => set(card, "now", !on(card, "now")));
-      menuPick(menu, "clock", "Recently added", choice(card, "added", `${CARDS.find(row => row[0] === card)[1]} recently added`, true),
-        () => (on(card, "added") ? rows(`${card}_added`) : 0));
+      if (!NOW_ONLY.includes(card)) {
+        menuPick(menu, "clock", "Recently added", choice(card, "added", `${CARDS.find(row => row[0] === card)[1]} recently added`, true),
+          () => (on(card, "added") ? rows(`${card}_added`) : 0));
+      }
     }
     more.popoverTargetElement = menu;
     placeMenu(menu, more);
-    search.attach(head);
+    if (search) search.attach(head);
     head.append(more, menu);
   }
 
@@ -356,7 +361,7 @@
     const name = CARDS.find(card => card[0] === id)[1];
     const box = el("div", "dashboard-home-cards-options");
 
-    [["added", "Recently added"], ["now", nowPart(id)[1]]].forEach(([part, words]) => {
+    [["added", "Recently added"], ["now", nowPart(id)[1]]].filter(([part]) => part === "now" || !NOW_ONLY.includes(id)).forEach(([part, words]) => {
       const row = el("label", "dashboard-home-cards-option");
 
       row.append(el("span", "", words), choice(id, part, `${name} ${words.toLowerCase()}`, ROWS.includes(`${id}_${part}`)));

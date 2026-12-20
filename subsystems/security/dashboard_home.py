@@ -3,8 +3,9 @@
 Only choices that differ from the default are stored, so an account that never opens the page keeps nothing.
 """
 
-CARDS = ("scenes", "security", "documents", "feed", "arcade", "jukebox", "library", "photos", "theater")
-MEDIA = ("arcade", "jukebox", "library", "photos", "theater")
+CARDS = ("scenes", "security", "documents", "feed", "arcade", "jukebox", "library", "photos", "steam", "theater")
+# Steam has only the "now" part, so it has no "added" rows below.
+MEDIA = ("arcade", "jukebox", "library", "photos", "steam", "theater")
 ROWS = ("arcade_added", "jukebox_added", "library_added", "photos_added", "theater_added")
 MAX_ROWS = 5
 # The Feed card shows one of these many rows to a page.
