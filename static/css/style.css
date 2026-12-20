@@ -6966,6 +6966,7 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   .aside-link[data-aside="contacts"] { --aside-circle-bg: #f1f4f4; --aside-circle-color: var(--yellow-5); }
   /* Link shadow on the footer circles that have a fill; the house-shaped ones are masks and the Home, Smart Home and Settings marks have none. */
   .aside-link[data-aside]:not([data-aside="home"], [data-aside="smarthome"], [data-aside="settings"], [data-aside="controls"], [data-aside="monitor"], [data-aside="sensors"]) .aside-circle { box-shadow: var(--link-box-shadow); }
+  .aside-link[data-aside]:is(:hover, :focus-visible) .aside-circle { box-shadow: none; }
   /* No circle: the gear keeps its white and its size, on the same button. */
   .aside-link[data-aside="settings"] { --aside-circle-bg: transparent; --aside-circle-color: #fff; }
 
@@ -8687,6 +8688,16 @@ a:where(:not([class])),
 
 .dashboard-home-mode-circle {
   --ui-icon-circle-shadow: var(--link-box-shadow);
+}
+
+/* Resting state only: no shadow on hover or keyboard focus. */
+a:where(:not([class])):is(:hover, :focus-visible),
+.dashboard-header-crumb:is(:hover, :focus-visible) {
+  text-shadow: none;
+}
+
+:is(.dashboard-home-light-btn, .dashboard-home-arm-btn):is(:hover, :focus-visible) .dashboard-home-mode-circle {
+  --ui-icon-circle-shadow: 0 0 #0000;
 }
 
 /* Secondary controls share one subdued colour (owner, 2026-12-09): the card menu and card search buttons and the page chevrons. It follows the theme through the text and card colours; hover and focus keep the one Home hover look. The web search magnifier is not one of them. */

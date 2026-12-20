@@ -23,6 +23,11 @@ class LinkShadowTests(unittest.TestCase):
         self.assertIn("--ui-icon-circle-shadow: var(--link-box-shadow);", CSS)
         self.assertIn("var(--ui-icon-circle-shadow, 0 0 #0000)", CSS)
 
+    def test_hover_and_focus_drop_the_shadow(self):
+        self.assertIn(".dashboard-header-crumb:is(:hover, :focus-visible) {\n  text-shadow: none;", CSS)
+        self.assertIn("--ui-icon-circle-shadow: 0 0 #0000;", CSS)
+        self.assertIn(".aside-link[data-aside]:is(:hover, :focus-visible) .aside-circle { box-shadow: none; }", CSS)
+
 
 if __name__ == "__main__":
     unittest.main()
