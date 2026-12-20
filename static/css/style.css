@@ -1817,7 +1817,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   position: relative;
   inline-size: calc(var(--control-size) * 72 / 44);
   block-size: calc(var(--control-size) * 58 / 44);
-  margin-block-end: calc(var(--inner-space) * .5);
+  margin-block-end: calc(var(--inner-space) * .5 - var(--control-size) * 4.4 / 44);
 }
 
 .dashboard-home-environment-ring > svg {
@@ -1912,9 +1912,11 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 }
 
 /* The globe is two colours: blue sea, with green showing through where the glyph leaves the land open. */
-/* The globe is the size of a standard button circle; the other readings match the buttons' icons. */
+/* The globe is four fifths of a standard button circle, centred on the arc's ends; the other readings match the
+   buttons' icons. Its lower edge rises by a tenth of the circle, so every reading's and room's lines rise by as much
+   (the margin under the ring and the room's icon). */
 .dashboard-home-environment-section [data-environment-gauge="cloud"] .dashboard-home-environment-glyph {
-  --icon-size: var(--control-size);
+  --icon-size: calc(var(--control-size) * .8);
   inline-size: var(--icon-size);
   block-size: var(--icon-size);
   color: #1F5C99;
@@ -2065,7 +2067,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   place-items: center;
   block-size: calc(var(--control-size) * 58 / 44);
   padding-block-start: calc(var(--control-size) * 14 / 44);
-  margin-block-end: calc(var(--inner-space) * .5);
+  margin-block-end: calc(var(--inner-space) * .5 - var(--control-size) * 4.4 / 44);
 }
 
 .dashboard-home-environment-room-icon {

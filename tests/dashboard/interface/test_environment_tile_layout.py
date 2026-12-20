@@ -48,7 +48,7 @@ class EnvironmentTileLayout(unittest.TestCase):
         glyph = rule(".dashboard-home-environment-section .dashboard-home-environment-glyph")
         self.assertIn("--icon-size: var(--circle-glyph-size);", glyph)
         globe = rule('.dashboard-home-environment-section [data-environment-gauge="cloud"] .dashboard-home-environment-glyph')
-        self.assertIn("--icon-size: var(--control-size)", globe)
+        self.assertIn("--icon-size: calc(var(--control-size) * .8)", globe)
         ring = rule(".dashboard-home-environment-ring")
         self.assertIn("calc(var(--control-size) * 72 / 44)", ring)
         self.assertIn("calc(var(--control-size) * 58 / 44)", ring)
@@ -91,6 +91,12 @@ class EnvironmentTileLayout(unittest.TestCase):
     def test_few_rooms_run_across_when_they_would_sit_above_the_readings(self):
         self.assertIn('@container dashboard-weather (inline-size < 24.5rem) {\n  .dashboard-home-environment-rooms:is([data-rooms="2"], [data-rooms="3"]) {\n    grid-template-rows: auto;', CSS)
         self.assertIn("@container dashboard-weather (inline-size < 30rem) {\n  .dashboard-home-environment-board:has(", CSS)
+
+    def test_the_globe_is_a_fifth_smaller_and_every_value_line_rises_by_the_space(self):
+        self.assertIn("--icon-size: calc(var(--control-size) * .8);", CSS[CSS.index('[data-environment-gauge="cloud"] .dashboard-home-environment-glyph {'):])
+        rise = "margin-block-end: calc(var(--inner-space) * .5 - var(--control-size) * 4.4 / 44);"
+        self.assertIn(rise, rule(".dashboard-home-environment-ring"))
+        self.assertIn(rise, rule(".dashboard-home-environment-room-round"))
 
     def test_the_sunset_has_its_own_orange_icon(self):
         self.assertIn("koti-icon-lighting-sundown dashboard-home-environment-glyph is-sunset", JS)
