@@ -52,3 +52,12 @@ class SteamTileTests(unittest.TestCase):
         render = (ROOT / "static/js/dashboard-render.js").read_text(encoding="utf-8")
         events = (ROOT / "static/js/dashboard-events.js").read_text(encoding="utf-8")
         self.assertNotIn("show-steam", render + events)
+
+
+class ServicesTileGroupTests(unittest.TestCase):
+    def test_the_services_tile_is_in_system_and_not_in_my_content(self):
+        render = (ROOT / "static/js/dashboard-render.js").read_text(encoding="utf-8")
+        mine = render.split('dashboardSettingsGroupHtml("My Content"')[1].split('dashboardSettingsGroupHtml("People"')[0]
+        system = render.split('dashboardSettingsGroupHtml("System"')[1]
+        self.assertNotIn("show-services", mine)
+        self.assertIn('label: "Services"', system)

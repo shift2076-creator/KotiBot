@@ -4307,7 +4307,6 @@ function dashboardSettingsBodyHtml() {
       tile({ action: "show-contacts", icon: "koti-fa-id-badge", label: "Contacts" }),
       tile({ action: "show-rss-feeds", icon: "koti-fa-rss", label: "News Feeds" }),
       dashboardPivaultToolTileHtml("Passwords"),
-      tile({ action: "show-services", icon: "koti-fa-server", label: "Services" }),
       tile({ action: "show-videos", icon: "koti-fa-clapperboard", label: "Videos" })
     ])}
     ${dashboardSettingsGroupHtml("People", [
@@ -4330,6 +4329,7 @@ function dashboardSettingsBodyHtml() {
       tile({ action: "show-pivault-network", icon: "koti-fa-network-wired", label: "Network" }),
       tile({ action: "show-pivault-notifications", icon: "notifications", label: "Notifications", valueId: "settingsNotificationsSummary", valueClass: "settings-tile-badge" }),
       tile({ action: "restart-server", icon: "restart_alt", label: "Restart Server" }),
+      tile({ action: "show-services", icon: "koti-fa-server", label: "Services" }),
       dashboardPivaultToolTileHtml("SSO")
     ], { admin: true })}
   `;
