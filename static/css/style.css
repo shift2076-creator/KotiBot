@@ -1714,6 +1714,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
  */
 /* The same room between its parts as the Jukebox, Library and Arcade cards. */
 .dashboard-home .dashboard-home-environment-section {
+  container: dashboard-weather / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "hero" "forecast" "board";
@@ -1723,69 +1724,17 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   padding-block: calc(var(--outer-space) * 1.5);
 }
 
-/* One line: icon, temperature, then the condition to its right. */
-.dashboard-home-environment-section .dashboard-home-environment-metric.dashboard-home-environment-metric-hero {
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
-  align-items: center;
-  align-content: center;
-  justify-items: start;
-  min-block-size: var(--control-size);
-  column-gap: calc(var(--inner-space) * .75);
-  text-align: start;
-}
-
-/* The hero icon sits in the same box as the other cards' title logos, so it lines up with them. */
-.dashboard-home-environment-section .dashboard-home-environment-metric-hero .dashboard-home-environment-icon-wrap {
-  display: grid;
-  place-items: center;
-  inline-size: var(--control-size);
-  block-size: var(--control-size);
-}
-
-.dashboard-home-environment-section .dashboard-home-environment-metric-hero .dashboard-home-environment-icon {
-  --icon-size: var(--dashboard-home-title-icon);
-}
-
-/* The temperature row is the card's link, the same box as every other card's title. */
-.dashboard-home-environment-section .dashboard-home-environment-metric-hero {
-  flex: 0 1 auto;
-  box-sizing: border-box;
-  margin-inline-start: -1px;
-  padding-inline: 0 var(--inner-space);
-  border: 1px solid transparent;
-  border-radius: var(--inner-radius);
+/* The title is the link, the same box as every other card's title. */
+.dashboard-home-environment-head > .dashboard-home-nowplaying-brand {
   cursor: pointer;
 }
 
-.dashboard-home-environment-section .dashboard-home-environment-metric-hero:focus-visible {
-  outline: none;
-}
-
-/* The hero values use the card title font (.dashboard-home-nowplaying-title). */
-.dashboard-home-environment-section .dashboard-home-environment-metric-hero .dashboard-home-environment-value-slot {
-  justify-items: start;
-  font-size: var(--dashboard-title-size);
-  font-weight: 700;
-  line-height: 1.15;
-}
-
-.dashboard-home-environment-section .dashboard-home-environment-metric-hero .dashboard-home-environment-value {
-  line-height: 1.15;
-  white-space: nowrap;
-}
-
-/* Two lines are held before the forecast arrives, so nothing below is pushed down. */
-/* The title row: the temperature and condition, with the settings button at the end. */
+/* The title row: icon and name, with the settings button at the end. */
 .dashboard-home-environment-head {
   grid-area: hero;
   display: flex;
   align-items: center;
   gap: var(--inner-space);
-  min-inline-size: 0;
-}
-
-.dashboard-home-environment-head > .dashboard-home-environment-metric {
   min-inline-size: 0;
 }
 
@@ -1812,11 +1761,47 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   gap: calc(var(--outer-space) * 2);
 }
 
-/* Three by two, each column the width of the arc and its margin. */
+/* Up to three across, each the width of the arc and its margin; a short row is centred under the full one. */
 .dashboard-home-environment-gauges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  inline-size: calc(var(--control-size) * 84 / 44 * 3 + var(--inner-space) * .5 * 2);
+  max-inline-size: 100%;
+  gap: calc(var(--outer-space) * 1.5) calc(var(--inner-space) * .5);
+}
+
+.dashboard-home-environment-gauges > .dashboard-home-environment-gauge {
+  flex: 0 0 calc(var(--control-size) * 84 / 44);
+}
+
+/* Four make two by two, never three and one; in a card wide enough they stand four across. */
+.dashboard-home-environment-gauges:has(> .dashboard-home-environment-gauge:nth-child(4):last-child) {
+  inline-size: calc(var(--control-size) * 84 / 44 * 2 + var(--inner-space) * .5);
+}
+
+@container dashboard-weather (inline-size >= 34rem) {
+  .dashboard-home-environment-gauges:has(> .dashboard-home-environment-gauge:nth-child(4):last-child) {
+    inline-size: calc(var(--control-size) * 84 / 44 * 4 + var(--inner-space) * .5 * 3);
+  }
+}
+
+/* All seven: three columns of two, three and two, so the Earth sits in the middle with the Sun a little higher above it
+   and the Moon a little lower below it. The side columns centre on the middle one. */
+.dashboard-home-environment-gauges:has(> .dashboard-home-environment-gauges-column) {
   display: grid;
   grid-template-columns: repeat(3, calc(var(--control-size) * 84 / 44));
-  gap: calc(var(--outer-space) * 1.5) calc(var(--inner-space) * .5);
+  align-items: center;
+}
+
+.dashboard-home-environment-gauges-column {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--outer-space) * 1.5);
+}
+
+.dashboard-home-environment-gauges-column.is-middle {
+  gap: calc(var(--outer-space) * 2);
 }
 
 .dashboard-home-environment-gauge {
@@ -1867,7 +1852,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 
 /* The sky: teal from sunrise to sunset, purple the rest of the day. */
 .dashboard-home-environment-track.is-day {
-  stroke: var(--tetrad-teal);
+  stroke: var(--muted);
 }
 
 .dashboard-home-environment-track.is-night {
@@ -1875,7 +1860,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 }
 
 .dashboard-home-environment-fill {
-  stroke: var(--gauge-color, var(--tetrad-teal));
+  stroke: var(--gauge-color, var(--muted));
 }
 
 .dashboard-home-environment-section .dashboard-home-environment-glyph {
@@ -1891,13 +1876,11 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 }
 
 /* Humidity droplets (gauge and rooms) are white, and the globe's ocean blue on the light base. */
-.dashboard-home-environment-section [data-environment-gauge="outdoor_humidity"] .dashboard-home-environment-glyph,
-.dashboard-home-environment-section .dashboard-home-environment-room-humidity .koti-icon {
+.dashboard-home-environment-section :is(.dashboard-home-environment-room-humidity, .dashboard-home-environment-gauge-humidity) .koti-icon {
   color: #fff;
 }
 
-[data-theme="light"] .dashboard-home-environment-section [data-environment-gauge="outdoor_humidity"] .dashboard-home-environment-glyph,
-[data-theme="light"] .dashboard-home-environment-section .dashboard-home-environment-room-humidity .koti-icon {
+[data-theme="light"] .dashboard-home-environment-section :is(.dashboard-home-environment-room-humidity, .dashboard-home-environment-gauge-humidity) .koti-icon {
   color: #1F5C99;
 }
 
@@ -1968,11 +1951,11 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   color: #FFD900;
 }
 
-/* The sun and moon ride the arc as primary teal dots. */
+/* The sun and moon ride the arc as subdued dots. */
 .dashboard-home-environment-sun-dot,
 .dashboard-home-environment-night-dot,
 .dashboard-home-environment-moon-dot {
-  fill: var(--tetrad-teal);
+  fill: var(--muted);
 }
 
 .dashboard-home-environment-moon-dark {
@@ -2030,6 +2013,16 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   gap: calc(var(--outer-space) * 1.5) calc(var(--inner-space) * .5);
 }
 
+/* A card too narrow to hold the rooms beside the readings puts them above, so there they run across in rows of up to
+   three, not down a single column. */
+@container dashboard-weather (inline-size < 30rem) {
+  .dashboard-home-environment-rooms {
+    grid-template-rows: none;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(var(--room-columns, 3), calc(var(--control-size) * 84 / 44));
+  }
+}
+
 /* A room reads like a gauge, inside the footer's Smart Home house: its icon, then the temperature, then the humidity.
    Each house is as wide as a reading, and its temperature and humidity lines sit level with the readings' value and label lines. */
 .dashboard-home-environment-room {
@@ -2080,8 +2073,23 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   gap: calc(var(--inner-space) * .4);
 }
 
-.dashboard-home-environment-room-humidity .koti-icon {
+.dashboard-home-environment-room-humidity .koti-icon,
+.dashboard-home-environment-gauge-humidity .koti-icon {
   --icon-size: calc(.65rem * var(--text-scale));
+}
+
+.dashboard-home-environment-gauge-humidity {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--inner-space) * .4);
+}
+
+[data-environment-gauge="outdoor"] .dashboard-home-environment-gauge-value {
+  --dashboard-home-text-weight: 700;
+}
+
+.dashboard-home-environment-condition-icon {
+  display: contents;
 }
 
 .dashboard-home-environment-metric {
@@ -3862,6 +3870,7 @@ a.dashboard-home-media-link:focus-visible {
   border-radius: var(--inner-radius);
 }
 
+/* The progress bar is a straight reading arc: the arcs' thickness (6 on a 44 px round), round tips, solid fill and track. */
 .dashboard-home-nowplaying-track {
   display: block;
   inline-size: 100%;
@@ -3870,12 +3879,12 @@ a.dashboard-home-media-link:focus-visible {
   border-radius: 999px;
   overflow: hidden;
 }
-/* The progress bar is a straight reading arc: the arcs' thickness (6 on a 44 px round), round tips, solid fill and track. */
 
 .dashboard-home-nowplaying-track > span {
   display: block;
   block-size: 100%;
   background: var(--muted);
+  border-radius: 999px;
 }
 
 /* The one hover and keyboard-focus look on Home, the same as the footer links: feed stories, documents,
@@ -3884,12 +3893,11 @@ a.dashboard-home-media-link:focus-visible {
    The arming window shares the Scenes and Security buttons, so it takes the same look. */
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(
   .dashboard-home-news-row:is(:hover, :focus-within),
-  border-radius: 999px;
   .dashboard-home-docs-tile:is(:hover, :focus-visible),
   .dashboard-home-pager:is(:hover, :focus-visible),
   .dashboard-home-card-menu-item:is(:hover, :focus-visible),
   a.dashboard-home-nowplaying-brand:is(:hover, :focus-visible),
-  .dashboard-home-environment-metric-hero:is(:hover, :focus-visible),
+  .dashboard-home-environment-head > .dashboard-home-nowplaying-brand:is(:hover, :focus-visible),
   .dashboard-home-nowplaying-controls .dashboard-home-light-btn.settings-item:is(:hover, :focus-visible)
 ) {
   background: var(--tapo-card-menu-hover-bg);
@@ -7492,7 +7500,8 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   .dashboard-home-environment-gauge-value,
   .dashboard-home-environment-gauge-label,
   .dashboard-home-environment-room-temp,
-  .dashboard-home-environment-room-humidity
+  .dashboard-home-environment-room-humidity,
+  .dashboard-home-environment-gauge-humidity
 ) {
   font-weight: var(--dashboard-home-text-weight);
   line-height: var(--dashboard-home-text-line);
@@ -7715,15 +7724,6 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   min-inline-size: 0;
 }
 
-.dashboard-home-album-page {
-  block-size: 20rem;
-}
-
-/* One or two photos from a day: each whole, at its own shape, no taller than a full page. */
-.dashboard-home-album-page.is-thin {
-  block-size: auto;
-  align-items: center;
-  justify-content: center;
 /* Recently added keeps the media cards' spacing: photos an inner space apart in a row, rows an outer space apart. */
 .dashboard-home-album-row {
   gap: var(--inner-space);
@@ -7736,6 +7736,15 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 .dashboard-home-album-row.is-short {
   gap: var(--outer-space);
 }
+.dashboard-home-album-page {
+  block-size: 20rem;
+}
+
+/* One or two photos from a day: each whole, at its own shape, no taller than a full page. */
+.dashboard-home-album-page.is-thin {
+  block-size: auto;
+  align-items: center;
+  justify-content: center;
 }
 
 .dashboard-home-album-page.is-thin > .dashboard-home-album-photo {

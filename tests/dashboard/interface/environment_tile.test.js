@@ -14,7 +14,7 @@ const code = source.slice(
 
 function load(snapshot = {}) {
   const esc = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-  const ctx = { S: { environmentState: snapshot }, window: { esc, escAttr: esc, dashboardIconHtml: () => '' } };
+  const ctx = { S: { environmentState: snapshot }, window: { esc, escAttr: esc, dashboardIconHtml: (name, cls) => `<i class="${cls}" data-icon="${name}"></i>` } };
   vm.createContext(ctx);
   vm.runInContext(code, ctx);
   return ctx;
@@ -25,7 +25,7 @@ const sun = { sunrise: 1797250500, sunset: 1797284400 };
 
 const snapshot = {
   outdoor: {
-    temperature_text: '46°F', condition: 'Partly Cloudy', humidity_percent: 58, precip_chance_6h_percent: 20,
+    temperature_f: 46.2, temperature_text: '46°F', condition: 'Partly Cloudy', humidity_percent: 58, precip_chance_6h_percent: 20,
     cloud_cover_percent: 40, precip_chance_percent: 20, rain_next_6h_in: 0.05, wind_mph: 6,
     wind_direction: 'SW', forecast_name: 'This Afternoon', forecast_text: 'Mostly <sunny>.'
   },
@@ -36,9 +36,9 @@ const snapshot = {
 
 const gauges = html => [...html.matchAll(/data-environment-gauge="([a-z_]+)"/g)].map(m => m[1]);
 
-test('the tile runs hero, forecast, rooms, gauges', () => {
+test('the tile runs title, forecast, rooms, gauges', () => {
   const html = load(snapshot).dashboardHomeEnvironmentLoadingSection();
-  const order = ['metric-hero', 'environment-forecast', 'environment-rooms', 'environment-gauges']
+  const order = ['nowplaying-brand', 'environment-forecast', 'environment-rooms', 'environment-gauges']
     .map(name => html.indexOf(name));
   assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), String(order));
   assert.ok(!html.includes('environment-sky'));
@@ -49,8 +49,8 @@ test('the title row is the link and carries the settings button; the rest of the
   const html = load(snapshot).dashboardHomeEnvironmentLoadingSection();
   assert.match(html, /^\s*<div class="dashboard-home-card dashboard-home-environment-section"/);
   assert.doesNotMatch(html.split('environment-head')[0], /role="button"|show-environment-modal/);
-  assert.match(html, /<article role="button" tabindex="0" data-dashboard-action="show-environment-modal"[^>]*class="[^"]*metric-hero/);
-  assert.match(html, /environment-head[\s\S]*metric-hero[\s\S]*data-dashboard-action="show-environment-settings"[\s\S]*koti-fa-ellipsis-vertical[\s\S]*environment-forecast/);
+  assert.match(html, /<div role="button" tabindex="0" data-dashboard-action="show-environment-modal"[^>]*class="dashboard-home-nowplaying-brand">[\s\S]*<h2 class="dashboard-home-nowplaying-title">Weather<\/h2>/);
+  assert.match(html, /environment-head[\s\S]*nowplaying-brand[\s\S]*data-dashboard-action="show-environment-settings"[\s\S]*koti-fa-ellipsis-vertical[\s\S]*environment-forecast/);
 });
 
 test('a zone turned off in the settings is left off the card', () => {
@@ -70,23 +70,52 @@ const noon = (sun.sunrise + sun.sunset) / 2;
 const gaugesAt = (outdoor, now = noon, air = { aqi: 38, label: 'Good' }, fuzzy = false) =>
   load().dashboardHomeEnvironmentGaugesHtml({ outdoor, air_quality: air, sun }, now, fuzzy);
 
-test('six gauges: rain, wind, air quality, sun, cloud, moon', () => {
+test('usually five readings: weather, rain when likely, sun, cloud, moon', () => {
   const ids = gauges(load(snapshot).dashboardHomeEnvironmentLoadingSection());
-  assert.deepEqual(ids, ['precip', 'wind', 'air_quality', 'sun', 'cloud', 'moon']);
+  assert.deepEqual(ids, ['outdoor', 'precip', 'sun', 'cloud', 'moon']);
 });
 
-test('humidity takes the rain gauge\'s place when no rain is likely, and a flood brings rain back', () => {
-  const first = outdoor => gauges(gaugesAt(outdoor))[0];
-  assert.equal(first({ precip_chance_6h_percent: 19 }), 'outdoor_humidity');
-  assert.equal(first({}), 'outdoor_humidity');
-  assert.equal(first({ precip_chance_6h_percent: 20 }), 'precip');
-  assert.equal(first({ precip_chance_6h_percent: 0, flood_alert: true }), 'precip');
-  assert.equal(first({ forecast_text: 'Flood Watch in effect until 6 PM.' }), 'precip');
+test('rain shows only when it is likely, and a flood brings it back', () => {
+  const rainy = outdoor => gauges(gaugesAt(outdoor)).includes('precip');
+  assert.equal(rainy({ precip_chance_6h_percent: 19 }), false);
+  assert.equal(rainy({}), false);
+  assert.equal(rainy({ precip_chance_6h_percent: 20 }), true);
+  assert.equal(rainy({ precip_chance_6h_percent: 0, flood_alert: true }), true);
+  assert.equal(rainy({ forecast_text: 'Flood Watch in effect until 6 PM.' }), true);
+});
+
+test('wind shows from 15 mph and air quality above Good, exact or fuzzy', () => {
+  for (const fuzzy of [false, true]) {
+    const ids = (outdoor, air) => gauges(gaugesAt(outdoor, noon, air, fuzzy));
+    assert.ok(!ids({ wind_mph: 14 }).includes('wind'));
+    assert.ok(ids({ wind_mph: 15 }).includes('wind'));
+    assert.ok(!ids({}).includes('wind'));
+    assert.ok(!ids({}, { aqi: 50, label: 'Good' }).includes('air_quality'));
+    assert.ok(ids({}, { aqi: 51, label: 'Moderate' }).includes('air_quality'));
+    assert.ok(!ids({}, { label: 'Unavailable' }).includes('air_quality'));
+  }
+});
+
+test('all seven sit in three columns: weather, then Sun over Earth over Moon, then wind and air', () => {
+  const html = gaugesAt({ precip_chance_6h_percent: 50, wind_mph: 20 }, noon, { aqi: 80, label: 'Moderate' });
+  const columns = html.split('dashboard-home-environment-gauges-column ').slice(1).map(part => gauges(part.split('gauges-column')[0]));
+  assert.deepEqual(columns, [['outdoor', 'precip'], ['sun', 'cloud', 'moon'], ['wind', 'air_quality']]);
+  assert.ok(!gaugesAt({ wind_mph: 20 }, noon, { aqi: 80, label: 'Moderate' }).includes('gauges-column'));
+});
+
+test('temperature and humidity share one reading, like a room, with the sky icon', () => {
+  const html = gaugesAt({ temperature_f: 46.2, humidity_percent: 58, condition: 'Partly Cloudy', cloud_cover_percent: 40 });
+  const outdoor = html.slice(html.indexOf('data-environment-gauge="outdoor"'), html.indexOf('data-environment-gauge="sun"'));
+  assert.match(outdoor, /class="dashboard-home-environment-icon dashboard-home-environment-glyph" data-icon="[a-z_]+"/);
+  assert.match(outdoor, />46°<\/span>[\s\S]*gauge-humidity[\s\S]*koti-fa-droplet[\s\S]*58%/);
+  assert.ok(!outdoor.includes('Humidity'));
+  // Never fuzzy.
+  assert.match(gaugesAt({ temperature_f: 46.2, humidity_percent: 58 }, noon, undefined, true), />46°<\/span>[\s\S]*58%/);
 });
 
 test('readings and rooms show their values', () => {
   const html = load(snapshot).dashboardHomeEnvironmentLoadingSection();
-  for (const text of ['40%', '20% · 0.05 in', 'Rain, 6 h', '38', '6 SW', 'Sun', 'Moon', 'Living Room', '70°', '41%']) {
+  for (const text of ['46°', '58%', '20% · 0.05 in', 'Rain, 6 h', 'Sun', 'Moon', 'Living Room', '70°', '41%']) {
     assert.ok(html.includes(text), text);
   }
   assert.ok(!/\d{1,2}:\d{2} – \d{1,2}:\d{2}/.test(html));
@@ -94,14 +123,13 @@ test('readings and rooms show their values', () => {
   assert.match(html, /koti-fa-earth-americas/);
   assert.match(html, /environment-umbrella-handle[\s\S]*environment-umbrella-canopy/);
   assert.match(html, /koti-fa-couch/);
-  assert.match(gaugesAt({ humidity_percent: 58 }), /58%[\s\S]*Humidity/);
 });
 
-const colourOf = (html, id) => (html.match(new RegExp(`data-environment-gauge="${id}" style="--gauge-color: (#[0-9A-F]{6}|var\\(--tetrad-(?:teal|yellow|red)\\))"`)) || [])[1];
+const colourOf = (html, id) => (html.match(new RegExp(`data-environment-gauge="${id}" style="--gauge-color: (#[0-9A-F]{6}|var\\(--(?:muted|tetrad-yellow|tetrad-red)\\))"`)) || [])[1];
 
-test('the wind gauge goes teal, yellow, red at 20 and 40 mph', () => {
+test('the wind gauge goes subdued, yellow, red at 20 and 40 mph', () => {
   const at = mph => colourOf(gaugesAt({ wind_mph: mph }), 'wind');
-  assert.equal(at(19), 'var(--tetrad-teal)');
+  assert.equal(at(19), 'var(--muted)');
   assert.equal(at(20), 'var(--tetrad-yellow)');
   assert.equal(at(39), 'var(--tetrad-yellow)');
   assert.equal(at(40), 'var(--tetrad-red)');
@@ -110,13 +138,13 @@ test('the wind gauge goes teal, yellow, red at 20 and 40 mph', () => {
   assert.match(gaugesAt({ wind_mph: 30 }), /data-environment-gauge="wind"[\s\S]*?stroke-dasharray="50\.00 100"/);
 });
 
-test('the rain gauge goes teal, yellow, red by the amount, and red for a flood', () => {
+test('the rain gauge goes subdued, yellow, red by the amount, and red for a flood', () => {
   const at = outdoor => colourOf(gaugesAt({ precip_chance_6h_percent: 50, ...outdoor }), 'precip');
-  assert.equal(at({ rain_next_6h_in: 0.1 }), 'var(--tetrad-teal)');
+  assert.equal(at({ rain_next_6h_in: 0.1 }), 'var(--muted)');
   assert.equal(at({ rain_next_6h_in: 0.25 }), 'var(--tetrad-yellow)');
   assert.equal(at({ rain_next_6h_in: 0.99 }), 'var(--tetrad-yellow)');
   assert.equal(at({ rain_next_6h_in: 1 }), 'var(--tetrad-red)');
-  assert.equal(at({}), 'var(--tetrad-teal)');
+  assert.equal(at({}), 'var(--muted)');
   assert.equal(at({ rain_next_6h_in: 0.1, flood_alert: true }), 'var(--tetrad-red)');
   assert.equal(at({ rain_next_6h_in: 0.1, forecast_name: 'Flash Flood Warning' }), 'var(--tetrad-red)');
   assert.equal(at({ rain_next_6h_in: 0.1, forecast_text: 'A flood watch is in effect.' }), 'var(--tetrad-red)');
@@ -124,16 +152,21 @@ test('the rain gauge goes teal, yellow, red by the amount, and red for a flood',
 
 const values = (outdoor, fuzzy, air = { aqi: 38, label: 'Good' }) => {
   const html = load().dashboardHomeEnvironmentGaugesHtml({ outdoor, air_quality: air }, Date.UTC(2026, 11, 14, 17) / 1000, fuzzy);
-  const pairs = [...html.matchAll(/>([^<]*)<\/span>\s*<span class="dashboard-home-environment-gauge-label">([^<]*)</g)];
-  return { values: pairs.map(m => m[1]), labels: pairs.map(m => m[2]) };
+  const by = {};
+  for (const part of html.split('data-environment-gauge="').slice(1)) {
+    const pair = part.match(/^([a-z_]+)"[\s\S]*?>([^<]*)<\/span>\s*<span class="dashboard-home-environment-gauge-label">([^<]*)</);
+    if (pair) by[pair[1]] = { value: pair[2], label: pair[3] };
+  }
+  return by;
 };
 
 test('fuzzy words replace the figures and the label, in one short phrase', () => {
-  const shown = values(snapshot.outdoor, true, { aqi: 38, label: 'Good' });
-  assert.deepEqual([...shown.values.slice(0, 3), shown.values[4]], ['Light rain possible', 'Gentle breeze SW', 'Good air', 'Partly cloudy']);
-  assert.equal(shown.values[5], 'Waxing crescent');
+  const shown = values({ ...snapshot.outdoor, wind_mph: 16 }, true, { aqi: 80, label: 'Moderate' });
+  const words = id => shown[id].value;
+  assert.deepEqual(['precip', 'wind', 'air_quality', 'cloud'].map(words), ['Light rain possible', 'Breezy SW', 'Moderate air', 'Partly cloudy']);
+  assert.equal(words('moon'), 'Waxing crescent');
   // Every reading says it all in the value, the sun included, so no gauge has a second line.
-  assert.deepEqual(shown.labels, ['', '', '', '', '', '']);
+  assert.ok(Object.values(shown).every(gauge => gauge.label === ''));
 });
 
 test('fuzzy sun puts the event and its time on one line, like the other readings', () => {
@@ -149,29 +182,18 @@ test('fuzzy sun puts the event and its time on one line, like the other readings
 });
 
 test('the words step up with the readings', () => {
-  const at = (outdoor) => values(outdoor, true).values;
-  const humid = (temperature_f, humidity_percent) => at({ temperature_f, humidity_percent })[0];
-  // By the relative humidity the arc shows: under 30 Dry, 30 to 59 Comfortable, 60 to 79 Humid, 80 and over Very Humid,
-  // whatever the temperature (a cold, damp day is not Dry).
-  assert.equal(humid(70, 25), 'Dry');
-  assert.equal(humid(70, 45), 'Comfortable');
-  assert.equal(humid(70, 65), 'Humid');
-  assert.equal(humid(90, 85), 'Very Humid');
-  assert.equal(humid(35, 65), 'Humid');
-  assert.equal(humid(35, 65), humid(90, 65));
-  assert.equal(at({})[0], '—');
-  assert.equal(at({ cloud_cover_percent: 0 })[4], 'Clear sky');
-  assert.equal(at({ cloud_cover_percent: 100 })[4], 'Cloudy sky');
-  assert.equal(at({ precip_chance_6h_percent: 20, rain_next_6h_in: 0 })[0], 'Slight rain chance');
-  assert.equal(at({ precip_chance_6h_percent: 40, rain_next_6h_in: 0 })[0], 'Rain possible');
-  assert.equal(at({ precip_chance_6h_percent: 70, rain_next_6h_in: 0.5 })[0], 'Moderate rain likely');
-  assert.equal(at({ precip_chance_6h_percent: 90, rain_next_6h_in: 1.2 })[0], 'Heavy rain certain');
-  assert.equal(at({ wind_mph: 3, wind_direction: 'N' })[1], 'Light wind N');
-  assert.equal(at({ wind_mph: 34 })[1], 'Very windy');
-  assert.deepEqual(at({}).slice(0, 5), ['—', '—', 'Good air', '—', '—']);
+  const at = (id, outdoor) => values({ precip_chance_6h_percent: 50, wind_mph: 16, ...outdoor }, true, { aqi: 80, label: 'Moderate' })[id].value;
+  assert.equal(at('cloud', { cloud_cover_percent: 0 }), 'Clear sky');
+  assert.equal(at('cloud', { cloud_cover_percent: 100 }), 'Cloudy sky');
+  assert.equal(at('precip', { precip_chance_6h_percent: 20, rain_next_6h_in: 0 }), 'Slight rain chance');
+  assert.equal(at('precip', { precip_chance_6h_percent: 40, rain_next_6h_in: 0 }), 'Rain possible');
+  assert.equal(at('precip', { precip_chance_6h_percent: 70, rain_next_6h_in: 0.5 }), 'Moderate rain likely');
+  assert.equal(at('precip', { precip_chance_6h_percent: 90, rain_next_6h_in: 1.2 }), 'Heavy rain certain');
+  assert.equal(at('wind', { wind_mph: 16, wind_direction: 'N' }), 'Breezy N');
+  assert.equal(at('wind', { wind_mph: 34 }), 'Very windy');
 });
 
-test('the sun reads the next sunrise or sunset, and the sky is teal by day and purple by night', () => {
+test('the sun reads the next sunrise or sunset, and the sky is subdued by day and purple by night', () => {
   const sunText = now => gaugesAt({}, now).match(/data-environment-gauge="sun"[\s\S]*?>(\d{1,2}:\d{2})<\/span>/)[1];
   const clock = at => new Date(at * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/i, '');
   assert.equal(sunText(noon), clock(sun.sunset));
@@ -180,12 +202,6 @@ test('the sun reads the next sunrise or sunset, and the sky is teal by day and p
   assert.match(gaugesAt({ cloud_cover_percent: 0 }, noon), /data-environment-gauge="cloud"[\s\S]*?environment-track is-day"/);
   assert.match(gaugesAt({ cloud_cover_percent: 0 }, sun.sunset + 3600), /data-environment-gauge="cloud"[\s\S]*?environment-track is-night"/);
   assert.match(gaugesAt({ cloud_cover_percent: 0 }, sun.sunrise - 3600), /data-environment-gauge="cloud"[\s\S]*?environment-track is-night"/);
-});
-
-test('air quality is the primary teal while it is good', () => {
-  const air = (aqi, label) => colourOf(gaugesAt({}, noon, { aqi, label }), 'air_quality');
-  assert.equal(air(50, 'Good'), 'var(--tetrad-teal)');
-  assert.equal(air(80, 'Moderate'), undefined);
 });
 
 test('the sun gauge is labelled with the event it counts down to', () => {
@@ -313,7 +329,7 @@ test('the rooms and readings share one board, and at most six rooms show', () =>
   const names = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
   const html = load({ indoor: { devices: names.map(n => ({ name: n, zone_name: n, temperature_f: 70, humidity_percent: 40 })) } })
     .dashboardHomeEnvironmentLoadingSection();
-  assert.match(html, /environment-board">\s*<span class="dashboard-home-environment-rooms">[\s\S]*<span class="dashboard-home-environment-gauges">/);
+  assert.match(html, /environment-board">\s*<span class="dashboard-home-environment-rooms"[^>]*>[\s\S]*<span class="dashboard-home-environment-gauges">/);
   assert.equal([...html.matchAll(/environment-room" role="group"/g)].length, 6);
   assert.ok(!html.includes('title="G"'));
 });

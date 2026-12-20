@@ -2372,15 +2372,18 @@ const DASHBOARD_HOME_ENVIRONMENT_ARC_STEP = 300;
 // A cloud takes this long to cross the arc from the left end to the right.
 const DASHBOARD_HOME_ENVIRONMENT_DRIFT_SECONDS = 120;
 const DASHBOARD_HOME_ENVIRONMENT_ARC = "M6 36A30 30 0 0 1 66 36";
-// Teal, yellow, red, shared by the wind, rain and air quality gauges.
-// The lowest level is the primary teal.
-const DASHBOARD_HOME_ENVIRONMENT_STATUS = ["var(--tetrad-teal)", "var(--tetrad-yellow)", "var(--tetrad-red)"];
+// Subdued, yellow, red, shared by the wind and rain gauges.
+// The lowest level is the subdued text colour (owner, 2026-12-20; it was teal).
+const DASHBOARD_HOME_ENVIRONMENT_STATUS = ["var(--muted)", "var(--tetrad-yellow)", "var(--tetrad-red)"];
 // Wind fills its arc at 60 mph; yellow from 20 mph, red from 40 mph (an NWS high wind warning).
 const DASHBOARD_HOME_ENVIRONMENT_WIND_FULL = 60;
 // Rain shows when the chance over the next 6 h is at least this (below it NWS says "unlikely"), else humidity.
 const DASHBOARD_HOME_ENVIRONMENT_RAIN_CHANCE = 20;
 // Air quality fills its ring against the top of "Very Unhealthy".
 const DASHBOARD_HOME_ENVIRONMENT_AQI_FULL = 300;
+// Wind shows from "Breezy" (15 mph) up, air quality only above the Good range (owner, 2026-12-20).
+const DASHBOARD_HOME_ENVIRONMENT_WIND_SHOWN_FROM = 15;
+const DASHBOARD_HOME_ENVIRONMENT_AQI_GOOD_MAX = 50;
 const DASHBOARD_HOME_ENVIRONMENT_ROOM_ICONS = [
   [/living|lounge|family|den/i, "koti-fa-couch"],
   [/bed/i, "koti-fa-bed"],
@@ -2475,7 +2478,7 @@ function dashboardHomeEnvironmentAtCover([low, mid, high], frac) {
 }
 
 // Patches of cloud along the arc, covering the same share of it as the sky.
-// The sky behind the clouds: teal from sunrise to sunset, purple the rest of the day.
+// The sky behind the clouds: subdued from sunrise to sunset, purple the rest of the day.
 function dashboardHomeEnvironmentCloudSvg(percent, track = "") {
   const frac = Math.min(100, Math.max(0, dashboardHomeEnvironmentNumber(percent) ?? 0)) / 100;
   const patches = dashboardHomeEnvironmentAtCover(DASHBOARD_HOME_ENVIRONMENT_CLOUD_PATCHES, frac);
@@ -2567,10 +2570,6 @@ function dashboardHomeEnvironmentRainWords(chance, amount) {
 }
 
 // The words follow the same relative humidity the gauge's arc shows, so the two always agree.
-function dashboardHomeEnvironmentHumidityWord(outdoor) {
-  return dashboardHomeEnvironmentWord(outdoor.humidity_percent, [[30, "Dry"], [60, "Comfortable"], [80, "Humid"]], "Very Humid");
-}
-
 function dashboardHomeEnvironmentWindText(outdoor, fuzzy) {
   const speed = fuzzy
     ? dashboardHomeEnvironmentWord(outdoor.wind_mph, [[5, "Light wind"], [15, "Gentle breeze"], [20, "Breezy"], [30, "Windy"]], "Very windy")
@@ -2580,7 +2579,7 @@ function dashboardHomeEnvironmentWindText(outdoor, fuzzy) {
 }
 
 // One reading: an arc over a round holding its icon, then its value and what it is.
-function dashboardHomeEnvironmentGaugeHtml({ id, arc, round, value, label, color = "", fuzzy = false }) {
+function dashboardHomeEnvironmentGaugeHtml({ id, arc, round, value, label, labelHtml = "", color = "", fuzzy = false }) {
   const style = color ? ` style="--gauge-color: ${dashboardHomeEnvironmentEscAttr(color)}"` : "";
 
   return `
@@ -2593,7 +2592,7 @@ function dashboardHomeEnvironmentGaugeHtml({ id, arc, round, value, label, color
         slotClass: "dashboard-home-environment-gauge-value",
         ready: value !== "—"
       })}
-      <span class="dashboard-home-environment-gauge-label">${dashboardHomeEnvironmentEsc(label)}</span>
+      ${labelHtml || `<span class="dashboard-home-environment-gauge-label">${dashboardHomeEnvironmentEsc(label)}</span>`}
     </span>
   `;
 }
@@ -2604,7 +2603,8 @@ function dashboardHomeEnvironmentStatus(value, cautionAt, dangerAt) {
   return DASHBOARD_HOME_ENVIRONMENT_STATUS[level];
 }
 
-// Rain, wind, air quality, sun, cloud, moon. Rain gives way to humidity when no rain is likely.
+// Outdoor temperature and humidity, rain, wind, air quality, sun, cloud, moon. Rain shows when it is likely, wind from a
+// breeze up and air quality above Good, exact or fuzzy. All seven in three columns put the cloud in the middle.
 function dashboardHomeEnvironmentGaugesHtml(snapshot, nowSeconds, fuzzy = window.dashboardHomePrefs?.fuzzy?.() === true) {
   const outdoor = snapshot.outdoor || {};
   const glyph = (name) => `<span class="koti-icon koti-fa-${name} dashboard-home-environment-glyph" aria-hidden="true"></span>`;
@@ -2625,33 +2625,40 @@ function dashboardHomeEnvironmentGaugesHtml(snapshot, nowSeconds, fuzzy = window
   const night = sky?.night === true;
   const stars = `<span class="dashboard-home-environment-stars" aria-hidden="true">${
     [1, 2, 3].map(() => '<span class="koti-icon koti-fa-star"></span>').join("")}</span>`;
+  const condition = String(outdoor.condition || "").trim();
+  // The sky's own icon keeps the colours it had as the title's.
+  const sensor = () => {
+    const icon = dashboardHomeEnvironmentIconName("", "outdoor");
+    const name = String(icon).toLowerCase().replace(/[^a-z0-9_-]/g, "-");
 
-  return [
-    raining
-      ? {
-        id: "precip", arc: dashboardHomeEnvironmentArcSvg(share(chance)), round: dashboardHomeEnvironmentUmbrellaSvg(),
-        value: fuzzy ? dashboardHomeEnvironmentRainWords(chance, rain) : rainExact,
-        label: fuzzy ? "" : "Rain, 6 h",
-        color: flood ? DASHBOARD_HOME_ENVIRONMENT_STATUS[2]
-          : dashboardHomeEnvironmentStatus(rain ?? 0, 0.25, 1)
-      }
-      : {
-        id: "outdoor_humidity", arc: dashboardHomeEnvironmentArcSvg(share(outdoor.humidity_percent)), round: glyph("droplet"),
-        value: fuzzy ? dashboardHomeEnvironmentHumidityWord(outdoor) : dashboardHomeEnvironmentText(outdoor.humidity_percent, "%"),
-        label: fuzzy ? "" : "Humidity"
-      },
-    {
+    return `<span class="dashboard-home-environment-condition-icon dashboard-home-environment-metric-outdoor dashboard-home-environment-icon-${name}">${
+      window.dashboardIconHtml(icon, "dashboard-home-environment-icon dashboard-home-environment-glyph")}</span>`;
+  };
+  const byId = {
+    // The sky's own icon, then the temperature and humidity the way a room shows them, never fuzzy.
+    outdoor: {
+      id: "outdoor", arc: dashboardHomeEnvironmentArcSvg(share(outdoor.humidity_percent)), round: sensor(),
+      value: dashboardHomeEnvironmentText(outdoor.temperature_f, "°"),
+      labelHtml: `<span class="dashboard-home-environment-gauge-label dashboard-home-environment-gauge-humidity"${condition ? ` title="${dashboardHomeEnvironmentEscAttr(condition)}"` : ""}><span class="koti-icon koti-fa-droplet" aria-hidden="true"></span>${dashboardHomeEnvironmentText(outdoor.humidity_percent, "%")}</span>`
+    },
+    precip: raining ? {
+      id: "precip", arc: dashboardHomeEnvironmentArcSvg(share(chance)), round: dashboardHomeEnvironmentUmbrellaSvg(),
+      value: fuzzy ? dashboardHomeEnvironmentRainWords(chance, rain) : rainExact,
+      label: fuzzy ? "" : "Rain, 6 h",
+      color: flood ? DASHBOARD_HOME_ENVIRONMENT_STATUS[2]
+        : dashboardHomeEnvironmentStatus(rain ?? 0, 0.25, 1)
+    } : null,
+    wind: wind !== null && wind >= DASHBOARD_HOME_ENVIRONMENT_WIND_SHOWN_FROM ? {
       id: "wind", arc: dashboardHomeEnvironmentArcSvg(share(wind, DASHBOARD_HOME_ENVIRONMENT_WIND_FULL)), round: glyph("wind"),
       value: dashboardHomeEnvironmentWindText(outdoor, fuzzy), label: fuzzy ? "" : "Wind",
-      color: wind === null ? "" : dashboardHomeEnvironmentStatus(wind, 20, 40)
-    },
-    {
+      color: dashboardHomeEnvironmentStatus(wind, 20, 40)
+    } : null,
+    air_quality: aqi !== null && aqi > DASHBOARD_HOME_ENVIRONMENT_AQI_GOOD_MAX ? {
       id: "air_quality", arc: dashboardHomeEnvironmentArcSvg(share(aqi, DASHBOARD_HOME_ENVIRONMENT_AQI_FULL)), round: glyph("leaf"),
-      value: !fuzzy ? dashboardHomeEnvironmentText(aqi) : aqi === null ? "—" : dashboardHomeEnvironmentAirWords(snapshot),
-      label: fuzzy ? "" : "AQI",
-      color: aqi !== null && aqi <= 50 ? DASHBOARD_HOME_ENVIRONMENT_STATUS[0] : ""
-    },
-    {
+      value: fuzzy ? dashboardHomeEnvironmentAirWords(snapshot) : dashboardHomeEnvironmentText(aqi),
+      label: fuzzy ? "" : "AQI"
+    } : null,
+    sun: {
       id: "sun", arc: dashboardHomeEnvironmentArcSvg(0, sky ? dashboardHomeEnvironmentDotSvg(sky.t, night ? "night" : "sun") : ""),
       round: night ? stars : glyph("sun"),
       // The next sunrise or sunset, whichever comes first.
@@ -2660,18 +2667,29 @@ function dashboardHomeEnvironmentGaugesHtml(snapshot, nowSeconds, fuzzy = window
         : dashboardHomeEnvironmentClock(night ? sky.rise : sky.set),
       label: fuzzy ? "" : sky ? (night ? "Sunrise" : "Sunset") : "Sun"
     },
-    {
+    cloud: {
       id: "cloud", arc: dashboardHomeEnvironmentCloudSvg(outdoor.cloud_cover_percent, sky ? (night ? "night" : "day") : ""), round: glyph("earth-americas"),
       value: fuzzy ? word(outdoor.cloud_cover_percent, [[12.5, "Clear sky"], [37.5, "Mostly clear"], [62.5, "Partly cloudy"], [87.5, "Mostly cloudy"]], "Cloudy sky") : dashboardHomeEnvironmentText(outdoor.cloud_cover_percent, "%"),
       label: fuzzy ? "" : "Cloud"
     },
-    {
+    moon: {
       id: "moon", arc: dashboardHomeEnvironmentArcSvg(0, dashboardHomeEnvironmentDotSvg(moon.age, "moon")),
       round: dashboardHomeEnvironmentMoonSvg(moon),
       value: fuzzy ? dashboardHomeEnvironmentMoonWords(phase, moon.waxing) : `${Math.round(moon.lit * 100)}%`,
       label: fuzzy ? "" : "Moon"
     }
-  ].map((gauge) => dashboardHomeEnvironmentGaugeHtml({ ...gauge, fuzzy })).join("");
+  };
+  const html = (id) => dashboardHomeEnvironmentGaugeHtml({ ...byId[id], fuzzy });
+  const shown = Object.keys(byId).filter((id) => byId[id]);
+
+  if (shown.length === Object.keys(byId).length) {
+    // Weather either side of the sky: Sun over the Earth over the Moon down the middle.
+    const column = (ids, name) => `<span class="dashboard-home-environment-gauges-column ${name}">${ids.map(html).join("")}</span>`;
+
+    return column(["outdoor", "precip"], "is-side") + column(["sun", "cloud", "moon"], "is-middle") + column(["wind", "air_quality"], "is-side");
+  }
+
+  return shown.map(html).join("");
 }
 
 const DASHBOARD_HOME_ENVIRONMENT_MAX_ROOMS = 6;
@@ -2711,7 +2729,8 @@ function dashboardHomeEnvironmentRoomsHtml(snapshot) {
     `;
   }).join("");
 
-  return `<span class="dashboard-home-environment-rooms">${rows}</span>`;
+  // The columns a narrow card lays them in: across, up to three.
+  return `<span class="dashboard-home-environment-rooms" style="--room-columns: ${Math.min(shown.length, 3)}">${rows}</span>`;
 }
 
 function dashboardHomeEnvironmentLoadingSection() {
@@ -2720,22 +2739,13 @@ function dashboardHomeEnvironmentLoadingSection() {
   const aqiColor = String(snapshot.air_quality?.color || "").trim();
   const aqiStyle = aqiColor ? ` style="--environment-aqi-color: ${dashboardHomeEnvironmentEscAttr(aqiColor)}"` : "";
   const outdoor = snapshot.outdoor || {};
-  const outdoorReady = !!String(outdoor.condition || outdoor.icon || outdoor.temperature_text || outdoor.updated_at || "").trim();
   const forecast = String(outdoor.forecast_text || "").trim();
   const forecastName = String(outdoor.forecast_name || "").trim();
 
   return `
     <div class="dashboard-home-card dashboard-home-environment-section"${aqiStyle}>
       <span class="dashboard-home-environment-head">
-      ${dashboardHomeEnvironmentMetricHtml({
-        id: "outdoor",
-        icon: dashboardHomeEnvironmentIconName("", "outdoor"),
-        value: outdoor.temperature_text || "",
-        label: String(outdoor.condition || "Outdoor"),
-        valueReady: outdoorReady,
-        hero: true,
-        open: true
-      })}
+        <div role="button" tabindex="0" data-dashboard-action="show-environment-modal" aria-label="Open weather and conditions" class="dashboard-home-nowplaying-brand">${window.dashboardIconHtml("cloud", "dashboard-home-mode-icon")}<h2 class="dashboard-home-nowplaying-title">Weather</h2></div>
         <button class="ui-icon-circle card-tool" type="button" data-dashboard-action="show-environment-settings" title="Weather settings" aria-label="Weather settings"><span class="koti-icon koti-fa-ellipsis-vertical"></span></button>
       </span>
       <span class="dashboard-home-environment-forecast">${forecast

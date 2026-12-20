@@ -15,13 +15,22 @@ def rule(selector):
 
 
 class EnvironmentTileLayout(unittest.TestCase):
-    def test_the_condition_sits_to_the_right_of_the_temperature(self):
-        hero = rule(".dashboard-home-environment-section .dashboard-home-environment-metric.dashboard-home-environment-metric-hero")
-        self.assertIn("grid-template-columns: auto auto minmax(0, 1fr);", hero)
-        self.assertNotIn("grid-template-rows", hero)
+    def test_the_title_is_the_shared_card_title_and_the_link(self):
+        self.assertIn('class="dashboard-home-nowplaying-brand">${window.dashboardIconHtml("cloud", "dashboard-home-mode-icon")}'
+                      '<h2 class="dashboard-home-nowplaying-title">Weather</h2>', JS)
+        self.assertIn("cursor: pointer;", rule(".dashboard-home-environment-head > .dashboard-home-nowplaying-brand"))
+        self.assertNotIn("metric-hero", CSS.split(".dashboard-home-environment-metric {")[0])
+
+    def test_all_seven_sit_in_three_columns_with_the_earth_in_the_middle(self):
+        self.assertIn("align-items: center;", rule(".dashboard-home-environment-gauges:has(> .dashboard-home-environment-gauges-column)"))
+        self.assertIn("flex-direction: column;", rule(".dashboard-home-environment-gauges-column"))
+        self.assertIn("gap: calc(var(--outer-space) * 2);", rule(".dashboard-home-environment-gauges-column.is-middle"))
 
     def test_readings_are_three_by_two_and_share_a_centred_board_with_the_rooms(self):
-        self.assertIn("grid-template-columns: repeat(3, calc(var(--control-size) * 84 / 44));", rule(".dashboard-home-environment-gauges"))
+        gauges = rule(".dashboard-home-environment-gauges")
+        self.assertIn("flex-wrap: wrap;", gauges)
+        self.assertIn("justify-content: center;", gauges)
+        self.assertIn("calc(var(--control-size) * 84 / 44 * 3 + var(--inner-space) * .5 * 2)", gauges)
         board = rule(".dashboard-home-environment-board")
         self.assertIn("grid-area: board;", board)
         self.assertIn("flex-wrap: wrap;", board)
@@ -72,16 +81,29 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertIn("--dashboard-home-text-weight: 700;", rule(".dashboard-home-environment-room-temp"))
         self.assertNotIn("padding-block-end: 0;", rule(".dashboard-home .dashboard-home-environment-section"))
 
+    def test_a_narrow_card_runs_the_rooms_across_not_down_one_column(self):
+        self.assertIn("container: dashboard-weather / inline-size;", rule(".dashboard-home .dashboard-home-environment-section"))
+        narrow = CSS[CSS.index("@container dashboard-weather (inline-size < 30rem)"):]
+        narrow = narrow[:narrow.index("\n}\n")]
+        self.assertIn("grid-auto-flow: row;", narrow)
+        self.assertIn("repeat(var(--room-columns, 3)", narrow)
+        self.assertIn('style="--room-columns: ${Math.min(shown.length, 3)}"', JS)
+
+    def test_four_readings_are_two_by_two_and_four_across_in_a_wide_card(self):
+        self.assertIn("nth-child(4):last-child) {\n  inline-size: calc(var(--control-size) * 84 / 44 * 2 + var(--inner-space) * .5);", CSS)
+        self.assertIn("@container dashboard-weather (inline-size >= 34rem) {", CSS)
+
     def test_the_rings_take_their_colour_from_the_reading(self):
-        self.assertIn(".dashboard-home-environment-fill {\n  stroke: var(--gauge-color, var(--tetrad-teal));", CSS)
+        self.assertIn(".dashboard-home-environment-fill {\n  stroke: var(--gauge-color, var(--muted));", CSS)
         leaf = rule('.dashboard-home-environment-section [data-environment-gauge="air_quality"] .dashboard-home-environment-glyph')
         self.assertIn("color: var(--tetrad-green);", leaf)
         self.assertIn("--gauge-color: var(--environment-aqi-color, var(--normal));", rule('[data-environment-gauge="air_quality"]'))
 
-    def test_the_sun_and_moon_dots_are_the_primary_teal(self):
+    def test_the_sun_and_moon_dots_are_subdued(self):
         for name in ("sun", "night", "moon"):
             self.assertIn(f".dashboard-home-environment-{name}-dot", CSS)
-        self.assertIn("  fill: var(--tetrad-teal);\n}\n\n.dashboard-home-environment-moon-dark", CSS)
+        self.assertIn("  fill: var(--muted);\n}\n\n.dashboard-home-environment-moon-dark", CSS)
+        self.assertNotIn("tetrad-teal", CSS[CSS.index("Home weather tile only"):CSS.index(".dashboard-home-environment-moon-dark")])
 
     def test_the_umbrella_is_white_black_on_light_with_a_brown_handle(self):
         self.assertIn("fill: #fff;", rule("\n.dashboard-home-environment-umbrella-canopy"))
@@ -92,18 +114,18 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertIn("gap: var(--outer-space);", rule(".dashboard-home .dashboard-home-environment-section"))
 
     def test_the_droplets_are_white_and_ocean_blue_on_light(self):
-        self.assertIn('.dashboard-home-environment-room-humidity .koti-icon {\n  color: #fff;', CSS)
-        self.assertIn('[data-theme="light"] .dashboard-home-environment-section .dashboard-home-environment-room-humidity '
-                      '.koti-icon {\n  color: #1F5C99;', CSS)
+        both = ":is(.dashboard-home-environment-room-humidity, .dashboard-home-environment-gauge-humidity) .koti-icon"
+        self.assertIn(f".dashboard-home-environment-section {both} {{\n  color: #fff;", CSS)
+        self.assertIn(f'[data-theme="light"] .dashboard-home-environment-section {both} {{\n  color: #1F5C99;', CSS)
 
     def test_the_globe_has_a_darker_sea(self):
         globe = rule('.dashboard-home-environment-section [data-environment-gauge="cloud"] .dashboard-home-environment-glyph')
         self.assertIn("color: #1F5C99;", globe)
         self.assertIn("#7FCF83", globe)
 
-    def test_only_the_hero_uses_title_type(self):
+    def test_the_tile_sets_no_title_type_of_its_own(self):
         section = CSS[CSS.index("Home weather tile only"):CSS.index(".dashboard-home-environment-metric {")]
-        self.assertEqual(section.count("var(--dashboard-title-size)"), 1)
+        self.assertEqual(section.count("var(--dashboard-title-size)"), 0)
 
     def test_the_weather_settings_are_a_breadcrumb_page_not_a_window(self):
         pages = (ROOT / "static/js/dashboard-settings-pages.js").read_text()
