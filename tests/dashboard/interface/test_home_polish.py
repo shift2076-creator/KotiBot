@@ -18,6 +18,13 @@ class HomePolish(unittest.TestCase):
         self.assertIn("--ui-icon-circle-color: var(--muted);", brand)
         self.assertIn("color: var(--muted);", brand)
 
+    def test_the_now_playing_bar_matches_the_gauge_arcs(self):
+        track = rule(".dashboard-home-nowplaying-track")
+        self.assertIn("block-size: calc(var(--control-size) * 6 / 44);", track)
+        self.assertIn("background: var(--mode-circle-idle);", track)
+        self.assertIn("border-radius: 999px;", rule(".dashboard-home-nowplaying-track > span"))
+        self.assertIn("stroke-width: 6;", rule(".dashboard-home-environment-track,\n.dashboard-home-environment-fill"))
+
 
 if __name__ == "__main__":
     unittest.main()

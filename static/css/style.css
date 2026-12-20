@@ -3865,11 +3865,12 @@ a.dashboard-home-media-link:focus-visible {
 .dashboard-home-nowplaying-track {
   display: block;
   inline-size: 100%;
-  block-size: .1875rem;
-  background: color-mix(in srgb, var(--text) 16%, transparent);
+  block-size: calc(var(--control-size) * 6 / 44);
+  background: var(--mode-circle-idle);
   border-radius: 999px;
   overflow: hidden;
 }
+/* The progress bar is a straight reading arc: the arcs' thickness (6 on a 44 px round), round tips, solid fill and track. */
 
 .dashboard-home-nowplaying-track > span {
   display: block;
@@ -3883,6 +3884,7 @@ a.dashboard-home-media-link:focus-visible {
    The arming window shares the Scenes and Security buttons, so it takes the same look. */
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(
   .dashboard-home-news-row:is(:hover, :focus-within),
+  border-radius: 999px;
   .dashboard-home-docs-tile:is(:hover, :focus-visible),
   .dashboard-home-pager:is(:hover, :focus-visible),
   .dashboard-home-card-menu-item:is(:hover, :focus-visible),
@@ -7102,14 +7104,6 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 }
 
 /* The watched graph: the footer colour unfilled, the theme's muted grey filled (visible on the footer colour in every theme). */
-.dashboard-home-movies .dashboard-home-nowplaying-track {
-  background: var(--dashboard-footer-bg, var(--dashboard-aside-bg));
-}
-
-.dashboard-home-movies .dashboard-home-nowplaying-track > span {
-  background: var(--muted);
-}
-
 /* The hero never moves from film to film: every line keeps its height, the overview is always five lines, a long
    title or list is cut with an ellipsis, and the buttons keep their room until the film's progress is known. */
 .dashboard-home-movies .dashboard-home-nowplaying-line {
