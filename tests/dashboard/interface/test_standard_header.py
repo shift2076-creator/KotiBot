@@ -91,6 +91,8 @@ class StandardHeaderTests(unittest.TestCase):
         self.assertEqual(form.count('class="dashboard-header-scope"'), 1)
         self.assertIn("koti-fa-hard-drive", form)
         self.assertIn("dashboard-header-scope-caret", form)
+        self.assertIn("--koti-icon-color: var(--teal-4);", self.css)
+        self.assertIn('.dashboard-header-scope[data-scope="web"] {\n  --koti-icon-color: var(--red-4);', self.css)
         self.assertNotIn("dashboard-header-kotibot", form + self.css)
         self.assertNotIn("data-search-web", template)
         self.assertNotIn('type="submit"', form)

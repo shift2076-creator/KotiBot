@@ -3004,11 +3004,17 @@ body[data-search-open] .dashboard-header-search {
   border: 0;
   border-radius: var(--inner-radius);
   cursor: pointer;
-  --koti-icon-color: var(--crumb);
-  color: var(--crumb);
+  --koti-icon-color: var(--teal-4);
+  color: var(--teal-4);
 }
 
-/* The button shows where the search goes: the hard drive for KotiBot, the globe for the web, and a tiny triangle. */
+/* The button shows where the search goes: the hard drive in teal for KotiBot, the globe in red for the web, and a tiny
+   triangle in the same colour. */
+.dashboard-header-scope[data-scope="web"] {
+  --koti-icon-color: var(--red-4);
+  color: var(--red-4);
+}
+
 .dashboard-header-scope[data-scope="web"] .koti-fa-hard-drive,
 .dashboard-header-scope[data-scope="kotibot"] .koti-fa-globe {
   display: none;
