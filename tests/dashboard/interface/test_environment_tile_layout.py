@@ -81,13 +81,20 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertIn("--dashboard-home-text-weight: 700;", rule(".dashboard-home-environment-room-temp"))
         self.assertNotIn("padding-block-end: 0;", rule(".dashboard-home .dashboard-home-environment-section"))
 
-    def test_a_narrow_card_runs_the_rooms_across_not_down_one_column(self):
-        self.assertIn("container: dashboard-weather / inline-size;", rule(".dashboard-home .dashboard-home-environment-section"))
-        narrow = CSS[CSS.index("@container dashboard-weather (inline-size < 30rem)"):]
-        narrow = narrow[:narrow.index("\n}\n")]
-        self.assertIn("grid-auto-flow: row;", narrow)
-        self.assertIn("repeat(var(--room-columns, 3)", narrow)
-        self.assertIn('style="--room-columns: ${Math.min(shown.length, 3)}"', JS)
+    def test_rooms_are_always_two_rows_like_the_readings(self):
+        rooms = rule(".dashboard-home-environment-rooms")
+        self.assertIn("grid-template-rows: repeat(2, auto);", rooms)
+        self.assertIn("grid-auto-flow: column;", rooms)
+        self.assertNotIn("--room-columns", CSS + JS)
+        self.assertIn('data-rooms="${shown.length}"', JS)
+
+    def test_few_rooms_run_across_when_they_would_sit_above_the_readings(self):
+        self.assertIn('@container dashboard-weather (inline-size < 24.5rem) {\n  .dashboard-home-environment-rooms:is([data-rooms="2"], [data-rooms="3"]) {\n    grid-template-rows: auto;', CSS)
+        self.assertIn("@container dashboard-weather (inline-size < 30rem) {\n  .dashboard-home-environment-board:has(", CSS)
+
+    def test_the_sunset_has_its_own_orange_icon(self):
+        self.assertIn("koti-icon-lighting-sundown dashboard-home-environment-glyph is-sunset", JS)
+        self.assertIn('[data-environment-gauge="sun"] .dashboard-home-environment-glyph.is-sunset {\n  color: var(--orange-4);', CSS)
 
     def test_four_readings_are_two_by_two_and_four_across_in_a_wide_card(self):
         self.assertIn("nth-child(4):last-child) {\n  inline-size: calc(var(--control-size) * 84 / 44 * 2 + var(--inner-space) * .5);", CSS)

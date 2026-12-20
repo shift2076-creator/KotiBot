@@ -70,9 +70,15 @@ const noon = (sun.sunrise + sun.sunset) / 2;
 const gaugesAt = (outdoor, now = noon, air = { aqi: 38, label: 'Good' }, fuzzy = false) =>
   load().dashboardHomeEnvironmentGaugesHtml({ outdoor, air_quality: air, sun }, now, fuzzy);
 
-test('usually five readings: weather, rain when likely, sun, cloud, moon', () => {
+test('usually five readings: weather, rain when likely, cloud, sun, moon', () => {
   const ids = gauges(load(snapshot).dashboardHomeEnvironmentLoadingSection());
-  assert.deepEqual(ids, ['outdoor', 'precip', 'sun', 'cloud', 'moon']);
+  assert.deepEqual(ids, ['outdoor', 'precip', 'cloud', 'sun', 'moon']);
+});
+
+test('by day the sun reading is a sunset icon, at night stars', () => {
+  const day = gaugesAt({ cloud_cover_percent: 0 });
+  assert.match(day, /data-environment-gauge="sun"[\s\S]*?koti-icon-lighting-sundown[^"]* is-sunset/);
+  assert.doesNotMatch(gaugesAt({ cloud_cover_percent: 0 }, sun.sunset + 3600), /is-sunset/);
 });
 
 test('rain shows only when it is likely, and a flood brings it back', () => {
@@ -272,7 +278,7 @@ test('the sun rides its arc by day and gives way to stars at night', () => {
   const day = sunGauge(noon);
   const [dx, dy] = day.match(/environment-sun-dot" cx="([\d.]+)" cy="([\d.]+)"/).slice(1).map(Number);
   assert.ok(Math.abs(dx - 36) < 1.5 && dy < 7, `${dx},${dy}`);
-  assert.match(day, /koti-fa-sun/);
+  assert.match(day, /koti-icon-lighting-sundown/);
   assert.ok(!day.includes('environment-stars'));
   const night = sunGauge(sun.sunset + 3600);
   assert.ok(!night.includes('environment-sun-dot'));

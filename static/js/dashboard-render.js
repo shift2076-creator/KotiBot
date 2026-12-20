@@ -2625,6 +2625,7 @@ function dashboardHomeEnvironmentGaugesHtml(snapshot, nowSeconds, fuzzy = window
   const night = sky?.night === true;
   const stars = `<span class="dashboard-home-environment-stars" aria-hidden="true">${
     [1, 2, 3].map(() => '<span class="koti-icon koti-fa-star"></span>').join("")}</span>`;
+  const sunset = '<span class="koti-icon koti-icon-lighting-sundown dashboard-home-environment-glyph is-sunset" aria-hidden="true"></span>';
   const condition = String(outdoor.condition || "").trim();
   // The sky's own icon keeps the colours it had as the title's.
   const sensor = () => {
@@ -2658,19 +2659,20 @@ function dashboardHomeEnvironmentGaugesHtml(snapshot, nowSeconds, fuzzy = window
       value: fuzzy ? dashboardHomeEnvironmentAirWords(snapshot) : dashboardHomeEnvironmentText(aqi),
       label: fuzzy ? "" : "AQI"
     } : null,
+    cloud: {
+      id: "cloud", arc: dashboardHomeEnvironmentCloudSvg(outdoor.cloud_cover_percent, sky ? (night ? "night" : "day") : ""), round: glyph("earth-americas"),
+      value: fuzzy ? word(outdoor.cloud_cover_percent, [[12.5, "Clear sky"], [37.5, "Mostly clear"], [62.5, "Partly cloudy"], [87.5, "Mostly cloudy"]], "Cloudy sky") : dashboardHomeEnvironmentText(outdoor.cloud_cover_percent, "%"),
+      label: fuzzy ? "" : "Cloud"
+    },
     sun: {
       id: "sun", arc: dashboardHomeEnvironmentArcSvg(0, sky ? dashboardHomeEnvironmentDotSvg(sky.t, night ? "night" : "sun") : ""),
-      round: night ? stars : glyph("sun"),
+      // By day the next event is the sunset: its own icon, in the sunset orange.
+      round: night ? stars : sky ? sunset : glyph("sun"),
       // The next sunrise or sunset, whichever comes first.
       // Fuzzy puts the name and the time in one phrase, like the other readings, and leaves the label empty.
       value: !sky ? "—" : fuzzy ? `${night ? "Sunrise" : "Sunset"} ${dashboardHomeEnvironmentClock(night ? sky.rise : sky.set)}`
         : dashboardHomeEnvironmentClock(night ? sky.rise : sky.set),
       label: fuzzy ? "" : sky ? (night ? "Sunrise" : "Sunset") : "Sun"
-    },
-    cloud: {
-      id: "cloud", arc: dashboardHomeEnvironmentCloudSvg(outdoor.cloud_cover_percent, sky ? (night ? "night" : "day") : ""), round: glyph("earth-americas"),
-      value: fuzzy ? word(outdoor.cloud_cover_percent, [[12.5, "Clear sky"], [37.5, "Mostly clear"], [62.5, "Partly cloudy"], [87.5, "Mostly cloudy"]], "Cloudy sky") : dashboardHomeEnvironmentText(outdoor.cloud_cover_percent, "%"),
-      label: fuzzy ? "" : "Cloud"
     },
     moon: {
       id: "moon", arc: dashboardHomeEnvironmentArcSvg(0, dashboardHomeEnvironmentDotSvg(moon.age, "moon")),
@@ -2729,8 +2731,8 @@ function dashboardHomeEnvironmentRoomsHtml(snapshot) {
     `;
   }).join("");
 
-  // The columns a narrow card lays them in: across, up to three.
-  return `<span class="dashboard-home-environment-rooms" style="--room-columns: ${Math.min(shown.length, 3)}">${rows}</span>`;
+  // The count lets a card too narrow to hold few rooms beside the readings run them across (the CSS).
+  return `<span class="dashboard-home-environment-rooms" data-rooms="${shown.length}">${rows}</span>`;
 }
 
 function dashboardHomeEnvironmentLoadingSection() {

@@ -1951,6 +1951,10 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   color: #FFD900;
 }
 
+.dashboard-home-environment-section [data-environment-gauge="sun"] .dashboard-home-environment-glyph.is-sunset {
+  color: var(--orange-4);
+}
+
 /* The sun and moon ride the arc as subdued dots. */
 .dashboard-home-environment-sun-dot,
 .dashboard-home-environment-night-dot,
@@ -2013,13 +2017,18 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   gap: calc(var(--outer-space) * 1.5) calc(var(--inner-space) * .5);
 }
 
-/* A card too narrow to hold the rooms beside the readings puts them above, so there they run across in rows of up to
-   three, not down a single column. */
+/* Two rows, like the readings. Where one to three rooms would sit above the readings instead of beside them (the card is
+   narrower than the two blocks need), they run across in one row, not down a column. */
+@container dashboard-weather (inline-size < 24.5rem) {
+  .dashboard-home-environment-rooms:is([data-rooms="2"], [data-rooms="3"]) {
+    grid-template-rows: auto;
+  }
+}
+
 @container dashboard-weather (inline-size < 30rem) {
-  .dashboard-home-environment-rooms {
-    grid-template-rows: none;
-    grid-auto-flow: row;
-    grid-template-columns: repeat(var(--room-columns, 3), calc(var(--control-size) * 84 / 44));
+  .dashboard-home-environment-board:has(> .dashboard-home-environment-gauges:is(:has(> :nth-child(5)), :has(> .dashboard-home-environment-gauges-column)))
+    > .dashboard-home-environment-rooms:is([data-rooms="2"], [data-rooms="3"]) {
+    grid-template-rows: auto;
   }
 }
 
