@@ -1852,7 +1852,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 
 /* The sky: teal from sunrise to sunset, purple the rest of the day. */
 .dashboard-home-environment-track.is-day {
-  stroke: var(--muted);
+  stroke: var(--subdued-control);
 }
 
 .dashboard-home-environment-track.is-night {
@@ -1860,7 +1860,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 }
 
 .dashboard-home-environment-fill {
-  stroke: var(--gauge-color, var(--muted));
+  stroke: var(--gauge-color, var(--subdued-control));
 }
 
 .dashboard-home-environment-section .dashboard-home-environment-glyph {
@@ -1955,7 +1955,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 .dashboard-home-environment-sun-dot,
 .dashboard-home-environment-night-dot,
 .dashboard-home-environment-moon-dot {
-  fill: var(--muted);
+  fill: var(--subdued-control);
 }
 
 .dashboard-home-environment-moon-dark {

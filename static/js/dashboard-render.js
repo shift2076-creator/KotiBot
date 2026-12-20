@@ -2373,8 +2373,8 @@ const DASHBOARD_HOME_ENVIRONMENT_ARC_STEP = 300;
 const DASHBOARD_HOME_ENVIRONMENT_DRIFT_SECONDS = 120;
 const DASHBOARD_HOME_ENVIRONMENT_ARC = "M6 36A30 30 0 0 1 66 36";
 // Subdued, yellow, red, shared by the wind and rain gauges.
-// The lowest level is the subdued text colour (owner, 2026-12-20; it was teal).
-const DASHBOARD_HOME_ENVIRONMENT_STATUS = ["var(--muted)", "var(--tetrad-yellow)", "var(--tetrad-red)"];
+// The lowest level is the subdued control colour (owner, 2026-12-20; it was teal).
+const DASHBOARD_HOME_ENVIRONMENT_STATUS = ["var(--subdued-control)", "var(--tetrad-yellow)", "var(--tetrad-red)"];
 // Wind fills its arc at 60 mph; yellow from 20 mph, red from 40 mph (an NWS high wind warning).
 const DASHBOARD_HOME_ENVIRONMENT_WIND_FULL = 60;
 // Rain shows when the chance over the next 6 h is at least this (below it NWS says "unlikely"), else humidity.

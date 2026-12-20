@@ -125,11 +125,11 @@ test('readings and rooms show their values', () => {
   assert.match(html, /koti-fa-couch/);
 });
 
-const colourOf = (html, id) => (html.match(new RegExp(`data-environment-gauge="${id}" style="--gauge-color: (#[0-9A-F]{6}|var\\(--(?:muted|tetrad-yellow|tetrad-red)\\))"`)) || [])[1];
+const colourOf = (html, id) => (html.match(new RegExp(`data-environment-gauge="${id}" style="--gauge-color: (#[0-9A-F]{6}|var\\(--(?:subdued-control|tetrad-yellow|tetrad-red)\\))"`)) || [])[1];
 
 test('the wind gauge goes subdued, yellow, red at 20 and 40 mph', () => {
   const at = mph => colourOf(gaugesAt({ wind_mph: mph }), 'wind');
-  assert.equal(at(19), 'var(--muted)');
+  assert.equal(at(19), 'var(--subdued-control)');
   assert.equal(at(20), 'var(--tetrad-yellow)');
   assert.equal(at(39), 'var(--tetrad-yellow)');
   assert.equal(at(40), 'var(--tetrad-red)');
@@ -140,11 +140,11 @@ test('the wind gauge goes subdued, yellow, red at 20 and 40 mph', () => {
 
 test('the rain gauge goes subdued, yellow, red by the amount, and red for a flood', () => {
   const at = outdoor => colourOf(gaugesAt({ precip_chance_6h_percent: 50, ...outdoor }), 'precip');
-  assert.equal(at({ rain_next_6h_in: 0.1 }), 'var(--muted)');
+  assert.equal(at({ rain_next_6h_in: 0.1 }), 'var(--subdued-control)');
   assert.equal(at({ rain_next_6h_in: 0.25 }), 'var(--tetrad-yellow)');
   assert.equal(at({ rain_next_6h_in: 0.99 }), 'var(--tetrad-yellow)');
   assert.equal(at({ rain_next_6h_in: 1 }), 'var(--tetrad-red)');
-  assert.equal(at({}), 'var(--muted)');
+  assert.equal(at({}), 'var(--subdued-control)');
   assert.equal(at({ rain_next_6h_in: 0.1, flood_alert: true }), 'var(--tetrad-red)');
   assert.equal(at({ rain_next_6h_in: 0.1, forecast_name: 'Flash Flood Warning' }), 'var(--tetrad-red)');
   assert.equal(at({ rain_next_6h_in: 0.1, forecast_text: 'A flood watch is in effect.' }), 'var(--tetrad-red)');

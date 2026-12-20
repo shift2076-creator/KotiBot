@@ -94,7 +94,7 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertIn("@container dashboard-weather (inline-size >= 34rem) {", CSS)
 
     def test_the_rings_take_their_colour_from_the_reading(self):
-        self.assertIn(".dashboard-home-environment-fill {\n  stroke: var(--gauge-color, var(--muted));", CSS)
+        self.assertIn(".dashboard-home-environment-fill {\n  stroke: var(--gauge-color, var(--subdued-control));", CSS)
         leaf = rule('.dashboard-home-environment-section [data-environment-gauge="air_quality"] .dashboard-home-environment-glyph')
         self.assertIn("color: var(--tetrad-green);", leaf)
         self.assertIn("--gauge-color: var(--environment-aqi-color, var(--normal));", rule('[data-environment-gauge="air_quality"]'))
@@ -102,7 +102,7 @@ class EnvironmentTileLayout(unittest.TestCase):
     def test_the_sun_and_moon_dots_are_subdued(self):
         for name in ("sun", "night", "moon"):
             self.assertIn(f".dashboard-home-environment-{name}-dot", CSS)
-        self.assertIn("  fill: var(--muted);\n}\n\n.dashboard-home-environment-moon-dark", CSS)
+        self.assertIn("  fill: var(--subdued-control);\n}\n\n.dashboard-home-environment-moon-dark", CSS)
         self.assertNotIn("tetrad-teal", CSS[CSS.index("Home weather tile only"):CSS.index(".dashboard-home-environment-moon-dark")])
 
     def test_the_umbrella_is_white_black_on_light_with_a_brown_handle(self):
