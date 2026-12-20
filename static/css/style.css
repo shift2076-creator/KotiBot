@@ -3760,7 +3760,7 @@ a.dashboard-home-media-link:focus-visible {
 /* The title is the icon and the name together: one rounded box, and on a link the box takes the standard hover look.
    The icon keeps the place it had in the site-wide control box, so every card's icon and title line up. */
 .dashboard-home .dashboard-home-nowplaying-brand {
-  --ui-icon-circle-color: #fff;
+  --ui-icon-circle-color: var(--muted);
   display: flex;
   align-items: center;
   flex: 0 1 auto;
@@ -3772,7 +3772,7 @@ a.dashboard-home-media-link:focus-visible {
   padding-inline: calc((var(--control-size) - var(--dashboard-home-title-icon)) / 2 - 1px) var(--inner-space);
   border: 1px solid transparent;
   border-radius: var(--inner-radius);
-  color: var(--text);
+  color: var(--muted);
   text-decoration: none;
   margin-inline-end: auto;
 }
@@ -3793,14 +3793,10 @@ a.dashboard-home-media-link:focus-visible {
   --icon-size: var(--dashboard-home-title-icon);
 }
 
-/* Every title icon is white (text colour on the light theme), including the Scenes bulb that otherwise takes the bulb role colour. */
+/* Every title icon is in the subdued text colour, including the Scenes bulb that otherwise takes the bulb role colour. */
 .dashboard-home .dashboard-home-nowplaying-brand .koti-fa-lightbulb {
   --koti-icon-color: var(--ui-icon-circle-color);
   --koti-icon-glow-color: transparent;
-}
-
-[data-theme="light"] .dashboard-home .dashboard-home-nowplaying-brand {
-  --ui-icon-circle-color: var(--text);
 }
 
 /* News and Documents cards are padded more; their logos sit one outer-space in, like every other card's. */
