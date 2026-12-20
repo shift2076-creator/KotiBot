@@ -3768,7 +3768,7 @@ a.dashboard-home-media-link:focus-visible {
 /* The title is the icon and the name together: one rounded box, and on a link the box takes the standard hover look.
    The icon keeps the place it had in the site-wide control box, so every card's icon and title line up. */
 .dashboard-home .dashboard-home-nowplaying-brand {
-  --ui-icon-circle-color: var(--muted);
+  --ui-icon-circle-color: var(--subdued-control);
   display: flex;
   align-items: center;
   flex: 0 1 auto;
@@ -3780,7 +3780,7 @@ a.dashboard-home-media-link:focus-visible {
   padding-inline: calc((var(--control-size) - var(--dashboard-home-title-icon)) / 2 - 1px) var(--inner-space);
   border: 1px solid transparent;
   border-radius: var(--inner-radius);
-  color: var(--muted);
+  color: var(--subdued-control);
   text-decoration: none;
   margin-inline-end: auto;
 }
@@ -3870,7 +3870,7 @@ a.dashboard-home-media-link:focus-visible {
   border-radius: var(--inner-radius);
 }
 
-/* The progress bar is a straight reading arc: the arcs' thickness (6 on a 44 px round), round tips, solid fill and track. */
+/* The progress bar is a straight reading arc: the arcs' thickness (6 on a 44 px round), round tips, solid subdued fill and track. */
 .dashboard-home-nowplaying-track {
   display: block;
   inline-size: 100%;
@@ -3883,7 +3883,7 @@ a.dashboard-home-media-link:focus-visible {
 .dashboard-home-nowplaying-track > span {
   display: block;
   block-size: 100%;
-  background: var(--muted);
+  background: var(--subdued-control);
   border-radius: 999px;
 }
 

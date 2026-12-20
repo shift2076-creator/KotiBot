@@ -15,8 +15,8 @@ def rule(selector):
 class HomePolish(unittest.TestCase):
     def test_title_icons_and_names_are_subdued(self):
         brand = rule(".dashboard-home .dashboard-home-nowplaying-brand")
-        self.assertIn("--ui-icon-circle-color: var(--muted);", brand)
-        self.assertIn("color: var(--muted);", brand)
+        self.assertIn("--ui-icon-circle-color: var(--subdued-control);", brand)
+        self.assertIn("color: var(--subdued-control);", brand)
 
     def test_the_now_playing_bar_matches_the_gauge_arcs(self):
         track = rule(".dashboard-home-nowplaying-track")
