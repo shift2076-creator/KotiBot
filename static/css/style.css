@@ -2926,8 +2926,9 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   text-align: center;
 }
 
-/* The Dashboard's search, between the title and the header buttons: a card-coloured bar with the magnifying
-   glass, one button that switches between KotiBot and the web, and the box. Also on the results page. */
+/* The Dashboard's search, between the title and the header buttons: a card-coloured bar with the magnifying glass,
+   one flat button that switches between KotiBot (the hard drive) and the web (the globe), and the box. Also on the
+   results page. */
 .dashboard-header-search {
   display: none;
   flex: 1 1 0;
@@ -2987,26 +2988,28 @@ body[data-search-open] .dashboard-header-search {
   display: flex;
   align-items: center;
   justify-content: center;
-  inline-size: var(--control-size);
+  gap: calc(var(--inner-space) * .25);
   block-size: var(--control-size);
-  padding: 0;
+  padding: 0 var(--inner-space) 0 calc(var(--control-size) / 4);
   background: none;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--inner-radius);
   cursor: pointer;
   --koti-icon-color: var(--crumb);
+  color: var(--crumb);
 }
 
-.dashboard-header-kotibot {
-  inline-size: var(--circle-glyph-size);
-  aspect-ratio: 1 / 1;
-  background: url("/static/img/favicons/favicon.svg") center / contain no-repeat;
-}
-
-/* The button shows where the search goes: the KotiBot logo, or the green globe for the web. */
-.dashboard-header-scope[data-scope="web"] .dashboard-header-kotibot,
-.dashboard-header-scope[data-scope="kotibot"] .koti-icon {
+/* The button shows where the search goes: the hard drive for KotiBot, the globe for the web, and a tiny triangle. */
+.dashboard-header-scope[data-scope="web"] .koti-fa-hard-drive,
+.dashboard-header-scope[data-scope="kotibot"] .koti-fa-globe {
   display: none;
+}
+
+.dashboard-header-scope-caret {
+  inline-size: .5rem;
+  block-size: .3125rem;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
 /* No circle behind a button, hovered or just tapped. */

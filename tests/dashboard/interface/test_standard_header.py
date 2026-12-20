@@ -86,9 +86,12 @@ class StandardHeaderTests(unittest.TestCase):
                               ('class="dashboard-header-brand"', 'id="headerSearch"', 'class="dashboard-header-nav"'))
         self.assertTrue(brand < search < nav)
         form = template[template.index('id="headerSearch"'):template.index("</form>", template.index('id="headerSearch"'))]
-        # The magnifying glass, then the one scope button, then the box.
+        # The magnifying glass, then one flat scope button (hard drive or globe and a tiny triangle), then the box.
         self.assertTrue(form.index("dashboard-header-search-mark") < form.index("data-search-scope") < form.index("dashboard-header-search-input"))
-        self.assertEqual(form.count("dashboard-header-scope"), 1)
+        self.assertEqual(form.count('class="dashboard-header-scope"'), 1)
+        self.assertIn("koti-fa-hard-drive", form)
+        self.assertIn("dashboard-header-scope-caret", form)
+        self.assertNotIn("dashboard-header-kotibot", form + self.css)
         self.assertNotIn("data-search-web", template)
         self.assertNotIn('type="submit"', form)
         self.assertIn('#dashboardHeader[data-dashboard-page="home"] .dashboard-header-search', self.css)
