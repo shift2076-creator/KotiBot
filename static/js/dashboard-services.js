@@ -37,6 +37,19 @@
     new_address_silent: "The new address did not answer, so the old one is back.",
     failed: "The Pi could not do that. Nothing else was changed."
   };
+  const STEAM_ERRORS = {
+    account_required: "Sign in with your own account to link Steam.",
+    not_set_up: "An Admin needs to add the Steam key first.",
+    not_allowed: "Only an Admin can change the Steam key.",
+    key_incomplete: "Paste the whole 32-character key.",
+    key_refused: "Steam refused that key.",
+    steam_unreachable: "Steam did not answer.",
+    too_many_attempts: "Too many tries. Wait a few minutes.",
+    bad_origin: "Open KotiBot at its own address to link Steam."
+  };
+  const STEAM_RETURN = { linked: "Steam is linked.", failed: "Steam could not be linked. Try again." };
+  // Steam's own sign-in page, the only place the link button may send the browser.
+  const STEAM_LOGIN = "https://steamcommunity.com/openid/login";
   const POLL_MS = 2000;
   const POLL_LIMIT = 120;
   // The shared sign-in starts out named for what it is: the one account the whole household uses.
@@ -46,6 +59,8 @@
   let signIns = { apps: [], shared: [] };
   const open = new Set();
   let working = "";
+  // Settings, Steam: what /api/steam says. Linked, name, whether the key is saved (Admin only) and what Steam shows.
+  let steam = { ready: false, linked: false, name: "" };
 
   const list = () => document.getElementById("dashboardServicesList");
   const say = (text, kind) => dashboardPivaultSay("dashboardServicesStatus", text, kind);
@@ -127,13 +142,133 @@
     </section>`;
   }
 
+
+  // The Steam card is not a homelab service: no address, port or switch. It reuses the service actions with
+  // key "steam": expand, save = link, disconnect = unlink, shared-save and shared-remove = the Admin's Web API key.
+  function steamLine(label, value) {
+    return `<div class="service-field"><span>${esc(label)}</span><span class="service-fixed">${esc(value)}</span></div>`;
+  }
+
+  function steamBody() {
+    if (steam.linked) {
+      const lines = [steamLine("Signed in as", steam.name || "Linked")];
+
+      if (steam.ready && steam.profile_public === false) lines.push(steamLine("Profile", "Private: set it to Public on Steam"));
+      else if (steam.ready && steam.games_visible === false) lines.push(steamLine("Game details", "Private: set them to Public on Steam"));
+      else if (steam.ready) lines.push(steamLine("Now", steam.playing ? `Playing ${steam.playing}` : "Not playing"));
+
+      return `<div class="service-line">${lines.join("")}</div>
+        <div class="service-actions"><span></span><span><button class="service-text-button" type="button" data-dashboard-action="service-disconnect" data-service="steam">Unlink</button></span></div>`;
+    }
+
+    if (steam.ready) {
+      return `<p class="settings-note">You sign in on Steam's own page. KotiBot never sees your Steam password.</p>
+        <div class="service-actions"><span></span><span><button class="service-text-button service-primary" type="button" data-dashboard-action="service-save" data-service="steam">Link Steam account</button></span></div>`;
+    }
+
+    return steam.key_saved === undefined ? '<p class="settings-note">An Admin needs to add the Steam key first.</p>' : "";
+  }
+
+  // Only an Admin is told whether the key is saved, and the key itself is never sent back.
+  function steamKey() {
+    if (steam.key_saved === undefined) return "";
+
+    return `<h3>Web API key</h3>
+      <div class="service-line">${field("steamKey", "Key", "", { type: "password", placeholder: steam.key_saved ? "Saved" : "" })}</div>
+      <div class="service-actions"><span></span><span>
+        ${steam.key_saved ? '<button class="service-text-button" type="button" data-dashboard-action="service-shared-remove" data-service="steam">Remove</button>' : ""}
+        <button class="service-text-button service-primary" type="button" data-dashboard-action="service-shared-save" data-service="steam">Save</button>
+      </span></div>`;
+  }
+
+  function steamCard() {
+    const isOpen = open.has("steam");
+    const state = steam.linked ? steam.name || "Linked" : "Not linked";
+
+    return `<section class="service-card" data-service="steam">
+      <div class="service-row">
+        <span class="service-circle">${icon("koti-fa-steam")}</span>
+        <h2>Steam</h2>
+        <span class="service-gap"></span>
+        <span class="service-state">${esc(state)}</span>
+        ${button("service-expand", "steam", isOpen ? "koti-fa-chevron-up" : "koti-fa-chevron-down", `${isOpen ? "Close" : "Open"} Steam settings`, ` aria-expanded="${isOpen}"`, true)}
+      </div>
+      ${isOpen ? `${steamBody()}${steamKey()}` : ""}
+    </section>`;
+  }
+
+  async function steamRead() {
+    try {
+      const reply = await dashboardPivaultJson("/api/steam");
+
+      if (reply.ok) steam = reply.data;
+    } catch (err) { /* the card stays as it was */ }
+  }
+
+  async function steamPost(path, body) {
+    let result = { ok: false, data: {} };
+
+    try { result = await dashboardPivaultJson(path, body); } catch (err) { /* shown below */ }
+
+    if (!result.ok) {
+      say(STEAM_ERRORS[result.data.error] || "That did not work.", "error");
+      return null;
+    }
+
+    return result.data;
+  }
+
+  async function steamAct(action) {
+    if (action === "service-expand") {
+      if (!open.delete("steam")) open.add("steam");
+      return draw();
+    }
+
+    if (action === "service-save") {
+      // Steam's sign-in page, then back to /api/steam/return, which brings the person back here.
+      const started = await steamPost("/api/steam/start", { origin: window.location.origin });
+
+      if (started && typeof started.url === "string" && started.url.startsWith(`${STEAM_LOGIN}?`)) {
+        window.location.assign(started.url);
+      } else if (started) {
+        say("That did not work.", "error");
+      }
+      return;
+    }
+
+    if (action === "service-disconnect") {
+      const next = await steamPost("/api/steam/unlink", {});
+
+      if (next) { steam = next; say(""); }
+    } else if (action === "service-shared-remove") {
+      const next = await steamPost("/api/steam/key", { remove: true });
+
+      if (next) { steam = next; say(""); }
+    } else if (action === "service-shared-save") {
+      const key = typed("steamKey").trim();
+
+      if (!key) return say("Paste the key first.");
+      say("Checking with Steam…");
+
+      const next = await steamPost("/api/steam/key", { key });
+
+      if (next) {
+        steam = next;
+        document.getElementById("steamKey").value = "";
+        say("");
+      }
+    }
+
+    draw();
+  }
+
   // Typed values stay while another card is redrawn.
   function draw() {
     const host = list();
     if (!host) return;
 
     const typed = new Map([...host.querySelectorAll("input")].map(input => [input.id, [input.value, input.defaultValue]]));
-    host.innerHTML = Object.keys(SERVICES).map(card).join("");
+    host.innerHTML = Object.keys(SERVICES).map(card).join("") + steamCard();
     for (const input of host.querySelectorAll("input")) {
       const before = typed.get(input.id);
       if (before && before[0] !== before[1]) input.value = before[0];
@@ -151,6 +286,7 @@
       dashboardPivaultJson("/api/app-sign-ins")
     ]);
     if (apps.ok) signIns = apps.data;
+    await steamRead();
     if (services.ok) take(services.data);
     return services;
   }
@@ -245,7 +381,11 @@
     }
   }
 
-  window.runDashboardServiceAction = (action, key) => (SERVICES[key] ? act(action, key) : undefined);
+  window.runDashboardServiceAction = (action, key) => {
+    if (key === "steam") return steamAct(action);
+
+    return SERVICES[key] ? act(action, key) : undefined;
+  };
 
   window.showDashboardServicesModal = async function () {
     if (!dashboardPivaultOpenModal("dashboardServicesModal")) return;
@@ -269,6 +409,49 @@
     open.clear();
     dashboardPivaultCloseModal("dashboardServicesModal");
   };
+
+  // Coming back from Steam's sign-in, the page opens on this list with the result, and the address is cleaned.
+  function steamReturned() {
+    let outcome = "";
+
+    try {
+      const query = new URLSearchParams(window.location.search);
+
+      outcome = query.get("steam") || "";
+      if (!outcome) return;
+
+      query.delete("steam");
+      const rest = query.toString();
+      window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}${window.location.hash}`);
+    } catch (err) { return; }
+
+    if (!STEAM_RETURN[outcome]) return;
+
+    // The dashboard draws itself after load, so try until the list opens.
+    let tries = 0;
+    const attempt = async () => {
+      tries += 1;
+
+      try {
+        if (typeof window.showDashboardServicesModal === "function") {
+          await window.showDashboardServicesModal();
+          open.add("steam");
+          draw();
+        }
+      } catch (err) { /* tried again below */ }
+
+      if (document.getElementById("dashboardServicesModal")?.hidden === false) {
+        say(STEAM_RETURN[outcome], outcome === "failed" ? "error" : "");
+        return;
+      }
+
+      if (tries < 20) setTimeout(attempt, 500);
+    };
+
+    setTimeout(attempt, 500);
+  }
+
+  if (typeof window.addEventListener === "function") window.addEventListener("load", steamReturned);
 
   // Links elsewhere follow a renamed or moved service from the moment the page loads.
   if (typeof dashboardPivaultJson === "function") {

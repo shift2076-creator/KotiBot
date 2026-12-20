@@ -7922,6 +7922,11 @@ select.dashboard-home-cards-select.is-off {
   flex: 1;
 }
 
+.service-state {
+  color: var(--muted);
+  font-size: var(--dashboard-text-size);
+}
+
 .service-card h2 {
   min-inline-size: 0;
   font-size: var(--dashboard-title-size);
@@ -8155,6 +8160,7 @@ select.dashboard-home-cards-select.is-off {
 .service-card[data-service="theater"] .service-circle { background: var(--red-4); }
 .service-card[data-service="passwords"] .service-circle { background: #2fb3b3; }
 .service-card[data-service="search"] .service-circle { background: #46504f; }
+.service-card[data-service="steam"] .service-circle { background: #2a6f9e; }
 .service-card[data-service="wiki"] .service-circle { background: #f1f4f4; color: #2b3030; --koti-icon-color: #2b3030; }
 
 /* Settings, Add User: the Services cards with a choice on each. */
