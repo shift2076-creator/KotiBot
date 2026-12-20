@@ -114,6 +114,7 @@ def build_subsystem_runtime(ctx):
         from subsystems.media.jellyfin_shelf import register_jellyfin_shelf_routes
         from subsystems.media.calibre_shelf import register_calibre_shelf_routes
         from subsystems.media.arcade_shelf import register_arcade_shelf_routes
+        from subsystems.media.steam_shelf import register_steam_routes
         from subsystems.media.jukebox_shelf import register_jukebox_shelf_routes
         from subsystems.media.photos_shelf import register_photos_shelf_routes
         from subsystems.media.video_library import register_video_library_routes
@@ -292,6 +293,8 @@ def build_subsystem_runtime(ctx):
         register_calibre_shelf_routes(app, {'security': ctx['security']})
 
         register_arcade_shelf_routes(app, {'security': ctx['security']})
+
+        register_steam_routes(app, {'security': ctx['security']})
 
         register_jukebox_shelf_routes(app, {'security': ctx['security']})
 

@@ -150,6 +150,11 @@ def request_policy(method, path):
     if method == 'GET' and path in ('/auth/pocket-id/start', '/auth/pocket-id/callback'):
         return 'public'
 
+    # Steam's sign-in answer comes back from another site, so the session cookie (SameSite=Strict) is not sent.
+    # The handler needs the state it issued, the short-lived cookie set with it, and Steam's own confirmation.
+    if method == 'GET' and path == '/api/steam/return':
+        return 'public'
+
     # The Navidrome and Calibre-Web gate: these only ever answer for the person Pocket ID names.
     if method == 'GET' and path.startswith('/auth/gate/'):
         return 'public'
