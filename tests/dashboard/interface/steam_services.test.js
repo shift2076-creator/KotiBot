@@ -54,13 +54,14 @@ test('not linked and set up: the card says so and offers Link Steam account, wit
   assert.doesNotMatch(p.host.innerHTML, /Web API key/);
 });
 
-test('an Admin sees the key box with the key never filled in', async () => {
+test('an Admin sees the key box with the key never filled in, then the Public note', async () => {
   const p = page(as({ key_saved: true }));
   await p.window.showDashboardServicesModal?.();
   assert.match(p.host.innerHTML, /Web API key/);
   assert.match(p.host.innerHTML, /placeholder="Web API key \(saved\)"/);
   assert.doesNotMatch(p.host.innerHTML, /<span>Web API key<\/span>/);
   assert.match(p.host.innerHTML, /type="password"/);
+  assert.match(p.host.innerHTML, /key box|autocomplete="new-password"[^]*?Your Steam profile and game details must be set to Public\./);
 });
 
 test('without a key an ordinary person sees Not set up and no button, and no message', async () => {
@@ -114,7 +115,7 @@ test('an Admin with no key saved sees the key box and Save key, and no Link butt
   await p.window.showDashboardServicesModal?.();
   assert.match(p.host.innerHTML, /Not set up/);
   assert.match(p.host.innerHTML, /Save key/);
-  assert.doesNotMatch(p.host.innerHTML, /Link Steam account|service-note/);
+  assert.doesNotMatch(p.host.innerHTML, /Link Steam account|role="status"/);
   const saved = page(as({ ready: true, key_saved: true }));
   await saved.window.showDashboardServicesModal?.();
   assert.match(saved.host.innerHTML, /Link Steam account/);

@@ -92,7 +92,7 @@
   }
 
   function fixed(label, value) {
-    return `<div class="service-field is-inline"><span>${esc(label)}</span><span class="service-fixed">${icon("koti-fa-lock")}${esc(value)}</span></div>`;
+    return `<div class="service-field"><span>${esc(label)}</span><span class="service-fixed">${icon("koti-fa-lock")}${esc(value)}</span></div>`;
   }
 
   // The user name and password line. `prefix` keeps a person's own fields apart from the shared ones.
@@ -162,7 +162,7 @@
   const steamSay = (text, kind) => say(text, kind, "steam");
 
   function steamLine(label, value) {
-    return `<div class="service-field"><span>${esc(label)}</span><span class="service-fixed">${esc(value)}</span></div>`;
+    return `<div class="service-field is-inline"><span>${esc(label)}</span><span class="service-fixed">${esc(value)}</span></div>`;
   }
 
   // One compact box like the other services: what Steam shows (when linked), the Admin's key field, and one row
@@ -177,7 +177,7 @@
     else if (steam.linked && steam.ready && steam.games_visible === false) lines.push(steamLine("Game details", "Private: set them to Public on Steam"));
 
     const key = admin
-      ? `<div class="service-line"><span class="service-box"><input id="steamKey" type="password" value="" placeholder="${steam.key_saved ? "Web API key (saved)" : "Web API key"}" aria-label="Web API key" maxlength="256" autocomplete="new-password" autocapitalize="off" spellcheck="false" /></span></div>` : "";
+      ? `<div class="service-line"><span class="service-box"><input id="steamKey" type="password" value="" placeholder="${steam.key_saved ? "Web API key (saved)" : "Web API key"}" aria-label="Web API key" maxlength="256" autocomplete="new-password" autocapitalize="off" spellcheck="false" /></span></div><p class="service-note">Your Steam profile and game details must be set to Public.</p>` : "";
     const get = admin
       ? '<a class="service-text-button" href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener noreferrer" title="Sign in to Steam. For the domain name, type your KotiBot address, such as kotibot.app.">Get a key</a>' : "<span></span>";
     const remove = admin && steam.key_saved
