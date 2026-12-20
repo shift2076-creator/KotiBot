@@ -63,7 +63,21 @@
   let steam = { ready: false, linked: false, name: "" };
 
   const list = () => document.getElementById("dashboardServicesList");
-  const say = (text, kind) => dashboardPivaultSay("dashboardServicesStatus", text, kind);
+  // A message about one service sits inside that service's box. Only messages about the whole page (the list
+  // could not load, changes are home-only) go to the status line at the top.
+  const notes = new Map();
+  const noteHtml = key => {
+    const note = notes.get(key);
+
+    return note ? `<p class="settings-note${note.kind === "error" ? " is-error" : ""}" role="status">${esc(note.text)}</p>` : "";
+  };
+  function say(text, kind, key) {
+    if (!key) return dashboardPivaultSay("dashboardServicesStatus", text, kind);
+
+    if (text) notes.set(key, { text, kind: kind || "" });
+    else notes.delete(key);
+    draw();
+  }
   const icon = name => `<span class="koti-icon ${name}" aria-hidden="true"></span>`;
   const button = (action, key, name, label, extra = "", plain = false) =>
     `<button class="service-button${plain ? " service-plain" : ""}" type="button" data-dashboard-action="${action}" data-service="${key}" aria-label="${escAttr(label)}" title="${escAttr(label)}"${extra}>${icon(name)}</button>`;
@@ -138,20 +152,14 @@
         ${toggle}
         ${button("service-expand", key, isOpen ? "koti-fa-chevron-up" : "koti-fa-chevron-down", `${isOpen ? "Close" : "Open"} ${name} settings`, ` aria-expanded="${isOpen}"`, true)}
       </div>
-      ${isOpen ? `${addressLine(key, item)}${signInFields("own", own, common ? "Admin sign-in" : "")}${actions}${shared}` : ""}
+      ${isOpen ? `${addressLine(key, item)}${signInFields("own", own, common ? "Admin sign-in" : "")}${actions}${shared}` : ""}${noteHtml(key)}
     </section>`;
   }
 
 
   // The Steam card is not a homelab service: no address, port or switch. It reuses the service actions with
   // key "steam": expand, save = link, disconnect = unlink, shared-save and shared-remove = the Admin's Web API key.
-  // The message sits inside the Steam card, where the person is looking, not in the page-top status line.
-  let steamNote = { text: "", kind: "" };
-
-  function steamSay(text, kind) {
-    steamNote = { text: text || "", kind: kind || "" };
-    draw();
-  }
+  const steamSay = (text, kind) => say(text, kind, "steam");
 
   function steamLine(label, value) {
     return `<div class="service-field"><span>${esc(label)}</span><span class="service-fixed">${esc(value)}</span></div>`;
@@ -202,7 +210,7 @@
         <span class="service-state">${esc(state)}</span>
         ${button("service-expand", "steam", isOpen ? "koti-fa-chevron-up" : "koti-fa-chevron-down", `${isOpen ? "Close" : "Open"} Steam settings`, ` aria-expanded="${isOpen}"`, true)}
       </div>
-      ${isOpen ? `${steamBody()}${steamKey()}${steamNote.text ? `<p class="settings-note${steamNote.kind === "error" ? " is-error" : ""}" role="status">${esc(steamNote.text)}</p>` : ""}` : ""}
+      ${isOpen ? `${steamBody()}${steamKey()}` : ""}${noteHtml("steam")}
     </section>`;
   }
 
@@ -253,11 +261,11 @@
     if (action === "service-disconnect") {
       const next = await steamPost("/api/steam/unlink", {});
 
-      if (next) { steam = next; steamNote = { text: "", kind: "" }; }
+      if (next) { steam = next; steamSay(""); }
     } else if (action === "service-shared-remove") {
       const next = await steamPost("/api/steam/key", { remove: true });
 
-      if (next) { steam = next; steamNote = { text: "", kind: "" }; }
+      if (next) { steam = next; steamSay(""); }
     } else if (action === "service-shared-save") {
       const key = typed("steamKey").trim();
 
@@ -269,7 +277,7 @@
       if (next) {
         steam = next;
         document.getElementById("steamKey").value = "";
-        steamNote = { text: "", kind: "" };
+        steamSay("");
       }
     }
 
@@ -282,7 +290,9 @@
     if (!host) return;
 
     const typed = new Map([...host.querySelectorAll("input")].map(input => [input.id, [input.value, input.defaultValue]]));
-    host.innerHTML = Object.keys(SERVICES).map(card).join("") + steamCard();
+    // One list in A to Z order; Steam sits among the others by its name.
+    host.innerHTML = [...Object.keys(SERVICES).map(key => [SERVICES[key][0], card(key)]), ["Steam", steamCard()]]
+      .sort((a, b) => a[0].localeCompare(b[0])).map(item => item[1]).join("");
     for (const input of host.querySelectorAll("input")) {
       const before = typed.get(input.id);
       if (before && before[0] !== before[1]) input.value = before[0];
@@ -309,13 +319,13 @@
   async function change(key, body, message) {
     if (working) return false;
     working = key;
-    say(message);
+    say(message, "", key);
     draw();
 
     try {
       const asked = await dashboardPivaultJson(`/api/services/manage${key ? `/${encodeURIComponent(key)}` : ""}`, body);
       if (!asked.ok) {
-        say(ERRORS[asked.data.error] || "That did not work.", "error");
+        say(ERRORS[asked.data.error] || "That did not work.", "error", key);
         return false;
       }
 
@@ -326,14 +336,14 @@
         if (!next.ok || next.data.busy || next.data.last?.id !== asked.data.id) continue;
 
         take(next.data);
-        say(next.data.last.ok ? "" : ERRORS[next.data.last.error] || "That did not work.", next.data.last.ok ? "" : "error");
+        say(next.data.last.ok ? "" : ERRORS[next.data.last.error] || "That did not work.", next.data.last.ok ? "" : "error", key);
         return next.data.last.ok;
       }
 
-      say("The Pi has not answered. Open this page again in a few minutes.", "error");
+      say("The Pi has not answered. Open this page again in a few minutes.", "error", key);
       return false;
     } catch (err) {
-      say("That did not work.", "error");
+      say("That did not work.", "error", key);
       return false;
     } finally {
       working = "";
@@ -342,17 +352,17 @@
   }
 
   async function signIn(app, body) {
-    say(body.remove ? "" : "Checking with the app…");
+    say(body.remove ? "" : "Checking with the app…", "", app);
     let result = { ok: false, data: {} };
     try { result = await dashboardPivaultJson(`/api/app-sign-ins/${encodeURIComponent(app)}`, body); } catch (err) { /* shown below */ }
 
     if (!result.ok) {
-      say(SIGN_IN_ERRORS[result.data.error] || "That did not work.", "error");
+      say(SIGN_IN_ERRORS[result.data.error] || "That did not work.", "error", app);
       return false;
     }
 
     signIns = result.data;
-    say("");
+    say("", "", app);
     return true;
   }
 
@@ -367,7 +377,7 @@
     const port = document.getElementById(`servicePort-${key}`)?.value.trim() || String(item.port || "");
     const moved = Boolean(nameInput) && (name !== item.sub || port !== String(item.port || ""));
 
-    if (!secret && !moved) return say("Nothing has changed.");
+    if (!secret && !moved) return say("Nothing has changed.", "", key);
     if (secret && !await signIn(app, { username: typed(`ownUser-${app}`), secret })) return;
     if (secret) document.getElementById(`ownSecret-${app}`).value = "";
     if (moved) await change(key, { op: "edit", name, port }, `Moving ${SERVICES[key][0]}…`);
@@ -422,6 +432,7 @@
     const host = list();
     if (host) host.innerHTML = "";
     open.clear();
+    notes.clear();
     dashboardPivaultCloseModal("dashboardServicesModal");
   };
 
@@ -456,7 +467,7 @@
       } catch (err) { /* tried again below */ }
 
       if (document.getElementById("dashboardServicesModal")?.hidden === false) {
-        say(STEAM_RETURN[outcome], outcome === "failed" ? "error" : "");
+        steamSay(STEAM_RETURN[outcome], outcome === "failed" ? "error" : "");
         return;
       }
 

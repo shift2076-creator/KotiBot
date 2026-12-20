@@ -128,3 +128,24 @@ test('an Admin gets the link to the page where Steam gives out the key', async (
   await person.window.showDashboardServicesModal?.();
   assert.doesNotMatch(person.host.innerHTML, /dev\/apikey/);
 });
+
+test('the services are listed A to Z, Steam among them', async () => {
+  const p = page(as());
+  await p.window.showDashboardServicesModal();
+  const order = [...p.host.innerHTML.matchAll(/<section class="service-card" data-service="([a-z]+)"/g)].map(m => m[1]);
+  assert.equal(order.join(','), 'arcade,documents,jukebox,library,passwords,photos,search,steam,theater,wiki');
+});
+
+test('a service message sits in that service box and never in the status line at the top of the page', async () => {
+  const p = page({ ...as(), '/api/app-sign-ins/arcade': { ok: false, error: 'sign_in_refused' } });
+  p.fields['ownSecret-arcade'] = { value: 'x' };
+  p.fields['ownUser-arcade'] = { value: 'u' };
+  await p.window.showDashboardServicesModal();
+  p.said.length = 0;
+  await p.window.runDashboardServiceAction('service-save', 'arcade');
+  const box = p.host.innerHTML.split('<section class="service-card" data-service="arcade"')[1].split('</section>')[0];
+  assert.match(box, /The app refused that sign-in\./);
+  assert.equal(p.said.filter(([text]) => text).length, 0);
+  // and not in the next service's box
+  assert.doesNotMatch(p.host.innerHTML.split('<section class="service-card" data-service="documents"')[1].split('</section>')[0], /refused/);
+});
