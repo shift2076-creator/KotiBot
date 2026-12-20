@@ -35,6 +35,10 @@
   --muted: #a0a9a9;               /* secondary text, such as dates */
   --text-attn: #b8c1c1;           /* secondary text that needs to stand out */
 
+  /* Link shadows */
+  --link-text-shadow: 0 1px 1px #000;
+  --link-box-shadow: 0 2px 2px 0 rgba(0, 0, 0, .36);
+
   /* Card watermarks */
   --watermark-s: 5%;
   --watermark-l: 25%;

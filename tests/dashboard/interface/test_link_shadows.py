@@ -1,0 +1,28 @@
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3] / "static/css"
+CSS = (ROOT / "style.css").read_text(encoding="utf-8")
+
+
+class LinkShadowTests(unittest.TestCase):
+    def test_every_theme_base_sets_both_tokens(self):
+        for name in ("theme-dark.css", "theme-light.css"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            self.assertIn("--link-text-shadow:", text, name)
+            self.assertIn("--link-box-shadow:", text, name)
+
+    def test_black_glows_white(self):
+        text = (ROOT / "themes/black.css").read_text(encoding="utf-8")
+        self.assertRegex(text, r"--link-text-shadow: [^;]*rgba\(255, 255, 255")
+        self.assertRegex(text, r"--link-box-shadow: [^;]*rgba\(255, 255, 255")
+
+    def test_text_links_and_circles_use_the_tokens(self):
+        self.assertRegex(CSS, r"a:where\(:not\(\[class\]\)\),\s*\.dashboard-header-crumb \{\s*text-shadow: var\(--link-text-shadow\);")
+        self.assertIn("--ui-icon-circle-shadow: var(--link-box-shadow);", CSS)
+        self.assertIn("var(--ui-icon-circle-shadow, 0 0 #0000)", CSS)
+
+
+if __name__ == "__main__":
+    unittest.main()

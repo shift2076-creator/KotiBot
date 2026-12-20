@@ -993,7 +993,8 @@ body:has(.dashboard-home) {
   line-height: 1;
   box-shadow:
     inset 0 0 0 var(--ui-icon-circle-border-width) var(--ui-icon-circle-border-color),
-    0 0 0 .5px color-mix(in srgb, var(--ui-icon-circle-border-color) 45%, transparent);
+    0 0 0 .5px color-mix(in srgb, var(--ui-icon-circle-border-color) 45%, transparent),
+    var(--ui-icon-circle-shadow, 0 0 #0000);
 }
 
 .icon-btn {
@@ -6963,6 +6964,8 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   .aside-link[data-aside="theater"] { --aside-circle-bg: var(--red-4); --aside-circle-color: #fff; }
   .aside-link[data-aside="wiki"] { --aside-circle-bg: #f1f4f4; --aside-circle-color: #2b3030; }
   .aside-link[data-aside="contacts"] { --aside-circle-bg: #f1f4f4; --aside-circle-color: var(--yellow-5); }
+  /* Link shadow on the footer circles that have a fill; the house-shaped ones are masks and the Home, Smart Home and Settings marks have none. */
+  .aside-link[data-aside]:not([data-aside="home"], [data-aside="smarthome"], [data-aside="settings"], [data-aside="controls"], [data-aside="monitor"], [data-aside="sensors"]) .aside-circle { box-shadow: var(--link-box-shadow); }
   /* No circle: the gear keeps its white and its size, on the same button. */
   .aside-link[data-aside="settings"] { --aside-circle-bg: transparent; --aside-circle-color: #fff; }
 
@@ -8674,6 +8677,16 @@ body[data-settings-page][data-settings-page] .app-main {
 /* Plain page links take the primary colour; classed links and buttons keep their own. */
 a:where(:not([class])) {
   color: var(--primary);
+}
+
+/* Link shadows (owner's sliders, 2026-12-20; values per theme): a text shadow on links with no background, a box shadow on those with one. Black glows. */
+a:where(:not([class])),
+.dashboard-header-crumb {
+  text-shadow: var(--link-text-shadow);
+}
+
+.dashboard-home-mode-circle {
+  --ui-icon-circle-shadow: var(--link-box-shadow);
 }
 
 /* Secondary controls share one subdued colour (owner, 2026-12-09): the card menu and card search buttons and the page chevrons. It follows the theme through the text and card colours; hover and focus keep the one Home hover look. The web search magnifier is not one of them. */
