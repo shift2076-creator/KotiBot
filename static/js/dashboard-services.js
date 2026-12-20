@@ -161,12 +161,12 @@
         <div class="service-actions"><span></span><span><button class="service-text-button" type="button" data-dashboard-action="service-disconnect" data-service="steam">Unlink</button></span></div>`;
     }
 
-    if (steam.ready) {
-      return `<p class="settings-note">You sign in on Steam's own page. KotiBot never sees your Steam password.</p>
-        <div class="service-actions"><span></span><span><button class="service-text-button service-primary" type="button" data-dashboard-action="service-save" data-service="steam">Link Steam account</button></span></div>`;
-    }
+    // The button is always here. Without a saved key the server refuses and the message says an Admin must add it.
+    const hint = steam.ready ? "You sign in on Steam's own page. KotiBot never sees your Steam password."
+      : steam.key_saved === undefined ? "An Admin needs to add the Steam key first." : "Save the Web API key below first.";
 
-    return steam.key_saved === undefined ? '<p class="settings-note">An Admin needs to add the Steam key first.</p>' : "";
+    return `<p class="settings-note">${esc(hint)}</p>
+      <div class="service-actions"><span></span><span><button class="service-text-button service-primary" type="button" data-dashboard-action="service-save" data-service="steam">Link Steam account</button></span></div>`;
   }
 
   // Only an Admin is told whether the key is saved, and the key itself is never sent back.
@@ -391,6 +391,7 @@
     if (!dashboardPivaultOpenModal("dashboardServicesModal")) return;
 
     say("");
+    open.add("steam");
     draw();
     let result = { ok: false };
     try { result = await read(); } catch (err) { /* shown below */ }
