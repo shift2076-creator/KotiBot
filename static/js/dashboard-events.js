@@ -638,6 +638,11 @@
       await window.showDashboardServicesModal?.();
       return true;
     },
+    // The Steam tile opens the Services page, where the Steam card is already open.
+    "show-steam": async () => {
+      await window.showDashboardServicesModal?.();
+      return true;
+    },
     "hide-services": () => {
       window.hideDashboardServicesModal?.();
       return true;

@@ -4308,6 +4308,7 @@ function dashboardSettingsBodyHtml() {
       tile({ action: "show-rss-feeds", icon: "koti-fa-rss", label: "News Feeds" }),
       dashboardPivaultToolTileHtml("Passwords"),
       tile({ action: "show-services", icon: "koti-fa-server", label: "Services" }),
+      tile({ action: "show-steam", icon: "koti-fa-steam", label: "Steam" }),
       tile({ action: "show-videos", icon: "koti-fa-clapperboard", label: "Videos" })
     ])}
     ${dashboardSettingsGroupHtml("People", [

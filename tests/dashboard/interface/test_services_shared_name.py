@@ -45,3 +45,11 @@ class ServicesCardTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SteamTileTests(unittest.TestCase):
+    def test_my_content_has_a_steam_tile_that_opens_the_steam_card(self):
+        render = (ROOT / "static/js/dashboard-render.js").read_text(encoding="utf-8")
+        events = (ROOT / "static/js/dashboard-events.js").read_text(encoding="utf-8")
+        self.assertIn('tile({ action: "show-steam", icon: "koti-fa-steam", label: "Steam" })', render)
+        self.assertIn('"show-steam": async () => {\n      await window.showDashboardServicesModal?.();', events)
