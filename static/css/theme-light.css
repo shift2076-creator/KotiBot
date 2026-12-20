@@ -78,6 +78,8 @@
     --title-text-shadow: none;
     --link-text-shadow: 0 1px 1px rgba(0, 0, 0, .38);
     --link-box-shadow: 0 2px 2px 0 rgba(0, 0, 0, .33);
+    --link-text-filter: drop-shadow(0 1px .5px rgba(0, 0, 0, .38));
+    --link-box-filter: drop-shadow(0 2px 1px rgba(0, 0, 0, .33));
     --settings-active-color: #0c1818;
     --aside-logo-inactive-filter: brightness(0) invert(0);
     --card-head-bg: var(--light-card-head-bg);

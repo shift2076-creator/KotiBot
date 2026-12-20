@@ -7531,7 +7531,6 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   line-height: var(--dashboard-home-text-line);
   color: var(--text);
   opacity: 1;
-  text-shadow: none;
 }
 
 /* Jukebox: what was played lately, with the name and artist under each cover, then the newest albums. */
@@ -8194,6 +8193,69 @@ select.dashboard-home-cards-select.is-off {
   inline-size: min(100%, 17rem);
   background: #fff;
   border-radius: var(--outer-radius);
+}
+
+/* Link shadows, the rest of the dashboard (owner, 2026-12-20). Resting state only; hover and focus show none.
+   The -filter tokens are the same values as drop-shadows (blur halved: a drop-shadow blur is a standard
+   deviation), for glyphs drawn with a mask, which a text shadow or box shadow cannot reach. */
+.dashboard-home-album-photo,
+.dashboard-home-library-cover,
+.dashboard-home-jukebox-cover {
+  box-shadow: var(--link-box-shadow);
+}
+
+.dashboard-home-news-title,
+.dashboard-home-jukebox-name,
+.dashboard-home-jukebox-by,
+:is(.dashboard-home-light-btn, .dashboard-home-arm-btn) > span:not(.ui-icon-circle) {
+  text-shadow: var(--link-text-shadow);
+}
+
+.ui-icon-circle.card-tool,
+.dashboard-home-pager,
+.dashboard-header-search-mark,
+.dashboard-header-scope,
+.dashboard-header-nav .smart-home-filter-btn,
+.dashboard-home-nowplaying-brand,
+.aside-link[data-aside="home"],
+.aside-link[data-aside="smarthome"],
+.aside-link[data-aside="settings"],
+.aside-link[data-aside="more"] {
+  filter: var(--link-text-filter);
+}
+
+.dashboard-home-docs-tile,
+.aside-link[data-aside="controls"],
+.aside-link[data-aside="monitor"],
+.aside-link[data-aside="sensors"] {
+  filter: var(--link-box-filter);
+}
+
+:is(.dashboard-home-album-photo, .dashboard-home-library-cover):is(:hover, :focus-visible) {
+  box-shadow: none;
+}
+
+.dashboard-home-jukebox-item:is(:hover, :focus-visible) .dashboard-home-jukebox-cover {
+  box-shadow: none;
+}
+
+.dashboard-home-news-title:is(:hover, :focus-visible),
+.dashboard-home-jukebox-item:is(:hover, :focus-visible) :is(.dashboard-home-jukebox-name, .dashboard-home-jukebox-by),
+:is(.dashboard-home-light-btn, .dashboard-home-arm-btn):is(:hover, :focus-visible) > span:not(.ui-icon-circle) {
+  text-shadow: none;
+}
+
+:is(
+  .ui-icon-circle.card-tool,
+  .dashboard-home-pager,
+  .dashboard-header-search-mark,
+  .dashboard-header-scope,
+  .dashboard-header-nav .smart-home-filter-btn,
+  .dashboard-home-nowplaying-brand,
+  .dashboard-home-docs-tile,
+  .aside-link[data-aside]
+):is(:hover, :focus-visible) {
+  filter: none;
 }
 
 /* Smart Home, combined page (body[data-dashboard-page="smarthome"]). It borrows the Controls layout, so only

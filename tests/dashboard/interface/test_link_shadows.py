@@ -28,6 +28,15 @@ class LinkShadowTests(unittest.TestCase):
         self.assertIn("--ui-icon-circle-shadow: 0 0 #0000;", CSS)
         self.assertIn(".aside-link[data-aside]:is(:hover, :focus-visible) .aside-circle { box-shadow: none; }", CSS)
 
+    def test_covers_text_links_and_bare_glyphs_are_covered(self):
+        self.assertRegex(CSS, r"\.dashboard-home-album-photo,\s*\.dashboard-home-library-cover,\s*\.dashboard-home-jukebox-cover \{\s*box-shadow: var\(--link-box-shadow\);")
+        self.assertIn("filter: var(--link-text-filter);", CSS)
+        self.assertIn("filter: var(--link-box-filter);", CSS)
+        for name in ("theme-dark.css", "theme-light.css", "themes/black.css", "themes/subdued.css"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            self.assertIn("--link-text-filter: drop-shadow(", text, name)
+            self.assertIn("--link-box-filter: drop-shadow(", text, name)
+
 
 if __name__ == "__main__":
     unittest.main()
