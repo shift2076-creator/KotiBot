@@ -7724,6 +7724,18 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   block-size: auto;
   align-items: center;
   justify-content: center;
+/* Recently added keeps the media cards' spacing: photos an inner space apart in a row, rows an outer space apart. */
+.dashboard-home-album-row {
+  gap: var(--inner-space);
+}
+
+.dashboard-home-album-rows {
+  gap: var(--outer-space);
+}
+
+.dashboard-home-album-row.is-short {
+  gap: var(--outer-space);
+}
 }
 
 .dashboard-home-album-page.is-thin > .dashboard-home-album-photo {

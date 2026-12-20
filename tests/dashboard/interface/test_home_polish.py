@@ -25,6 +25,10 @@ class HomePolish(unittest.TestCase):
         self.assertIn("border-radius: 999px;", rule(".dashboard-home-nowplaying-track > span"))
         self.assertIn("stroke-width: 6;", rule(".dashboard-home-environment-track,\n.dashboard-home-environment-fill"))
 
+    def test_recently_added_photos_are_spaced_like_the_media_rows(self):
+        self.assertIn("\n.dashboard-home-album-row {\n  gap: var(--inner-space);\n}", CSS)
+        self.assertIn("\n.dashboard-home-album-rows {\n  gap: var(--outer-space);\n}", CSS)
+
 
 if __name__ == "__main__":
     unittest.main()
