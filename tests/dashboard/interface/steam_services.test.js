@@ -71,12 +71,14 @@ test('without a key an ordinary person is told an Admin must add it, and still s
 
 test('linking sends only the origin and goes to Steam, and nowhere else', async () => {
   const good = page({ ...as(), '/api/steam/start': { ok: true, url: 'https://steamcommunity.com/openid/login?openid.mode=checkid_setup' } });
+  await good.window.showDashboardServicesModal();
   await good.window.runDashboardServiceAction('service-save', 'steam');
   assert.equal(JSON.stringify(good.posts), JSON.stringify([['/api/steam/start', { origin: 'https://kotibot.lan' }]]));
   assert.equal(good.assigned.length, 1);
   assert.ok(good.assigned[0].startsWith('https://steamcommunity.com/openid/login?'));
 
   const bad = page({ ...as(), '/api/steam/start': { ok: true, url: 'https://evil.example/openid/login?x=1' } });
+  await bad.window.showDashboardServicesModal();
   await bad.window.runDashboardServiceAction('service-save', 'steam');
   assert.equal(JSON.stringify(bad.assigned), JSON.stringify([]));
 });
@@ -103,4 +105,26 @@ test('saving the key sends it once, clears the box, and an empty box sends nothi
   assert.equal(JSON.stringify(p.posts), JSON.stringify([['/api/steam/key', { key: '0123456789ABCDEF0123456789ABCDEF' }]]));
   assert.equal(p.fields.steamKey.value, '');
   assert.doesNotMatch(p.host.innerHTML, /0123456789ABCDEF/);
+});
+
+test('Link Steam account with no key saved answers inside the card and asks the server for nothing', async () => {
+  const p = page(as({ ready: false, key_saved: false }));
+  await p.window.showDashboardServicesModal?.();
+  await p.window.runDashboardServiceAction('service-save', 'steam');
+  assert.equal(JSON.stringify(p.posts), '[]');
+  assert.equal(p.assigned.length, 0);
+  assert.match(p.host.innerHTML, /role="status">Save the Web API key below first/);
+  const person = page(as({ ready: false }));
+  await person.window.showDashboardServicesModal?.();
+  await person.window.runDashboardServiceAction('service-save', 'steam');
+  assert.match(person.host.innerHTML, /role="status">An Admin needs to add the Steam key first/);
+});
+
+test('an Admin gets the link to the page where Steam gives out the key', async () => {
+  const p = page(as({ key_saved: false, ready: false }));
+  await p.window.showDashboardServicesModal?.();
+  assert.match(p.host.innerHTML, /href="https:\/\/steamcommunity\.com\/dev\/apikey" target="_blank" rel="noopener noreferrer"/);
+  const person = page(as());
+  await person.window.showDashboardServicesModal?.();
+  assert.doesNotMatch(person.host.innerHTML, /dev\/apikey/);
 });

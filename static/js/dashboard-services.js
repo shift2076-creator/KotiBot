@@ -145,6 +145,14 @@
 
   // The Steam card is not a homelab service: no address, port or switch. It reuses the service actions with
   // key "steam": expand, save = link, disconnect = unlink, shared-save and shared-remove = the Admin's Web API key.
+  // The message sits inside the Steam card, where the person is looking, not in the page-top status line.
+  let steamNote = { text: "", kind: "" };
+
+  function steamSay(text, kind) {
+    steamNote = { text: text || "", kind: kind || "" };
+    draw();
+  }
+
   function steamLine(label, value) {
     return `<div class="service-field"><span>${esc(label)}</span><span class="service-fixed">${esc(value)}</span></div>`;
   }
@@ -174,6 +182,7 @@
     if (steam.key_saved === undefined) return "";
 
     return `<h3>Web API key</h3>
+      <p class="settings-note"><a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener noreferrer">Get a Steam Web API key</a> (sign in to Steam; for the domain name, type your KotiBot address, such as kotibot.app).</p>
       <div class="service-line">${field("steamKey", "Key", "", { type: "password", placeholder: steam.key_saved ? "Saved" : "" })}</div>
       <div class="service-actions"><span></span><span>
         ${steam.key_saved ? '<button class="service-text-button" type="button" data-dashboard-action="service-shared-remove" data-service="steam">Remove</button>' : ""}
@@ -193,7 +202,7 @@
         <span class="service-state">${esc(state)}</span>
         ${button("service-expand", "steam", isOpen ? "koti-fa-chevron-up" : "koti-fa-chevron-down", `${isOpen ? "Close" : "Open"} Steam settings`, ` aria-expanded="${isOpen}"`, true)}
       </div>
-      ${isOpen ? `${steamBody()}${steamKey()}` : ""}
+      ${isOpen ? `${steamBody()}${steamKey()}${steamNote.text ? `<p class="settings-note${steamNote.kind === "error" ? " is-error" : ""}" role="status">${esc(steamNote.text)}</p>` : ""}` : ""}
     </section>`;
   }
 
@@ -211,7 +220,7 @@
     try { result = await dashboardPivaultJson(path, body); } catch (err) { /* shown below */ }
 
     if (!result.ok) {
-      say(STEAM_ERRORS[result.data.error] || "That did not work.", "error");
+      steamSay(STEAM_ERRORS[result.data.error] || "That did not work.", "error");
       return null;
     }
 
@@ -225,13 +234,18 @@
     }
 
     if (action === "service-save") {
+      if (!steam.ready) {
+        return steamSay(steam.key_saved === undefined ? STEAM_ERRORS.not_set_up : "Save the Web API key below first.", "error");
+      }
+
       // Steam's sign-in page, then back to /api/steam/return, which brings the person back here.
+      steamSay("Opening Steam…");
       const started = await steamPost("/api/steam/start", { origin: window.location.origin });
 
       if (started && typeof started.url === "string" && started.url.startsWith(`${STEAM_LOGIN}?`)) {
         window.location.assign(started.url);
       } else if (started) {
-        say("That did not work.", "error");
+        steamSay("That did not work.", "error");
       }
       return;
     }
@@ -239,23 +253,23 @@
     if (action === "service-disconnect") {
       const next = await steamPost("/api/steam/unlink", {});
 
-      if (next) { steam = next; say(""); }
+      if (next) { steam = next; steamNote = { text: "", kind: "" }; }
     } else if (action === "service-shared-remove") {
       const next = await steamPost("/api/steam/key", { remove: true });
 
-      if (next) { steam = next; say(""); }
+      if (next) { steam = next; steamNote = { text: "", kind: "" }; }
     } else if (action === "service-shared-save") {
       const key = typed("steamKey").trim();
 
-      if (!key) return say("Paste the key first.");
-      say("Checking with Steam…");
+      if (!key) return steamSay("Paste the key first.", "error");
+      steamSay("Checking with Steam…");
 
       const next = await steamPost("/api/steam/key", { key });
 
       if (next) {
         steam = next;
         document.getElementById("steamKey").value = "";
-        say("");
+        steamNote = { text: "", kind: "" };
       }
     }
 

@@ -8972,3 +8972,7 @@ a:where(:not([class])):is(:hover, :focus-visible),
 .dashboard-layout-switch[data-layout-view="landscape"] .koti-icon {
   transform: rotate(90deg);
 }
+
+.service-card .settings-note.is-error {
+  color: var(--red-5);
+}
