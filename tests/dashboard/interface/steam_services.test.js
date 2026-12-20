@@ -58,15 +58,16 @@ test('an Admin sees the key box with the key never filled in', async () => {
   const p = page(as({ key_saved: true }));
   await p.window.showDashboardServicesModal?.();
   assert.match(p.host.innerHTML, /Web API key/);
-  assert.match(p.host.innerHTML, /placeholder="Saved"/);
+  assert.match(p.host.innerHTML, /placeholder="Web API key \(saved\)"/);
+  assert.doesNotMatch(p.host.innerHTML, /<span>Web API key<\/span>/);
   assert.match(p.host.innerHTML, /type="password"/);
 });
 
-test('without a key an ordinary person is told an Admin must add it, and still sees the link button', async () => {
+test('without a key an ordinary person sees Not set up and no button, and no message', async () => {
   const p = page(as({ ready: false }));
   await p.window.showDashboardServicesModal?.();
-  assert.match(p.host.innerHTML, /An Admin needs to add the Steam key first/);
-  assert.match(p.host.innerHTML, /Link Steam account/);
+  assert.match(p.host.innerHTML, /Not set up/);
+  assert.doesNotMatch(p.host.innerHTML, /Link Steam account|Admin needs|service-note/);
 });
 
 test('linking sends only the origin and goes to Steam, and nowhere else', async () => {
@@ -87,9 +88,10 @@ test('linked: the name shows, public-profile advice shows when Steam hides the g
   const p = page({ ...as({ linked: true, name: 'Sam', profile_public: true, games_visible: false }),
     '/api/steam/unlink': { ok: true, ready: true, linked: false, name: '' } });
   await p.window.showDashboardServicesModal?.();
-  assert.match(p.host.innerHTML, /Signed in as/);
+  assert.doesNotMatch(p.host.innerHTML, /Signed in as|Playing|Now/);
   assert.match(p.host.innerHTML, /Sam/);
   assert.match(p.host.innerHTML, /Game details/);
+  assert.match(p.host.innerHTML, /service-field is-inline/);
   await p.window.runDashboardServiceAction('service-disconnect', 'steam');
   assert.equal(JSON.stringify(p.posts), JSON.stringify([['/api/steam/unlink', {}]]));
   assert.match(p.host.innerHTML, /Not linked/);
@@ -107,23 +109,21 @@ test('saving the key sends it once, clears the box, and an empty box sends nothi
   assert.doesNotMatch(p.host.innerHTML, /0123456789ABCDEF/);
 });
 
-test('Link Steam account with no key saved answers inside the card and asks the server for nothing', async () => {
+test('an Admin with no key saved sees the key box and Save key, and no Link button until it is saved', async () => {
   const p = page(as({ ready: false, key_saved: false }));
   await p.window.showDashboardServicesModal?.();
-  await p.window.runDashboardServiceAction('service-save', 'steam');
-  assert.equal(JSON.stringify(p.posts), '[]');
-  assert.equal(p.assigned.length, 0);
-  assert.match(p.host.innerHTML, /role="status">Save the Web API key below first/);
-  const person = page(as({ ready: false }));
-  await person.window.showDashboardServicesModal?.();
-  await person.window.runDashboardServiceAction('service-save', 'steam');
-  assert.match(person.host.innerHTML, /role="status">An Admin needs to add the Steam key first/);
+  assert.match(p.host.innerHTML, /Not set up/);
+  assert.match(p.host.innerHTML, /Save key/);
+  assert.doesNotMatch(p.host.innerHTML, /Link Steam account|service-note/);
+  const saved = page(as({ ready: true, key_saved: true }));
+  await saved.window.showDashboardServicesModal?.();
+  assert.match(saved.host.innerHTML, /Link Steam account/);
 });
 
-test('an Admin gets the link to the page where Steam gives out the key', async () => {
+test('an Admin gets Get a key, a plain text button to the page where Steam gives out the key', async () => {
   const p = page(as({ key_saved: false, ready: false }));
   await p.window.showDashboardServicesModal?.();
-  assert.match(p.host.innerHTML, /href="https:\/\/steamcommunity\.com\/dev\/apikey" target="_blank" rel="noopener noreferrer"/);
+  assert.match(p.host.innerHTML, /class="service-text-button" href="https:\/\/steamcommunity\.com\/dev\/apikey" target="_blank" rel="noopener noreferrer"/);
   const person = page(as());
   await person.window.showDashboardServicesModal?.();
   assert.doesNotMatch(person.host.innerHTML, /dev\/apikey/);

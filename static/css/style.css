@@ -8081,6 +8081,14 @@ select.dashboard-home-cards-select.is-off {
   min-inline-size: 0;
 }
 
+/* A status line reads label then value on one row, not stacked. */
+.service-card .service-field.is-inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--inner-space);
+}
+
 .service-box,
 .service-fixed {
   display: flex;
@@ -8973,6 +8981,15 @@ a:where(:not([class])):is(:hover, :focus-visible),
   transform: rotate(90deg);
 }
 
-.service-card .settings-note.is-error {
-  color: var(--red-5);
+/* A message in a service box: the page's own text colour, close under what it is about, for errors too.
+   Never the yellow warning colour of .settings-note. */
+.service-card .service-note {
+  margin: 0;
+  color: var(--text);
+}
+
+.service-card a.service-text-button {
+  display: inline-grid;
+  place-items: center;
+  text-decoration: none;
 }
