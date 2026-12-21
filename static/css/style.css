@@ -3831,7 +3831,7 @@ a.dashboard-home-media-link:focus-visible {
   --koti-icon-glow-color: transparent;
 }
 
-/* Card headers (owner, 2026-12-21): a full-width band in shade 5 of the card's footer button, everything on it
+/* Card headers (owner, 2026-12-21): a full-width band in a smoke tint of the card's footer button hue, everything on it
    white. Scenes, Security and Weather follow Controls, Monitor and Sensors; Feed and Steam have no footer button and
    take the footer colour. --head-inline and --head-top are the card padding the band reaches back over. */
 .dashboard-home :is(.dashboard-home-nowplaying-head, .dashboard-home-environment-head) {
@@ -3844,11 +3844,11 @@ a.dashboard-home-media-link:focus-visible {
 .dashboard-home .dashboard-home-media-section:not(.dashboard-home-news-section) { --head-inline: var(--cover-inset); }
 .dashboard-home .dashboard-home-news-section { --head-inline: calc(var(--outer-space) * 1.5); --head-top: calc(var(--outer-space) * 1.5); }
 
-.dashboard-home :is(.dashboard-home-light-section, [data-home-jukebox-shelf]) { --home-head-bg: var(--orange-5); }
-.dashboard-home :is(.dashboard-home-arm-section, [data-home-arcade-shelf]) { --home-head-bg: var(--purple-5); }
-.dashboard-home :is(.dashboard-home-environment-section, [data-home-docs-shelf], [data-home-photos-shelf]) { --home-head-bg: var(--teal-5); }
-.dashboard-home [data-home-library-shelf] { --home-head-bg: var(--green-5); }
-.dashboard-home [data-home-media-shelf] { --home-head-bg: var(--red-5); }
+.dashboard-home :is(.dashboard-home-light-section, [data-home-jukebox-shelf]) { --home-head-bg: hsl(from var(--orange-5) h 17% 27%); }
+.dashboard-home :is(.dashboard-home-arm-section, [data-home-arcade-shelf]) { --home-head-bg: hsl(from var(--purple-5) h 17% 27%); }
+.dashboard-home :is(.dashboard-home-environment-section, [data-home-docs-shelf], [data-home-photos-shelf]) { --home-head-bg: hsl(from var(--teal-5) h 17% 27%); }
+.dashboard-home [data-home-library-shelf] { --home-head-bg: hsl(from var(--green-5) h 17% 27%); }
+.dashboard-home [data-home-media-shelf] { --home-head-bg: hsl(from var(--red-5) h 17% 27%); }
 
 .dashboard-home :is(.dashboard-home-nowplaying-head, .dashboard-home-environment-head) > .card-tool:not(:hover, :focus-visible) {
   --ui-icon-circle-color: #fff;

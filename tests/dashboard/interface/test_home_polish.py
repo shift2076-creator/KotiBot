@@ -26,7 +26,7 @@ class HomePolish(unittest.TestCase):
             ("[data-home-library-shelf]", "green"),
             ("[data-home-media-shelf]", "red"),
         ):
-            self.assertIn(f".dashboard-home {cards} {{ --home-head-bg: var(--{hue}-5); }}", CSS)
+            self.assertIn(f".dashboard-home {cards} {{ --home-head-bg: hsl(from var(--{hue}-5) h 17% 27%); }}", CSS)
 
     def test_only_linked_card_titles_cast_a_shadow(self):
         filtered = CSS[CSS.index("\n.dashboard-home-pager,\n.dashboard-header-search-mark,"):]
