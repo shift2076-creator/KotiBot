@@ -49,7 +49,7 @@ class NewsCardLayoutTests(unittest.TestCase):
         self.assertIn("white-space: nowrap;", rule(self.css, ".dashboard-home-news-row .dashboard-home-subtitle"))
         title = rule(self.css, ".dashboard-home-news-row .dashboard-home-news-title")
         self.assertIn("-webkit-line-clamp: 2;", title)
-        self.assertIn("line-height: 1.3;", title)
+        self.assertIn("line-height: var(--text-line);", title)
         # 2 title lines + 1 subtitle line at 1.3 each, plus a small gap, is under the 4.1em row content.
         self.assertLessEqual(3 * 1.3, 4.1 - 0.1)
 

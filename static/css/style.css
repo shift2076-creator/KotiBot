@@ -3,6 +3,8 @@
  * Load this file before modals.css.   */
 
 :root {
+  /* One line height for all running text. Icons and single glyphs keep 1. */
+  --text-line: 1.5;
   --space: clamp(0.75rem, 1vw, .9rem);
   --outer-space: var(--space);
   --inner-space: calc(var(--space) * .75);
@@ -157,6 +159,7 @@ body {
   color: var(--text);
   cursor: default;
   font-family: "Verdana", sans-serif;
+  line-height: var(--text-line);
   --dashboard-text-size: .75rem;
   --dashboard-title-size: 1rem;
   font-size: var(--dashboard-text-size);
@@ -1564,7 +1567,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
   display: inline-flex;
   align-items: center;
   min-block-size: 1.4em;
-  line-height: 1.4;
+  line-height: var(--text-line);
   text-shadow: var(--title-text-shadow);
 }
 
@@ -1587,7 +1590,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .dashboard-zone-icon {
 body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   font-size: var(--dashboard-title-size);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: var(--text-line);
   min-block-size: 0;
   text-shadow: none;
 }
@@ -2185,7 +2188,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 
 .dashboard-home-environment-label-slot .dashboard-value-placeholder {
   color: var(--muted);
-  line-height: 1.15;
+  line-height: var(--text-line);
 }
 
 .dashboard-home-environment-icon-slot .dashboard-value-placeholder {
@@ -2313,7 +2316,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
 
 .dashboard-home-environment-label {
   color: var(--muted);
-  line-height: 1.15;
+  line-height: var(--text-line);
 }
 
 .dashboard-home-environment-value {
@@ -2798,7 +2801,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   inline-size: 100%;
   min-block-size: auto;
   color: var(--text);
-  line-height: 1.2;
+  line-height: var(--text-line);
   text-align: left;
   text-shadow: var(--title-text-shadow);
 }
@@ -2812,7 +2815,7 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   color: var(--text);
   font-size: var(--dashboard-title-size);
   font-weight: 600;
-  line-height: 1.2;
+  line-height: var(--text-line);
 }
 
 .dashboard-home-media-section[hidden] {
@@ -2917,11 +2920,11 @@ body[data-dashboard-render] #clientCards.room-dashboard .room-title {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  line-height: 1.3;
+  line-height: var(--text-line);
 }
 
 .dashboard-home-news-row .dashboard-home-section-head {
-  line-height: 1.3;
+  line-height: var(--text-line);
 }
 
 .dashboard-home-news-row .dashboard-home-subtitle {
@@ -3167,7 +3170,7 @@ body[data-search-open] .dashboard-header-search {
   -webkit-line-clamp: 2;
   overflow: hidden;
   inline-size: 100%;
-  line-height: 1.3;
+  line-height: var(--text-line);
   text-align: center;
   overflow-wrap: anywhere;
 }
@@ -3714,7 +3717,7 @@ a.dashboard-home-media-link:focus-visible {
   min-inline-size: 0;
   font-size: var(--dashboard-title-size);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: var(--text-line);
   overflow-wrap: anywhere;
 }
 
@@ -3738,7 +3741,7 @@ a.dashboard-home-media-link:focus-visible {
   display: -webkit-box;
   margin: 0;
   color: var(--text);
-  line-height: 1.45;
+  line-height: var(--text-line);
   opacity: .8;
   overflow: hidden;
   -webkit-box-orient: vertical;
@@ -4347,7 +4350,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
   }
 
   .aside-label {
-    line-height: 1.2;
+    line-height: var(--text-line);
   }
 
   .dashboard-aside .aside-link {
@@ -7377,7 +7380,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  line-height: 1.25;
+  line-height: var(--text-line);
   overflow-wrap: anywhere;
 }
 
@@ -7454,7 +7457,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   margin: 0;
   font-size: var(--dashboard-title-size);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: var(--text-line);
   overflow-wrap: anywhere;
 }
 
@@ -7509,7 +7512,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 .dashboard-home {
   --dashboard-home-text-size: var(--dashboard-text-size);
   --dashboard-home-text-weight: 400;
-  --dashboard-home-text-line: 1.3;
+  --dashboard-home-text-line: var(--text-line);
 }
 
 .dashboard-home :is(
@@ -7681,7 +7684,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   padding: .75rem var(--inner-space);
   font: inherit;
   font-size: var(--dashboard-text-size);
-  line-height: 1.3;
+  line-height: var(--text-line);
   white-space: nowrap;
   color: var(--text);
   background: transparent;
@@ -8543,7 +8546,7 @@ body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientC
   margin: 0;
   color: var(--text);
   font-weight: 700;
-  line-height: 1.2;
+  line-height: var(--text-line);
 }
 
 .dashboard-header-crumb {
@@ -8696,7 +8699,7 @@ body[data-settings-page][data-settings-page] .app-main {
   border: 0;
   box-shadow: none;
   font: inherit;
-  line-height: 1.3;
+  line-height: var(--text-line);
   text-align: start;
   cursor: pointer;
 }

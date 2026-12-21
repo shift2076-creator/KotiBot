@@ -19,7 +19,7 @@
 }
 *, *::before, *::after {box-sizing:border-box}
 [hidden] {display:none !important}
-body {margin:0;min-height:100vh;color:var(--pv-text);background:radial-gradient(ellipse at 52% 45%,#1a2a2a 0%,#152222 68%,#132020 100%);font:16px/1.4 Arial,Helvetica,sans-serif}
+body {margin:0;min-height:100vh;color:var(--pv-text);background:radial-gradient(ellipse at 52% 45%,#1a2a2a 0%,#152222 68%,#132020 100%);font:16px/1.5 Arial,Helvetica,sans-serif}
 main {width:calc(100% - var(--pv-gutter)*2);max-width:var(--pv-column);margin:auto;padding:clamp(32px,6.51vw,100px) 0 64px}
 
 /* Brand row: the mark and title. */
