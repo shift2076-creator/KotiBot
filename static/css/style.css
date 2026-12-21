@@ -8059,6 +8059,22 @@ select.dashboard-home-cards-select.is-off {
   padding-inline-start: 1.5rem;
 }
 
+/* Settings, Services: every button is the palette's dark teal, and nothing has a visible border. */
+#dashboardServicesModal .client-menu-btn {
+  background: var(--primary-5);
+  border-color: transparent;
+  color: #fff;
+  --koti-icon-color: #fff;
+}
+
+#dashboardServicesModal .client-menu-btn:is(:hover, :focus-visible) {
+  background: var(--teal-4);
+}
+
+#dashboardServicesModal .settings-input:not(:focus) {
+  border-color: transparent;
+}
+
 /* A port is short, so it stays beside the address even on a phone. */
 .service-line.has-port {
   grid-template-columns: minmax(0, 1fr) 7rem;
