@@ -154,7 +154,7 @@
 :root #dashboardHomeArmingModalBody { gap: var(--outer-space); }
 :root :is(.modal, #settingsModal, #dashboardHomeArmingModalBody) .modal-section { box-sizing: border-box; padding: var(--outer-space); background: var(--dashboard-aside-bg); border-radius: var(--outer-radius); }
 :root .modal :is(.settings-item.active, .client-menu-btn.active):not(.dashboard-home-light-btn, .dashboard-home-arm-btn) { --koti-icon-color: #fff; background: #0e9090; color: #fff; border-color: transparent; }
-:root .modal :is(.settings-item, .client-menu-btn) { border-radius: var(--outer-radius); }
+:root .modal :is(.settings-item, .client-menu-btn) { border-radius: var(--inner-radius); }
 :root .modal :is(.automation-card-head, .automation-card-icon-wrap) { background: transparent; }
 
 /* Smart Home combined page: solid stripe colours for the light shades. */

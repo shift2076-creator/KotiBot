@@ -37,10 +37,10 @@
     // Shared where it is offered, Individual for the rest.
     return [service.key, service.modes.includes("shared") ? "shared" : service.modes.includes("isolated") ? "isolated" : service.modes[0]];
   }));
-  const button = (action, label, attrs = "", primary = false) =>
-    `<button class="service-text-button${primary ? " service-primary" : ""}" type="button" data-dashboard-action="${action}"${attrs}>${esc(label)}</button>`;
-  const field = (id, label, type, value, extra = "") => `<div class="service-field"><span>${label}</span><span class="service-box">
-      <input id="${id}" type="${type}" maxlength="${type === "email" ? 254 : 50}" autocomplete="off" aria-label="${label}" value="${escAttr(value)}"${extra}>
+  const button = (action, label, attrs = "") =>
+    `<button class="client-menu-btn" type="button" data-dashboard-action="${action}"${attrs}>${esc(label)}</button>`;
+  const field = (id, label, type, value, extra = "") => `<div class="service-field"><span>${label}</span><span class="service-row">
+      <input class="settings-input" id="${id}" type="${type}" maxlength="${type === "email" ? 254 : 50}" autocomplete="off" aria-label="${label}" value="${escAttr(value)}"${extra}>
     </span></div>`;
 
   function row(service) {
@@ -75,7 +75,7 @@
         <div class="service-row"><h2>Role</h2><span class="service-gap"></span><div class="invite-choices" role="group" aria-label="Role">${roles}</div></div>
       </section>
       ${groups()}
-      ${button("invite-make", "Create invitation", busy ? " disabled" : "", true)}`;
+      ${button("invite-make", "Create invitation", busy ? " disabled" : "")}`;
   }
 
   const left = () => {

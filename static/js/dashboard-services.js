@@ -61,6 +61,8 @@
   let working = "";
   // Settings, Steam: what /api/steam says. Linked, name, whether the key is saved (Admin only) and what Steam shows.
   let steam = { ready: false, linked: false, name: "" };
+  // Whether the steps for getting a key are showing.
+  let steamHelp = false;
 
   const list = () => document.getElementById("dashboardServicesList");
   // A message about one service sits inside that service's box. Only messages about the whole page (the list
@@ -88,7 +90,7 @@
 
   function field(id, label, value, { type = "text", suffix = "", placeholder = "" } = {}) {
     return `<label class="service-field"><span>${esc(label)}</span>
-      <span class="service-box"><input id="${id}" type="${type}" value="${escAttr(value)}" placeholder="${escAttr(placeholder)}" maxlength="256" autocomplete="${type === "password" ? "new-password" : "off"}" autocapitalize="off" spellcheck="false" />${suffix ? `<span class="service-suffix">${esc(suffix)}</span>` : ""}</span></label>`;
+      <span class="service-row"><input class="settings-input" id="${id}" type="${type}" value="${escAttr(value)}" placeholder="${escAttr(placeholder)}" maxlength="256" autocomplete="${type === "password" ? "new-password" : "off"}" autocapitalize="off" spellcheck="false" />${suffix ? `<span class="service-suffix">${esc(suffix)}</span>` : ""}</span></label>`;
   }
 
   function fixed(label, value) {
@@ -131,16 +133,16 @@
       ? button("service-switch", key, "koti-fa-power-off", `${name} on`, ` aria-pressed="${item.state === "on"}"${working ? " disabled" : ""}`)
       : "";
     const disconnect = own?.connected
-      ? `<button class="service-text-button" type="button" data-dashboard-action="service-disconnect" data-service="${key}">Disconnect</button>` : "";
+      ? `<button class="client-menu-btn" type="button" data-dashboard-action="service-disconnect" data-service="${key}">Disconnect</button>` : "";
     const save = own || (status.manage && item.editable)
-      ? `<button class="service-text-button service-primary" type="button" data-dashboard-action="service-save" data-service="${key}">Save</button>` : "";
+      ? `<button class="client-menu-btn" type="button" data-dashboard-action="service-save" data-service="${key}">Save</button>` : "";
     const actions = isOpen && (disconnect || save)
       ? `<div class="service-actions"><span></span><span>${disconnect}${save}</span></div>` : "";
     const shared = isOpen && common ? `
       ${signInFields("shared", common, "User sign-in")}
       <div class="service-actions"><span></span><span>
-        ${common.connected ? `<button class="service-text-button" type="button" data-dashboard-action="service-shared-remove" data-service="${key}">Remove</button>` : ""}
-        <button class="service-text-button service-primary" type="button" data-dashboard-action="service-shared-save" data-service="${key}">Save</button>
+        ${common.connected ? `<button class="client-menu-btn" type="button" data-dashboard-action="service-shared-remove" data-service="${key}">Remove</button>` : ""}
+        <button class="client-menu-btn" type="button" data-dashboard-action="service-shared-save" data-service="${key}">Save</button>
       </span></div>` : "";
 
     return `<section class="service-card" data-service="${key}">
@@ -158,55 +160,63 @@
 
 
   // The Steam card is not a homelab service: no address, port or switch. It reuses the service actions with
-  // key "steam": expand, save = link, disconnect = unlink, shared-save and shared-remove = the Admin's Web API key.
+  // key "steam": expand, info, disconnect = unlink, shared-save and shared-remove = the Admin's web API key,
+  // save = link for a person who has no key box.
   const steamSay = (text, kind) => say(text, kind, "steam");
 
   function steamLine(label, value) {
     return `<div class="service-field is-inline"><span>${esc(label)}</span><span class="service-fixed">${esc(value)}</span></div>`;
   }
 
-  // One compact box like the other services: what Steam shows (when linked), the Admin's key field, and one row
-  // of buttons. Messages about a click appear under it (noteHtml), nothing is explained up front.
+  // The Admin's way to a key: the link to Steam, the steps behind the info button, then the box with Save.
+  function steamKeyBox() {
+    const get = '<a class="client-menu-btn" href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener noreferrer">Get a Steam web API key</a>';
+    const info = `<button class="client-menu-btn" type="button" data-dashboard-action="service-info" data-service="steam" aria-label="How to get a Steam web API key" title="How to get a Steam web API key" aria-expanded="${steamHelp}">${icon("koti-fa-circle-info")}</button>`;
+    const steps = steamHelp
+      ? `<div class="service-steps">
+        <p class="service-note">* In Steam privacy settings, set your profile and game details to Public.</p>
+        <ol>
+          <li>In your Steam account, use your KotiBot's server address. Tick the terms box and press Register.</li>
+          <li>In the Steam phone app, open Menu (☰), then Confirmations, and approve.</li>
+          <li>Back in Steam, copy the web API key and paste it below.</li>
+        </ol>
+      </div>` : "";
+
+    return `<div class="service-actions"><span>${get}${info}</span><span></span></div>${steps}
+      <div class="service-row"><input class="settings-input" id="steamKey" type="password" value="" placeholder="${steam.key_saved ? "Steam web API key (saved)" : "Steam web API key"}" aria-label="Steam web API key" maxlength="256" autocomplete="new-password" autocapitalize="off" spellcheck="false" /><button class="client-menu-btn" type="button" data-dashboard-action="service-shared-save" data-service="steam">Save</button></div>`;
+  }
+
+  // One compact box like the other services. An Admin's Save keeps the key and goes on to link the account.
+  // Messages about a click appear under it (noteHtml).
   function steamBody() {
     const admin = steam.key_saved !== undefined;
-    // The name is in the header and what is playing belongs on Home. Only a problem is said here: Steam hiding
-    // the games, which would leave the Home card empty.
+    // The name is in the header. Only a problem is said here: Steam hiding the games, which would leave the
+    // Home card empty.
     const lines = [];
 
     if (steam.linked && steam.ready && steam.profile_public === false) lines.push(steamLine("Profile", "Private: set it to Public on Steam"));
     else if (steam.linked && steam.ready && steam.games_visible === false) lines.push(steamLine("Game details", "Private: set them to Public on Steam"));
 
-    const key = admin
-      ? `<div class="service-line"><span class="service-box"><input id="steamKey" type="password" value="" placeholder="${steam.key_saved ? "Web API key (saved)" : "Web API key"}" aria-label="Web API key" maxlength="256" autocomplete="new-password" autocapitalize="off" spellcheck="false" /></span></div><p class="service-note">Your Steam profile and game details must be set to Public.</p>` : "";
-    const get = admin
-      ? '<a class="service-text-button" href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener noreferrer" title="Sign in to Steam. For the domain name, type your KotiBot address, such as kotibot.app.">Get a key</a>' : "<span></span>";
-    const remove = admin && steam.key_saved
-      ? '<button class="service-text-button" type="button" data-dashboard-action="service-shared-remove" data-service="steam">Remove key</button>' : "";
-    const save = admin
-      ? '<button class="service-text-button" type="button" data-dashboard-action="service-shared-save" data-service="steam">Save key</button>' : "";
-    // Linking needs the key, so until an Admin has saved it the key box is all there is: no button, no message.
-    const link = steam.linked
-      ? '<button class="service-text-button" type="button" data-dashboard-action="service-disconnect" data-service="steam">Unlink</button>'
-      : steam.ready
-        ? '<button class="service-text-button service-primary" type="button" data-dashboard-action="service-save" data-service="steam">Link Steam account</button>' : "";
+    const buttons = [];
 
-    if (!admin && !link && !lines.length) return "";
+    if (admin && steam.key_saved) buttons.push('<button class="client-menu-btn" type="button" data-dashboard-action="service-shared-remove" data-service="steam">Remove key</button>');
+    if (steam.linked) buttons.push('<button class="client-menu-btn" type="button" data-dashboard-action="service-disconnect" data-service="steam">Unlink</button>');
+    else if (!admin && steam.ready) buttons.push('<button class="client-menu-btn" type="button" data-dashboard-action="service-save" data-service="steam">Link Steam account</button>');
 
-    // Step one is getting the key, so its button is above the box; the buttons under the box act on it.
-    return `${lines.length ? `<div class="service-line">${lines.join("")}</div>` : ""}${admin ? `<div class="service-actions">${get}<span></span></div>` : ""}${key}
-      <div class="service-actions"><span></span><span>${remove}${save}${link}</span></div>`;
+    return `${lines.length ? `<div class="service-line">${lines.join("")}</div>` : ""}${admin ? steamKeyBox() : ""}${buttons.length
+      ? `<div class="service-actions"><span></span><span>${buttons.join("")}</span></div>` : ""}`;
   }
 
   function steamCard() {
     const isOpen = open.has("steam");
-    const state = steam.linked ? steam.name || "Linked" : steam.ready ? "Not linked" : "Not set up";
+    const state = steam.linked ? `<span class="service-state">${esc(steam.name || "Linked")}</span>` : "";
 
     return `<section class="service-card" data-service="steam">
       <div class="service-row">
         <span class="service-circle">${icon("koti-fa-steam")}</span>
         <h2>Steam</h2>
         <span class="service-gap"></span>
-        <span class="service-state">${esc(state)}</span>
+        ${state}
         ${button("service-expand", "steam", isOpen ? "koti-fa-chevron-up" : "koti-fa-chevron-down", `${isOpen ? "Close" : "Open"} Steam settings`, ` aria-expanded="${isOpen}"`, true)}
       </div>
       ${isOpen ? steamBody() : ""}${noteHtml("steam")}
@@ -234,26 +244,30 @@
     return result.data;
   }
 
+  // Steam's sign-in page, then back to /api/steam/return, which brings the person back here.
+  async function steamLink() {
+    steamSay("Opening Steam…");
+    const started = await steamPost("/api/steam/start", { origin: window.location.origin });
+
+    if (started && typeof started.url === "string" && started.url.startsWith(`${STEAM_LOGIN}?`)) {
+      window.location.assign(started.url);
+    } else if (started) {
+      steamSay("That did not work.", "error");
+    }
+  }
+
   async function steamAct(action) {
     if (action === "service-expand") {
       if (!open.delete("steam")) open.add("steam");
       return draw();
     }
 
-    if (action === "service-save") {
-      if (!steam.ready) return;
-
-      // Steam's sign-in page, then back to /api/steam/return, which brings the person back here.
-      steamSay("Opening Steam…");
-      const started = await steamPost("/api/steam/start", { origin: window.location.origin });
-
-      if (started && typeof started.url === "string" && started.url.startsWith(`${STEAM_LOGIN}?`)) {
-        window.location.assign(started.url);
-      } else if (started) {
-        steamSay("That did not work.", "error");
-      }
-      return;
+    if (action === "service-info") {
+      steamHelp = !steamHelp;
+      return draw();
     }
+
+    if (action === "service-save") return steam.ready ? steamLink() : undefined;
 
     if (action === "service-disconnect") {
       const next = await steamPost("/api/steam/unlink", {});
@@ -266,7 +280,11 @@
     } else if (action === "service-shared-save") {
       const key = typed("steamKey").trim();
 
-      if (!key) return steamSay("Paste the key first.", "error");
+      if (!key) {
+        // Nothing typed and a key already saved: Save links the account.
+        if (!steam.key_saved) return steamSay("Paste the key first.", "error");
+        return steam.linked || !steam.ready ? undefined : steamLink();
+      }
       steamSay("Checking with Steam…");
 
       const next = await steamPost("/api/steam/key", { key });
@@ -274,6 +292,7 @@
       if (next) {
         steam = next;
         document.getElementById("steamKey").value = "";
+        if (!steam.linked && steam.ready) return steamLink();
         steamSay("");
       }
     }
@@ -430,6 +449,7 @@
     if (host) host.innerHTML = "";
     open.clear();
     notes.clear();
+    steamHelp = false;
     dashboardPivaultCloseModal("dashboardServicesModal");
   };
 

@@ -646,6 +646,10 @@
       await window.runDashboardServiceAction?.("service-expand", el.dataset.service);
       return true;
     },
+    "service-info": async (el) => {
+      await window.runDashboardServiceAction?.("service-info", el.dataset.service);
+      return true;
+    },
     "service-switch": async (el) => {
       await window.runDashboardServiceAction?.("service-switch", el.dataset.service);
       return true;

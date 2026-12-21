@@ -49,26 +49,49 @@ test('not linked and set up: the card says so and offers Link Steam account, wit
   await p.window.showDashboardServicesModal?.();
   assert.match(p.host.innerHTML, /Link Steam account/);
   assert.match(p.host.innerHTML, /data-service="steam"/);
-  assert.match(p.host.innerHTML, /Not linked/);
-  assert.match(p.host.innerHTML, /Link Steam account/);
-  assert.doesNotMatch(p.host.innerHTML, /Web API key/);
+  assert.doesNotMatch(p.host.innerHTML, /Not linked|Not set up|web API key/);
 });
 
-test('an Admin sees the key box with the key never filled in, then the Public note', async () => {
+test('an Admin sees the link, its info button and the key box with Save, the key never filled in', async () => {
   const p = page(as({ key_saved: true }));
   await p.window.showDashboardServicesModal?.();
-  assert.match(p.host.innerHTML, /Web API key/);
-  assert.match(p.host.innerHTML, /placeholder="Web API key \(saved\)"/);
-  assert.doesNotMatch(p.host.innerHTML, /<span>Web API key<\/span>/);
-  assert.match(p.host.innerHTML, /type="password"/);
-  assert.match(p.host.innerHTML, /key box|autocomplete="new-password"[^]*?Your Steam profile and game details must be set to Public\./);
+  assert.match(p.host.innerHTML, />Get a Steam web API key<\/a><button class="client-menu-btn"[^>]*data-dashboard-action="service-info"/);
+  assert.match(p.host.innerHTML, /type="password" value="" placeholder="Steam web API key \(saved\)"/);
+  assert.match(p.host.innerHTML, /spellcheck="false" \/><button[^>]*data-dashboard-action="service-shared-save" data-service="steam">Save<\/button>/);
+  assert.doesNotMatch(p.host.innerHTML, /Link Steam account|Save key|to Public/);
 });
 
-test('without a key an ordinary person sees Not set up and no button, and no message', async () => {
+test('the info button shows and hides the steps, the Public note first', async () => {
+  const p = page(as({ key_saved: false, ready: false }));
+  await p.window.showDashboardServicesModal?.();
+  await p.window.runDashboardServiceAction('service-info', 'steam');
+  assert.match(p.host.innerHTML, /\* In Steam privacy settings[^]*?KotiBot's server address[^]*?Confirmations[^]*?paste it below/);
+  assert.equal((p.host.innerHTML.match(/<li>/g) || []).length, 3);
+  await p.window.runDashboardServiceAction('service-info', 'steam');
+  assert.doesNotMatch(p.host.innerHTML, /service-steps/);
+});
+
+test('without a key an ordinary person sees no state label, button or message', async () => {
   const p = page(as({ ready: false }));
   await p.window.showDashboardServicesModal?.();
-  assert.match(p.host.innerHTML, /Not set up/);
-  assert.doesNotMatch(p.host.innerHTML, /Link Steam account|Admin needs|service-note/);
+  assert.doesNotMatch(p.host.innerHTML, /Not set up|Link Steam account|Admin needs|service-note|steamKey/);
+});
+
+test('Save keeps the key and goes on to Steam, and with a saved key and an empty box it just links', async () => {
+  const url = 'https://steamcommunity.com/openid/login?openid.mode=checkid_setup';
+  const replies = { '/api/steam/start': { ok: true, url } };
+  const first = page({ ...as({ ready: false, key_saved: false }), ...replies,
+    '/api/steam/key': { ok: true, ready: true, linked: false, name: '', key_saved: true } });
+  await first.window.showDashboardServicesModal();
+  first.fields.steamKey.value = '0123456789ABCDEF0123456789ABCDEF';
+  await first.window.runDashboardServiceAction('service-shared-save', 'steam');
+  assert.equal(first.posts.map(([path]) => path).join(), '/api/steam/key,/api/steam/start');
+  assert.equal(JSON.stringify(first.assigned), JSON.stringify([url]));
+
+  const saved = page({ ...as({ key_saved: true }), ...replies });
+  await saved.window.showDashboardServicesModal();
+  await saved.window.runDashboardServiceAction('service-shared-save', 'steam');
+  assert.equal(saved.posts.map(([path]) => path).join(), '/api/steam/start');
 });
 
 test('linking sends only the origin and goes to Steam, and nowhere else', async () => {
@@ -95,11 +118,11 @@ test('linked: the name shows, public-profile advice shows when Steam hides the g
   assert.match(p.host.innerHTML, /service-field is-inline/);
   await p.window.runDashboardServiceAction('service-disconnect', 'steam');
   assert.equal(JSON.stringify(p.posts), JSON.stringify([['/api/steam/unlink', {}]]));
-  assert.match(p.host.innerHTML, /Not linked/);
+  assert.doesNotMatch(p.host.innerHTML, /Sam|Unlink/);
 });
 
 test('saving the key sends it once, clears the box, and an empty box sends nothing', async () => {
-  const p = page({ ...as({ key_saved: false }), '/api/steam/key': { ok: true, ready: true, linked: false, name: '', key_saved: true } });
+  const p = page({ ...as({ key_saved: false }), '/api/steam/key': { ok: true, ready: true, linked: true, name: 'Sam', key_saved: true } });
   await p.window.showDashboardServicesModal?.();
   await p.window.runDashboardServiceAction('service-shared-save', 'steam');
   assert.equal(JSON.stringify(p.posts), JSON.stringify([]));
@@ -110,24 +133,13 @@ test('saving the key sends it once, clears the box, and an empty box sends nothi
   assert.doesNotMatch(p.host.innerHTML, /0123456789ABCDEF/);
 });
 
-test('an Admin with no key saved sees the key box and Save key, and no Link button until it is saved', async () => {
-  const p = page(as({ ready: false, key_saved: false }));
-  await p.window.showDashboardServicesModal?.();
-  assert.match(p.host.innerHTML, /Not set up/);
-  assert.match(p.host.innerHTML, /Save key/);
-  assert.doesNotMatch(p.host.innerHTML, /Link Steam account|role="status"/);
-  const saved = page(as({ ready: true, key_saved: true }));
-  await saved.window.showDashboardServicesModal?.();
-  assert.match(saved.host.innerHTML, /Link Steam account/);
-});
-
-test('an Admin gets Get a key, a plain text button to the page where Steam gives out the key', async () => {
+test('the key link goes to the page where Steam gives out the key, for an Admin only', async () => {
   const p = page(as({ key_saved: false, ready: false }));
   await p.window.showDashboardServicesModal?.();
-  assert.match(p.host.innerHTML, /class="service-text-button" href="https:\/\/steamcommunity\.com\/dev\/apikey" target="_blank" rel="noopener noreferrer"/);
+  assert.match(p.host.innerHTML, /class="client-menu-btn" href="https:\/\/steamcommunity\.com\/dev\/apikey" target="_blank" rel="noopener noreferrer"/);
   const person = page(as());
   await person.window.showDashboardServicesModal?.();
-  assert.doesNotMatch(person.host.innerHTML, /dev\/apikey/);
+  assert.doesNotMatch(person.host.innerHTML, /dev\/apikey|service-info/);
 });
 
 test('the services are listed A to Z, Steam among them', async () => {

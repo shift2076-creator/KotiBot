@@ -3646,7 +3646,6 @@ a.dashboard-home-media-link:focus-visible {
   flex-wrap: nowrap;
 }
 
-
 /* The one corner button: every search, ellipsis and gear at the top right of a box. Subdued at rest, the Home hover look as a circle. */
 .ui-icon-circle.card-tool {
   --ui-icon-circle-bg: transparent;
@@ -7965,32 +7964,21 @@ select.dashboard-home-cards-select.is-off {
   --icon-size: var(--control-icon-size);
 }
 
-.service-button,
-.service-text-button {
+.service-button {
   background: var(--btn);
   color: var(--text);
   cursor: pointer;
 }
 
-.service-button[aria-pressed="true"],
-.service-text-button.service-primary {
+.service-button[aria-pressed="true"] {
   background: #0e9090;
   color: #fff;
 }
 
-/* Settings, Services: the power button is teal when on, text buttons carry no fill, and Save is teal text. */
+/* Settings, Services: the power button is teal when on. Text buttons and boxes are the site's own. */
 .service-card .service-button[aria-pressed="true"] {
   background: var(--primary-5);
   color: #fff;
-}
-
-.service-card .service-text-button {
-  background: transparent;
-  color: var(--text);
-}
-
-.service-card .service-text-button.service-primary {
-  color: var(--tetrad-teal);
 }
 
 /* The open and expand buttons are bare icons in the standard subdued colour. */
@@ -8000,8 +7988,7 @@ select.dashboard-home-cards-select.is-off {
   --koti-icon-color: var(--subdued-control);
 }
 
-.service-card .service-button.service-plain:is(:hover, :focus-visible),
-.service-card .service-text-button:is(:hover, :focus-visible) {
+.service-card .service-button.service-plain:is(:hover, :focus-visible) {
   background: var(--tapo-card-menu-hover-bg);
 }
 
@@ -8009,15 +7996,6 @@ select.dashboard-home-cards-select.is-off {
   inline-size: calc(var(--control-icon-size) * .8);
   block-size: calc(var(--control-icon-size) * .8);
   --icon-size: calc(var(--control-icon-size) * .8);
-}
-
-.service-text-button {
-  min-block-size: var(--control-size);
-  padding: 0 var(--outer-space);
-  border: 0;
-  border-radius: var(--outer-radius);
-  font: inherit;
-  font-weight: 700;
 }
 
 .service-switch {
@@ -8062,6 +8040,25 @@ select.dashboard-home-cards-select.is-off {
   gap: var(--inner-space);
 }
 
+/* A text box shares its line with its button or suffix. */
+.service-row > .settings-input {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.service-steps :is(p, ol) {
+  margin: 0;
+}
+
+.service-steps p {
+  padding-inline-start: 1.5rem;
+  text-indent: -.8rem;
+}
+
+.service-steps ol {
+  padding-inline-start: 1.5rem;
+}
+
 /* A port is short, so it stays beside the address even on a phone. */
 .service-line.has-port {
   grid-template-columns: minmax(0, 1fr) 7rem;
@@ -8082,39 +8079,12 @@ select.dashboard-home-cards-select.is-off {
   gap: var(--inner-space);
 }
 
-.service-box,
 .service-fixed {
   display: flex;
   align-items: center;
   gap: var(--inner-space);
   min-block-size: var(--control-size);
   min-inline-size: 0;
-}
-
-.service-box {
-  padding: 0 var(--inner-space);
-  background: var(--background-input);
-  border-radius: var(--outer-radius);
-}
-
-.service-box:focus-within {
-  box-shadow: 0 0 0 1px #0e9090;
-}
-
-.service-card .service-box:focus-within {
-  box-shadow: 0 0 0 1px var(--primary-5);
-}
-
-.service-box input {
-  flex: 1;
-  inline-size: 100%;
-  min-inline-size: 0;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  outline: 0;
-  color: var(--text);
-  font: inherit;
 }
 
 .service-suffix,
@@ -8168,10 +8138,6 @@ select.dashboard-home-cards-select.is-off {
 .invite-choices {
   display: flex;
   gap: calc(var(--inner-space) * .5);
-}
-
-.invite-choices .service-text-button {
-  padding: 0 var(--inner-space);
 }
 
 /* Add User services: an empty slot keeps each choice in its own column; each group is its own card. */
@@ -8836,7 +8802,7 @@ a:where(:not([class])):is(:hover, :focus-visible),
   block-size: var(--control-size);
   padding-inline: var(--inner-space);
   border: 0;
-  border-radius: var(--outer-radius);
+  border-radius: var(--inner-radius);
   background: var(--dashboard-home-bg);
   color: var(--text);
   font-size: var(--dashboard-text-size);
@@ -8981,8 +8947,3 @@ a:where(:not([class])):is(:hover, :focus-visible),
   color: var(--text);
 }
 
-.service-card a.service-text-button {
-  display: inline-grid;
-  place-items: center;
-  text-decoration: none;
-}
