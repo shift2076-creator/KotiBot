@@ -13,10 +13,27 @@ def rule(selector):
 
 
 class HomePolish(unittest.TestCase):
-    def test_title_icons_and_names_are_subdued(self):
+    def test_card_headers_are_white_on_their_footer_hue(self):
         brand = rule(".dashboard-home .dashboard-home-nowplaying-brand")
-        self.assertIn("--ui-icon-circle-color: var(--subdued-control);", brand)
-        self.assertIn("color: var(--subdued-control);", brand)
+        self.assertIn("--ui-icon-circle-color: #fff;", brand)
+        self.assertIn("color: #fff;", brand)
+        head = rule(".dashboard-home :is(.dashboard-home-nowplaying-head, .dashboard-home-environment-head)")
+        self.assertIn("background: var(--home-head-bg, var(--dashboard-footer-bg, var(--dashboard-aside-bg)));", head)
+        for cards, hue in (
+            (":is(.dashboard-home-light-section, [data-home-jukebox-shelf])", "orange"),
+            (":is(.dashboard-home-arm-section, [data-home-arcade-shelf])", "purple"),
+            (":is(.dashboard-home-environment-section, [data-home-docs-shelf], [data-home-photos-shelf])", "teal"),
+            ("[data-home-library-shelf]", "green"),
+            ("[data-home-media-shelf]", "red"),
+        ):
+            self.assertIn(f".dashboard-home {cards} {{ --home-head-bg: var(--{hue}-5); }}", CSS)
+
+    def test_only_linked_card_titles_cast_a_shadow(self):
+        filtered = CSS[CSS.index("\n.dashboard-home-pager,\n.dashboard-header-search-mark,"):]
+        filtered = filtered[:filtered.index("{")]
+        self.assertIn("a.dashboard-home-nowplaying-brand,", filtered)
+        self.assertNotIn("\n.dashboard-home-nowplaying-brand,", filtered)
+        self.assertNotIn("card-tool", filtered)
 
     def test_the_now_playing_bar_matches_the_gauge_arcs(self):
         track = rule(".dashboard-home-nowplaying-track")

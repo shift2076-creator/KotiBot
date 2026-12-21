@@ -3615,10 +3615,6 @@ a.dashboard-home-media-link:focus-visible {
   padding-inline: var(--cover-inset);
 }
 
-.dashboard-home-library-body > .dashboard-home-nowplaying-head {
-  margin-inline: calc(var(--outer-space) - var(--cover-inset));
-}
-
 .dashboard-home-nowplaying {
   display: flex;
   align-items: flex-start;
@@ -3796,7 +3792,7 @@ a.dashboard-home-media-link:focus-visible {
 /* The title is the icon and the name together: one rounded box, and on a link the box takes the standard hover look.
    The icon keeps the place it had in the site-wide control box, so every card's icon and title line up. */
 .dashboard-home .dashboard-home-nowplaying-brand {
-  --ui-icon-circle-color: var(--subdued-control);
+  --ui-icon-circle-color: #fff;
   display: flex;
   align-items: center;
   flex: 0 1 auto;
@@ -3808,7 +3804,7 @@ a.dashboard-home-media-link:focus-visible {
   padding-inline: calc((var(--control-size) - var(--dashboard-home-title-icon)) / 2 - 1px) var(--inner-space);
   border: 1px solid transparent;
   border-radius: var(--inner-radius);
-  color: var(--subdued-control);
+  color: #fff;
   text-decoration: none;
   margin-inline-end: auto;
 }
@@ -3835,10 +3831,32 @@ a.dashboard-home-media-link:focus-visible {
   --koti-icon-glow-color: transparent;
 }
 
-/* News and Documents cards are padded more; their logos sit one outer-space in, like every other card's. */
-.dashboard-home .dashboard-home-news-section > .dashboard-home-nowplaying-head {
-  margin-block-start: calc(var(--outer-space) * -.5);
-  margin-inline: calc(var(--outer-space) * -.5);
+/* Card headers (owner, 2026-12-21): a full-width band in shade 5 of the card's footer button, everything on it
+   white. Scenes, Security and Weather follow Controls, Monitor and Sensors; Feed and Steam have no footer button and
+   take the footer colour. --head-inline and --head-top are the card padding the band reaches back over. */
+.dashboard-home :is(.dashboard-home-nowplaying-head, .dashboard-home-environment-head) {
+  margin: calc(-1 * var(--head-top, var(--outer-space))) calc(-1 * var(--head-inline, var(--outer-space))) 0;
+  padding: var(--inner-space) var(--outer-space);
+  background: var(--home-head-bg, var(--dashboard-footer-bg, var(--dashboard-aside-bg)));
+  color: #fff;
+}
+
+.dashboard-home .dashboard-home-media-section:not(.dashboard-home-news-section) { --head-inline: var(--cover-inset); }
+.dashboard-home .dashboard-home-news-section { --head-inline: calc(var(--outer-space) * 1.5); --head-top: calc(var(--outer-space) * 1.5); }
+
+.dashboard-home :is(.dashboard-home-light-section, [data-home-jukebox-shelf]) { --home-head-bg: var(--orange-5); }
+.dashboard-home :is(.dashboard-home-arm-section, [data-home-arcade-shelf]) { --home-head-bg: var(--purple-5); }
+.dashboard-home :is(.dashboard-home-environment-section, [data-home-docs-shelf], [data-home-photos-shelf]) { --home-head-bg: var(--teal-5); }
+.dashboard-home [data-home-library-shelf] { --home-head-bg: var(--green-5); }
+.dashboard-home [data-home-media-shelf] { --home-head-bg: var(--red-5); }
+
+.dashboard-home :is(.dashboard-home-nowplaying-head, .dashboard-home-environment-head) > .card-tool:not(:hover, :focus-visible) {
+  --ui-icon-circle-color: #fff;
+}
+
+.dashboard-home .dashboard-home-card-head .dashboard-home-card-search-input,
+.dashboard-home .dashboard-home-card-head .dashboard-home-card-search-input::placeholder {
+  color: #fff;
 }
 
 /* A title that is a link takes the standard hover (listed with the other Home hovers below); its icon follows the text colour. */
@@ -3952,11 +3970,11 @@ a.dashboard-home-media-link:focus-visible {
   color: var(--dashboard-home-mode-icon-active);
 }
 
-/* The weather tile reserves the hover border, without moving anything inside it. */
+/* The weather tile has no border, so its header band reaches the card edge like the others. */
 .dashboard-home .dashboard-home-environment-section {
-  border: 1px solid transparent;
-  padding-block: calc(var(--outer-space) - 1px);
-  padding-inline: calc(var(--outer-space) - 1px);
+  border: 0;
+  padding-block: var(--outer-space);
+  padding-inline: var(--outer-space);
 }
 
 @media (min-aspect-ratio: 2/3) {
@@ -8215,12 +8233,12 @@ select.dashboard-home-cards-select.is-off {
   text-shadow: var(--link-text-shadow);
 }
 
-.ui-icon-circle.card-tool,
 .dashboard-home-pager,
 .dashboard-header-search-mark,
 .dashboard-header-scope,
 .dashboard-header-nav .smart-home-filter-btn,
-.dashboard-home-nowplaying-brand,
+a.dashboard-home-nowplaying-brand,
+.dashboard-home-environment-head > .dashboard-home-nowplaying-brand,
 .aside-link[data-aside="home"],
 .aside-link[data-aside="smarthome"],
 .aside-link[data-aside="settings"],
