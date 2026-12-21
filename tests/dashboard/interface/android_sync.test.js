@@ -48,8 +48,9 @@ const reply = {
 test("the grid holds every app before any data arrives, with nothing selected", () => {
   const { sync, grid, detail } = page();
   sync.open();
-  assert.strictEqual(grid.html.match(/android-sync-select/g).length, 8);
-  assert.doesNotMatch(grid.html, /Firefox|DAVx/);
+  assert.strictEqual(grid.html.match(/android-sync-select/g).length, 9);
+  assert.match(grid.html, /Firefox/);
+  assert.doesNotMatch(grid.html, /DAVx/);
   assert.strictEqual(detail.hidden, true);
 });
 
