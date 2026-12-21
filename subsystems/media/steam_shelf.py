@@ -1,7 +1,7 @@
-"""Steam "now playing" card for the dashboard Home page, and the account link behind it.
+"""Steam recently played card for the dashboard Home page, and the account link behind it.
 
-The games live on the main PC, not here. KotiBot asks Steam's public Web API which game each linked person is in
-right now and which they played lately, and shows that. Nothing runs on the PC.
+The games live on the main PC, not here. KotiBot asks Steam's public Web API which games each linked person
+played in the last two weeks, and shows that. Nothing runs on the PC.
 
 Linking uses Steam's own sign-in (OpenID 2.0): the person signs in on steamcommunity.com and Steam hands back only
 their SteamID. KotiBot never sees a Steam password. The link is kept per KotiBot person in the private app sign-ins
@@ -218,13 +218,9 @@ class SteamShelf:
                 LOGGER.warning("Steam card unavailable: %s", reason)
 
     @staticmethod
-    def _games(playing, recent):
-        """Now-playing game first, then the recent ones, once each."""
+    def _games(recent):
+        """The recently played games in Steam's order, once each."""
         games, seen = [], set()
-
-        if playing:
-            games.append({"appid": playing[0], "title": playing[1], "minutes": 0, "playing": True})
-            seen.add(playing[0])
 
         for row in recent:
             appid = str(row.get("appid") or "")
@@ -233,23 +229,16 @@ class SteamShelf:
             if APP_ID.fullmatch(appid) and title and appid not in seen:
                 seen.add(appid)
                 games.append({"appid": appid, "title": title, "minutes": _minutes(row.get("playtime_2weeks")),
-                              "playing": False})
+                              "cover": COVER_ROUTE + appid})
 
         return games[:SHOWN]
 
     def _fresh(self, key, steamid):
-        profile = self.web.summary(key, steamid)
+        """(payload, visible): the card's games, and whether Steam shows this person's games at all."""
         recent, visible = self.web.recent(key, steamid)
-        game = str(profile.get("gameid") or "")
-        playing = (game, _text(profile.get("gameextrainfo"), TITLE_MAX) or game) if APP_ID.fullmatch(game) else None
-        games = self._games(playing, recent)
+        games = self._games(recent)
 
-        for item in games:
-            item["cover"] = COVER_ROUTE + item["appid"]
-
-        return {"ok": True, "available": bool(games), "name": _text(profile.get("personaname"), NAME_MAX),
-                "games": games, "playing": bool(playing), "profile_public": profile.get("communityvisibilitystate") == 3,
-                "games_visible": visible}
+        return {"ok": True, "available": bool(games), "games": games}, visible
 
     def check(self, email):
         """What Steam shows for this person right now, for the settings page. Never cached."""
@@ -258,7 +247,10 @@ class SteamShelf:
         if not link or not key:
             return None
 
-        return self._fresh(key, link["steamid"])
+        profile = self.web.summary(key, link["steamid"])
+        visible = self._fresh(key, link["steamid"])[1]
+
+        return {"profile_public": profile.get("communityvisibilitystate") == 3, "games_visible": visible}
 
     def card(self, email):
         link, key = self._link(email), self._key()
@@ -275,15 +267,13 @@ class SteamShelf:
             return hit[1]
 
         try:
-            payload = self._fresh(key, steamid)
+            payload = {**self._fresh(key, steamid)[0], "name": link["name"]}
             self._note("")
         except Unavailable as problem:
             self._note(problem.reason)
             hit = hit if hit and self._clock() - hit[0] < STALE_SECONDS else None
             payload = hit[1] if hit and hit[1].get("available") else {"ok": True, "available": False,
                                                                        "reason": "unavailable"}
-
-        payload = {name: value for name, value in payload.items() if name not in ("profile_public", "games_visible")}
 
         with self._lock:
             if steamid not in self._cards and len(self._cards) >= MAX_CACHE_ENTRIES:
@@ -466,8 +456,7 @@ def register_steam_routes(app, context=None):
                 seen = None
 
             if seen:
-                reply.update(profile_public=seen["profile_public"], games_visible=seen["games_visible"],
-                             playing=next((game["title"] for game in seen["games"] if game["playing"]), ""))
+                reply.update(seen)
 
         response = jsonify(reply)
         response.headers["Cache-Control"] = "no-store"

@@ -83,18 +83,18 @@ class CardTests(StoreCase):
 
     def test_recent_games_come_in_order_with_cover_routes(self):
         card = self.shelf.card(ANN)
-        self.assertTrue(card["available"] and not card["playing"])
+        self.assertTrue(card["available"])
         self.assertEqual([g["title"] for g in card["games"]], ["Skyrim", "No Man's Sky", "Baldur's Gate 3"])
         self.assertEqual(card["games"][0]["cover"], COVER_ROUTE + "489830")
         self.assertEqual(card["games"][0]["minutes"], 720)
         self.assertNotIn("profile_public", card)
 
-    def test_the_game_in_progress_comes_first_once(self):
+    def test_a_game_in_progress_is_not_announced_or_looked_up(self):
         self.web.profiles[ANN_ID].update(gameid="1086940", gameextrainfo="Baldur's Gate 3")
         card = self.shelf.card(ANN)
-        self.assertTrue(card["playing"])
-        self.assertEqual([g["title"] for g in card["games"]], ["Baldur's Gate 3", "Skyrim", "No Man's Sky"])
-        self.assertTrue(card["games"][0]["playing"] and not card["games"][1]["playing"])
+        self.assertNotIn("playing", card)
+        self.assertEqual(card["games"][0]["title"], "Skyrim")
+        self.assertEqual(self.web.calls, [("recent", ANN_ID)])
 
     def test_no_link_or_no_key_means_no_card(self):
         self.assertEqual(self.shelf.card("eve@example.com"), {"ok": True, "available": False})
@@ -108,10 +108,10 @@ class CardTests(StoreCase):
     def test_steam_is_asked_once_in_the_cache_window_and_again_after(self):
         self.shelf.card(ANN)
         self.shelf.card(ANN)
-        self.assertEqual(len(self.web.calls), 2)
+        self.assertEqual(len(self.web.calls), 1)
         self.clock.now += 21
         self.shelf.card(ANN)
-        self.assertEqual(len(self.web.calls), 4)
+        self.assertEqual(len(self.web.calls), 2)
 
     def test_a_failure_keeps_the_last_card_and_a_first_failure_hides_it(self):
         self.web.fail = "network"
@@ -309,11 +309,12 @@ class RouteTests(StoreCase):
         app_sign_ins.store_shared(KEY_CREDENTIAL, None)
         self.assertFalse(self.client.get("/api/steam").get_json()["ready"])
 
-    def test_status_shows_what_steam_shows_and_the_game_in_progress(self):
+    def test_status_shows_what_steam_shows(self):
         self.web.profiles[ANN_ID].update(gameid="489830", gameextrainfo="Skyrim")
         reply = self.client.get("/api/steam").get_json()
-        self.assertEqual((reply["linked"], reply["name"], reply["profile_public"], reply["games_visible"], reply["playing"]),
-                         (True, "Ann", True, True, "Skyrim"))
+        self.assertEqual((reply["linked"], reply["name"], reply["profile_public"], reply["games_visible"]),
+                         (True, "Ann", True, True))
+        self.assertNotIn("playing", reply)
         self.web.fail = "network"
         self.assertNotIn("profile_public", self.client.get("/api/steam").get_json())
 

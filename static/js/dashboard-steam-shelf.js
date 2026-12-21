@@ -1,6 +1,6 @@
 // Home-page Steam card. Reads KotiBot's own /api/shelves/steam routes only; the browser never holds a
 // Steam key or sign-in. KotiBot asks Steam for the signed-in person's linked account, so each person sees only
-// their own game: the one being played now, then what they played in the last two weeks, one to a page.
+// their own games: what they played in the last two weeks, one to a page.
 // Game text is untrusted, so every node is built with textContent, and the Open and Store links are built here
 // from a checked numeric app id, never from anything the server sent as an address.
 // The games themselves are on the person's own PC, so there is nothing to play from here: Open asks the Steam
@@ -69,8 +69,6 @@
   }
 
   function words(game) {
-    if (game.playing) return "Playing now";
-
     const time = playtime(game.minutes);
 
     return time ? `${time} in the last 2 weeks` : "Played in the last 2 weeks";
@@ -121,8 +119,6 @@
     const controls = el("div", "dashboard-home-nowplaying-controls");
     const id = String(game.appid);
     const meta = el("div", "dashboard-home-nowplaying-meta", words(game));
-
-    meta.dataset.steamState = game.playing ? "playing" : "recent";
 
     // Open starts the game in the Steam app on this device; Store opens its page.
     const open = control("a", "arrow-up-right-from-square", "Open", "is-primary");

@@ -199,7 +199,8 @@
   }
 
   // What each media card's "now" part is called and drawn with.
-  const nowPart = card => (card === "photos" ? ["calendar-days", "On this day"] : ["circle-play", "Now playing"]);
+  const nowPart = card => (card === "photos" ? ["calendar-days", "On this day"]
+    : ["circle-play", card === "steam" ? "Recently played" : "Now playing"]);
 
   // Room the menu needs under its button before it opens above instead, in pixels.
   const MENU_PX = 220;

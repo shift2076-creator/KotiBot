@@ -32,9 +32,9 @@ const all = (node, name, found = []) => {
 };
 const text = node => [node.textContent, ...node.children.map(text)].join('');
 const button = (section, label) => all(section, 'dashboard-home-light-btn').find(n => text(n) === label);
-const game = (extra = {}) => ({ appid: '1086940', title: "Baldur's Gate 3", minutes: 0, playing: true,
+const game = (extra = {}) => ({ appid: '1086940', title: "Baldur's Gate 3", minutes: 720,
   cover: '/api/shelves/steam/cover/1086940', ...extra });
-const card = (extra = {}) => ({ ok: true, available: true, name: 'Sam', playing: true, games: [game()], ...extra });
+const card = (extra = {}) => ({ ok: true, available: true, name: 'Sam', games: [game()], ...extra });
 
 function fixture(replies) {
   const section = new FakeNode('section');
@@ -62,23 +62,20 @@ function fixture(replies) {
   return { section, calls, sync, window: context.window };
 }
 
-test('the title row says Steam; under it the game now being played with Open and Store', async () => {
+test('the title row says Steam; under it the latest game with its time, Open and Store', async () => {
   const page = fixture([card()]);
   await page.sync();
   assert.equal(page.section.hidden, false);
   assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title')[0]), 'Steam');
   assert.equal(text(all(page.section, 'dashboard-home-arcade-name')[0]), "Baldur's Gate 3");
-  assert.equal(text(all(page.section, 'dashboard-home-nowplaying-meta')[0]), 'Playing now');
+  assert.equal(text(all(page.section, 'dashboard-home-nowplaying-meta')[0]), '12 h in the last 2 weeks');
   assert.equal(button(page.section, 'Open').href, 'steam://rungameid/1086940');
   assert.equal(button(page.section, 'Store').href, 'https://store.steampowered.com/app/1086940/');
   assert.equal(all(page.section, 'dashboard-home-media-image')[0].src, '/api/shelves/steam/cover/1086940');
 });
 
-test('a game not being played says its time over the last two weeks', async () => {
-  const page = fixture([card({ playing: false, games: [game({ playing: false, minutes: 720, title: 'Skyrim', appid: '72850' })] })]);
-  await page.sync();
-  assert.equal(text(all(page.section, 'dashboard-home-nowplaying-meta')[0]), '12 h in the last 2 weeks');
-  const short = fixture([card({ games: [game({ playing: false, minutes: 40 })] })]);
+test('a game under an hour says its minutes', async () => {
+  const short = fixture([card({ games: [game({ minutes: 40 })] })]);
   await short.sync();
   assert.equal(text(all(short.section, 'dashboard-home-nowplaying-meta')[0]), '40 min in the last 2 weeks');
 });
@@ -118,7 +115,7 @@ test('a failed refresh keeps the card; a reply that says there is no card clears
   }
 });
 
-test('Steam is a Home card with a Now playing part and no Recently added rows', () => {
+test('Steam is a Home card with a Recently played part and no Recently added rows', () => {
   const { window } = fixture([card()]);
   const prefs = window.dashboardHomePrefs;
   assert.equal(prefs.shows('steam'), true);

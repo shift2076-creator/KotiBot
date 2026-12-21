@@ -3786,19 +3786,9 @@ a.dashboard-home-media-link:focus-visible {
   --ui-icon-circle-bg: var(--green-5);
 }
 
-/* Steam's Open is steel blue, and "Playing now" has a green dot in front of it. */
+/* Steam's Open is steel blue. */
 [data-home-steam-shelf] .dashboard-home-nowplaying-controls .dashboard-home-light-btn.is-primary .dashboard-home-mode-circle {
   --ui-icon-circle-bg: #2a6f9e;
-}
-
-[data-home-steam-shelf] .dashboard-home-nowplaying-meta[data-steam-state="playing"]::before {
-  content: "";
-  display: inline-block;
-  inline-size: 0.5em;
-  block-size: 0.5em;
-  margin-inline-end: 0.4em;
-  border-radius: 50%;
-  background: var(--green-5);
 }
 
 /* The title is the icon and the name together: one rounded box, and on a link the box takes the standard hover look.
