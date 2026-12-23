@@ -21,7 +21,7 @@ class HomeColumnsAndNewsFeedsTests(unittest.TestCase):
         markup = markup[:markup.index("`;")]
         columns = markup.split('<div class="dashboard-home-column">')[1:]
         self.assertEqual(len(columns), 3)
-        order = ('aria-label="Scenes"', 'aria-label="Security"', "data-home-docs-shelf")
+        order = ('data-layout-card="smarthome"', "data-home-docs-shelf")
         self.assertEqual(sorted(order, key=columns[0].index), list(order))
         order = ("data-home-weather", "data-home-news-shelf")
         self.assertEqual(sorted(order, key=columns[1].index), list(order))

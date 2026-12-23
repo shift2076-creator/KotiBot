@@ -305,7 +305,7 @@ body:has(.dashboard-home) {
 }
 
 .room-control-row .card-actions,
-#clientCards.room-dashboard .card-actions {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .card-actions {
   display: inline-flex;
   align-items: center;
   gap: 0;
@@ -313,12 +313,12 @@ body:has(.dashboard-home) {
 }
 
 .room-control-row .battery-container,
-#clientCards.room-dashboard .battery-container {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .battery-container {
   margin-inline-start: 0;
 }
 
 .room-control-row .status-area,
-#clientCards.room-dashboard .status-area {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .status-area {
   gap: calc(var(--inner-space) * 1.5);
 }
 
@@ -1178,11 +1178,11 @@ body:has(.dashboard-home) {
   display: none !important;
 }
 
-#clientCards.room-dashboard .room-card-row {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-card-row {
   gap: var(--room-row-gap);
 }
 
-#clientCards.room-dashboard .room-card-row {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-card-row {
   --room-row-card-width: calc(
     (
       100%
@@ -1251,15 +1251,15 @@ body:has(.dashboard-home) {
   max-inline-size: 100%;
 }
 
-#clientCards.room-dashboard .card-type-label {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .card-type-label {
   display: none;
 }
 
-#clientCards.room-dashboard .card-title-group {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .card-title-group {
   gap: 0;
 }
 
-#clientCards.room-dashboard .card {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .card {
   box-shadow: none;
 }
 
@@ -1422,7 +1422,7 @@ button.environment-capsule:focus-visible {
 }
 
 @media (min-aspect-ratio: 2/3) {
-  #clientCards.room-dashboard .room-card-row .status-area > .koti-icon:first-child,
+  :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-card-row .status-area > .koti-icon:first-child,
 :is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras)
     .status-area > .koti-icon:first-child {
     display: inline-flex;
@@ -1437,7 +1437,7 @@ button.environment-capsule:focus-visible {
     max-block-size: var(--icon-size);
   }
 
-  #clientCards.room-dashboard .room-card-row .card-title-group,
+  :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-card-row .card-title-group,
 :is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras)
     .card-title-group {
     flex: 0 1 auto;
@@ -1507,7 +1507,7 @@ button.environment-capsule:focus-visible {
     inline-size: 100%;
   }
 
-  #clientCards.room-dashboard .room-head {
+  :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-head {
     padding: var(--outer-space);
   }
 
@@ -1518,16 +1518,16 @@ button.environment-capsule:focus-visible {
     padding-block-end: calc(var(--outer-space) * .5);
   }
 
-  #clientCards.room-dashboard .room-title {
+  :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-title {
     padding-inline-start: 0;
   }
 
-  #clientCards.room-dashboard .room-actions {
+  :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-actions {
     margin-block: 0;
     margin-inline-end: 0;
   }
 
-  #clientCards.room-dashboard .room-card-row {
+  :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-card-row {
     padding: var(--outer-space);
   }
 
@@ -1535,7 +1535,7 @@ button.environment-capsule:focus-visible {
     align-items: stretch;
   }
 
-  #clientCards.room-dashboard .room-group:not(:has(.room-card-row:not([hidden]))) .room-head {
+  :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-group:not(:has(.room-card-row:not([hidden]))) .room-head {
     border-block-end: 0;
   }
 }
@@ -1573,21 +1573,21 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-t
 
 /* Zone icon and title follow the Home card titles: a circle-less white icon at the title-icon size in the
    site-wide control box, the card title font, and the same gap between them. */
-body[data-dashboard-render] #clientCards.room-dashboard .dashboard-zone-icon {
+body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart-zones) .dashboard-zone-icon {
   --ui-icon-circle-bg: transparent;
   --ui-icon-circle-color: #fff;
   --ui-icon-circle-border-color: transparent;
 }
 
-[data-theme="light"] #clientCards.room-dashboard .dashboard-zone-icon {
+[data-theme="light"] :is(#clientCards.room-dashboard, #clientCards .smart-zones) .dashboard-zone-icon {
   --ui-icon-circle-color: var(--text);
 }
 
-#clientCards.room-dashboard .dashboard-zone-icon .koti-icon {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .dashboard-zone-icon .koti-icon {
   --icon-size: var(--dashboard-home-title-icon, 1.9rem);
 }
 
-body[data-dashboard-render] #clientCards.room-dashboard .room-title {
+body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-title {
   font-size: var(--dashboard-title-size);
   font-weight: 700;
   line-height: var(--text-line);
@@ -4141,7 +4141,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
   margin: 0;
 }
 
-#clientCards.room-dashboard .room-control-row .card-actions {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .card-actions {
   display: grid;
   align-items: center;
   column-gap: var(--inner-space);
@@ -4930,7 +4930,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-c
     gap: 0;
   }
 
-  #clientCards.room-dashboard .room-group {
+  :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-group {
     flex-flow: column nowrap;
     align-items: stretch;
     inline-size: 100%;
@@ -4941,8 +4941,8 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-c
     box-shadow: none;
   }
 
-#clientCards.room-dashboard .room-head,
-#clientCards.room-dashboard .room-control-row,
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-head,
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row,
 #clientCards.room-dashboard .room-sensor-row,
 #clientCards.room-dashboard .room-camera-row {
     flex: 0 0 100%;
@@ -4962,7 +4962,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-c
     max-inline-size: 100%;
   }
 
-  #clientCards.room-dashboard .room-head {
+  :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-head {
     border-radius: 0;
   }
 
@@ -5319,8 +5319,8 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row :is
 .tapo-scheme-toggle,
 .room-light-power,
 .room-actions .room-light-power,
-#clientCards.room-dashboard .room-control-row .card[data-node-card="tapo"] .card-actions > .tapo-power-toggle,
-#clientCards.room-dashboard .room-control-row .tapo-card .card-actions > .tapo-power-toggle {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .card[data-node-card="tapo"] .card-actions > .tapo-power-toggle,
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .tapo-card .card-actions > .tapo-power-toggle {
   box-sizing: border-box;
   display: inline-flex;
   flex-direction: row;
@@ -5349,18 +5349,18 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row :is
 .tapo-scheme-toggle .koti-icon,
 .room-light-power .koti-icon,
 .room-actions .room-light-power .koti-icon,
-#clientCards.room-dashboard .room-control-row .card[data-node-card="tapo"] .card-actions > .tapo-power-toggle .koti-icon,
-#clientCards.room-dashboard .room-control-row .tapo-card .card-actions > .tapo-power-toggle .koti-icon {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .card[data-node-card="tapo"] .card-actions > .tapo-power-toggle .koti-icon,
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .tapo-card .card-actions > .tapo-power-toggle .koti-icon {
   --icon-size: var(--control-icon-size);
   color: currentColor;
   filter: none;
 }
 
-#clientCards.room-dashboard .tapo-scheme-toggle:not(.active) {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .tapo-scheme-toggle:not(.active) {
   color: var(--text);
 }
 
-#clientCards.room-dashboard .tapo-scheme-toggle:not(.active) .koti-icon {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .tapo-scheme-toggle:not(.active) .koti-icon {
   --koti-icon-color: currentColor;
 }
 
@@ -5368,8 +5368,8 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row :is
 .room-light-power.unknown,
 .room-actions .room-light-power.unknown,
 .room-tapo-actions .room-light-power.unknown,
-#clientCards.room-dashboard .room-control-row .card[data-node-card="tapo"] .card-actions > .tapo-power-toggle.unknown,
-#clientCards.room-dashboard .room-control-row .tapo-card .card-actions > .tapo-power-toggle.unknown {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .card[data-node-card="tapo"] .card-actions > .tapo-power-toggle.unknown,
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .tapo-card .card-actions > .tapo-power-toggle.unknown {
   background: transparent;
   color: var(--tapo-control-unknown-color);
   border-color: transparent;
@@ -5390,8 +5390,8 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row :is
 .room-light-power:hover:not(.unknown),
 .room-actions .room-light-power:hover:not(.unknown),
 .room-tapo-actions .room-light-power:hover:not(.unknown),
-#clientCards.room-dashboard .room-control-row .card[data-node-card="tapo"] .card-actions > .tapo-power-toggle:hover:not(.unknown),
-#clientCards.room-dashboard .room-control-row .tapo-card .card-actions > .tapo-power-toggle:hover:not(.unknown) {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .card[data-node-card="tapo"] .card-actions > .tapo-power-toggle:hover:not(.unknown),
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .tapo-card .card-actions > .tapo-power-toggle:hover:not(.unknown) {
   background: var(--tapo-card-menu-hover-bg);
   border-color: var(--tapo-card-menu-hover-border);
   color: var(--tapo-card-menu-hover-color);
@@ -5399,14 +5399,14 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row :is
 }
 
 .tapo-power-toggle.unknown .koti-icon,
-#clientCards.room-dashboard .room-control-row .card[data-node-card="tapo"] .card-actions > .tapo-power-toggle.unknown .koti-icon,
-#clientCards.room-dashboard .room-control-row .tapo-card .card-actions > .tapo-power-toggle.unknown .koti-icon {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .card[data-node-card="tapo"] .card-actions > .tapo-power-toggle.unknown .koti-icon,
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .tapo-card .card-actions > .tapo-power-toggle.unknown .koti-icon {
   color: #8a9290;
   filter: none;
 }
 
-#clientCards.room-dashboard .room-control-row .card[data-node-card="tapo"] .card-actions > .tapo-power-toggle,
-#clientCards.room-dashboard .room-control-row .tapo-card .card-actions > .tapo-power-toggle {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .card[data-node-card="tapo"] .card-actions > .tapo-power-toggle,
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .tapo-card .card-actions > .tapo-power-toggle {
   inline-size: var(--tapo-control-size);
   min-inline-size: var(--tapo-control-size);
   max-inline-size: var(--tapo-control-size);
@@ -5419,18 +5419,18 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row :is
   padding: 0;
 }
 
-#clientCards.room-dashboard .room-control-row .card[data-node-card="tapo"] .card-actions > .tapo-power-toggle .koti-icon,
-#clientCards.room-dashboard .room-control-row .tapo-card .card-actions > .tapo-power-toggle .koti-icon,
-#clientCards.room-dashboard .room-control-row .card[data-node-card="tapo"] .card-actions > .tapo-power-toggle .tapo-button-label,
-#clientCards.room-dashboard .room-control-row .tapo-card .card-actions > .tapo-power-toggle .tapo-button-label {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .card[data-node-card="tapo"] .card-actions > .tapo-power-toggle .koti-icon,
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .tapo-card .card-actions > .tapo-power-toggle .koti-icon,
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .card[data-node-card="tapo"] .card-actions > .tapo-power-toggle .tapo-button-label,
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .tapo-card .card-actions > .tapo-power-toggle .tapo-button-label {
   align-self: center;
 }
 
 .tapo-power-toggle::after,
 .room-tapo-actions .tapo-power-toggle::after,
 .room-light-power::after,
-#clientCards.room-dashboard .room-control-row .card[data-node-card="tapo"] .card-actions > .tapo-power-toggle::after,
-#clientCards.room-dashboard .room-control-row .tapo-card .card-actions > .tapo-power-toggle::after {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .card[data-node-card="tapo"] .card-actions > .tapo-power-toggle::after,
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .tapo-card .card-actions > .tapo-power-toggle::after {
   content: none;
 }
 
@@ -5615,7 +5615,7 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row .ta
 
 /* Controls / Monitor / Sensors shared card sizing and header controls */
 
-#clientCards.room-dashboard .room-card-row > .dashboard-device-card {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-card-row > .dashboard-device-card {
   box-sizing: border-box;
   flex: 0 0 100%;
   align-self: stretch;
@@ -5626,14 +5626,14 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row .ta
 }
 
 @media (min-aspect-ratio: 2/3) {
-  #clientCards.room-dashboard .room-card-row > .dashboard-device-card {
+  :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-card-row > .dashboard-device-card {
     flex: 0 0 var(--room-row-card-width);
     inline-size: var(--room-row-card-width);
     max-inline-size: var(--room-row-card-width);
   }
 }
 
-#clientCards.room-dashboard :is(
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) :is(
   .room-head,
   .dashboard-device-card-head
 ) {
@@ -5655,7 +5655,7 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row .ta
   overflow: visible !important;
 }
 
-#clientCards.room-dashboard :is(
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) :is(
   .room-actions,
   .dashboard-device-card-actions,
   .room-tapo-actions,
@@ -5666,7 +5666,7 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row .ta
   gap: 0 !important;
 }
 
-#clientCards.room-dashboard :is(
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) :is(
   .room-actions,
   .dashboard-device-card-actions
 ) {
@@ -5687,7 +5687,7 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row .ta
   overflow: visible;
 }
 
-#clientCards.room-dashboard :is(
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) :is(
   .room-title-wrap,
   .dashboard-device-card-status
 ) {
@@ -5696,7 +5696,7 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row .ta
   min-block-size: var(--control-size) !important;
 }
 
-#clientCards.room-dashboard :is(
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) :is(
   .dashboard-device-card-title-group,
   .dashboard-device-card-status > .koti-icon:first-child
 ) {
@@ -5845,7 +5845,7 @@ button:hover,
   padding-inline: calc(var(--inner-space) * 1.15);
 }
 #clientCards.room-dashboard :is(.room-sensor-row) :is(.icon-btn):not(.active):not(.unknown),
-#clientCards.room-dashboard .room-control-row :is(.icon-btn):not(.active):not(.unknown) {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row :is(.icon-btn):not(.active):not(.unknown) {
   background:
     linear-gradient(
       180deg,
@@ -5857,7 +5857,7 @@ button:hover,
   box-shadow: none;
 }
 #clientCards.room-dashboard :is(.room-sensor-row) :is(.icon-btn):hover:not(.unknown),
-#clientCards.room-dashboard .room-control-row :is(.icon-btn):hover:not(.unknown) {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row :is(.icon-btn):hover:not(.unknown) {
   background: var(--tapo-card-menu-hover-bg);
   border-color: var(--tapo-card-menu-hover-border);
   color: var(--tapo-card-menu-hover-color);
@@ -6012,8 +6012,8 @@ button:hover,
 .room-light-power.active .koti-icon,
 .room-actions .room-light-power.active .koti-icon,
 .room-tapo-actions .room-light-power.active .koti-icon,
-#clientCards.room-dashboard .room-control-row .card[data-node-card="tapo"] .card-actions > .tapo-power-toggle.active .koti-icon,
-#clientCards.room-dashboard .room-control-row .tapo-card .card-actions > .tapo-power-toggle.active .koti-icon {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .card[data-node-card="tapo"] .card-actions > .tapo-power-toggle.active .koti-icon,
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .tapo-card .card-actions > .tapo-power-toggle.active .koti-icon {
   color: var(--system);
   filter:
     drop-shadow(
@@ -6026,8 +6026,8 @@ button:hover,
 .room-light-power.active,
 .room-actions .room-light-power.active,
 .room-tapo-actions .room-light-power.active,
-#clientCards.room-dashboard .room-control-row .card[data-node-card="tapo"] .card-actions > .tapo-power-toggle.active,
-#clientCards.room-dashboard .room-control-row .tapo-card .card-actions > .tapo-power-toggle.active {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .card[data-node-card="tapo"] .card-actions > .tapo-power-toggle.active,
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-control-row .tapo-card .card-actions > .tapo-power-toggle.active {
   background: transparent;
   border-color: transparent;
   color: var(--system);
@@ -6062,7 +6062,7 @@ button:hover,
   border-radius: var(--inner-radius) !important;
 }
 
-#clientCards.room-dashboard .dashboard-device-card-actions > .menu-container {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .dashboard-device-card-actions > .menu-container {
   position: static !important;
   inset: auto !important;
   display: inline-flex !important;
@@ -6102,7 +6102,7 @@ button:hover,
   border-radius: var(--inner-radius) !important;
 }
 
-#clientCards.room-dashboard :is(
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) :is(
   .room-head,
   .dashboard-device-card-head
 ) button:not(
@@ -6131,7 +6131,7 @@ button:hover,
   outline: none;
 }
 
-#clientCards.room-dashboard :is(
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) :is(
   .room-head,
   .dashboard-device-card-head
 ) .menu-container {
@@ -7084,7 +7084,7 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
 
 /* KotiBot Smart Home Controls or Monitor off for this account. The server
  * refuses the requests; this only takes the entry points away. */
-body[data-no-controls] :is([data-dashboard-action="aside-render-controls"], .dashboard-home-pair),
+body[data-no-controls] :is([data-dashboard-action="aside-render-controls"], [data-layout-card="smarthome"]),
 body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
   display: none !important;
 }
@@ -8442,14 +8442,14 @@ body[data-dashboard-page="smarthome"][data-dashboard-render] #clientCards.room-d
   overflow: visible !important;
 }
 
-body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-group {
+body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-group {
   background: var(--dashboard-aside-bg);
   border: 0;
   border-radius: var(--outer-radius);
   box-shadow: none;
 }
 
-body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-head {
+body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-head {
   background: none;
   border: 0;
   padding: var(--outer-space) !important;
@@ -8458,7 +8458,7 @@ body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-head {
   max-block-size: calc(var(--control-size) + var(--outer-space) * 2) !important;
 }
 
-body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row {
+body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-card-row {
   --smart-fill: var(--smart-ctl);
   background-color: var(--smart-fill);
   background-image: repeating-linear-gradient(
@@ -8474,7 +8474,7 @@ body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row
 body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-camera-row { --smart-fill: var(--smart-cam); }
 body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-sensor-row { --smart-fill: var(--smart-sen); }
 
-body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row > :is(.dashboard-device-card, .cameracard, .tapo-camera-card) {
+body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-card-row > :is(.dashboard-device-card, .cameracard, .tapo-camera-card) {
   background: var(--dashboard-footer-bg);
   border: 0;
   border-radius: var(--outer-radius);
@@ -8482,11 +8482,11 @@ body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row
 }
 
 /* Device boxes pad like a dashboard card; the camera card is edge to edge, its head carries the padding. */
-body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row > .dashboard-device-card:not(.cameracard) {
+body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-card-row > .dashboard-device-card:not(.cameracard) {
   padding: var(--outer-space);
 }
 
-body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row > .dashboard-device-card:not(.cameracard) .dashboard-device-card-head {
+body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-card-row > .dashboard-device-card:not(.cameracard) .dashboard-device-card-head {
   background: none;
   padding: 0 !important;
   block-size: var(--control-size) !important;
@@ -8494,7 +8494,7 @@ body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row
   max-block-size: var(--control-size) !important;
 }
 
-body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-card-row > .dashboard-device-card :is(.card-actions, .status-area, .card-body) {
+body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-card-row > .dashboard-device-card :is(.card-actions, .status-area, .card-body) {
   padding-inline: 0;
 }
 
@@ -8508,30 +8508,30 @@ body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-camera-r
   max-block-size: calc(var(--control-size) + var(--outer-space) * 2) !important;
 }
 
-body[data-dashboard-page="smarthome"] :is(.dashboard-device-card, .cameracard) .card-title {
+body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(.dashboard-device-card, .cameracard) .card-title {
   font-size: var(--dashboard-title-size);
   font-weight: 700;
 }
 
 /* Only the device title icon sits in a circle (the glyph size of the other button circles); the glow follows the glyph. */
-body[data-dashboard-page="smarthome"] #clientCards.room-dashboard :is(.dashboard-device-card, .cameracard) .status-area {
+body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards.room-dashboard, #clientCards .smart-zones) :is(.dashboard-device-card, .cameracard) .status-area {
   gap: calc(var(--inner-space) * .75);
 }
 
-body[data-dashboard-page="smarthome"] #clientCards.room-dashboard :is(.dashboard-device-card, .cameracard) .status-area > .koti-icon:first-child {
+body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards.room-dashboard, #clientCards .smart-zones) :is(.dashboard-device-card, .cameracard) .status-area > .koti-icon:first-child {
   --icon-size: var(--control-size);
   background: var(--dashboard-aside-bg);
   border-radius: 50%;
   filter: none !important;
 }
 
-body[data-dashboard-page="smarthome"] #clientCards.room-dashboard :is(.dashboard-device-card, .cameracard) .status-area > .koti-icon:first-child::before {
+body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards.room-dashboard, #clientCards .smart-zones) :is(.dashboard-device-card, .cameracard) .status-area > .koti-icon:first-child::before {
   inset: calc((var(--control-size) - var(--circle-glyph-size)) / 2);
   filter: var(--icon-role-core-filter, none) drop-shadow(0 0 var(--device-card-title-icon-shadow-size) color-mix(in srgb, var(--koti-icon-glow-color, var(--icon-role-core-color)) var(--device-card-title-icon-shadow-alpha), #0000));
 }
 
 /* A device with power has its title icon as the power button: the same circle, glowing only when on (hover is the normal button fill). */
-body[data-dashboard-page="smarthome"] #clientCards#clientCards.room-dashboard .status-area > .tapo-title-power {
+body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards#clientCards.room-dashboard, #clientCards#clientCards .smart-zones) .status-area > .tapo-title-power {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -8546,21 +8546,21 @@ body[data-dashboard-page="smarthome"] #clientCards#clientCards.room-dashboard .s
   cursor: pointer;
 }
 
-body[data-dashboard-page="smarthome"] #clientCards#clientCards.room-dashboard .status-area > .tapo-title-power:is(:hover, :focus-visible) {
+body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards#clientCards.room-dashboard, #clientCards#clientCards .smart-zones) .status-area > .tapo-title-power:is(:hover, :focus-visible) {
   background: var(--tapo-card-menu-hover-bg) !important;
 }
 
-body[data-dashboard-page="smarthome"] #clientCards#clientCards.room-dashboard .tapo-title-power .koti-icon {
+body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards#clientCards.room-dashboard, #clientCards#clientCards .smart-zones) .tapo-title-power .koti-icon {
   --icon-size: var(--circle-glyph-size);
 }
 
-body[data-dashboard-page="smarthome"] #clientCards#clientCards.room-dashboard .tapo-title-power:not(.active) .koti-icon {
+body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards#clientCards.room-dashboard, #clientCards#clientCards .smart-zones) .tapo-title-power:not(.active) .koti-icon {
   filter: grayscale(1) !important;
   opacity: .45;
 }
 
 /* Icon buttons are round and show a filled circle only on hover (the doubled id outranks the dashboard's button rules). */
-body[data-dashboard-page="smarthome"] #clientCards#clientCards.room-dashboard :is(.icon-btn, .tapo-scheme-toggle) {
+body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards#clientCards.room-dashboard, #clientCards#clientCards .smart-zones) :is(.icon-btn, .tapo-scheme-toggle) {
   border: 0 !important;
   border-radius: 50% !important;
 }
@@ -8568,12 +8568,12 @@ body[data-dashboard-page="smarthome"] #clientCards#clientCards.room-dashboard :i
 /* One glyph size in every button circle and device card button, matching the
    card search and ellipsis buttons. Card title icons are not buttons. */
 :is(.dashboard-home-mode-circle:not(.dashboard-home-nowplaying-brand), .smart-home-filter-circle, .settings-tile-circle, .videos-circle) > .koti-icon,
-#clientCards.room-dashboard :is(.dashboard-device-card, .cameracard, .tapo-camera-card) .icon-btn .koti-icon {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) :is(.dashboard-device-card, .cameracard, .tapo-camera-card) .icon-btn .koti-icon {
   --icon-size: var(--circle-glyph-size);
 }
 
 /* The power and scheme toggles take their glyph size from this. */
-#clientCards.room-dashboard :is(.dashboard-device-card, .cameracard, .tapo-camera-card) {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) :is(.dashboard-device-card, .cameracard, .tapo-camera-card) {
   --control-icon-size: var(--circle-glyph-size);
 }
 
@@ -9124,4 +9124,171 @@ a:where(:not([class])):is(:hover, :focus-visible),
 .service-card .service-note {
   margin: 0;
   color: var(--text);
+}
+
+/* Home's Smart Home card: two pickers over the pinned zones, which the Smart Home page's rules draw.
+   Its title band keeps the footer colour, so the orange logo stands out. */
+.dashboard-home .dashboard-home-smart-section {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--outer-space);
+  inline-size: auto;
+  margin: 0;
+  padding: var(--outer-space);
+  overflow: clip;
+  background: var(--dashboard-home-card-bg, var(--dashboard-aside-bg));
+  border: 0;
+  border-radius: var(--outer-radius);
+  box-shadow: none;
+}
+
+.smart-home-logo {
+  inline-size: var(--control-size);
+  block-size: var(--control-size);
+  flex: 0 0 var(--control-size);
+  background: url("../img/favicons/kotibot-smart-home.svg") center / 80% no-repeat;
+}
+
+.smart-home-picks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--inner-space);
+}
+
+@container (width < 22rem) {
+  .smart-home-picks { grid-template-columns: minmax(0, 1fr); }
+}
+
+.dashboard-home .smart-home-pick-face {
+  display: flex;
+  align-items: center;
+  gap: var(--inner-space);
+  inline-size: 100%;
+  padding: var(--inner-space);
+  font: inherit;
+  font-size: var(--dashboard-text-size);
+  text-align: start;
+  color: var(--text);
+  background: var(--dashboard-footer-bg);
+  border: 0;
+  border-radius: var(--inner-radius);
+  cursor: pointer;
+}
+
+.smart-home-pick-text {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  margin-inline-end: auto;
+}
+
+.smart-home-pick-name { color: var(--muted); }
+
+.dashboard-home .smart-home-pick-dot {
+  inline-size: var(--control-size);
+  block-size: var(--control-size);
+  flex: 0 0 var(--control-size);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--smart-home-mode-bg, var(--dashboard-aside-bg));
+}
+
+.dashboard-home .smart-home-pick-dot .koti-icon {
+  --icon-size: var(--circle-glyph-size);
+  --koti-icon-color: #fff;
+  color: #fff;
+}
+
+.smart-home-pick-dot[data-smart-colour="scenes-day"] { --smart-home-mode-bg: var(--teal-4); }
+.smart-home-pick-dot[data-smart-colour="scenes-evening"] { --smart-home-mode-bg: var(--teal-5); }
+.smart-home-pick-dot[data-smart-colour="security-day"] { --smart-home-mode-bg: var(--green-5); }
+.smart-home-pick-dot:is([data-smart-colour="scenes-night"], [data-smart-colour="security-night"]) { --smart-home-mode-bg: var(--purple-5); }
+.smart-home-pick-dot:is([data-smart-colour="scenes-away"], [data-smart-colour="security-away"]) { --smart-home-mode-bg: var(--red-5); }
+
+.smart-home-pick-item.active { background: var(--dashboard-aside-bg); }
+
+.smart-home-hint {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* Zones run one per row; a zone's devices take columns when there is room. */
+.smart-zones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--outer-space);
+}
+
+.smart-zones:empty { display: none; }
+
+html body #clientCards#clientCards .smart-zones .room-group {
+  margin: 0;
+  padding: 0;
+  inline-size: 100%;
+  min-inline-size: 0;
+  border-radius: var(--outer-radius);
+}
+
+html body #clientCards#clientCards .smart-zones .room-head {
+  margin: 0 !important;
+  padding: 0 var(--inner-space) var(--inner-space) calc(var(--inner-space) * 2) !important;
+  block-size: auto !important;
+  min-block-size: 0 !important;
+  max-block-size: none !important;
+  gap: var(--inner-space);
+}
+
+html body #clientCards#clientCards .smart-zones .room-title-wrap {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+html body #clientCards#clientCards .smart-zones .room-actions {
+  flex: none;
+  margin: 0 0 0 auto !important;
+  padding: 0 !important;
+}
+
+html body #clientCards#clientCards .smart-zones .room-control-row:not([hidden]) {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--inner-space);
+  inline-size: auto;
+  margin: 0;
+  padding: var(--inner-space);
+  overflow: visible;
+  border-radius: var(--outer-radius);
+}
+
+html body #clientCards#clientCards .smart-zones .room-control-row > .card {
+  flex: none;
+  inline-size: auto;
+  min-inline-size: 0;
+  max-inline-size: none;
+  block-size: auto;
+  min-block-size: 0;
+  margin: 0;
+  padding: var(--inner-space) !important;
+}
+
+html body #clientCards#clientCards .smart-zones .room-control-row > .card .status-area {
+  flex: 0 1 auto;
+  margin-inline-end: auto;
+}
+
+html body #clientCards#clientCards .smart-zones .room-control-row > .card .card-actions {
+  display: flex !important;
+  align-items: center;
+  gap: 0;
+  padding: 0;
+}
+
+html body #clientCards#clientCards .smart-zones .room-control-row > .card .tapo-device-power-controls { order: 0; }
+html body #clientCards#clientCards .smart-zones .room-control-row > .card .tapo-settings-open { order: 1; }
+
+html body #clientCards#clientCards .smart-zones .room-control-row > .card .card-title {
+  font-size: var(--dashboard-text-size) !important;
+  font-weight: 700 !important;
 }

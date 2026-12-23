@@ -47,6 +47,17 @@ class DashboardHomePrefsTests(unittest.TestCase):
                 changed_prefs(saved, "feed", "rows", value)
         self.assertNotIn("feed", public_prefs({"rows": {"feed": 7}})["rows"])
 
+    def test_smart_home_pins_are_zones_and_devices_once_each(self):
+        self.assertEqual(public_prefs(None)["pins"], [])
+        pins = ["zone:Office", "device:tapo:1::2", "zone:Office"]
+        saved = stored_prefs(changed_prefs(None, "smarthome", "pins", pins))
+        self.assertEqual(saved, {"pins": ["zone:Office", "device:tapo:1::2"]})
+        self.assertEqual(stored_prefs(changed_prefs(saved, "smarthome", "pins", [])), {})
+        for card, value in (("smarthome", "zone:Office"), ("smarthome", ["camera:1"]), ("smarthome", ["zone: "]),
+                            ("smarthome", ["device:" + "x" * 200]), ("smarthome", ["zone:a"] * 101), ("weather", [])):
+            with self.subTest(card=card, value=str(value)[:40]), self.assertRaises(ValueError):
+                changed_prefs(saved, card, "pins", value)
+
     def test_weather_words_are_off_until_chosen(self):
         self.assertFalse(public_prefs(None)["fuzzy"])
         saved = stored_prefs(changed_prefs(None, "weather", "fuzzy", True))

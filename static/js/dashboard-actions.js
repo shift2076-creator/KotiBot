@@ -116,6 +116,8 @@ window.syncDashboardHomeModeButtons = function () {
     btn.classList.toggle("active", !!lightMode && btn.dataset.mode === lightMode);
   });
 
+  window.syncDashboardHomeSmartPickers?.(lightMode, armMode);
+
   if (!lightMode) {
     dashboardHomeQueueLightingStateSync();
   }

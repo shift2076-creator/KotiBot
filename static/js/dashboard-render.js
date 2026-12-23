@@ -1869,6 +1869,8 @@ window.renderGroupedDashboard = function ({
   if (!container) return;
 
   container.classList.add("room-dashboard");
+  // Home's pinned cards are copies of the ones drawn here, so they are dropped while another page shows.
+  container.querySelector(".smart-zones")?.replaceChildren();
 
   const home = container.querySelector(":scope > .dashboard-home");
   if (home) {
@@ -2882,61 +2884,7 @@ window.renderDashboardHome = function () {
 
     <div class="dashboard-home-column">
 
-    <div class="dashboard-home-pair" data-layout-card="scenes">
-    <div class="dashboard-home-block">
-    <section class="dashboard-home-card dashboard-home-light-section" aria-label="Scenes">
-      <span class="dashboard-home-watermark dashboard-home-watermark-scenes koti-fa-lightbulb" aria-hidden="true"></span>
-      <div class="dashboard-home-nowplaying-head dashboard-home-card-head">
-        <div class="dashboard-home-nowplaying-brand">${window.dashboardIconHtml("emoji_objects", "dashboard-home-mode-icon")}<h2 class="dashboard-home-nowplaying-title">Scenes</h2></div>
-        <button class="ui-icon-circle card-tool" type="button" data-dashboard-action="show-home-lighting-settings" title="Scenes settings" aria-label="Scenes settings"><span class="koti-icon koti-fa-ellipsis-vertical"></span></button>
-      </div>
-      <div class="dashboard-home-light-row">
-        <button class="settings-item dashboard-home-light-btn power-toggle" type="button" data-dashboard-action="set-home-light-mode" data-mode="day">
-          <span class="ui-icon-circle dashboard-home-mode-circle">${window.dashboardIconHtml("wb_sunny", "dashboard-home-mode-icon")}</span>
-          <span>Day</span>
-        </button>
-        <button class="settings-item dashboard-home-light-btn power-toggle" type="button" data-dashboard-action="set-home-light-mode" data-mode="evening">
-          <span class="ui-icon-circle dashboard-home-mode-circle">${window.dashboardIconHtml("wb_twilight", "dashboard-home-mode-icon")}</span>
-          <span>Evening</span>
-        </button>
-        <button class="settings-item dashboard-home-light-btn power-toggle" type="button" data-dashboard-action="set-home-light-mode" data-mode="night">
-          <span class="ui-icon-circle dashboard-home-mode-circle">${window.dashboardIconHtml("bedtime", "dashboard-home-mode-icon")}</span>
-          <span>Night</span>
-        </button>
-        <button class="settings-item dashboard-home-light-btn power-toggle" type="button" data-dashboard-action="set-home-light-mode" data-mode="away">
-          <span class="ui-icon-circle dashboard-home-mode-circle">${window.dashboardIconHtml("directions_walk", "dashboard-home-mode-icon")}</span>
-          <span>Away</span>
-        </button>
-      </div>
-    </section>
-    </div>
-    </div>
-
-    <div class="dashboard-home-pair" data-layout-card="security">
-    <div class="dashboard-home-block">
-    <section class="dashboard-home-card dashboard-home-arm-section" aria-label="Security">
-      <span class="dashboard-home-watermark dashboard-home-watermark-security koti-fa-shield-halved" aria-hidden="true"></span>
-      <div class="dashboard-home-nowplaying-head dashboard-home-card-head">
-        <div class="dashboard-home-nowplaying-brand">${window.dashboardIconHtml("security", "dashboard-home-mode-icon")}<h2 class="dashboard-home-nowplaying-title">Security</h2></div>
-        <button class="ui-icon-circle card-tool" type="button" data-dashboard-action="show-home-arming-settings" title="Security settings" aria-label="Security settings"><span class="koti-icon koti-fa-ellipsis-vertical"></span></button>
-      </div>
-      <div class="dashboard-home-arm-row">
-        <button class="settings-item dashboard-home-arm-btn power-toggle" type="button" data-dashboard-action="set-home-arm-mode" data-mode="day">
-          <span class="ui-icon-circle dashboard-home-mode-circle">${window.dashboardIconHtml("house", "dashboard-home-mode-icon")}</span>
-          <span>At Home</span>
-        </button>
-        <button class="settings-item dashboard-home-arm-btn power-toggle" type="button" data-dashboard-action="set-home-arm-mode" data-mode="night">
-          <span class="ui-icon-circle dashboard-home-mode-circle">${window.dashboardIconHtml("bedtime", "dashboard-home-mode-icon")}</span>
-          <span>Asleep</span>
-        </button>
-        <button class="settings-item dashboard-home-arm-btn power-toggle" type="button" data-dashboard-action="set-home-arm-mode" data-mode="away">
-          <span class="ui-icon-circle dashboard-home-mode-circle">${window.dashboardIconHtml("directions_walk", "dashboard-home-mode-icon")}</span>
-          <span>Away</span>
-        </button>
-      </div>
-    </section>
-    </div>
-    </div>
+    <div class="dashboard-home-block" data-layout-card="smarthome">${window.dashboardHomeSmartCardHtml?.() || ""}</div>
 
     <div class="dashboard-home-block" data-layout-card="documents">
     <section class="dashboard-home-card dashboard-home-media-section dashboard-home-news-section dashboard-home-docs-section" aria-label="Documents" data-home-docs-shelf hidden></section>
@@ -3006,6 +2954,7 @@ window.renderDashboardHome = function () {
   const shows = card => window.dashboardHomePrefs?.shows(card) !== false;
 
   window.applyDashboardHomeCards?.(home);
+  if (shows("smarthome")) window.syncDashboardHomeSmartCard?.(home);
   if (shows("theater")) window.syncDashboardHomeMediaShelf?.(home);
   if (shows("library")) window.syncDashboardHomeLibraryShelf?.(home);
   if (shows("arcade")) window.syncDashboardHomeArcadeShelf?.(home);
@@ -3553,7 +3502,8 @@ function dashboardRemoveHiddenTapoCards(clients = []) {
   document.querySelectorAll('#clientCards [data-node-card="tapo"]').forEach(card => {
     const cardID = String(card.dataset.deviceId || "").trim();
 
-    if (hiddenIDs.has(cardID)) {
+    // A device pinned to Home stays there even when hidden from the other pages.
+    if (hiddenIDs.has(cardID) && !card.closest(".smart-zones")) {
       card.remove();
     }
   });

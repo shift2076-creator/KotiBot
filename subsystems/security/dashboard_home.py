@@ -3,7 +3,7 @@
 Only choices that differ from the default are stored, so an account that never opens the page keeps nothing.
 """
 
-CARDS = ("scenes", "security", "documents", "feed", "arcade", "jukebox", "library", "photos", "steam", "theater")
+CARDS = ("smarthome", "documents", "feed", "arcade", "jukebox", "library", "photos", "steam", "theater")
 # Steam has only the "now" part, so it has no "added" rows below.
 MEDIA = ("arcade", "jukebox", "library", "photos", "steam", "theater")
 ROWS = ("arcade_added", "jukebox_added", "library_added", "photos_added", "theater_added")
@@ -12,6 +12,9 @@ MAX_ROWS = 5
 FEED_ROWS = (3, 6, 9, 12)
 MAX_ZONES = 50
 MAX_ZONE_NAME = 80
+# Zones and devices pinned to the Smart Home card, as "zone:<name>" or "device:<id>".
+MAX_PINS = 100
+MAX_PIN = 200
 # part -> (stored list, the cards it applies to)
 SHOWN = {"card": ("hidden", CARDS), "now": ("now_off", MEDIA), "added": ("added_off", MEDIA)}
 
@@ -44,6 +47,7 @@ def public_prefs(saved):
 
     # Every room shows on the Weather card unless this person turned it off, by the name the card shows.
     prefs["zones_off"] = clean_zones(saved.get("zones_off"))
+    prefs["pins"] = clean_pins(saved.get("pins"))
 
     return prefs
 
@@ -60,6 +64,26 @@ def clean_zones(names):
             clean.append(name.strip())
 
     return clean[:MAX_ZONES]
+
+
+def clean_pins(keys):
+    """The pinned zones and devices in a list, once each, in order. Anything else reads as none."""
+    clean = []
+
+    for key in keys if isinstance(keys, list) else []:
+        if _pin(key) and key not in clean:
+            clean.append(key)
+
+    return clean[:MAX_PINS]
+
+
+def _pin(key):
+    if not isinstance(key, str) or len(key) > MAX_PIN:
+        return False
+
+    kind, _, name = key.partition(":")
+
+    return kind in ("zone", "device") and bool(name.strip())
 
 
 def changed_prefs(saved, card, part, value):
@@ -95,6 +119,11 @@ def changed_prefs(saved, card, part, value):
             raise ValueError("unknown dashboard setting")
 
         prefs["zones_off"] = clean_zones(value)
+    elif card == "smarthome" and part == "pins":
+        if not isinstance(value, list) or len(value) > MAX_PINS or not all(_pin(key) for key in value):
+            raise ValueError("unknown dashboard setting")
+
+        prefs["pins"] = clean_pins(value)
     elif part in SHOWN:
         key, cards = SHOWN[part]
 
@@ -131,5 +160,8 @@ def stored_prefs(prefs):
 
     if prefs["zones_off"]:
         saved["zones_off"] = prefs["zones_off"]
+
+    if prefs["pins"]:
+        saved["pins"] = prefs["pins"]
 
     return saved

@@ -36,8 +36,8 @@ class HomeTetradTests(unittest.TestCase):
             self.assertIn(".koti-fa-%s { --symbol-color: var(--paper-%s);" % (kind, hue), CSS)
 
     def test_at_home_is_a_house(self):
-        self.assertIn('dashboardIconHtml("house", "dashboard-home-mode-icon")}</span>\n          <span>At Home</span>',
-                      (ROOT / "static/js/dashboard-render.js").read_text(encoding="utf-8"))
+        self.assertIn('["day", "At Home", "house"]',
+                      (ROOT / "static/js/dashboard-home-smart.js").read_text(encoding="utf-8"))
         self.assertIn('label: "At Home", icon: "house"', (ROOT / "static/js/dashboard-actions.js").read_text(encoding="utf-8"))
 
     def test_the_old_cyan_circle_is_gone(self):

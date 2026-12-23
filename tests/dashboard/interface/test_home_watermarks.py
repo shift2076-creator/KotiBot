@@ -179,18 +179,9 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
         self.envjs = (ROOT / "subsystems/environment/static/js/environment-render.js").read_text(encoding="utf-8")
         self.css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
 
-    def test_scenes_and_security_each_carry_one_big_icon(self):
+    def test_no_shelf_carries_a_watermark(self):
         library = (ROOT / "static/js/dashboard-library-shelf.js").read_text(encoding="utf-8")
-        self.assertNotIn("dashboard-home-watermark", library)
-        self.assertIn("dashboard-home-watermark-scenes koti-fa-lightbulb", self.render)
-        self.assertIn("dashboard-home-watermark-security koti-fa-shield-halved", self.render)
-        rule = self.css[self.css.index("\n.dashboard-home-watermark {"):]
-        rule = rule[:rule.index("}")]
-        self.assertIn("block-size: 80%;", rule)
-        for card, shift in (("scenes", "-50% 5%"), ("security", "-25% 5%")):
-            own = self.css[self.css.index(f"\n.dashboard-home-watermark-{card} {{"):]
-            self.assertIn(f"translate: {shift};", own[:own.index("}")])
-        for source in (self.media, self.news, self.envjs):
+        for source in (library, self.media, self.news, self.envjs):
             self.assertNotIn("dashboard-home-watermark", source)
 
     def test_title_icon_and_name_are_one_box_and_match_the_weather_icon_size(self):
@@ -207,8 +198,8 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
         self.assertNotIn("dashboard-home-section-head", self.envjs)
 
     def test_cards_carry_their_title_inside_beside_the_circle(self):
-        for title in ("Scenes", "Security"):
-            self.assertIn(f'<h2 class="dashboard-home-nowplaying-title">{title}</h2>', self.render)
+        self.assertIn('<h2 class="dashboard-home-nowplaying-title">Smart Home</h2>',
+                      (ROOT / "static/js/dashboard-home-smart.js").read_text(encoding="utf-8"))
         self.assertIn('el("h2", "dashboard-home-nowplaying-title", "Feed")', self.news)
         self.assertIn("koti-fa-rss", self.news)
 
@@ -232,38 +223,27 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
         self.assertNotIn("koti-fa-film", self.media)
 
     def test_sections_keep_an_accessible_name(self):
-        for label in ("Scenes", "Security", "News", "Continue watching"):
+        for label in ("News", "Continue watching"):
             self.assertIn(f'aria-label="{label}"', self.render)
         self.assertIn('aria-label="Open weather and conditions"', self.render)
+        self.assertIn('aria-label="Smart Home"', (ROOT / "static/js/dashboard-home-smart.js").read_text(encoding="utf-8"))
 
     def test_scenes_and_security_stay_stacked_at_every_width(self):
         # Only the weather readings may widen with the column.
         for block in self.css.split("@container home-column (min-width:")[1:]:
             self.assertNotIn(".dashboard-home-pair", block[:block.index("\n}")])
 
-    def test_scenes_and_security_each_one_row_icon_on_top_label_under(self):
-        # Each of the two has its own wrapper, so the layout can place them apart.
-        self.assertIn('<div class="dashboard-home-pair" data-layout-card="security">', self.render)
-        pair = self.render[self.render.index('<div class="dashboard-home-pair" data-layout-card="scenes">'):]
-        pair = pair[:pair.index('data-home-media-shelf')]
-        self.assertLess(pair.index('aria-label="Scenes"'), pair.index('aria-label="Security"'))
-        stack = self.css[self.css.index(".dashboard-home-pair {"):]
-        self.assertIn("grid-template-columns: minmax(0, 1fr);", stack[:stack.index("}")])
-        grid = self.css[self.css.index(".dashboard-home-pair :is(.dashboard-home-arm-row, .dashboard-home-light-row) {"):]
-        grid = grid[:grid.index("}")]
-        # Scenes and Security sit on the Documents card's columns (same tile width, gap and side inset).
-        self.assertIn("grid-template-columns: repeat(auto-fill, var(--dashboard-home-mode-button-width));", grid)
-        self.assertIn("margin-inline: calc((var(--inner-space) * 2.5) - (var(--outer-space) * .5));", grid)
-        self.assertIn("--docs-tile-width: calc(var(--control-size) * 2);", self.css)
-        self.assertIn("--dashboard-home-mode-button-width: calc(var(--control-size) * 2);", self.css)
-        self.assertIn("grid-template-columns: repeat(4, minmax(0, var(--dashboard-home-mode-button-width)));", self.css)
-        # Icon on top, label under: the pair adds no row-direction override to the shared button rule.
-        self.assertNotIn(".dashboard-home-pair :is(.dashboard-home-arm-btn, .dashboard-home-light-btn)", self.css)
-        # Security's third button stays in the row.
-        third = self.css[self.css.index(".dashboard-home-pair .dashboard-home-arm-row > :last-child:nth-child(odd) {"):]
-        self.assertIn("grid-column: auto;", third[:third.index("}")])
-        self.assertEqual(self.render.count('data-dashboard-action="set-home-light-mode"'), 4)
-        self.assertEqual(self.render.count('data-dashboard-action="set-home-arm-mode"'), 3)
+    def test_scenes_and_security_are_one_smart_home_card_with_a_picker_each(self):
+        smart = (ROOT / "static/js/dashboard-home-smart.js").read_text(encoding="utf-8")
+        self.assertIn('<div class="dashboard-home-block" data-layout-card="smarthome">', self.render)
+        self.assertNotIn('class="dashboard-home-pair"', self.render)
+        self.assertIn('action: "set-home-light-mode"', smart)
+        self.assertIn('action: "set-home-arm-mode"', smart)
+        # The title band keeps the footer colour, so the orange logo stands out.
+        block = self.css[self.css.index("\n.dashboard-home .dashboard-home-smart-section {"):]
+        self.assertNotIn("--home-head-bg", block[:block.index("}")])
+        # An account without Smart Home controls does not get the card.
+        self.assertIn('[data-dashboard-action="aside-render-controls"], [data-layout-card="smarthome"]', self.css)
 
     def test_modal_mode_selectors_keep_their_own_layout(self):
         # The pair rules are scoped to the Home pair; the shared button rules stay column based.

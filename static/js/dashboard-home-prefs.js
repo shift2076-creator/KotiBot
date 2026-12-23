@@ -8,8 +8,7 @@
   const API = "/api/security/my-dashboard";
   // id, name, the function that fills it, rough height, placeholder rows for Settings, Dashboard
   const CARDS = [
-    ["scenes", "Scenes", "", 2, [["circle", 4]]],
-    ["security", "Security", "", 2, [["circle", 3]]],
+    ["smarthome", "Smart Home", "syncDashboardHomeSmartCard", 4, [["circle", 2], ["tile", 2]]],
     ["documents", "Documents", "syncDashboardHomeDocumentsShelf", 3, [["tile", 5], ["tile", 5]]],
     ["weather", "Weather", "", 3, [["tile", 2], ["circle", 5]]],
     ["feed", "Feed", "syncDashboardHomeNewsShelf", 4, [["line", 1], ["line", 1], ["line", 1], ["line", 1]]],
@@ -51,6 +50,7 @@
     if (FEED_ROWS.includes(feed)) prefs.rows.feed = feed;
     prefs.fuzzy = from.fuzzy === true;
     prefs.zones_off = Array.isArray(from.zones_off) ? from.zones_off.filter(name => typeof name === "string") : [];
+    prefs.pins = Array.isArray(from.pins) ? from.pins.filter(key => typeof key === "string") : [];
 
     return prefs;
   }
@@ -72,6 +72,11 @@
 
     if (part === "zones_off") {
       prefs.zones_off = Array.isArray(value) ? value.slice() : [];
+      return;
+    }
+
+    if (part === "pins") {
+      prefs.pins = Array.isArray(value) ? value.slice() : [];
       return;
     }
 
@@ -97,8 +102,10 @@
   const HOME = {
     page: "home",
     cards: CARDS.map(([id, name, , size, shape]) => ({ id, name, size, shape })),
-    defaults: [["scenes", "security", "documents"], ["weather", "feed"], ["arcade", "jukebox", "library", "photos", "steam", "theater"]],
+    defaults: [["smarthome", "documents"], ["weather", "feed"], ["arcade", "jukebox", "library", "photos", "steam", "theater"]],
     columnSelector: ":scope > .dashboard-home-column",
+    // Scenes and Security are now one card, which takes the place either had.
+    renamed: { scenes: "smarthome", security: "smarthome" },
     get hidden() { return prefs.hidden; }
   };
   const hiddenNow = () => (window.dashboardLayout ? window.dashboardLayout.hidden(HOME) : prefs.hidden);
@@ -139,6 +146,9 @@
       const [id, part] = button.dataset.homeTool.split(":");
 
       button.setAttribute("aria-pressed", String(on(id, part)));
+    });
+    document.querySelectorAll?.("[data-dashboard-pin]").forEach(box => {
+      box.checked = prefs.pins.includes(box.dataset.dashboardPin);
     });
     drawPage();
   }
@@ -400,6 +410,7 @@
     fuzzy: () => prefs.fuzzy,
     zoneShown: name => !prefs.zones_off.includes(String(name)),
     zonesOff: () => prefs.zones_off.slice(),
+    pins: () => prefs.pins.slice(),
     set,
     key: () => JSON.stringify(prefs)
   };
@@ -407,4 +418,5 @@
   window.syncDashboardHomeColumns = columns;
   window.applyDashboardHomeCards = applyCards;
   window.attachDashboardCardTools = attachTools;
+  window.placeDashboardCardMenu = placeMenu;
 })();

@@ -11,7 +11,7 @@ class CircleGlyphSizeTests(unittest.TestCase):
         self.assertIn(
             ":is(.dashboard-home-mode-circle:not(.dashboard-home-nowplaying-brand), "
             ".smart-home-filter-circle, .settings-tile-circle, .videos-circle) > .koti-icon,\n"
-            "#clientCards.room-dashboard :is(.dashboard-device-card, .cameracard, .tapo-camera-card) "
+            ":is(#clientCards.room-dashboard, #clientCards .smart-zones) :is(.dashboard-device-card, .cameracard, .tapo-camera-card) "
             ".icon-btn .koti-icon {\n"
             "  --icon-size: var(--circle-glyph-size);\n",
             STYLE,

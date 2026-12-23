@@ -144,7 +144,7 @@ test('a change the server did not save is taken back', async () => {
 });
 
 test('cards hidden before there was a layout stay marked on Home', () => {
-  const { window } = load({ hidden: ['scenes', 'theater'] });
+  const { window } = load({ hidden: ['smarthome', 'theater'] });
   const blocks = new Map();
   const block = () => ({ marks: {}, toggleAttribute(name, on) { this.marks[name] = on; } });
   const home = {
@@ -155,7 +155,7 @@ test('cards hidden before there was a layout stay marked on Home', () => {
   };
 
   window.applyDashboardHomeCards(home);
-  assert.equal(blocks.get('[data-layout-card="scenes"]').marks['data-home-off'], true);
+  assert.equal(blocks.get('[data-layout-card="smarthome"]').marks['data-home-off'], true);
   assert.equal(blocks.get('[data-layout-card="theater"]').marks['data-home-off'], true);
   assert.equal(blocks.get('[data-layout-card="weather"]').marks['data-home-off'], false);
 });
@@ -187,4 +187,20 @@ test('weather zones show until turned off, then are applied and sent', async () 
   assert.deepEqual(prefs.zonesOff(), ['Garage']);
   await saving;
   assert.deepEqual(sent, [['/api/security/my-dashboard', { card: 'weather', part: 'zones_off', value: ['Garage'] }]]);
+});
+
+test('pins are read from the account, saved as one list, and copies are given out', async () => {
+  const sent = [];
+  const { window } = load({ pins: ['zone:Office', 5] });
+  window.dashboardFetch = (url, options) => {
+    sent.push(JSON.parse(options.body));
+    return Promise.resolve({ ok: true, json: () => Promise.resolve({ prefs: { pins: JSON.parse(options.body).value } }) });
+  };
+
+  assert.deepEqual([...window.dashboardHomePrefs.pins()], ['zone:Office']);
+  window.dashboardHomePrefs.pins().push('device:x');
+  assert.equal(window.dashboardHomePrefs.pins().length, 1);
+  await window.dashboardHomePrefs.set('smarthome', 'pins', ['zone:Office', 'device:tapo:1']);
+  assert.deepEqual(sent, [{ card: 'smarthome', part: 'pins', value: ['zone:Office', 'device:tapo:1'] }]);
+  assert.equal(window.dashboardHomePrefs.pins().length, 2);
 });

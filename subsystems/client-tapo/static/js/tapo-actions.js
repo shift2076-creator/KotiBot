@@ -3520,6 +3520,8 @@ ${renderTapoWhiteTemperatureButtons()}
             </div>
           </section>
 
+          <section id="tapoDashboardPinSection" class="modal-section" hidden></section>
+
           <section id="tapoLightInfoSection" class="modal-section" data-device-info="" hidden></section>
         </div>
       </div>
@@ -4318,6 +4320,17 @@ window.showTapoLightModal = function (data) {
 
   if (!isRoom && isPlug) {
     refreshTapoEnergyPanel(data);
+  }
+
+  const pinSection = document.getElementById("tapoDashboardPinSection");
+
+  if (pinSection) {
+    const pinKey = isRoom
+      ? `zone:${data.tapoRoom || ""}`
+      : `device:${data.tapoCardId || [data.deviceId, data.tapoChildId].filter(Boolean).join("::")}`;
+
+    pinSection.innerHTML = window.dashboardPinRowHtml?.(pinKey) || "";
+    pinSection.hidden = !pinSection.innerHTML;
   }
 
   const infoSection = document.getElementById("tapoLightInfoSection");

@@ -1737,7 +1737,13 @@ window.renderMatterClientMenu = function (deviceID) {
   if (title) title.textContent = client.clientName || client.matter_node_label || "Matter Sensor";
   if (subtitle) subtitle.textContent = matterSubtitle(client);
 
+  // Switches and bulbs can be pinned to Home.
+  const pinRow = window.dashboardClientIsMatterActionOnly?.(client) === true
+    ? window.dashboardPinRowHtml?.(`device:${deviceID}`) || ""
+    : "";
+
   body.innerHTML = `
+    ${pinRow ? `<div class="modal-section">${pinRow}</div>` : ""}
     <div class="modal-section" data-device-info="${matterEscAttr(deviceID)}" data-device-info-title="Matter Sensor"></div>
 
     ${automationTriggerGroups.length ? `
