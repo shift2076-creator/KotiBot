@@ -20,8 +20,10 @@ class HomePolish(unittest.TestCase):
         head = rule(".dashboard-home :is(.dashboard-home-nowplaying-head, .dashboard-home-environment-head)")
         self.assertIn("background: var(--home-head-bg, var(--dashboard-footer-bg, var(--dashboard-aside-bg)));", head)
         for cards, hue in (
-            (":is(.dashboard-home-light-section, [data-home-jukebox-shelf])", "orange"),
-            (":is(.dashboard-home-arm-section, [data-home-arcade-shelf])", "purple"),
+            (".dashboard-home-light-section", "yellow"),
+            (".dashboard-home-arm-section", "red"),
+            ("[data-home-jukebox-shelf]", "orange"),
+            ("[data-home-arcade-shelf]", "purple"),
             (":is(.dashboard-home-environment-section, [data-home-docs-shelf], [data-home-photos-shelf])", "teal"),
             ("[data-home-library-shelf]", "green"),
             ("[data-home-media-shelf]", "red"),

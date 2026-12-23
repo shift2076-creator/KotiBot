@@ -80,7 +80,7 @@ class WatermarkColourAndTitleSpaceTests(unittest.TestCase):
         return self.style[start:self.style.index("}", start)]
 
     def test_watermarks_take_the_palette_hues(self):
-        for name, hue in (("scenes", "orange-5"), ("security", "red-5")):
+        for name, hue in (("scenes", "yellow-5"), ("security", "red-5")):
             self.assertIn(f"background: hsl(from var(--{hue}) h var(--watermark-s) var(--watermark-l));",
                           self.rule(f".dashboard-home-watermark-{name}"))
         self.assertNotIn(".dashboard-home-watermark-library", self.style)

@@ -3836,8 +3836,8 @@ a.dashboard-home-media-link:focus-visible {
 }
 
 /* Card headers (owner, 2026-12-21): a full-width band in a smoke tint of the card's footer button hue, everything on it
-   white. Scenes, Security and Weather follow Controls, Monitor and Sensors; Feed and Steam have no footer button and
-   take the footer colour. --head-inline and --head-top are the card padding the band reaches back over. */
+   white. Scenes is yellow and Security red (owner, 2026-12-23); Weather follows Sensors; Steam takes Steam's blue; Feed
+   takes the footer colour. --head-inline and --head-top are the card padding the band reaches back over. */
 .dashboard-home :is(.dashboard-home-nowplaying-head, .dashboard-home-environment-head) {
   margin: calc(-1 * var(--head-top, var(--outer-space))) calc(-1 * var(--head-inline, var(--outer-space))) 0;
   padding: var(--inner-space) var(--outer-space);
@@ -3848,8 +3848,10 @@ a.dashboard-home-media-link:focus-visible {
 .dashboard-home .dashboard-home-media-section:not(.dashboard-home-news-section) { --head-inline: var(--cover-inset); }
 .dashboard-home .dashboard-home-news-section { --head-inline: calc(var(--outer-space) * 1.5); --head-top: calc(var(--outer-space) * 1.5); }
 
-.dashboard-home :is(.dashboard-home-light-section, [data-home-jukebox-shelf]) { --home-head-bg: hsl(from var(--orange-5) h 17% 27%); }
-.dashboard-home :is(.dashboard-home-arm-section, [data-home-arcade-shelf]) { --home-head-bg: hsl(from var(--purple-5) h 17% 27%); }
+.dashboard-home .dashboard-home-light-section { --home-head-bg: hsl(from var(--yellow-5) h 17% 27%); }
+.dashboard-home [data-home-jukebox-shelf] { --home-head-bg: hsl(from var(--orange-5) h 17% 27%); }
+.dashboard-home .dashboard-home-arm-section { --home-head-bg: hsl(from var(--red-5) h 17% 27%); }
+.dashboard-home [data-home-arcade-shelf] { --home-head-bg: hsl(from var(--purple-5) h 17% 27%); }
 .dashboard-home :is(.dashboard-home-environment-section, [data-home-docs-shelf], [data-home-photos-shelf]) { --home-head-bg: hsl(from var(--teal-5) h 17% 27%); }
 .dashboard-home [data-home-library-shelf] { --home-head-bg: hsl(from var(--green-5) h 17% 27%); }
 .dashboard-home [data-home-media-shelf] { --home-head-bg: hsl(from var(--red-5) h 17% 27%); }
@@ -7456,7 +7458,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 
 .dashboard-home-watermark-scenes {
   aspect-ratio: 384 / 512;
-  background: hsl(from var(--orange-5) h var(--watermark-s) var(--watermark-l));
+  background: hsl(from var(--yellow-5) h var(--watermark-s) var(--watermark-l));
   translate: -50% 5%;
 }
 
