@@ -13,6 +13,7 @@
   const ERAS = [["Silent", 1929], ["Golden Age", 1959], ["New Hollywood", 1979], ["Modern", Infinity]];
   const MODE_KEY = "kotibot.theater.filters";
   const MIN_PER = 4;
+  const MAX_PER = 12;
   const OTHER = "Other";
   const FLOW_MS = 12000;
   const FADE_MS = 350;
@@ -89,7 +90,7 @@
   }
 
   // How many covers a row holds: as many as fit at the cover size the page's CSS sets, so a cover never shrinks
-  // to make room. The gap is measured from the same token the rows use.
+  // to make room, and never more than MAX_PER. The gap is measured from the same token the rows use.
   function fitCount() {
     const width = ui && ui.body ? Number(ui.body.clientWidth) || 0 : 0;
 
@@ -107,7 +108,7 @@
 
     probe.remove();
 
-    return Math.max(MIN_PER, Math.floor((width + gap) / ((high * 2) / 3 + gap)) || 0);
+    return Math.min(MAX_PER, Math.max(MIN_PER, Math.floor((width + gap) / ((high * 2) / 3 + gap)) || 0));
   }
 
   const group = () => parts().el("div", "theater-group");
