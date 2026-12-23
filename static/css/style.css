@@ -8475,6 +8475,32 @@ a:where(:not([class])):focus-visible {
   }
 }
 
+/* A Smart Home picker lifts as one too: the box carries the link shadow, and hover is read on the element around it. */
+.dashboard-home .smart-home-pick-box {
+  box-shadow: var(--link-box-shadow);
+  transition: translate .25s ease, box-shadow .25s ease;
+}
+
+@media (hover: hover) {
+  .dashboard-home .smart-home-pick:hover > .smart-home-pick-box {
+    translate: 0 -.25rem;
+  }
+}
+
+.dashboard-home :is(.smart-home-pick:hover > .smart-home-pick-box, .smart-home-pick-box:has(:focus-visible)) {
+  box-shadow: var(--link-lift-box-shadow);
+}
+
+.dashboard-home .smart-home-pick-box:has(:focus-visible) {
+  translate: 0 -.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-home .smart-home-pick-box {
+    transition: none;
+  }
+}
+
 /* Smart Home, combined page (body[data-dashboard-page="smarthome"]). It borrows the Controls layout, so only
    what differs is here: every device row shows, each device type sits on its own solid vertical-stripe band,
    device boxes are a grey between the page and the cards, and nothing has a border, shadow or transparency. */
@@ -9212,20 +9238,45 @@ a:where(:not([class])):is(:hover, :focus-visible),
   .smart-home-picks { grid-template-columns: minmax(0, 1fr); }
 }
 
-.dashboard-home .smart-home-pick-face {
+.smart-home-pick { display: grid; }
+
+.smart-home-pick-box {
   display: flex;
-  align-items: center;
-  gap: var(--inner-space);
-  inline-size: 100%;
-  padding: var(--inner-space);
+  align-items: stretch;
+  min-inline-size: 0;
+  background: var(--dashboard-footer-bg);
+  border-radius: var(--inner-radius);
+}
+
+.dashboard-home :is(.smart-home-pick-face, .smart-home-pick-settings) {
   font: inherit;
   font-size: var(--dashboard-text-size);
-  text-align: start;
   color: var(--text);
-  background: var(--dashboard-footer-bg);
+  background: none;
   border: 0;
   border-radius: var(--inner-radius);
   cursor: pointer;
+}
+
+.dashboard-home .smart-home-pick-face {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--inner-space);
+  min-inline-size: 0;
+  padding: var(--inner-space);
+  text-align: start;
+}
+
+.dashboard-home .smart-home-pick-settings {
+  flex: 0 0 var(--control-size);
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.smart-home-pick-settings:is(:hover, :focus-visible) .koti-icon {
+  filter: var(--link-lift-text-filter);
 }
 
 .smart-home-pick-text {
@@ -9245,6 +9296,7 @@ a:where(:not([class])):is(:hover, :focus-visible),
   place-items: center;
   border-radius: 50%;
   background: var(--smart-home-mode-bg, var(--dashboard-aside-bg));
+  box-shadow: none;
 }
 
 .dashboard-home .smart-home-pick-dot .koti-icon {
@@ -9260,11 +9312,6 @@ a:where(:not([class])):is(:hover, :focus-visible),
 .smart-home-pick-dot:is([data-smart-colour="scenes-away"], [data-smart-colour="security-away"]) { --smart-home-mode-bg: var(--red-5); }
 
 .smart-home-pick-item.active { background: var(--dashboard-aside-bg); }
-
-.smart-home-hint {
-  margin: 0;
-  color: var(--muted);
-}
 
 /* Zones run one per row; a zone's devices take columns when there is room. */
 .smart-zones {

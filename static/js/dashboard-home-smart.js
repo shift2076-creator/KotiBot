@@ -6,31 +6,34 @@
 (function () {
   const PICKERS = [
     {
-      id: "scenes", name: "Scenes", action: "set-home-light-mode",
+      id: "scenes", name: "Scenes", action: "set-home-light-mode", settings: "show-home-lighting-settings",
       modes: [["day", "Day", "wb_sunny"], ["evening", "Evening", "wb_twilight"], ["night", "Night", "bedtime"], ["away", "Away", "directions_walk"]]
     },
     {
-      id: "security", name: "Security", action: "set-home-arm-mode",
+      id: "security", name: "Security", action: "set-home-arm-mode", settings: "show-home-arming-settings",
       modes: [["day", "At Home", "house"], ["night", "Asleep", "bedtime"], ["away", "Away", "directions_walk"]]
     }
   ];
-  const HINT = "Choose Show on Dashboard in a zone or device menu to pin it here.";
   let loading = null;
 
   const icon = name => window.dashboardIconHtml(name, "dashboard-home-mode-icon");
   const attr = value => window.escAttr(value);
   const prefs = () => window.dashboardHomePrefs;
 
-  function pickerHtml({ id, name, action, modes }) {
+  // The box is one button to choose a mode, with its own ⋮ straight to that picker's settings. The outer element
+  // stays put while the box lifts, so the pointer cannot slip off its lower edge and make it flicker.
+  function pickerHtml({ id, name, action, settings, modes }) {
     const menu = `smartHome-${id}`;
 
     return `
       <div class="smart-home-pick" data-smart-pick="${id}">
-        <button class="smart-home-pick-face" type="button" popovertarget="${menu}" data-smart-face>
-          <span class="ui-icon-circle smart-home-pick-dot" data-smart-dot></span>
-          <span class="smart-home-pick-text"><span class="smart-home-pick-name">${name}</span><strong data-smart-value>&nbsp;</strong></span>
-          <span class="koti-icon koti-fa-chevron-down" aria-hidden="true"></span>
-        </button>
+        <div class="smart-home-pick-box">
+          <button class="smart-home-pick-face" type="button" popovertarget="${menu}" data-smart-face>
+            <span class="ui-icon-circle smart-home-pick-dot" data-smart-dot></span>
+            <span class="smart-home-pick-text"><span class="smart-home-pick-name">${name}</span><strong data-smart-value>&nbsp;</strong></span>
+          </button>
+          <button class="smart-home-pick-settings" type="button" data-dashboard-action="${settings}" title="${name} settings" aria-label="${name} settings"><span class="koti-icon koti-fa-ellipsis-vertical" aria-hidden="true"></span></button>
+        </div>
         <div id="${menu}" class="dashboard-home-card-menu" popover="auto">
           ${modes.map(([mode, label, glyph]) => `
           <button class="dashboard-home-card-menu-item smart-home-pick-item" type="button" data-dashboard-action="${action}" data-mode="${mode}">
@@ -41,21 +44,12 @@
       </div>`;
   }
 
-  const settingsItem = (action, glyph, label) => `
-    <button class="dashboard-home-card-menu-item" type="button" data-dashboard-action="${action}">${window.dashboardIconHtml(glyph)}<span>${label}</span></button>`;
-
   window.dashboardHomeSmartCardHtml = () => `
     <section class="dashboard-home-card dashboard-home-smart-section" aria-label="Smart Home">
       <div class="dashboard-home-nowplaying-head dashboard-home-card-head">
         <div class="dashboard-home-nowplaying-brand"><span class="smart-home-logo" aria-hidden="true"></span><h2 class="dashboard-home-nowplaying-title">Smart Home</h2></div>
-        <button class="ui-icon-circle card-tool" type="button" popovertarget="smartHome-menu" data-smart-face title="Smart Home menu" aria-label="Smart Home menu"><span class="koti-icon koti-fa-ellipsis-vertical"></span></button>
-        <div id="smartHome-menu" class="dashboard-home-card-menu" popover="auto">
-          ${settingsItem("show-home-lighting-settings", "auto_awesome", "Scenes settings")}
-          ${settingsItem("show-home-arming-settings", "security", "Security settings")}
-        </div>
       </div>
       <div class="smart-home-picks">${PICKERS.map(pickerHtml).join("")}</div>
-      <p class="smart-home-hint" data-smart-hint hidden>${HINT}</p>
       <div class="smart-zones" data-smart-zones></div>
     </section>`;
 
@@ -174,12 +168,11 @@
       if (button.dataset.placed) return;
 
       button.dataset.placed = "1";
-      window.placeDashboardCardMenu?.(card.querySelector(`#${button.getAttribute("popovertarget")}`), button);
+      window.placeDashboardCardMenu?.(card.querySelector(`#${button.getAttribute("popovertarget")}`), button.parentElement);
     });
 
     const pins = prefs()?.pins?.() || [];
 
-    card.querySelector("[data-smart-hint]").hidden = pins.length > 0;
     loadMissing(pins);
 
     const entries = typeof window.renderTapoClientCard === "function" && pins.length ? pinnedRooms(pins) : [];

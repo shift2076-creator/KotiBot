@@ -36,6 +36,9 @@ class LinkShadowTests(unittest.TestCase):
         self.assertIn(".dashboard-home-news-row:hover > a.dashboard-home-news-hit", CSS)
         self.assertNotIn(".dashboard-home-news-title:is(:hover", CSS)
 
+    def test_a_picker_lifts_as_one(self):
+        self.assertIn(".smart-home-pick:hover > .smart-home-pick-box {\n    translate: 0 -.25rem;", CSS)
+
     def test_covers_text_links_and_bare_glyphs_are_covered(self):
         self.assertRegex(CSS, r"\.dashboard-home-album-photo,\s*\.dashboard-home-library-cover,\s*\.dashboard-home-jukebox-cover \{\s*box-shadow: var\(--link-box-shadow\);")
         self.assertIn("filter: var(--link-text-filter);", CSS)
