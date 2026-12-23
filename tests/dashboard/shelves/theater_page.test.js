@@ -319,6 +319,14 @@ test('a row never holds more than twelve covers, however wide the page', async (
   assert.equal(findAll(f.rows()[0], 'dashboard-home-library-cover').length, 12);
 });
 
+test('a row with more than one page is marked, so its panel keeps a full page’s width', async () => {
+  const many = Array.from({ length: 30 }, (unused, n) => film(100 + n, `Film ${n}`, 1950, ['Drama']));
+  const f = fixture({ shelf: available(), movies: library(many) });
+  await f.open();
+  assert.equal(findAll(f.rows()[0], 'dashboard-home-library-covers').length, 1);
+  assert.match(findAll(f.rows()[0], 'dashboard-home-library-covers')[0].className, /is-paged/);
+});
+
 test('Jellyfin being down shows a message and no rows', async () => {
   const f = fixture({ shelf: { available: false, items: [] } });
   await f.open();

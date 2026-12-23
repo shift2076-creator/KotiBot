@@ -7420,6 +7420,31 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   }
 }
 
+/* On a wide screen the Theater media panel is only as wide as the filters or the covers, whichever is wider, with
+   airy sides, centred on the card even when it reaches past the card's own padding. */
+@media (min-width: 64rem) {
+  .theater-page {
+    --theater-air: 4rem;
+  }
+
+  .theater-page .dashboard-home .dashboard-home-recent {
+    --cover-inset: var(--theater-air);
+    position: relative;
+    inset-inline-start: 50%;
+    inline-size: max-content;
+    margin-inline: 0;
+    translate: -50% 0;
+  }
+
+  .theater-page .dashboard-home-movies .dashboard-home-library-cover {
+    inline-size: min(calc(var(--dashboard-home-cover-height) * 2 / 3), calc((100vw - 11rem - var(--inner-space) * (var(--cover-count, 4) - 1)) / var(--cover-count, 4)));
+  }
+
+  .theater-page .dashboard-home-movies .dashboard-home-library-covers.is-paged {
+    min-inline-size: calc(var(--dashboard-home-cover-height) * 2 / 3 * var(--cover-count, 4) + var(--inner-space) * (var(--cover-count, 4) - 1));
+  }
+}
+
 /* Search results: covers four across, scrolling inside the card. */
 .dashboard-home-library-results {
   display: grid;

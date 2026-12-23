@@ -106,9 +106,13 @@
     const gap = probe.offsetWidth;
     const high = probe.offsetHeight;
 
+    // On a wide screen the media panel has airy sides (--theater-air), which the covers must leave free.
+    probe.style.inlineSize = "max(0px, calc(var(--theater-air, 0px) - var(--cover-inset, 0px)))";
+    const extra = probe.offsetWidth;
+
     probe.remove();
 
-    return Math.min(MAX_PER, Math.max(MIN_PER, Math.floor((width + gap) / ((high * 2) / 3 + gap)) || 0));
+    return Math.min(MAX_PER, Math.max(MIN_PER, Math.floor((width - 2 * extra + gap) / ((high * 2) / 3 + gap)) || 0));
   }
 
   const group = () => parts().el("div", "theater-group");
@@ -473,6 +477,9 @@
     const covers = coverRows({
       list: spot.list, page, per, rows: 1, rowClass: "dashboard-home-library-covers", itemClass: "dashboard-home-library-cover", tile
     });
+
+    // With more than one page, the row keeps a full page's width, so the panel does not narrow on the last one.
+    if (count > 1) covers.classList.add("is-paged");
 
     box.appendChild(paged(covers, count, ["Previous films", "Next films"], delta => {
       startFlow();

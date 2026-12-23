@@ -26,5 +26,12 @@ class TheaterFilterTests(unittest.TestCase):
         self.assertIn("color: #fff;", light)
 
 
+    def test_on_a_wide_screen_the_panel_wraps_its_contents_with_airy_sides(self):
+        wide = CSS[CSS.index("@media (min-width: 64rem) {\n  .theater-page {"):]
+        self.assertIn("--theater-air: 4rem;", wide[:200])
+        body = "".join(b for name, b in RULES if name.endswith(".theater-page .dashboard-home .dashboard-home-recent"))
+        for line in ("--cover-inset: var(--theater-air);", "inline-size: max-content;", "translate: -50% 0;"):
+            self.assertIn(line, body)
+
 if __name__ == "__main__":
     unittest.main()
