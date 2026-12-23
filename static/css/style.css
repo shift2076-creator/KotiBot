@@ -197,49 +197,60 @@ body[data-theater-open]::before {
   display: none;
 }
 
-/* On the Theater page the film's backdrop takes the icons' place: full screen, behind a blurred glass, taking its hue
-   and saturation from the page colour (owner's mockup settings, 2026-12-23: picture 50, brightness 50, blur 16). */
+/* The Theater page's backdrop: a strip of the film's pictures between the header and the media panel (the page script
+   sets its top and height), behind a blurred glass that takes its hue and saturation from the page colour, faded into
+   the page on every side (owner's mockup settings, 2026-12-23). */
 .theater-glass {
   position: fixed;
-  inset: 0;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: 0;
   z-index: -1;
   overflow: hidden;
   isolation: isolate;
   pointer-events: none;
-}
-
-.theater-glass.is-on {
   background: var(--page-bg);
+  mask-image: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent), linear-gradient(to bottom, transparent, #000 15%, #000 65%, transparent);
+  mask-composite: intersect;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent), linear-gradient(to bottom, transparent, #000 15%, #000 65%, transparent);
+  -webkit-mask-composite: source-in;
 }
 
-.theater-glass > img {
+/* The blur is on the whole strip, so two pictures meet softly. */
+.theater-glass-strip {
   position: absolute;
-  inset: -2rem;
-  inline-size: calc(100% + 4rem);
-  block-size: calc(100% + 4rem);
-  max-inline-size: none;
-  object-fit: cover;
+  inset: 0;
+  display: flex;
+  justify-content: center;
   mix-blend-mode: luminosity;
   filter: brightness(.5) blur(16px);
   opacity: 0;
   transition: opacity .35s ease;
 }
 
-.theater-glass > img.is-on {
+.theater-glass-strip.is-on {
   opacity: .5;
 }
 
+.theater-glass-strip > img {
+  flex: 0 0 auto;
+  block-size: 100%;
+  aspect-ratio: 16 / 9;
+  max-inline-size: none;
+  object-fit: cover;
+}
+
 /* A light page keeps its dark text readable: the picture is not dimmed, and is fainter. */
-:root[data-theme="light"] .theater-glass > img {
+:root[data-theme="light"] .theater-glass-strip {
   filter: blur(16px);
 }
 
-:root[data-theme="light"] .theater-glass > img.is-on {
+:root[data-theme="light"] .theater-glass-strip.is-on {
   opacity: .3;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .theater-glass > img {
+  .theater-glass-strip {
     transition: none;
   }
 }

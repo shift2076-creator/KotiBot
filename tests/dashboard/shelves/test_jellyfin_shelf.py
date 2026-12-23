@@ -127,7 +127,7 @@ class FakeJellyfin:
 
                     return self._send(200, json.dumps({"Items": owner.titles}).encode())
 
-                if "/Images/Primary" in self.path or "/Images/Backdrop/0" in self.path:
+                if "/Images/Primary" in self.path or "/Images/Backdrop/" in self.path:
                     return self._send(200, PNG, owner.image_type)
 
                 self._send(404)
@@ -393,7 +393,7 @@ class MoviesTests(ShelfTestCase):
         result = self.shelf().movies()
         self.assertTrue(result["available"])
         (film,) = result["items"]
-        self.assertEqual(set(film), {"id", "title", "year", "image", "backdrop", "genres", "favorite"})
+        self.assertEqual(set(film), {"id", "title", "year", "image", "genres", "favorite"})
         self.assertEqual((film["title"], film["year"], film["genres"]), ("Nosferatu", 1922, ["Horror", "Fantasy"]))
         self.assertIs(film["favorite"], False)
         (path,) = [p for m, p in self.fake.requests if p.startswith("/Items?")]
@@ -462,13 +462,22 @@ class ImageTests(ShelfTestCase):
         self.fake.image_type = "text/html"
         self.assertIsNone(self.shelf().image(MOVIE_ID, "tagmovie"))
 
-    def test_a_title_points_at_its_backdrop_and_an_episode_at_its_series(self):
-        movie = map_resume_item({**FILM, "Id": MOVIE_ID, "BackdropImageTags": ["tagback"]})
-        self.assertEqual(movie["backdrop"], "/api/shelves/jellyfin/backdrop/%s?tag=tagback" % MOVIE_ID)
+    def test_a_title_lists_its_backdrops_and_an_episode_its_series(self):
+        address = "/api/shelves/jellyfin/backdrop/%s?tag=%s&index=%d"
+        movie = map_resume_item({**FILM, "Id": MOVIE_ID, "BackdropImageTags": ["one", "two"]})
+        self.assertEqual(movie["backdrops"], [address % (MOVIE_ID, "one", 0), address % (MOVIE_ID, "two", 1)])
         episode = map_resume_item({**RESUME["Items"][1], "ParentBackdropItemId": SERIES_ID,
-                                   "ParentBackdropImageTags": ["tagback"]})
-        self.assertEqual(episode["backdrop"], "/api/shelves/jellyfin/backdrop/%s?tag=tagback" % SERIES_ID)
-        self.assertEqual(map_resume_item(FILM)["backdrop"], "")
+                                   "ParentBackdropImageTags": ["one"]})
+        self.assertEqual(episode["backdrops"], [address % (SERIES_ID, "one", 0)])
+        self.assertEqual(map_resume_item(FILM)["backdrops"], [])
+        many = map_resume_item({**FILM, "BackdropImageTags": ["t%d" % n for n in range(9)]})
+        self.assertEqual(len(many["backdrops"]), shelf_module.BACKDROP_LIMIT)
+
+    def test_each_backdrop_is_asked_for_by_its_number(self):
+        shelf = self.shelf()
+        self.assertIsNotNone(shelf.backdrop(MOVIE_ID, "two", 1))
+        self.assertTrue(any("/Images/Backdrop/1?" in path for _, path in self.fake.requests))
+        self.assertIsNone(shelf.backdrop(MOVIE_ID, "two", shelf_module.BACKDROP_LIMIT))
 
     def test_backdrop_is_proxied_large_and_kept_apart_from_posters(self):
         shelf = self.shelf()

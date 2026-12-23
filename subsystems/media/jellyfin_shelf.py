@@ -46,7 +46,9 @@ IMAGE_MAX_WIDTH = 320
 IMAGE_CACHE_ENTRIES = 64
 # The Theater page's full-screen picture: larger than a poster, and only a few are kept in memory.
 BACKDROP_MAX_WIDTH = 1920
-BACKDROP_CACHE_ENTRIES = 8
+BACKDROP_CACHE_ENTRIES = 16
+# A film with several backdrops shows them side by side; more than this adds nothing on screen.
+BACKDROP_LIMIT = 5
 MAX_BACKDROP_BYTES = 4 * 1024 * 1024
 MAX_JSON_BYTES = 2 * 1024 * 1024
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
@@ -262,20 +264,23 @@ def _detail_fields(raw):
     }
 
 
-def _backdrop_url(raw):
-    """The address of a title's first backdrop (an episode shows its series'), or ''."""
+def _backdrop_urls(raw):
+    """The addresses of a title's backdrops in Jellyfin's order (an episode shows its series'), or []."""
     if raw.get("Type") == "Episode":
         item_id, tags = raw.get("ParentBackdropItemId"), raw.get("ParentBackdropImageTags")
     else:
         item_id, tags = raw.get("Id"), raw.get("BackdropImageTags")
 
     item_id = clean_item_id(item_id)
-    tag = str(tags[0]) if isinstance(tags, list) and tags else ""
 
-    if not item_id or not _TAG_RE.match(tag):
-        return ""
+    if not item_id or not isinstance(tags, list):
+        return []
 
-    return f"{BACKDROP_ROUTE}{item_id}?" + urlparse.urlencode({"tag": tag})
+    return [
+        f"{BACKDROP_ROUTE}{item_id}?" + urlparse.urlencode({"tag": str(tag), "index": index})
+        for index, tag in enumerate(tags[:BACKDROP_LIMIT])
+        if _TAG_RE.match(str(tag))
+    ]
 
 
 def map_resume_item(raw):
@@ -349,7 +354,7 @@ def map_resume_item(raw):
         "minutes_left": minutes_left,
         "runtime_minutes": runtime_minutes,
         "image": image_url,
-        "backdrop": _backdrop_url(raw),
+        "backdrops": _backdrop_urls(raw),
         **_detail_fields(raw),
     }
 
@@ -587,7 +592,7 @@ class JellyfinShelf:
                 "ok": True,
                 "available": True,
                 "items": [
-                    {key: title[key] for key in ("id", "title", "year", "image", "backdrop", "genres", "favorite")}
+                    {key: title[key] for key in ("id", "title", "year", "image", "genres", "favorite")}
                     for title in titles
                 ],
             }
@@ -741,10 +746,13 @@ class JellyfinShelf:
             item_id, tag, "Primary", IMAGE_MAX_WIDTH, MAX_IMAGE_BYTES, self._images, IMAGE_CACHE_ENTRIES
         )
 
-    def backdrop(self, item_id, tag):
-        """Return ``(bytes, content_type)`` for one title's backdrop, or None."""
+    def backdrop(self, item_id, tag, index=0):
+        """Return ``(bytes, content_type)`` for one of a title's backdrops, or None."""
+        if not isinstance(index, int) or not 0 <= index < BACKDROP_LIMIT:
+            return None
+
         return self._proxied_image(
-            item_id, tag, "Backdrop/0", BACKDROP_MAX_WIDTH, MAX_BACKDROP_BYTES, self._backdrops,
+            item_id, tag, f"Backdrop/{index}", BACKDROP_MAX_WIDTH, MAX_BACKDROP_BYTES, self._backdrops,
             BACKDROP_CACHE_ENTRIES,
         )
 
@@ -755,7 +763,7 @@ class JellyfinShelf:
         if not self.base_url or not item_id or not _TAG_RE.match(tag):
             return None
 
-        key = (item_id, tag)
+        key = (item_id, tag, kind)
 
         with self._state_lock:
             hit = cache.get(key)
@@ -855,7 +863,9 @@ def register_jellyfin_shelf_routes(app, context=None):
 
     @app.route(BACKDROP_ROUTE + "<item_id>", methods=["GET"])
     def api_jellyfin_backdrop(item_id):
-        found = shelf.backdrop(item_id, request.args.get("tag", ""))
+        found = shelf.backdrop(
+            item_id, request.args.get("tag", ""), request.args.get("index", 0, type=int)
+        )
 
         if found is None:
             return jsonify({"ok": False, "error": "not_found"}), 404

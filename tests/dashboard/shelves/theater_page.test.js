@@ -319,20 +319,24 @@ test('a row never holds more than twelve covers, however wide the page', async (
   assert.equal(findAll(f.rows()[0], 'dashboard-home-library-cover').length, 12);
 });
 
-test('the film in the hero puts its backdrop behind the page, and leaving takes it away', async () => {
-  const backdrop = `/api/shelves/jellyfin/backdrop/${id('1')}?tag=t`;
-  const f = fixture({ shelf: available(), movies: library([{ ...FILMS[0], backdrop }]) });
+const backdrop = n => `/api/shelves/jellyfin/backdrop/${id('1')}?tag=t${n}&index=${n}`;
+// A continue-watching title is the hero when there is no film list, and carries its backdrops.
+const watching = backdrops => fixture({ shelf: available([hero({ backdrops })]), movies: library([]) });
+
+test('a film’s backdrops take turns across the page, the first in the middle, and leaving takes them away', async () => {
+  const urls = [backdrop(0), backdrop(1), backdrop(2)];
+  const f = watching(urls);
   await f.open();
-  const [glass] = findAll(f.document.body, 'theater-glass');
-  assert.equal(glass.children[0].src, backdrop);
-  glass.children[0].listeners.load();
-  assert.match(glass.className, /is-on/);
+  const [strip] = findAll(f.document.body, 'theater-glass-strip');
+  assert.deepEqual(strip.children.map(img => urls.indexOf(img.src)), [2, 0, 1, 2, 0, 1, 2, 0, 1]);
+  [...strip.children].forEach(img => img.listeners.load());
+  assert.match(strip.className, /is-on/);
   f.context.window.hideTheaterPage();
   assert.equal(findAll(f.document.body, 'theater-glass').length, 0);
 });
 
 test('an address that is not KotiBot’s backdrop route is never loaded', async () => {
-  const f = fixture({ shelf: available(), movies: library([{ ...FILMS[0], backdrop: 'https://example.com/a.jpg' }]) });
+  const f = watching(['https://example.com/a.jpg']);
   await f.open();
   assert.equal(findAll(f.document.body, 'theater-glass').length, 0);
 });

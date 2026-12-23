@@ -18,7 +18,9 @@
   const FLOW_MS = 12000;
   const FADE_MS = 350;
   const NO_YEAR = "No year";
-  const BACKDROP = /^\/api\/shelves\/jellyfin\/backdrop\/[0-9a-f]{32}\?tag=[0-9A-Za-z_-]{1,64}$/;
+  const BACKDROP = /^\/api\/shelves\/jellyfin\/backdrop\/[0-9a-f]{32}\?tag=[0-9A-Za-z_-]{1,64}&index=[0-4]$/;
+  // Enough copies of a 16:9 picture to cross a very wide screen; odd, so one sits in the middle.
+  const TILES = 9;
 
   const NO_FILTERS = { recent: false, genre: "", decade: "", favorites: false };
 
@@ -58,7 +60,8 @@
   let rowSlot = null;
   let bars = [];
   let glassBox = null;
-  let glassUrl = "";
+  let glassKey = "";
+  let bandBox = null;
   const swaps = new WeakMap();
   const details = new Map();
   let per = MIN_PER;
@@ -459,7 +462,8 @@
       });
     }
 
-    glass(film && film.backdrop);
+    // A film whose details are still on the way keeps the picture that is up.
+    if (!film || film.loaded !== false) glass(film && film.backdrops);
 
     const box = heroBox;
 
@@ -469,16 +473,16 @@
     }, animate);
   }
 
-  // The film's backdrop fills the screen behind the page, tinted to the page colour (style.css .theater-glass). A new
-  // one fades in over the old; a film without one leaves the icon background.
-  function glass(url) {
-    const next = BACKDROP.test(url || "") ? url : "";
+  // The film's backdrops run side by side between the page header and the media panel, the first in the middle and
+  // the rest in turn (1 2 3, 1 2 3), tinted to the page colour and faded into it (style.css .theater-glass).
+  function glass(urls) {
+    const list = (Array.isArray(urls) ? urls : []).filter(url => BACKDROP.test(url));
+    const key = list.join(" ");
 
-    if (next === glassUrl) return;
+    if (!list.length) return clearGlass();
+    if (key === glassKey) return;
 
-    if (!next) return clearGlass();
-
-    glassUrl = next;
+    glassKey = key;
 
     if (!glassBox) {
       glassBox = parts().el("div", "theater-glass");
@@ -487,29 +491,63 @@
     }
 
     const box = glassBox;
-    const img = parts().el("img");
+    const strip = parts().el("div", "theater-glass-strip");
+    let waiting = TILES;
+    let loaded = 0;
 
-    img.alt = "";
-    img.addEventListener("load", () => {
-      if (box !== glassBox || next !== glassUrl) return img.remove();
+    // The new strip fades in over the old once all its pictures are in.
+    const settle = () => {
+      waiting -= 1;
 
-      void img.offsetWidth;
-      img.classList.add("is-on");
-      box.classList.add("is-on");
+      if (box !== glassBox || key !== glassKey) return strip.remove();
+      if (waiting > 0) return;
+      if (!loaded) return clearGlass();
 
-      const older = [...box.children].filter(other => other !== img);
+      void strip.offsetWidth;
+      strip.classList.add("is-on");
+
+      const older = [...box.children].filter(other => other !== strip);
 
       if (typeof setTimeout === "function") setTimeout(() => older.forEach(other => other.remove()), FADE_MS);
-    });
-    img.addEventListener("error", () => {
-      if (box === glassBox && next === glassUrl) clearGlass();
-    });
-    img.src = next;
-    box.appendChild(img);
+    };
+
+    for (let n = 0; n < TILES; n += 1) {
+      const img = parts().el("img");
+      const at = n - (TILES - 1) / 2;
+
+      img.alt = "";
+      img.addEventListener("load", () => {
+        loaded += 1;
+        settle();
+      });
+      img.addEventListener("error", () => {
+        img.remove();
+        settle();
+      });
+      img.src = list[((at % list.length) + list.length) % list.length];
+      strip.appendChild(img);
+    }
+
+    box.appendChild(strip);
+    placeGlass();
+  }
+
+  // The strip's box runs from the foot of the page header to the top of the media panel.
+  function placeGlass() {
+    const header = document.getElementById("dashboardHeader");
+
+    if (!glassBox || !bandBox?.getBoundingClientRect || !header?.getBoundingClientRect) return;
+
+    const scrolled = window.scrollY || 0;
+    const top = header.getBoundingClientRect().bottom + scrolled;
+    const height = bandBox.getBoundingClientRect().top + scrolled - top;
+
+    glassBox.style.top = `${top}px`;
+    glassBox.style.height = `${Math.max(0, height)}px`;
   }
 
   function clearGlass() {
-    glassUrl = "";
+    glassKey = "";
     glassBox?.remove();
     glassBox = null;
   }
@@ -616,6 +654,7 @@
     const box = el("div", "dashboard-home-library-added dashboard-home-recent");
     const rows = el("div", "dashboard-home-rows");
 
+    bandBox = box;
     rows.appendChild(filters());
 
     // One row at a time, the films the hero is flowing through; the timeline in it runs with the hero.
@@ -652,6 +691,7 @@
 
     content.push(band());
     ui.body.replaceChildren(...content);
+    placeGlass();
     startFlow();
   }
 
@@ -676,6 +716,7 @@
     if (typeof ResizeObserver === "function") {
       new ResizeObserver(() => {
         if (ui && data && fitCount() !== per) draw();
+        else placeGlass();
       }).observe(body);
     }
 
@@ -756,6 +797,7 @@
     spot = null;
     heroBox = null;
     rowSlot = null;
+    bandBox = null;
     bars = [];
     document.querySelector('[data-aside="theater"]')?.classList.remove("active");
 

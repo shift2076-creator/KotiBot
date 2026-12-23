@@ -32,14 +32,15 @@ class TheaterFilterTests(unittest.TestCase):
         for line in ("--cover-inset: var(--theater-air);", "inline-size: max-content;", "translate: -50% 0;"):
             self.assertIn(line, body)
 
-    def test_the_backdrop_is_behind_the_page_with_the_owners_settings(self):
-        self.assertIn("z-index: -1;", rule(".theater-glass"))
-        self.assertIn("background: var(--page-bg);", rule(".theater-glass.is-on"))
-        picture = rule(".theater-glass > img")
-        self.assertIn("mix-blend-mode: luminosity;", picture)
-        self.assertIn("filter: brightness(.5) blur(16px);", picture)
-        self.assertIn("opacity: .5;", rule(".theater-glass > img.is-on"))
-
+    def test_the_backdrop_strip_is_behind_the_page_and_faded_into_it(self):
+        box = rule(".theater-glass")
+        self.assertIn("z-index: -1;", box)
+        self.assertIn("#000 25%, #000 75%", box)
+        self.assertIn("#000 15%, #000 65%", box)
+        strip = rule(".theater-glass-strip")
+        self.assertIn("justify-content: center;", strip)
+        self.assertIn("filter: brightness(.5) blur(16px);", strip)
+        self.assertIn("opacity: .5;", rule(".theater-glass-strip.is-on"))
 
 if __name__ == "__main__":
     unittest.main()
