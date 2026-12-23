@@ -572,7 +572,7 @@
     return blocks;
   }
 
-  const MARK_HUES = ["teal", "red", "green", "orange", "purple"];
+  const MARK_HUES = ["teal", "purple"];
 
   function layoutMarks(ui) {
     ui.markFrame = 0;
@@ -598,13 +598,14 @@
 
     box.setAttribute("aria-hidden", "true");
 
-    // Each icon takes one of the palette hues, picked from the same seed so a redraw keeps its colours.
-    const hue = random(`${ui.markSeed}`.slice(0, 8) + "7");
+    // The icons take teal and purple in turn, so the mix stays even; the seed picks which starts, so a redraw
+    // keeps its colours.
+    const first = Math.floor(random(`${ui.markSeed}`.slice(0, 8) + "7")() * MARK_HUES.length);
 
-    for (const mark of spots) {
+    for (const [index, mark] of spots.entries()) {
       const node = el("span", `koti-icon koti-fa-${mark.name}`);
 
-      const name = MARK_HUES[Math.floor(hue() * MARK_HUES.length)];
+      const name = MARK_HUES[(first + index) % MARK_HUES.length];
 
       // The hue's own saturation and lightness where the theme sets one, else the theme's watermark pair.
       node.style.setProperty("--mark-hue", `var(--${name}-5)`);

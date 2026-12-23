@@ -92,16 +92,17 @@ class WatermarkColourAndTitleSpaceTests(unittest.TestCase):
         for theme, lines in (
             ("black", ["s: 42%", "l: 5%"]),
             ("dark", ["s: 10%", "l: 15%"]),
-            ("subdued", ["s: 5%", "l: 25%", "teal-s: 10%"]),
+            ("subdued", ["s: 5%", "l: 25%", "teal-s: 10%", "purple-s: 10%"]),
             ("light", ["s: 20%", "l: 87%", "green-l: 86%", "teal-l: 86%"]),
         ):
             css = (ROOT / f"static/css/themes/{theme}.css").read_text(encoding="utf-8")
             found = [line.strip() for line in css.splitlines() if line.strip().startswith("--watermark-")]
             self.assertEqual(found, [f"--watermark-{line};" for line in lines], theme)
 
-    def test_arcade_icons_pick_palette_hues_from_the_seed(self):
+    def test_game_icons_alternate_teal_and_purple(self):
         source = (ROOT / "static/js/dashboard-media-shelf.js").read_text(encoding="utf-8")
-        self.assertIn('const MARK_HUES = ["teal", "red", "green", "orange", "purple"];', source)
+        self.assertIn('const MARK_HUES = ["teal", "purple"];', source)
+        self.assertIn("const name = MARK_HUES[(first + index) % MARK_HUES.length];", source)
         self.assertIn('node.style.setProperty("--mark-hue", `var(--${name}-5)`);', source)
         self.assertIn('node.style.setProperty("--mark-l", `var(--watermark-${name}-l, var(--watermark-l))`);', source)
 
