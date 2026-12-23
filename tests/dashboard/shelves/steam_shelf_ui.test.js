@@ -62,15 +62,15 @@ function fixture(replies) {
   return { section, calls, sync, window: context.window };
 }
 
-test('the title row says Steam; under it the latest game with its time, Open and Store', async () => {
+test('the title row says Steam; under it the latest game with its time and Play', async () => {
   const page = fixture([card()]);
   await page.sync();
   assert.equal(page.section.hidden, false);
   assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title')[0]), 'Steam');
   assert.equal(text(all(page.section, 'dashboard-home-arcade-name')[0]), "Baldur's Gate 3");
   assert.equal(text(all(page.section, 'dashboard-home-nowplaying-meta')[0]), '12 h in the last 2 weeks');
-  assert.equal(button(page.section, 'Open').href, 'steam://rungameid/1086940');
-  assert.equal(button(page.section, 'Store').href, 'https://store.steampowered.com/app/1086940/');
+  assert.equal(button(page.section, 'Play').href, 'steam://rungameid/1086940');
+  assert.equal(button(page.section, 'Store'), undefined);
   assert.equal(all(page.section, 'dashboard-home-media-image')[0].src, '/api/shelves/steam/cover/1086940');
 });
 

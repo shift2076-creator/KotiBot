@@ -1,10 +1,10 @@
 // Home-page Steam card. Reads KotiBot's own /api/shelves/steam routes only; the browser never holds a
 // Steam key or sign-in. KotiBot asks Steam for the signed-in person's linked account, so each person sees only
 // their own games: what they played in the last two weeks, one to a page.
-// Game text is untrusted, so every node is built with textContent, and the Open and Store links are built here
-// from a checked numeric app id, never from anything the server sent as an address.
-// The games themselves are on the person's own PC, so there is nothing to play from here: Open asks the Steam
-// app on this device to start the game (steam://), and Store opens its page.
+// Game text is untrusted, so every node is built with textContent, and the Play link is built here from a
+// checked numeric app id, never from anything the server sent as an address.
+// The games themselves are on the person's own PC: Play asks the Steam app on this device to start the game
+// (steam://).
 (function () {
   const REFRESH_MS = 20000;
   const API = "/api/shelves/steam";
@@ -46,14 +46,6 @@
       });
 
     return inFlight;
-  }
-
-  function link(node, href) {
-    node.href = href;
-    node.target = "_blank";
-    node.rel = "noopener noreferrer";
-
-    return node;
   }
 
   // Hours as a person says them: "40 min", "1.5 h", "12 h".
@@ -111,7 +103,7 @@
     return row;
   }
 
-  // The title row says "Steam" like every other card; the game sits under it: cover, name, what you did, Open, Store.
+  // The title row says "Steam" like every other card; the game sits under it: cover, name, what you did, Play.
   function current(game) {
     const { el, control } = parts();
     const wrap = el("div", "dashboard-home-current-row");
@@ -120,15 +112,13 @@
     const id = String(game.appid);
     const meta = el("div", "dashboard-home-nowplaying-meta", words(game));
 
-    // Open starts the game in the Steam app on this device; Store opens its page.
-    const open = control("a", "arrow-up-right-from-square", "Open", "is-primary");
+    // Play starts the game in the Steam app on this device.
+    const play = control("a", "play", "Play", "is-primary");
 
-    open.href = `steam://rungameid/${id}`;
-    open.title = "Open in Steam on this device";
+    play.href = `steam://rungameid/${id}`;
+    play.title = "Play in Steam on this device";
 
-    const store = link(control("a", "bag-shopping", "Store"), `https://store.steampowered.com/app/${id}/`);
-
-    controls.append(open, store);
+    controls.append(play);
     main.append(el("div", "dashboard-home-arcade-name", game.title), meta, controls);
     wrap.append(art(game), main);
 

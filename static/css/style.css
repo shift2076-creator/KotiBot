@@ -3788,9 +3788,9 @@ a.dashboard-home-media-link:focus-visible {
   --ui-icon-circle-bg: var(--green-5);
 }
 
-/* Steam's Open is steel blue. */
+/* Steam's Play is Steam's blue hue at the Resume button's saturation and lightness (owner, 2026-12-23). */
 [data-home-steam-shelf] .dashboard-home-nowplaying-controls .dashboard-home-light-btn.is-primary .dashboard-home-mode-circle {
-  --ui-icon-circle-bg: #2a6f9e;
+  --ui-icon-circle-bg: hsl(204 100% 41%);
 }
 
 /* The title is the icon and the name together: one rounded box, and on a link the box takes the standard hover look.
@@ -3855,6 +3855,7 @@ a.dashboard-home-media-link:focus-visible {
 .dashboard-home :is(.dashboard-home-environment-section, [data-home-docs-shelf], [data-home-photos-shelf]) { --home-head-bg: hsl(from var(--teal-5) h 17% 27%); }
 .dashboard-home [data-home-library-shelf] { --home-head-bg: hsl(from var(--green-5) h 17% 27%); }
 .dashboard-home [data-home-media-shelf] { --home-head-bg: hsl(from var(--red-5) h 17% 27%); }
+.dashboard-home [data-home-steam-shelf] { --home-head-bg: hsl(204 17% 27%); }
 
 /* Header buttons look the same hovered as at rest, with no circle (owner, 2026-12-23): they only lift (end of file). */
 .dashboard-home :is(.dashboard-home-nowplaying-head, .dashboard-home-environment-head) > .card-tool {
