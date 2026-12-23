@@ -504,7 +504,7 @@
   }
 
   // The filters are the title row: an icon, then the name or, for Genre and Era, the chosen value ("All" when none)
-  // with an arrow. New and Favorites are switches; a filter that narrows the list is in the secondary colour.
+  // with an arrow. New and Favorites are switches; a filter that narrows the list is a teal chip.
   function filters() {
     const { el, icon } = parts();
     const bar = el("div", "dashboard-activity-filters movies-filters");

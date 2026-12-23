@@ -7288,11 +7288,17 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   block-size: var(--theater-hero-height, var(--dashboard-home-cover-height));
 }
 
-/* The filters are text: the Activity page's buttons at the title size, centred, the chosen one in the secondary colour. */
+/* The filters are the media row's header: the Activity page's buttons at the title size, centred, on a band in the card
+   colour that reaches back over the row's padding. The chosen one is a chip in the dark teal hover (owner, 2026-12-23). */
 .dashboard-home-movies .movies-filters {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
+  gap: var(--inner-space);
+  margin: calc(-2 * var(--outer-space)) calc(-1 * var(--cover-inset)) 0;
+  padding: var(--inner-space) var(--outer-space);
+  background: var(--dashboard-aside-bg);
+  border-radius: var(--outer-radius) var(--outer-radius) 0 0;
 }
 
 .dashboard-home-movies .movies-filters .dashboard-activity-filter {
@@ -7377,13 +7383,15 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   flex: 0 0 auto;
   inline-size: auto;
   padding-inline: var(--outer-space);
+  background: none;
+  border-color: transparent;
+  border-radius: var(--inner-radius);
 }
 
 .dashboard-home-movies .movies-filters .dashboard-activity-filter.active {
-  color: var(--dashboard-crumb-accent);
-  border-color: transparent;
+  color: var(--text);
   box-shadow: none;
-  background: var(--item-bg);
+  background: var(--tapo-card-menu-hover-bg);
 }
 
 @media (min-width: 48rem) {
