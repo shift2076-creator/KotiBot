@@ -40,6 +40,10 @@
   --link-box-shadow: 0 2px 2px 0 rgba(0, 0, 0, .36);
   --link-text-filter: drop-shadow(0 1px .5px #000);
   --link-box-filter: drop-shadow(0 2px 1px rgba(0, 0, 0, .36));
+  --link-lift-text-shadow: 0 4px 5px rgba(0, 0, 0, .6);
+  --link-lift-box-shadow: 0 6px 10px 0 rgba(0, 0, 0, .45);
+  --link-lift-text-filter: drop-shadow(0 4px 2.5px rgba(0, 0, 0, .6));
+  --link-lift-box-filter: drop-shadow(0 6px 5px rgba(0, 0, 0, .45));
 
   /* Card watermarks */
   --watermark-s: 5%;

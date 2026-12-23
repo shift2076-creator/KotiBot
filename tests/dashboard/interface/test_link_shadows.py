@@ -23,10 +23,13 @@ class LinkShadowTests(unittest.TestCase):
         self.assertIn("--ui-icon-circle-shadow: var(--link-box-shadow);", CSS)
         self.assertIn("var(--ui-icon-circle-shadow, 0 0 #0000)", CSS)
 
-    def test_hover_and_focus_drop_the_shadow(self):
-        self.assertIn(".dashboard-header-crumb:is(:hover, :focus-visible) {\n  text-shadow: none;", CSS)
-        self.assertIn("--ui-icon-circle-shadow: 0 0 #0000;", CSS)
-        self.assertNotRegex(CSS, r"\.aside-circle \{ box-shadow: var")
+    def test_hover_and_focus_deepen_the_shadow(self):
+        self.assertIn(".dashboard-header-crumb:is(:hover, :focus-visible) {\n  text-shadow: var(--link-lift-text-shadow);", CSS)
+        self.assertIn("--ui-icon-circle-shadow: var(--link-lift-box-shadow);", CSS)
+        for name in ("theme-dark.css", "theme-light.css", "themes/black.css", "themes/subdued.css"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            for token in ("text-shadow", "box-shadow", "text-filter", "box-filter"):
+                self.assertIn("--link-lift-%s:" % token, text, name)
 
     def test_covers_text_links_and_bare_glyphs_are_covered(self):
         self.assertRegex(CSS, r"\.dashboard-home-album-photo,\s*\.dashboard-home-library-cover,\s*\.dashboard-home-jukebox-cover \{\s*box-shadow: var\(--link-box-shadow\);")

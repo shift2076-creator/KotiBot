@@ -77,6 +77,10 @@
     --link-box-shadow: 0 1px 2px 0 #000;
     --link-text-filter: drop-shadow(0 1px .5px #000);
     --link-box-filter: drop-shadow(0 1px 1px #000);
+    --link-lift-text-shadow: 0 4px 5px rgba(0, 0, 0, .6);
+    --link-lift-box-shadow: 0 6px 10px 0 rgba(0, 0, 0, .45);
+    --link-lift-text-filter: drop-shadow(0 4px 2.5px rgba(0, 0, 0, .6));
+    --link-lift-box-filter: drop-shadow(0 6px 5px rgba(0, 0, 0, .45));
     --settings-active-color: var(--system);
     --aside-logo-inactive-filter: brightness(0) invert(1);
     --card-head-bg: linear-gradient(180deg, var(--background-top), var(--background-bottom));

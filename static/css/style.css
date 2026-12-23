@@ -3102,6 +3102,10 @@ body[data-search-open] .dashboard-header-search {
   align-content: start;
   gap: 0 calc(var(--inner-space) * .5);
   block-size: calc(var(--docs-tile-height) * var(--docs-rows, 2));
+  /* Room above the first row for a lifted tile, outside the two rows the height counts. */
+  box-sizing: content-box;
+  padding-block-start: .25rem;
+  margin-block-start: -.25rem;
   overflow: hidden;
 }
 
@@ -6917,37 +6921,11 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
     text-align: center;
   }
 
-  /* Hover is motion, not colour (owner, 2026-12-18): the button eases up to 110% from its centre, then
-     pulses between 110% and 118% while hovered. It drops back to its size on leave. */
-  .aside-group .aside-link {
-    transform-origin: 50% 50%;
-  }
-
+  /* Hover takes no colour here; the site's link lift (end of this file) moves the tile. */
   .aside-group .aside-link:hover,
   .aside-group .aside-link:focus-visible {
     background: transparent;
     box-shadow: none;
-    animation:
-      aside-hover-in .24s cubic-bezier(.22, 1, .36, 1) both,
-      aside-hover-pulse 1.1s cubic-bezier(.45, 0, .55, 1) .24s infinite;
-  }
-
-  @keyframes aside-hover-in {
-    from { transform: scale(1); }
-    to { transform: scale(1.1); }
-  }
-
-  @keyframes aside-hover-pulse {
-    0%, 100% { transform: scale(1.1); }
-    50% { transform: scale(1.18); }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .aside-group .aside-link:hover,
-    .aside-group .aside-link:focus-visible {
-      animation: none;
-      transform: scale(1.12);
-    }
   }
 
   .aside-group .aside-link:focus-visible {
@@ -8267,7 +8245,7 @@ select.dashboard-home-cards-select.is-off {
   border-radius: var(--outer-radius);
 }
 
-/* Link shadows, the rest of the dashboard (owner, 2026-12-20). Resting state only; hover and focus show none.
+/* Link shadows, the rest of the dashboard (owner, 2026-12-20). Hover and focus deepen them (owner, 2026-12-23).
    The -filter tokens are the same values as drop-shadows (blur halved: a drop-shadow blur is a standard
    deviation), for glyphs drawn with a mask, which a text shadow or box shadow cannot reach. */
 .dashboard-home-album-photo,
@@ -8303,18 +8281,15 @@ a.dashboard-home-nowplaying-brand,
   filter: var(--link-box-filter);
 }
 
-:is(.dashboard-home-album-photo, .dashboard-home-library-cover):is(:hover, :focus-visible) {
-  box-shadow: none;
-}
-
+:is(.dashboard-home-album-photo, .dashboard-home-library-cover):is(:hover, :focus-visible),
 .dashboard-home-jukebox-item:is(:hover, :focus-visible) .dashboard-home-jukebox-cover {
-  box-shadow: none;
+  box-shadow: var(--link-lift-box-shadow);
 }
 
 .dashboard-home-news-title:is(:hover, :focus-visible),
 .dashboard-home-jukebox-item:is(:hover, :focus-visible) :is(.dashboard-home-jukebox-name, .dashboard-home-jukebox-by),
 :is(.dashboard-home-light-btn, .dashboard-home-arm-btn):is(:hover, :focus-visible) > span:not(.ui-icon-circle) {
-  text-shadow: none;
+  text-shadow: var(--link-lift-text-shadow);
 }
 
 :is(
@@ -8324,10 +8299,119 @@ a.dashboard-home-nowplaying-brand,
   .dashboard-header-scope,
   .dashboard-header-nav .smart-home-filter-btn,
   .dashboard-home-nowplaying-brand,
-  .dashboard-home-docs-tile,
   .aside-link[data-aside]
 ):is(:hover, :focus-visible) {
-  filter: none;
+  filter: var(--link-lift-text-filter);
+}
+
+:is(
+  .dashboard-home-docs-tile,
+  .aside-link[data-aside="controls"],
+  .aside-link[data-aside="monitor"],
+  .aside-link[data-aside="sensors"]
+):is(:hover, :focus-visible) {
+  filter: var(--link-lift-box-filter);
+}
+
+/* The link lift (owner, 2026-12-23): the one hover motion for every link and link-like control. It rises as one
+   piece, as if picked up, and settles back on leave. `translate` leaves any `transform` alone. A plain text link
+   is inline, which cannot be translated, so it is offset instead. No lift on touch: a tap would leave it raised. */
+:where(
+  a[href],
+  .aside-link,
+  .settings-tile,
+  .ui-icon-circle.card-tool,
+  .smart-home-filter-btn,
+  .dashboard-header-scope,
+  .dashboard-home-pager,
+  .dashboard-home-docs-tile,
+  .dashboard-home-jukebox-item,
+  .dashboard-home-library-cover,
+  .dashboard-home-light-btn,
+  .dashboard-home-arm-btn
+) {
+  transition: translate .16s ease-out, box-shadow .16s ease-out;
+}
+
+a:where(:not([class])) {
+  position: relative;
+  transition: top .16s ease-out;
+}
+
+@media (hover: hover) {
+  :is(
+    a[href],
+    .aside-link,
+    .settings-tile,
+    .ui-icon-circle.card-tool,
+    .smart-home-filter-btn,
+    .dashboard-header-scope,
+    .dashboard-home-pager,
+    .dashboard-home-docs-tile,
+    .dashboard-home-jukebox-item,
+    .dashboard-home-library-cover,
+    .dashboard-home-light-btn,
+    .dashboard-home-arm-btn
+  ):not(:disabled):hover {
+    translate: 0 -.25rem;
+  }
+
+  a:where(:not([class])):hover {
+    top: -.25rem;
+  }
+}
+
+:is(
+  a[href],
+  .aside-link,
+  .settings-tile,
+  .ui-icon-circle.card-tool,
+  .smart-home-filter-btn,
+  .dashboard-header-scope,
+  .dashboard-home-pager,
+  .dashboard-home-docs-tile,
+  .dashboard-home-jukebox-item,
+  .dashboard-home-library-cover,
+  .dashboard-home-light-btn,
+  .dashboard-home-arm-btn
+):focus-visible {
+  translate: 0 -.25rem;
+}
+
+a:where(:not([class])):focus-visible {
+  top: -.25rem;
+}
+
+/* Wide footer tiles also throw a deeper shadow while raised; the Dashboard has no tile to throw one. */
+@media (min-aspect-ratio: 2/3) {
+  .dashboard-aside .aside-group .aside-link[data-aside]:not([data-aside="home"]):is(:hover, :focus-visible) {
+    box-shadow: var(--link-lift-box-shadow);
+    filter: none;
+  }
+
+  .dashboard-aside .aside-group .aside-link[data-aside="home"]:is(:hover, :focus-visible) {
+    filter: var(--link-lift-text-filter);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(
+    a[href],
+    .aside-link,
+    .settings-tile,
+    .ui-icon-circle.card-tool,
+    .smart-home-filter-btn,
+    .dashboard-header-scope,
+    .dashboard-home-pager,
+    .dashboard-home-docs-tile,
+    .dashboard-home-jukebox-item,
+    .dashboard-home-library-cover,
+    .dashboard-home-light-btn,
+    .dashboard-home-arm-btn
+  ),
+  a:where(:not([class])) {
+    transition: none;
+  }
 }
 
 /* Smart Home, combined page (body[data-dashboard-page="smarthome"]). It borrows the Controls layout, so only
@@ -8824,14 +8908,13 @@ a:where(:not([class])),
   --ui-icon-circle-shadow: var(--link-box-shadow);
 }
 
-/* Resting state only: no shadow on hover or keyboard focus. */
 a:where(:not([class])):is(:hover, :focus-visible),
 .dashboard-header-crumb:is(:hover, :focus-visible) {
-  text-shadow: none;
+  text-shadow: var(--link-lift-text-shadow);
 }
 
 :is(.dashboard-home-light-btn, .dashboard-home-arm-btn):is(:hover, :focus-visible) .dashboard-home-mode-circle {
-  --ui-icon-circle-shadow: 0 0 #0000;
+  --ui-icon-circle-shadow: var(--link-lift-box-shadow);
 }
 
 /* Secondary controls share one subdued colour (owner, 2026-12-09): the card menu and card search buttons and the page chevrons. It follows the theme through the text and card colours; hover and focus keep the one Home hover look. The web search magnifier is not one of them. */
@@ -9030,4 +9113,3 @@ a:where(:not([class])):is(:hover, :focus-visible),
   margin: 0;
   color: var(--text);
 }
-
