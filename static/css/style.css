@@ -3854,8 +3854,11 @@ a.dashboard-home-media-link:focus-visible {
 .dashboard-home [data-home-library-shelf] { --home-head-bg: hsl(from var(--green-5) h 17% 27%); }
 .dashboard-home [data-home-media-shelf] { --home-head-bg: hsl(from var(--red-5) h 17% 27%); }
 
-.dashboard-home :is(.dashboard-home-nowplaying-head, .dashboard-home-environment-head) > .card-tool:not(:hover, :focus-visible) {
+/* Header buttons look the same hovered as at rest, with no circle (owner, 2026-12-23): they only lift (end of file). */
+.dashboard-home :is(.dashboard-home-nowplaying-head, .dashboard-home-environment-head) > .card-tool {
+  --ui-icon-circle-bg: transparent;
   --ui-icon-circle-color: #fff;
+  --ui-icon-circle-border-color: transparent;
 }
 
 .dashboard-home .dashboard-home-card-head .dashboard-home-card-search-input,

@@ -25,6 +25,11 @@ class HomeHoverTests(unittest.TestCase):
         self.assertIn("--ui-icon-circle-bg: var(--tapo-card-menu-hover-bg);", circle)
         self.assertIn("--ui-icon-circle-border-color: var(--tapo-card-menu-hover-border);", circle)
 
+    def test_card_header_buttons_have_no_hover_circle(self):
+        body = next(b for s, b in RULES if s.endswith(":is(.dashboard-home-nowplaying-head, .dashboard-home-environment-head) > .card-tool"))
+        for line in ("--ui-icon-circle-bg: transparent;", "--ui-icon-circle-color: #fff;", "--ui-icon-circle-border-color: transparent;"):
+            self.assertIn(line, body)
+
     def test_play_read_and_resume_are_red_with_a_white_icon(self):
         body = next(b for s, b in RULES if s.endswith(".dashboard-home-light-btn.is-primary .dashboard-home-mode-circle"))
         self.assertIn("--ui-icon-circle-bg: var(--red-5);", body)
