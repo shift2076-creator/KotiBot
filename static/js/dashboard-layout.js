@@ -57,7 +57,7 @@
   function fit(spec, saved, hidden, count) {
     const known = spec.cards.map(card => card.id);
     const placed = new Set(hidden);
-    const cols = Array.from({ length: count }, (unused, at) => (saved[at] || []).filter(id => {
+    const cols = Array.from({ length: count }, (unused, at) => (saved[at] || []).map(id => spec.renamed?.[id] || id).filter(id => {
       if (!known.includes(id) || placed.has(id)) return false;
 
       placed.add(id);

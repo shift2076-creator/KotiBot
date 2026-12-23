@@ -70,3 +70,13 @@ test('a change is applied at once, sent, and taken back when it is not saved', a
     { page: 'rooms', orientation: 'portrait', columns: 1, cols: [['d', 'c', 'b']], hidden: ['a'] }]]);
   assert.deepEqual(plain(layout.hidden(spec, 'portrait')), []);
 });
+
+test('a renamed card takes the place the old ones had', () => {
+  const home = {
+    cards: [{ id: 'smarthome' }, { id: 'documents' }],
+    defaults: [['smarthome'], ['documents'], []],
+    renamed: { scenes: 'smarthome', security: 'smarthome' },
+  };
+
+  assert.deepEqual(fit(home, [['documents'], ['scenes', 'security'], []], [], 3), [['documents'], ['smarthome'], []]);
+});
