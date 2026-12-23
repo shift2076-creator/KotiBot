@@ -31,6 +31,11 @@ class LinkShadowTests(unittest.TestCase):
             for token in ("text-shadow", "box-shadow", "text-filter", "box-filter"):
                 self.assertIn("--link-lift-%s:" % token, text, name)
 
+    def test_a_feed_story_lifts_as_one(self):
+        # Hover is read on the element that stays still, so the lifted one cannot slip from under the pointer.
+        self.assertIn(".dashboard-home-news-row:hover > a.dashboard-home-news-hit", CSS)
+        self.assertNotIn(".dashboard-home-news-title:is(:hover", CSS)
+
     def test_covers_text_links_and_bare_glyphs_are_covered(self):
         self.assertRegex(CSS, r"\.dashboard-home-album-photo,\s*\.dashboard-home-library-cover,\s*\.dashboard-home-jukebox-cover \{\s*box-shadow: var\(--link-box-shadow\);")
         self.assertIn("filter: var(--link-text-filter);", CSS)

@@ -204,7 +204,7 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
         self.assertIn("koti-fa-rss", self.news)
 
     def test_home_hovers_share_the_footer_link_look(self):
-        shared = self.css[self.css.index(":is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(\n  .dashboard-home-news-row:is(:hover"):]
+        shared = self.css[self.css.index(":is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(\n  .dashboard-home-docs-tile:is(:hover"):]
         shared = shared[:shared.index("}")]
         for part in ("docs-tile", "nowplaying-controls", "pager"):
             self.assertIn(part, shared)

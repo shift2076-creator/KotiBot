@@ -98,7 +98,7 @@ let counter = 0;
 const now = new Date().toISOString();
 const item = (title, over = {}) => ({ id: `${(++counter).toString(16).padStart(16, '0')}`, title, link: 'https://e.test/1', feed: 'Feed', feed_id: 'a', kind: 'article', minutes: 0, published: now, folder: '', ...over });
 const rows = section => walk(section).filter(n => has(n, 'dashboard-home-news-row'));
-const titles = section => rows(section).map(r => r.children[1].children[0].textContent);
+const titles = section => rows(section).map(r => r.children[0].children[1].children[0].textContent);
 const subtitles = section => walk(section).filter(n => has(n, 'dashboard-home-subtitle')).map(n => n.textContent);
 const searchBox = section => walk(section).find(n => n.tag === 'input' && has(n, 'dashboard-home-card-search-input'));
 
@@ -113,13 +113,14 @@ test('feed text is shown as text and never as markup', async () => {
 test('only http(s) headlines become links and they open safely', async () => {
   const { section } = await run([
     item('good'), item('bad', { link: 'javascript:alert(1)' }), item('none', { link: '' })]);
-  const heads = rows(section).map(r => r.children[1].children[0]);
+  const heads = rows(section).map(r => r.children[0]);
   assert.equal(heads[0].tag, 'a');
+  assert.equal(heads[0].children[1].children[0].tag, 'span', 'the title is not a second link inside the story');
   assert.equal(heads[0].href, 'https://e.test/1');
   assert.equal(heads[0].rel, 'noopener noreferrer');
-  assert.equal(heads[1].tag, 'span');
+  assert.equal(heads[1].tag, 'div');
   assert.equal(heads[1].href, undefined);
-  assert.equal(heads[2].tag, 'span');
+  assert.equal(heads[2].tag, 'div');
 });
 
 test('the card hides itself when there is nothing to show', async () => {
@@ -133,7 +134,7 @@ test('each row ends with an icon for its kind and the subtitle names feed, lengt
     item('a', { feed: 'The Latest', published: ago(5 * 60000) }),
     item('b', { feed: 'Full Show', kind: 'video', minutes: 53, published: ago(3 * 3600000) }),
     item('c', { feed: 'Pod', kind: 'audio', minutes: 20, published: ago(2 * 86400000) })]);
-  const lines = rows(section).map(r => r.children[1].children[1]);
+  const lines = rows(section).map(r => r.children[0].children[1].children[1]);
   assert.deepEqual(lines.map(l => l.children[0].textContent.trim()), [
     'The Latest · 5m', 'Full Show · 53 min · 3h', 'Pod · 20 min · 2d']);
   assert.deepEqual(lines.map(l => l.children[1].className), [
@@ -247,7 +248,7 @@ test('each row starts with the site favicon from KotiBot only, with a globe fall
     item('c', { icon: 'javascript:alert(1)' }),
     item('d', { icon: '' }),
     item('e')]);
-  const first = rows(section).map(r => r.children[0]);
+  const first = rows(section).map(r => r.children[0].children[0]);
   assert.equal(first[0].tag, 'img');
   assert.equal(first[0].src, '/api/rss/icon/www.pbs.org');
   assert.equal(first[0].alt, '');
@@ -265,7 +266,7 @@ test('a refresh keeps unchanged rows and their icons instead of rebuilding them'
   const list = [item('a', { icon: ICON }), item('b', { icon: ICON })];
   const { section, window } = await run(list);
   const before = rows(section);
-  const iconOfB = before[1].children[0];
+  const iconOfB = before[1].children[0].children[0];
 
   list.unshift(item('fresh', { icon: ICON }));
   list[2] = { ...list[2], title: 'b, edited' };
@@ -277,7 +278,7 @@ test('a refresh keeps unchanged rows and their icons instead of rebuilding them'
   assert.deepEqual(titles(section), ['fresh', 'a', 'b, edited']);
   assert.equal(after[1], before[0], 'the unchanged row is the same element');
   assert.notEqual(after[2], before[1], 'the edited row is rebuilt');
-  assert.equal(after[2].children[0], iconOfB, 'the rebuilt row keeps its icon element');
+  assert.equal(after[2].children[0].children[0], iconOfB, 'the rebuilt row keeps its icon element');
 });
 
 test('a refresh with nothing new leaves every row in place', async () => {
@@ -293,7 +294,7 @@ test('a refresh with nothing new leaves every row in place', async () => {
 test('an icon the server could not give yet is asked for again and swapped in only once loaded', async () => {
   const timers = [];
   const { section, created } = await run([item('a', { icon: ICON })], { timers });
-  const img = rows(section)[0].children[0];
+  const img = rows(section)[0].children[0].children[0];
 
   img.listeners.error();
   const tile = img.replacedBy;
@@ -313,7 +314,7 @@ test('an icon the server could not give yet is asked for again and swapped in on
 test('a missing icon is retried a limited number of times, then the globe stays', async () => {
   const timers = [];
   const { section, created } = await run([item('a', { icon: ICON })], { timers });
-  const img = rows(section)[0].children[0];
+  const img = rows(section)[0].children[0].children[0];
 
   img.listeners.error();
   timers.at(-1).fn();
@@ -378,7 +379,7 @@ test('a refresh fades in only the rows that are new', async () => {
 
 test('an icon that is not loaded yet starts transparent and is shown when it arrives', async () => {
   const { section } = await run([item('a', { icon: ICON })]);
-  const img = rows(section)[0].children[0];
+  const img = rows(section)[0].children[0].children[0];
 
   assert.ok(has(img, 'is-pending'));
   img.listeners.load();

@@ -295,8 +295,10 @@
   function row(item, previous) {
     const href = safeLink(item.link);
     const wrap = el("div", "dashboard-home-news-row");
+    // The whole story is the link. The row around it stays put while the link lifts.
+    const hit = el(href ? "a" : "div", "dashboard-home-news-hit");
     const body = el("div", "dashboard-home-news-body");
-    const headline = el(href ? "a" : "span", href ? "dashboard-home-media-link dashboard-home-news-title" : "dashboard-home-news-title", item.title);
+    const headline = el("span", "dashboard-home-news-title", item.title);
     // The section-head row centres the icon against the text; the subtitle class keeps the text green.
     const line = el("div", "dashboard-home-section-head");
     const kind = KINDS[item.kind] || KINDS.article;
@@ -305,9 +307,9 @@
     wrap.setAttribute("role", "listitem");
 
     if (href) {
-      headline.href = href;
-      headline.target = "_blank";
-      headline.rel = "noopener noreferrer";
+      hit.href = href;
+      hit.target = "_blank";
+      hit.rel = "noopener noreferrer";
     }
 
     kindIcon.title = kind.label;
@@ -320,10 +322,11 @@
     body.appendChild(line);
 
     // An unchanged icon stays the same element, so a refresh never reloads or blinks it.
-    const kept = previous && previous.children && previous.children[0];
+    const kept = previous && previous.children && previous.children[0] && previous.children[0].children[0];
 
-    wrap.appendChild(kept && (kept.dataset.iconSrc || "") === safeIcon(item.icon) ? kept : favicon(item));
-    wrap.appendChild(body);
+    hit.appendChild(kept && (kept.dataset.iconSrc || "") === safeIcon(item.icon) ? kept : favicon(item));
+    hit.appendChild(body);
+    wrap.appendChild(hit);
 
     return wrap;
   }

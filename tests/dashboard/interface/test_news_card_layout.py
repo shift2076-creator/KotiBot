@@ -27,13 +27,16 @@ class NewsCardLayoutTests(unittest.TestCase):
         self.assertIn("gap: var(--outer-space);", listing)
         row = rule(self.css, ".dashboard-home-news-row")
         self.assertIn("flex: 0 0 var(--news-row-size);", row)
-        self.assertIn("background: transparent;", row)
-        self.assertIn("border: 1px solid transparent;", row)
+        hit = rule(self.css, ".dashboard-home-news-hit")
+        self.assertIn("background: transparent;", hit)
+        self.assertIn("border: 1px solid transparent;", hit)
 
     def test_the_list_window_is_the_chosen_rows_and_their_gaps_tall_and_pages(self):
         listing = rule(self.css, ".dashboard-home-news-list")
         self.assertIn("block-size: calc((var(--news-row-size) * var(--news-rows, 6)) + (var(--outer-space) * (var(--news-rows, 6) - 1)));", listing)
-        self.assertIn("overflow: hidden;", listing)
+        # Clipped at a margin, so a lifted story keeps its shadow.
+        self.assertIn("overflow: clip;", listing)
+        self.assertIn("overflow-clip-margin:", listing)
         self.assertIn("const PAGE_DEFAULT = 6;", self.js)
         pager = rule(self.css, ".dashboard-home .dashboard-home-pager")
         self.assertIn("grid-area: 2 / 1 / 3 / 2;", pager)
