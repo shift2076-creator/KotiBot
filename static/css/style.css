@@ -3788,9 +3788,9 @@ a.dashboard-home-media-link:focus-visible {
   --ui-icon-circle-bg: var(--green-5);
 }
 
-/* Steam's Play is Steam's blue hue at the Resume button's saturation and lightness (owner, 2026-12-23). */
+/* Steam's Play is Steam's blue. */
 [data-home-steam-shelf] .dashboard-home-nowplaying-controls .dashboard-home-light-btn.is-primary .dashboard-home-mode-circle {
-  --ui-icon-circle-bg: hsl(204 100% 41%);
+  --ui-icon-circle-bg: var(--blue-5);
 }
 
 /* The title is the icon and the name together: one rounded box, and on a link the box takes the standard hover look.
@@ -3855,7 +3855,7 @@ a.dashboard-home-media-link:focus-visible {
 .dashboard-home :is(.dashboard-home-environment-section, [data-home-docs-shelf], [data-home-photos-shelf]) { --home-head-bg: hsl(from var(--teal-5) h 17% 27%); }
 .dashboard-home [data-home-library-shelf] { --home-head-bg: hsl(from var(--green-5) h 17% 27%); }
 .dashboard-home [data-home-media-shelf] { --home-head-bg: hsl(from var(--red-5) h 17% 27%); }
-.dashboard-home [data-home-steam-shelf] { --home-head-bg: hsl(204 17% 27%); }
+.dashboard-home [data-home-steam-shelf] { --home-head-bg: hsl(from var(--blue-5) h 17% 27%); }
 
 /* Header buttons look the same hovered as at rest, with no circle (owner, 2026-12-23): they only lift (end of file). */
 .dashboard-home :is(.dashboard-home-nowplaying-head, .dashboard-home-environment-head) > .card-tool {
@@ -8891,6 +8891,9 @@ body[data-settings-page][data-settings-page] .app-main {
 :root {
   --teal-1: #78DCDC; --teal-2: #4BC6C6; --teal-3: #2AB3B3; --teal-4: #0CA2A2; --teal-5: #007D7D;
   --red-1: #FF8B8B; --red-2: #FF6060; --red-3: #FF3D3D; --red-4: #FF1313; --red-5: #D00000;
+  /* Steam's blue (owner, 2026-12-23): the perceived (OKLCH) lightness of teal-5, red-5 and purple-5, with chroma and
+     hue halfway between teal and purple. */
+  --blue-5: #3F6CB4;
   --green-1: #81ED81; --green-2: #56E356; --green-3: #34D934; --green-4: #0FD00F; --green-5: #00A700;
   --orange-1: #FFBF8B; --orange-2: #FFA860; --orange-3: #FF953D; --orange-4: #FF7E13; --orange-5: #D05E00;
   --purple-1: #BEB3FF; --purple-2: #AA97FF; --purple-3: #9B82FE; --purple-4: #8E72F2; --purple-5: #6F58C0;

@@ -31,8 +31,9 @@ class HomePolish(unittest.TestCase):
             self.assertIn(f".dashboard-home {cards} {{ --home-head-bg: hsl(from var(--{hue}-5) h 17% 27%); }}", CSS)
 
     def test_steam_header_and_play_button_are_steam_blue(self):
-        self.assertIn(".dashboard-home [data-home-steam-shelf] { --home-head-bg: hsl(204 17% 27%); }", CSS)
-        self.assertIn("--ui-icon-circle-bg: hsl(204 100% 41%);", CSS)
+        self.assertIn(".dashboard-home [data-home-steam-shelf] { --home-head-bg: hsl(from var(--blue-5) h 17% 27%); }", CSS)
+        self.assertIn("--ui-icon-circle-bg: var(--blue-5);", CSS)
+        self.assertIn("--blue-5: #3F6CB4;", CSS)
 
     def test_only_linked_card_titles_cast_a_shadow(self):
         filtered = CSS[CSS.index("\n.dashboard-home-pager,\n.dashboard-header-search-mark,"):]
