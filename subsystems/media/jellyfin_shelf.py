@@ -44,6 +44,10 @@ QUERY_MAX = 80
 OVERVIEW_MAX_CHARS = 400
 IMAGE_MAX_WIDTH = 320
 IMAGE_CACHE_ENTRIES = 64
+# The Theater page's full-screen picture: larger than a poster, and only a few are kept in memory.
+BACKDROP_MAX_WIDTH = 1920
+BACKDROP_CACHE_ENTRIES = 8
+MAX_BACKDROP_BYTES = 4 * 1024 * 1024
 MAX_JSON_BYTES = 2 * 1024 * 1024
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
 TICKS_PER_MINUTE = 600_000_000
@@ -68,6 +72,7 @@ _CLIENT = (
 
 IMAGE_ROUTE = "/api/shelves/jellyfin/image/"
 PROGRESS_ROUTE = "/api/shelves/jellyfin/progress/"
+BACKDROP_ROUTE = "/api/shelves/jellyfin/backdrop/"
 
 
 class ShelfUnavailable(Exception):
@@ -257,6 +262,22 @@ def _detail_fields(raw):
     }
 
 
+def _backdrop_url(raw):
+    """The address of a title's first backdrop (an episode shows its series'), or ''."""
+    if raw.get("Type") == "Episode":
+        item_id, tags = raw.get("ParentBackdropItemId"), raw.get("ParentBackdropImageTags")
+    else:
+        item_id, tags = raw.get("Id"), raw.get("BackdropImageTags")
+
+    item_id = clean_item_id(item_id)
+    tag = str(tags[0]) if isinstance(tags, list) and tags else ""
+
+    if not item_id or not _TAG_RE.match(tag):
+        return ""
+
+    return f"{BACKDROP_ROUTE}{item_id}?" + urlparse.urlencode({"tag": tag})
+
+
 def map_resume_item(raw):
     """Reduce one Jellyfin item to the few fields the shelf shows."""
     if not isinstance(raw, dict):
@@ -328,6 +349,7 @@ def map_resume_item(raw):
         "minutes_left": minutes_left,
         "runtime_minutes": runtime_minutes,
         "image": image_url,
+        "backdrop": _backdrop_url(raw),
         **_detail_fields(raw),
     }
 
@@ -356,6 +378,7 @@ class JellyfinShelf:
         self._library_at = 0.0
         self._library_lock = Lock()
         self._images = OrderedDict()
+        self._backdrops = OrderedDict()
         self._last_reason = ""
 
     # -- Jellyfin transport -------------------------------------------------
@@ -564,7 +587,7 @@ class JellyfinShelf:
                 "ok": True,
                 "available": True,
                 "items": [
-                    {key: title[key] for key in ("id", "title", "year", "image", "genres", "favorite")}
+                    {key: title[key] for key in ("id", "title", "year", "image", "backdrop", "genres", "favorite")}
                     for title in titles
                 ],
             }
@@ -714,6 +737,18 @@ class JellyfinShelf:
 
     def image(self, item_id, tag):
         """Return ``(bytes, content_type)`` for one poster, or None."""
+        return self._proxied_image(
+            item_id, tag, "Primary", IMAGE_MAX_WIDTH, MAX_IMAGE_BYTES, self._images, IMAGE_CACHE_ENTRIES
+        )
+
+    def backdrop(self, item_id, tag):
+        """Return ``(bytes, content_type)`` for one title's backdrop, or None."""
+        return self._proxied_image(
+            item_id, tag, "Backdrop/0", BACKDROP_MAX_WIDTH, MAX_BACKDROP_BYTES, self._backdrops,
+            BACKDROP_CACHE_ENTRIES,
+        )
+
+    def _proxied_image(self, item_id, tag, kind, width, max_bytes, cache, entries):
         item_id = clean_item_id(item_id)
         tag = str(tag or "")
 
@@ -723,22 +758,22 @@ class JellyfinShelf:
         key = (item_id, tag)
 
         with self._state_lock:
-            hit = self._images.get(key)
+            hit = cache.get(key)
 
             if hit is not None:
-                self._images.move_to_end(key)
+                cache.move_to_end(key)
                 return hit
 
         query = urlparse.urlencode({
-            "maxWidth": IMAGE_MAX_WIDTH,
+            "maxWidth": width,
             "quality": 80,
             "tag": tag,
         })
 
         try:
             payload, content_type = self._authorized_get(
-                lambda _user_id: f"/Items/{item_id}/Images/Primary?{query}",
-                MAX_IMAGE_BYTES,
+                lambda _user_id: f"/Items/{item_id}/Images/{kind}?{query}",
+                max_bytes,
             )
         except ShelfUnavailable:
             return None
@@ -747,11 +782,11 @@ class JellyfinShelf:
             return None
 
         with self._state_lock:
-            self._images[key] = (payload, content_type)
-            self._images.move_to_end(key)
+            cache[key] = (payload, content_type)
+            cache.move_to_end(key)
 
-            while len(self._images) > IMAGE_CACHE_ENTRIES:
-                self._images.popitem(last=False)
+            while len(cache) > entries:
+                cache.popitem(last=False)
 
         return payload, content_type
 
@@ -811,6 +846,16 @@ def register_jellyfin_shelf_routes(app, context=None):
     @app.route(IMAGE_ROUTE + "<item_id>", methods=["GET"])
     def api_jellyfin_image(item_id):
         found = shelf.image(item_id, request.args.get("tag", ""))
+
+        if found is None:
+            return jsonify({"ok": False, "error": "not_found"}), 404
+
+        payload, content_type = found
+        return Response(payload, mimetype=content_type)
+
+    @app.route(BACKDROP_ROUTE + "<item_id>", methods=["GET"])
+    def api_jellyfin_backdrop(item_id):
+        found = shelf.backdrop(item_id, request.args.get("tag", ""))
 
         if found is None:
             return jsonify({"ok": False, "error": "not_found"}), 404

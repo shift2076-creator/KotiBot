@@ -18,6 +18,7 @@
   const FLOW_MS = 12000;
   const FADE_MS = 350;
   const NO_YEAR = "No year";
+  const BACKDROP = /^\/api\/shelves\/jellyfin\/backdrop\/[0-9a-f]{32}\?tag=[0-9A-Za-z_-]{1,64}$/;
 
   const NO_FILTERS = { recent: false, genre: "", decade: "", favorites: false };
 
@@ -56,6 +57,8 @@
   let heroBox = null;
   let rowSlot = null;
   let bars = [];
+  let glassBox = null;
+  let glassUrl = "";
   const swaps = new WeakMap();
   const details = new Map();
   let per = MIN_PER;
@@ -438,20 +441,25 @@
 
     const { loop, paged } = parts();
     let shown = null;
+    let film = null;
 
     if (picked) {
-      shown = hero(detail(picked));
+      film = detail(picked);
+      shown = hero(film);
     } else if (spot) {
-      const film = detail(spot.list[spot.at]);
+      film = detail(spot.list[spot.at]);
 
       detail(spot.list[loop(spot.at + 1, spot.list.length)]);
       shown = hero(film);
     } else if (data.watching.length) {
+      film = data.watching[index];
       shown = paged(hero(data.watching[index]), data.watching.length, ["Previous title", "Next title"], delta => {
         index = loop(index + delta, data.watching.length);
         fillHero();
       });
     }
+
+    glass(film && film.backdrop);
 
     const box = heroBox;
 
@@ -459,6 +467,51 @@
       if (shown) box.replaceChildren(shown);
       else box.replaceChildren();
     }, animate);
+  }
+
+  // The film's backdrop fills the screen behind the page, tinted to the page colour (style.css .theater-glass). A new
+  // one fades in over the old; a film without one leaves the icon background.
+  function glass(url) {
+    const next = BACKDROP.test(url || "") ? url : "";
+
+    if (next === glassUrl) return;
+
+    if (!next) return clearGlass();
+
+    glassUrl = next;
+
+    if (!glassBox) {
+      glassBox = parts().el("div", "theater-glass");
+      glassBox.setAttribute("aria-hidden", "true");
+      document.body.appendChild(glassBox);
+    }
+
+    const box = glassBox;
+    const img = parts().el("img");
+
+    img.alt = "";
+    img.addEventListener("load", () => {
+      if (box !== glassBox || next !== glassUrl) return img.remove();
+
+      void img.offsetWidth;
+      img.classList.add("is-on");
+      box.classList.add("is-on");
+
+      const older = [...box.children].filter(other => other !== img);
+
+      if (typeof setTimeout === "function") setTimeout(() => older.forEach(other => other.remove()), FADE_MS);
+    });
+    img.addEventListener("error", () => {
+      if (box === glassBox && next === glassUrl) clearGlass();
+    });
+    img.src = next;
+    box.appendChild(img);
+  }
+
+  function clearGlass() {
+    glassUrl = "";
+    glassBox?.remove();
+    glassBox = null;
   }
 
   function select(film) {
@@ -644,6 +697,7 @@
       data = found;
 
       if (!data) {
+        clearGlass();
         message("Theater is not available right now.");
         return;
       }
@@ -691,6 +745,7 @@
 
     token += 1;
     stopFlow();
+    clearGlass();
     delete document.body.dataset.theaterOpen;
     setHash(false);
     root.hidden = true;

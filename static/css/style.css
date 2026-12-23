@@ -198,6 +198,53 @@ body[data-theater-open]::before {
   -webkit-mask-image: url("/static/img/KotiBot-theater-tile.svg");
 }
 
+/* On the Theater page the film's backdrop takes the icons' place: full screen, behind a blurred glass, taking its hue
+   and saturation from the page colour (owner's mockup settings, 2026-12-23: picture 50, brightness 50, blur 16). */
+.theater-glass {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+}
+
+.theater-glass.is-on {
+  background: var(--page-bg);
+}
+
+.theater-glass > img {
+  position: absolute;
+  inset: -2rem;
+  inline-size: calc(100% + 4rem);
+  block-size: calc(100% + 4rem);
+  max-inline-size: none;
+  object-fit: cover;
+  mix-blend-mode: luminosity;
+  filter: brightness(.5) blur(16px);
+  opacity: 0;
+  transition: opacity .35s ease;
+}
+
+.theater-glass > img.is-on {
+  opacity: .5;
+}
+
+/* A light page keeps its dark text readable: the picture is not dimmed, and is fainter. */
+:root[data-theme="light"] .theater-glass > img {
+  filter: blur(16px);
+}
+
+:root[data-theme="light"] .theater-glass > img.is-on {
+  opacity: .3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theater-glass > img {
+    transition: none;
+  }
+}
+
 img { max-inline-size: 100%; }
 
 :where(

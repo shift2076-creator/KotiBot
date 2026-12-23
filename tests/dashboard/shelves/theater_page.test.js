@@ -73,7 +73,7 @@ function fixture({ shelf, movies, store = {}, hash = '', painted = true, timeout
   const where = { pathname: '/', search: '?a=1', hash };
   const listeners = {};
   const document = {
-    body: { dataset: {} },
+    body: new FakeNode('body'),
     createElement: tag => new FakeNode(tag),
     getElementById: name => ({ sectionTheater, dashboardHeader: header }[name] || null),
     querySelector: () => null,
@@ -317,6 +317,24 @@ test('a row never holds more than twelve covers, however wide the page', async (
   options(f, 'Era').value = 'Golden Age';
   options(f, 'Era').listeners.change();
   assert.equal(findAll(f.rows()[0], 'dashboard-home-library-cover').length, 12);
+});
+
+test('the film in the hero puts its backdrop behind the page, and leaving takes it away', async () => {
+  const backdrop = `/api/shelves/jellyfin/backdrop/${id('1')}?tag=t`;
+  const f = fixture({ shelf: available(), movies: library([{ ...FILMS[0], backdrop }]) });
+  await f.open();
+  const [glass] = findAll(f.document.body, 'theater-glass');
+  assert.equal(glass.children[0].src, backdrop);
+  glass.children[0].listeners.load();
+  assert.match(glass.className, /is-on/);
+  f.context.window.hideTheaterPage();
+  assert.equal(findAll(f.document.body, 'theater-glass').length, 0);
+});
+
+test('an address that is not KotiBot’s backdrop route is never loaded', async () => {
+  const f = fixture({ shelf: available(), movies: library([{ ...FILMS[0], backdrop: 'https://example.com/a.jpg' }]) });
+  await f.open();
+  assert.equal(findAll(f.document.body, 'theater-glass').length, 0);
 });
 
 test('a row with more than one page is marked, so its panel keeps a full page’s width', async () => {

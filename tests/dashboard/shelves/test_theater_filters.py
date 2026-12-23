@@ -25,13 +25,21 @@ class TheaterFilterTests(unittest.TestCase):
         light = rule(':root[data-theme="light"] ' + BAR + " .dashboard-activity-filter.active")
         self.assertIn("color: #fff;", light)
 
-
     def test_on_a_wide_screen_the_panel_wraps_its_contents_with_airy_sides(self):
         wide = CSS[CSS.index("@media (min-width: 64rem) {\n  .theater-page {"):]
         self.assertIn("--theater-air: 4rem;", wide[:200])
         body = "".join(b for name, b in RULES if name.endswith(".theater-page .dashboard-home .dashboard-home-recent"))
         for line in ("--cover-inset: var(--theater-air);", "inline-size: max-content;", "translate: -50% 0;"):
             self.assertIn(line, body)
+
+    def test_the_backdrop_is_behind_the_page_with_the_owners_settings(self):
+        self.assertIn("z-index: -1;", rule(".theater-glass"))
+        self.assertIn("background: var(--page-bg);", rule(".theater-glass.is-on"))
+        picture = rule(".theater-glass > img")
+        self.assertIn("mix-blend-mode: luminosity;", picture)
+        self.assertIn("filter: brightness(.5) blur(16px);", picture)
+        self.assertIn("opacity: .5;", rule(".theater-glass > img.is-on"))
+
 
 if __name__ == "__main__":
     unittest.main()

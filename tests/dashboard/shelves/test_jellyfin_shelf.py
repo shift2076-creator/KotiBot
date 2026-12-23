@@ -127,7 +127,7 @@ class FakeJellyfin:
 
                     return self._send(200, json.dumps({"Items": owner.titles}).encode())
 
-                if "/Images/Primary" in self.path:
+                if "/Images/Primary" in self.path or "/Images/Backdrop/0" in self.path:
                     return self._send(200, PNG, owner.image_type)
 
                 self._send(404)
@@ -393,7 +393,7 @@ class MoviesTests(ShelfTestCase):
         result = self.shelf().movies()
         self.assertTrue(result["available"])
         (film,) = result["items"]
-        self.assertEqual(set(film), {"id", "title", "year", "image", "genres", "favorite"})
+        self.assertEqual(set(film), {"id", "title", "year", "image", "backdrop", "genres", "favorite"})
         self.assertEqual((film["title"], film["year"], film["genres"]), ("Nosferatu", 1922, ["Horror", "Fantasy"]))
         self.assertIs(film["favorite"], False)
         (path,) = [p for m, p in self.fake.requests if p.startswith("/Items?")]
@@ -462,6 +462,23 @@ class ImageTests(ShelfTestCase):
         self.fake.image_type = "text/html"
         self.assertIsNone(self.shelf().image(MOVIE_ID, "tagmovie"))
 
+    def test_a_title_points_at_its_backdrop_and_an_episode_at_its_series(self):
+        movie = map_resume_item({**FILM, "Id": MOVIE_ID, "BackdropImageTags": ["tagback"]})
+        self.assertEqual(movie["backdrop"], "/api/shelves/jellyfin/backdrop/%s?tag=tagback" % MOVIE_ID)
+        episode = map_resume_item({**RESUME["Items"][1], "ParentBackdropItemId": SERIES_ID,
+                                   "ParentBackdropImageTags": ["tagback"]})
+        self.assertEqual(episode["backdrop"], "/api/shelves/jellyfin/backdrop/%s?tag=tagback" % SERIES_ID)
+        self.assertEqual(map_resume_item(FILM)["backdrop"], "")
+
+    def test_backdrop_is_proxied_large_and_kept_apart_from_posters(self):
+        shelf = self.shelf()
+        self.assertEqual(shelf.backdrop(MOVIE_ID, "tagback"), (PNG, "image/png"))
+        self.assertEqual(shelf.backdrop(MOVIE_ID, "tagback"), (PNG, "image/png"))
+        asked = [path for _, path in self.fake.requests if "/Images/Backdrop/0?" in path]
+        self.assertEqual(len(asked), 1)
+        self.assertIn("maxWidth=1920", asked[0])
+        self.assertEqual((len(shelf._backdrops), len(shelf._images)), (1, 0))
+
     def test_image_cache_is_bounded(self):
         shelf = self.shelf()
         for index in range(shelf_module.IMAGE_CACHE_ENTRIES + 5):
@@ -526,6 +543,7 @@ class RouteTests(ShelfTestCase):
             "/api/shelves/jellyfin/continue",
             "/api/shelves/jellyfin/movies",
             "/api/shelves/jellyfin/image/" + MOVIE_ID,
+            "/api/shelves/jellyfin/backdrop/" + MOVIE_ID,
         ):
             self.assertEqual(request_policy("GET", path), "dashboard", path)
 
