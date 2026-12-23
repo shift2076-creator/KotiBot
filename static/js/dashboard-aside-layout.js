@@ -1,134 +1,56 @@
-"use strict";
-
-// Landscape footer layout. Every icon sits on one honeycomb (each circle's nearest neighbours are one
-// circle plus one gap away). The groups are packed left to right: the gap between the nearest circles of
-// two groups is RATIO times the gap inside a group, and RATIO flexes between MIN_RATIO and MAX_RATIO
-// with the width the footer has. A group of three is a triangle (A on its base, then V on its tip, and
-// so on), five is a W (after an A) or an M (after a V), and two or four are a zigzag. A category with one
-// icon sits on the honeycomb too (a top or a bottom row); only Home and Settings are centred between
-// the rows, as does the single Smart Home icon of a combined account. Portrait keeps the tab bar and does nothing here.
+// Landscape footer layout: named tiles in groups, left to right, each group at most two rows. The nav's
+// column gap separates tiles and groups alike; a tile's end margin adds room after its group (Dashboard).
+// Portrait keeps the tab bar and does nothing here.
 (function () {
-  const MIN_RATIO = 1.75;
-  const MAX_RATIO = 3;
-  const ROW = Math.sqrt(3) / 2;
+  // The tiles of one group that go on the top row and on the bottom row. Smart Home puts one over two,
+  // Office two over one, Media alternates so five read as two over three.
+  function rows(tiles, kind) {
+    if (tiles.length < 2) return [tiles];
 
-  // Circle centres of one group, relative to its left circle, on a row of 0 (top) to `rows` (bottom).
-  function localPoints(count, flip, shape, step, rows, centered) {
-    const half = step / 2;
-
-    if (count === 1 && centered) return [[0, rows / 2]];
-
-    if (count === 3) {
-      return shape === "tip"
-        ? [[0, 0], [step, 0], [half, rows]]
-        : [[half, 0], [0, rows], [step, rows]];
+    if (kind === "media") {
+      return [tiles.filter((_, i) => i % 2 === 1), tiles.filter((_, i) => i % 2 === 0)];
     }
 
-    return Array.from({ length: count }, (_, k) => [k * half, (k % 2 === 0) !== flip ? 0 : rows]);
+    const top = kind === "office" ? Math.ceil(tiles.length / 2) : Math.floor(tiles.length / 2);
+
+    return [tiles.slice(0, top), tiles.slice(top)];
   }
 
-  // counts: the icons in each group, left to right; `centered[i]` is true for a single icon (Home,
-  // Settings) that sits between the rows instead of on the honeycomb. Returns each group's circle centres,
-  // the width and height of the icons.
-  function lattice(counts, ratio, size, gap, centered = []) {
-    const step = size + gap;
-    const rows = step * ROW;
-    const reach = size + ratio * gap;
-    const placed = [];
-    const groups = [];
-    let triangles = 0;
-    let last = "";
+  // groups: [{ kind, count, after }] left to right. Returns each tile's [x, y] per group, in the group's
+  // own order, and the size of the whole block.
+  function tiles(groups, width, height, gap) {
+    const tall = groups.some(group => group.count > 1);
+    const block = tall ? height * 2 + gap : height;
+    let x = 0;
+    let after = 0;
 
-    const fit = points => {
-      let x = 0;
+    const placed = groups.map((group, index) => {
+      const lines = rows(Array.from({ length: group.count }, (_, i) => i), group.kind);
+      const span = count => count * width + (count - 1) * gap;
+      const wide = span(Math.max(...lines.map(line => line.length)));
+      const points = [];
 
-      for (const [px, py] of placed) {
-        for (const [lx, ly] of points) {
-          const dy = Math.abs(py - ly);
+      if (index) x += gap + after;
 
-          if (dy < reach) x = Math.max(x, px - lx + Math.sqrt(reach * reach - dy * dy));
-        }
-      }
+      lines.forEach((line, row) => {
+        const top = lines.length === 1 ? (block - height) / 2 : row * (height + gap);
+        const left = x + (wide - span(line.length)) / 2;
 
-      return x;
-    };
+        line.forEach((tile, i) => {
+          points[tile] = [left + i * (width + gap), top];
+        });
+      });
 
-    for (const [index, count] of counts.entries()) {
-      let shape = "base";
-      let flips = [false];
+      x += wide;
+      after = group.after || 0;
 
-      if (count === 3) {
-        shape = triangles++ % 2 === 0 ? "base" : "tip";
-        last = shape === "base" ? "A" : "V";
-      } else if (count === 5) {
-        flips = [last === "V"];
-      } else if (count !== 1 || !centered[index]) {
-        flips = [false, true];
-      }
+      return points;
+    });
 
-      let best = null;
-
-      for (const flip of flips) {
-        const points = localPoints(count, flip, shape, step, rows, centered[index]);
-        const x = fit(points);
-
-        if (!best || x < best.x - 0.01) best = { points, x };
-      }
-
-      const points = best.points.map(([x, y]) => [x + best.x, y]);
-
-      placed.push(...points);
-      groups.push({ points });
-    }
-
-    const xs = placed.map(point => point[0]);
-    const ys = placed.map(point => point[1]);
-    const minX = Math.min(...xs);
-    const minY = Math.min(...ys);
-    const half = size / 2;
-
-    for (const group of groups) {
-      group.points = group.points.map(([x, y]) => [x - minX + half, y - minY + half]);
-
-      const gx = group.points.map(point => point[0]);
-
-      group.centerX = (Math.min(...gx) + Math.max(...gx)) / 2;
-    }
-
-    return {
-      groups,
-      width: Math.max(...xs) - minX + size,
-      height: Math.max(...ys) - minY + size
-    };
+    return { groups: placed, width: x, height: block };
   }
 
-  // The widest ratio (MIN_RATIO to MAX_RATIO) that fits `available`. If even MIN_RATIO is too wide the
-  // footer is scaled down instead of letting the gaps get tighter.
-  function fitRatio(counts, available, size, gap, centered) {
-    const widthAt = ratio => lattice(counts, ratio, size, gap, centered).width;
-
-    if (!(available > 0) || widthAt(MAX_RATIO) <= available) return { ratio: MAX_RATIO, scale: 1 };
-
-    const narrowest = widthAt(MIN_RATIO);
-
-    if (narrowest >= available) return { ratio: MIN_RATIO, scale: available / narrowest };
-
-    let low = MIN_RATIO;
-    let high = MAX_RATIO;
-
-    for (let i = 0; i < 24; i += 1) {
-      const middle = (low + high) / 2;
-
-      if (widthAt(middle) <= available) low = middle;
-      else high = middle;
-    }
-
-    return { ratio: low, scale: 1 };
-  }
-
-  window.dashboardAsideLattice = lattice;
-  window.dashboardAsideFitRatio = fitRatio;
-  window.DASHBOARD_ASIDE_RATIOS = { min: MIN_RATIO, max: MAX_RATIO };
+  window.dashboardAsideTiles = tiles;
 
   const observed = new WeakMap();
 
@@ -137,6 +59,13 @@
     nav.style.removeProperty("block-size");
     nav.style.removeProperty("margin-block-end");
     nav.style.removeProperty("--aside-scale");
+  }
+
+  function kindOf(group) {
+    if (group.matches(".aside-group-docs")) return "office";
+    if (group.matches(".aside-group-entertainment")) return "media";
+
+    return "smart";
   }
 
   window.layoutDashboardAside = function (el) {
@@ -150,48 +79,47 @@
       return;
     }
 
-    const groups = [...nav.querySelectorAll(".aside-group")].map(group => ({
-      group,
-      links: [...group.querySelectorAll(":scope > .aside-link")].filter(link => link.getClientRects().length)
-    }));
+    const used = [...nav.querySelectorAll(".aside-group")]
+      .map(group => ({
+        group,
+        links: [...group.querySelectorAll(":scope > .aside-link")].filter(link => link.getClientRects().length)
+      }))
+      .filter(entry => entry.links.length);
 
-    const used = groups.filter(entry => entry.links.length);
-    const circle = nav.querySelector(".aside-circle");
-    const size = circle?.getBoundingClientRect().width || 0;
+    const first = used[0]?.links[0];
+    const width = first?.offsetWidth || 0;
+    const height = first?.offsetHeight || 0;
 
-    if (!used.length || !size) return;
+    if (!width || !height) return;
 
-    const style = getComputedStyle(nav);
-    const gap = parseFloat(style.columnGap) || 0;
+    const gap = parseFloat(getComputedStyle(nav).columnGap) || 0;
     const box = getComputedStyle(aside);
     const available = aside.clientWidth - (parseFloat(box.paddingLeft) || 0) - (parseFloat(box.paddingRight) || 0);
-    const counts = used.map(entry => entry.links.length);
-    const centered = used.map(entry => entry.group.matches(".aside-group-brand, .aside-group-combined, .aside-group-settings"));
-    const { ratio, scale } = fitRatio(counts, available, size, gap, centered);
-    const result = lattice(counts, ratio, size, gap, centered);
+    const result = tiles(used.map(({ group, links }) => ({
+      kind: kindOf(group),
+      count: links.length,
+      after: parseFloat(getComputedStyle(links[0]).marginRight) || 0
+    })), width, height, gap);
+    const scale = available > 0 && result.width > available ? available / result.width : 1;
 
     used.forEach(({ links }, index) => {
-      const place = result.groups[index];
-
       links.forEach((link, i) => {
-        link.style.setProperty("--x", `${place.points[i][0] - size / 2}px`);
-        link.style.setProperty("--y", `${place.points[i][1] - size / 2}px`);
+        link.style.setProperty("--x", `${result.groups[index][i][0]}px`);
+        link.style.setProperty("--y", `${result.groups[index][i][1]}px`);
       });
     });
 
-    const height = result.height;
-
     nav.style.inlineSize = `${result.width}px`;
-    nav.style.blockSize = `${height}px`;
+    nav.style.blockSize = `${result.height}px`;
     nav.style.setProperty("--aside-scale", String(scale));
-    nav.style.marginBlockEnd = scale < 1 ? `${-height * (1 - scale)}px` : "";
+    nav.style.marginBlockEnd = scale < 1 ? `${-result.height * (1 - scale)}px` : "";
 
     if (!observed.has(aside) && window.ResizeObserver) {
       const watcher = new ResizeObserver(() => {
-        const width = aside.clientWidth;
+        const current = aside.clientWidth;
 
-        if (observed.get(aside) !== width) {
-          observed.set(aside, width);
+        if (observed.get(aside) !== current) {
+          observed.set(aside, current);
           window.layoutDashboardAside(aside);
         }
       });

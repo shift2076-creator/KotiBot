@@ -67,7 +67,7 @@ class AsideServiceLinksTests(unittest.TestCase):
         self.assertIn("flex-direction: column;", landscape)
         self.assertIn(".dashboard-home-hero {\n    display: none;", landscape)
         self.assertNotIn("--aside-columns", css)
-        for token in ("--space", "--control-size"):
+        for token in ("--control-size", "--text-scale"):
             self.assertIn(token, landscape)
         # Only the 1px hairlines are fixed sizes; every other size comes from the tokens.
         self.assertNotRegex(landscape, r"(?<![\d.])(?!1px)\d+(?:\.\d+)?px")
@@ -80,29 +80,32 @@ class AsideServiceLinksTests(unittest.TestCase):
                             "aspect-ratio: 1 / 1;", "object-fit: contain;"):
             self.assertIn(declaration, rule)
 
-    def test_footer_is_one_honeycomb_placed_by_the_layout_module(self):
+    def test_footer_tiles_are_named_and_placed_by_the_layout_module(self):
         css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
         block = css[css.index("Navigation footer (landscape)"):]
         landscape = block[block.index("@media (min-aspect-ratio: 2/3)"):]
-        self.assertIn("column-gap: var(--space);", landscape)
+        self.assertIn("column-gap: .75rem;", landscape)
         self.assertIn("left: var(--x, 0);", landscape)
         self.assertIn("top: var(--y, 0);", landscape)
         self.assertNotIn("@container koti-footer", css)
-        # The per-icon labels are portrait only; the landscape footer has no group names.
-        self.assertIn(".aside-group .aside-label {\n    display: none;", landscape)
+        # Every tile is named, with the longer names; the groups still have none.
+        self.assertIn(".aside-group .aside-label {\n    display: block;", landscape)
+        self.assertIn('.aside-group .aside-link[data-aside="settings"] {\n    display: none;', landscape)
+        self.assertIn('<span class="aside-label-wide">KotiBot<br>Dashboard</span>', self.render)
+        self.assertIn('lead: "Offline"', self.render)
         self.assertNotIn("aside-group-title", css)
         index = (ROOT / "templates/index.html").read_text(encoding="utf-8")
         self.assertLess(index.index("dashboard-aside-layout.js"), index.index("dashboard-render.js"))
         self.assertIn("window.layoutDashboardAside?.(el);", self.render)
 
-    def test_combined_smart_home_is_the_yellow_mark_with_no_name_and_is_centred(self):
+    def test_combined_smart_home_is_the_yellow_mark_and_is_centred(self):
         nav = self.render[self.render.index('<nav class="aside-nav">'):]
         nav = nav[:nav.index("</nav>")]
         self.assertIn('aside-group-home ${combinedView ? "aside-group-combined" : ""}', nav)
         self.assertIn('dashboardIconHtml("kotibot", "aside-smarthome-icon")', nav)
         self.assertNotIn("aside-group-title", nav)
         layout = (ROOT / "static/js/dashboard-aside-layout.js").read_text(encoding="utf-8")
-        self.assertIn(".aside-group-brand, .aside-group-combined, .aside-group-settings", layout)
+        self.assertIn("if (tiles.length < 2) return [tiles];", layout)
         css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
         self.assertIn('background: url("/static/img/favicons/kotibot-smart-home.svg") center / contain no-repeat;', css)
         svg = (ROOT / "static/img/favicons/kotibot-smart-home.svg").read_text(encoding="utf-8")

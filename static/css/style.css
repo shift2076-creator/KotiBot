@@ -6816,6 +6816,11 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   display: contents;
 }
 
+/* The longer footer names are for the landscape tiles only; the portrait tab bar keeps the short ones. */
+.aside-label-wide {
+  display: none;
+}
+
 /* The icon's circle exists in landscape only; the portrait tab bar keeps the bare icon. */
 .aside-circle {
   display: contents;
@@ -6876,12 +6881,12 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
     margin-inline: auto;
   }
 
-  /* One honeycomb of circles. dashboard-aside-layout.js sets the nav's size and each icon's --x and --y;
-     the gap between neighbouring circles is --space. */
+  /* Named tiles (owner, 2026-12-23). dashboard-aside-layout.js sets the nav's size and each tile's --x and --y;
+     the column gap separates tiles and groups alike, and the Dashboard tile's end margin adds to it. */
   .aside-nav {
     position: relative;
     display: block;
-    column-gap: var(--space);
+    column-gap: .75rem;
     inline-size: 100%;
     max-inline-size: none;
     min-block-size: calc(var(--control-size) * 2.15);
@@ -6896,14 +6901,20 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
     left: var(--x, 0);
     top: var(--y, 0);
     box-sizing: border-box;
-    inline-size: var(--control-size);
-    block-size: var(--control-size);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    inline-size: calc(6.125rem * var(--text-scale));
+    block-size: calc(6.625rem * var(--text-scale));
     min-block-size: 0;
     min-inline-size: 0;
     padding: 0;
     border: 0;
-    border-radius: 50%;
+    border-radius: .375rem;
     overflow: visible;
+    text-align: center;
   }
 
   /* Hover is motion, not colour (owner, 2026-12-18): the button eases up to 110% from its centre, then
@@ -6945,6 +6956,17 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   }
 
   .aside-group .aside-label {
+    display: block;
+    inline-size: 100%;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .aside-group .aside-label-wide {
+    display: block;
+  }
+
+  .aside-group .aside-label-narrow {
     display: none;
   }
 
@@ -6989,13 +7011,41 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   .aside-link[data-aside="theater"] { --aside-circle-bg: var(--red-4); --aside-circle-color: #fff; }
   .aside-link[data-aside="wiki"] { --aside-circle-bg: #f1f4f4; --aside-circle-color: #2b3030; }
   .aside-link[data-aside="contacts"] { --aside-circle-bg: #f1f4f4; --aside-circle-color: var(--yellow-5); }
-  /* Link shadow on the footer circles that have a fill; the house-shaped ones are masks and the Home, Smart Home and Settings marks have none. */
-  .aside-link[data-aside]:not([data-aside="home"], [data-aside="smarthome"], [data-aside="settings"], [data-aside="controls"], [data-aside="monitor"], [data-aside="sensors"]) .aside-circle { box-shadow: var(--link-box-shadow); }
-  .aside-link[data-aside]:is(:hover, :focus-visible) .aside-circle { box-shadow: none; }
-  /* No circle: the gear keeps its white and its size, on the same button. */
   .aside-link[data-aside="settings"] { --aside-circle-bg: transparent; --aside-circle-color: #fff; }
 
-  /* Button shapes (owner, 2026-12-18), all on the same button size and honeycomb spots. Smart Home: the
+  /* Each tile is a smoke tint of its button's hue, as the card headers are, and carries the shadow; nothing
+     inside it has one. The Dashboard has no tile: its mark and name keep their own shadow and the mark is
+     larger. Settings is left to the header gear. */
+  .dashboard-aside .aside-group .aside-link[data-aside] {
+    background: var(--aside-tile-bg, transparent);
+    color: var(--text);
+    box-shadow: var(--link-box-shadow);
+    filter: none;
+    text-shadow: none;
+  }
+
+  .aside-link:is([data-aside="controls"], [data-aside="jukebox"]) { --aside-tile-bg: hsl(from var(--orange-5) h 17% 27%); }
+  .aside-link:is([data-aside="monitor"], [data-aside="arcade"]) { --aside-tile-bg: hsl(from var(--purple-5) h 17% 27%); }
+  .aside-link:is([data-aside="sensors"], [data-aside="documents"], [data-aside="photos"], [data-aside="smarthome"]) { --aside-tile-bg: hsl(from var(--teal-5) h 17% 27%); }
+  .aside-link[data-aside="wiki"] { --aside-tile-bg: hsl(from var(--teal-5) h 5% 27%); }
+  .aside-link[data-aside="contacts"] { --aside-tile-bg: hsl(from var(--yellow-5) h 17% 27%); }
+  .aside-link[data-aside="library"] { --aside-tile-bg: hsl(from var(--green-5) h 17% 27%); }
+  .aside-link[data-aside="theater"] { --aside-tile-bg: hsl(from var(--red-5) h 17% 27%); }
+
+  .dashboard-aside .aside-group .aside-link[data-aside="home"] {
+    margin-inline-end: 1.25rem;
+    box-shadow: none;
+    filter: var(--link-text-filter);
+  }
+
+  .aside-link[data-aside="home"] .aside-circle { inline-size: calc(5.125rem * var(--text-scale)); block-size: calc(5.125rem * var(--text-scale)); }
+  .aside-link[data-aside="home"] .aside-circle > .koti-icon.aside-home-icon { --icon-size: calc(5.125rem * var(--text-scale)); }
+
+  .dashboard-aside .aside-group .aside-link[data-aside="settings"] {
+    display: none;
+  }
+
+  /* Icon badge shapes (owner, 2026-12-18). Smart Home: the
      logo's house without ears and antenna, plus a chimney; its glyph sits in the walls. Office: portrait
      rectangles, with the glyph filling more of them. Media stays round. */
   .aside-link[data-aside="controls"] .aside-circle,
