@@ -192,10 +192,9 @@ body::before {
   -webkit-mask-position: 232px 72px;
 }
 
-/* The Theater page keeps the background's colour, size and place and swaps the logos for theater icons laid out the same way. */
+/* The Theater page has no watermark: the film's backdrop is its only picture (owner, 2026-12-23). */
 body[data-theater-open]::before {
-  mask-image: url("/static/img/KotiBot-theater-tile.svg");
-  -webkit-mask-image: url("/static/img/KotiBot-theater-tile.svg");
+  display: none;
 }
 
 /* On the Theater page the film's backdrop takes the icons' place: full screen, behind a blurred glass, taking its hue

@@ -31,13 +31,10 @@ class BackgroundTileTests(unittest.TestCase):
         self.assertEqual(where("KotiBot-theater-tile.svg"), where("KotiBot-tile.svg"))
         self.assertEqual(len(where("KotiBot-tile.svg")), 68)
 
-    def test_the_theater_page_changes_only_the_pictures_of_the_background(self):
+    def test_the_theater_page_has_no_watermark(self):
         css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
         rule = css[css.index("body[data-theater-open]::before {"):]
-        rule = rule[:rule.index("}")]
-        self.assertIn('mask-image: url("/static/img/KotiBot-theater-tile.svg");', rule)
-        for kept in ("background-color", "mask-size", "mask-position", "mask-repeat"):
-            self.assertNotIn(kept, rule)
+        self.assertIn("display: none;", rule[:rule.index("}")])
 
     def test_the_page_masks_with_the_tile_at_its_own_size(self):
         tile = _generator()
