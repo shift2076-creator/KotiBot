@@ -3863,9 +3863,9 @@ a.dashboard-home-media-link:focus-visible {
   color: #fff;
 }
 
-/* A title that is a link takes the standard hover (listed with the other Home hovers below); its icon follows the text colour. */
-.dashboard-home a.dashboard-home-nowplaying-brand:is(:hover, :focus-visible) {
-  --ui-icon-circle-color: var(--tapo-card-menu-hover-color);
+/* A title that is a link has no hover box or recolour (owner, 2026-12-23): it only lifts (end of file). */
+.dashboard-home a.dashboard-home-nowplaying-brand:focus-visible,
+.dashboard-home-environment-head > .dashboard-home-nowplaying-brand:focus-visible {
   outline: none;
 }
 
@@ -3946,8 +3946,6 @@ a.dashboard-home-media-link:focus-visible {
   .dashboard-home-docs-tile:is(:hover, :focus-visible),
   .dashboard-home-pager:is(:hover, :focus-visible),
   .dashboard-home-card-menu-item:is(:hover, :focus-visible),
-  a.dashboard-home-nowplaying-brand:is(:hover, :focus-visible),
-  .dashboard-home-environment-head > .dashboard-home-nowplaying-brand:is(:hover, :focus-visible),
   .dashboard-home-nowplaying-controls .dashboard-home-light-btn.settings-item:is(:hover, :focus-visible)
 ) {
   background: var(--tapo-card-menu-hover-bg);
@@ -8298,7 +8296,8 @@ a.dashboard-home-nowplaying-brand,
   .dashboard-header-search-mark,
   .dashboard-header-scope,
   .dashboard-header-nav .smart-home-filter-btn,
-  .dashboard-home-nowplaying-brand,
+  a.dashboard-home-nowplaying-brand,
+  .dashboard-home-environment-head > .dashboard-home-nowplaying-brand,
   .aside-link[data-aside]
 ):is(:hover, :focus-visible) {
   filter: var(--link-lift-text-filter);
@@ -8318,6 +8317,7 @@ a.dashboard-home-nowplaying-brand,
    is inline, which cannot be translated, so it is offset instead. No lift on touch: a tap would leave it raised. */
 :where(
   a[href],
+  .dashboard-home-environment-head > .dashboard-home-nowplaying-brand,
   .aside-link,
   .settings-tile,
   .ui-icon-circle.card-tool,
@@ -8341,6 +8341,7 @@ a:where(:not([class])) {
 @media (hover: hover) {
   :is(
     a[href],
+    .dashboard-home-environment-head > .dashboard-home-nowplaying-brand,
     .aside-link,
     .settings-tile,
     .ui-icon-circle.card-tool,
@@ -8363,6 +8364,7 @@ a:where(:not([class])) {
 
 :is(
   a[href],
+  .dashboard-home-environment-head > .dashboard-home-nowplaying-brand,
   .aside-link,
   .settings-tile,
   .ui-icon-circle.card-tool,
@@ -8397,6 +8399,7 @@ a:where(:not([class])):focus-visible {
 @media (prefers-reduced-motion: reduce) {
   :where(
     a[href],
+    .dashboard-home-environment-head > .dashboard-home-nowplaying-brand,
     .aside-link,
     .settings-tile,
     .ui-icon-circle.card-tool,

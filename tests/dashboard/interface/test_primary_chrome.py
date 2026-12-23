@@ -66,6 +66,10 @@ class PrimaryChromeTests(unittest.TestCase):
         self.assertIn("@media (hover: hover) {", lift)
         self.assertIn("@media (prefers-reduced-motion: reduce) {", lift)
         self.assertNotIn("animation", lift)
+        # A card title that is a link only lifts, Weather's too; a plain title does nothing.
+        self.assertEqual(lift.count(".dashboard-home-environment-head > .dashboard-home-nowplaying-brand,"), 4)
+        self.assertNotRegex(STYLE, r"nowplaying-brand:is\(:hover, :focus-visible\),?\s*\{[^}]*(background|border|color):")
+        self.assertNotIn("\n  .dashboard-home-nowplaying-brand,\n  .aside-link[data-aside]\n", STYLE)
 
 
 if __name__ == "__main__":

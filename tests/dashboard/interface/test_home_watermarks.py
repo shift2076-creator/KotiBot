@@ -214,8 +214,9 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
     def test_home_hovers_share_the_footer_link_look(self):
         shared = self.css[self.css.index(":is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(\n  .dashboard-home-news-row:is(:hover"):]
         shared = shared[:shared.index("}")]
-        for part in ("docs-tile", "environment-head > .dashboard-home-nowplaying-brand", "nowplaying-brand", "nowplaying-controls", "pager"):
+        for part in ("docs-tile", "nowplaying-controls", "pager"):
             self.assertIn(part, shared)
+        self.assertNotIn("nowplaying-brand", shared)
         footer = self.css[self.css.index(".aside-link:hover,"):]
         footer = footer[:footer.index("}")]
         for line in ("background: var(--tapo-card-menu-hover-bg);", "border-color: var(--tapo-card-menu-hover-border);"):
