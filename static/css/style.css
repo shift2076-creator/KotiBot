@@ -8616,6 +8616,11 @@ body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(.da
 /* Only the device title icon sits in a circle (the glyph size of the other button circles); the glow follows the glyph. */
 body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards.room-dashboard, #clientCards .smart-zones) :is(.dashboard-device-card, .cameracard) .status-area {
   gap: calc(var(--inner-space) * .75);
+/* Two-layer icons (the thermometer's mercury is ::after) keep both layers the same size. */
+body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards.room-dashboard, #clientCards .smart-zones) :is(.dashboard-device-card, .cameracard) .status-area > .koti-icon:first-child::after {
+  inset: calc((var(--control-size) - var(--circle-glyph-size)) / 2);
+}
+
 }
 
 body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards.room-dashboard, #clientCards .smart-zones) :is(.dashboard-device-card, .cameracard) .status-area > .koti-icon:first-child {
