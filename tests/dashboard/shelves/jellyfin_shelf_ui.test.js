@@ -75,6 +75,7 @@ function fixture(replies, hostname = '192.168.4.90') {
   vm.runInContext(links, context);
   vm.runInContext(tools, context);
   vm.runInContext(headerTemplate, context);
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../..', 'static/js/dashboard-nowplaying.js'), 'utf8'), context);
   vm.runInContext(rowTemplate, context);
   vm.runInContext(source, context);
   const settle = () => new Promise(resolve => setImmediate(resolve));

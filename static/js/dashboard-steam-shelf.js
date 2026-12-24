@@ -99,9 +99,6 @@
   // The title row says "Steam" like every other card; the game sits under it: cover, name, what you did, Play.
   function current(game) {
     const { el, control } = parts();
-    const wrap = el("div", "dashboard-home-current-row");
-    const main = el("div", "dashboard-home-nowplaying-main");
-    const controls = el("div", "dashboard-home-nowplaying-controls");
     const id = String(game.appid);
     const meta = el("div", "dashboard-home-nowplaying-meta", words(game));
 
@@ -111,11 +108,9 @@
     play.href = `steam://rungameid/${id}`;
     play.title = "Play in Steam on this device";
 
-    controls.append(play);
-    main.append(el("div", "dashboard-home-arcade-name", game.title), meta, controls);
-    wrap.append(art(game), main);
-
-    return wrap;
+    return window.dashboardNowPlaying({
+      art: art(game), thumb: "left", title: game.title, body: [meta], controls: [play]
+    }).root;
   }
 
   function render(section) {

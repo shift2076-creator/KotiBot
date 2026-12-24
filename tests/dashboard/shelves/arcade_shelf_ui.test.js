@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const { test } = require('node:test');
 
 const read = name => fs.readFileSync(path.resolve(__dirname, '../../..', 'static/js', name), 'utf8');
-const scripts = ['dashboard-service-links.js', 'dashboard-card-search.js', 'dashboard-home-prefs.js', 'dashboard-row.js', 'dashboard-card-header.js', 'dashboard-media-shelf.js',
+const scripts = ['dashboard-service-links.js', 'dashboard-card-search.js', 'dashboard-home-prefs.js', 'dashboard-row.js', 'dashboard-card-header.js', 'dashboard-nowplaying.js', 'dashboard-media-shelf.js',
   'dashboard-arcade-shelf.js'].map(read);
 
 class FakeNode {
@@ -71,7 +71,7 @@ test('the title row says Arcade; under it the last game with its console and a P
   await page.sync();
   assert.equal(page.section.hidden, false);
   assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title')[0]), 'Arcade');
-  assert.equal(text(all(page.section, 'dashboard-home-arcade-name')[0]), 'Missile Command');
+  assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title').at(-1)), 'Missile Command');
   assert.equal(text(all(page.section, 'dashboard-home-nowplaying-meta')[0]), 'Atari 5200');
   assert.equal(button(page.section, 'Play').href,
     'https://arcade.kotibot.lan/library/platform/atari5200/rom/Missile%20Command.bin');
@@ -201,13 +201,13 @@ test('Play sits under the game name and console inside the text column', async (
   await sync();
   const [main] = all(section, 'dashboard-home-nowplaying-main');
   assert.deepEqual(main.children.map(n => n.className.split(' ')[0]),
-    ['dashboard-home-arcade-name', 'dashboard-home-nowplaying-meta', 'dashboard-home-nowplaying-controls']);
+    ['dashboard-home-nowplaying-line', 'dashboard-home-nowplaying-meta', 'dashboard-home-nowplaying-controls']);
 });
 
 test('one game to a page, newest first, and the chevrons loop round', async () => {
   const { section, sync } = fixture([card({ games: [game(), game({ id: 'rom2', title: 'Joust' })] })]);
   await sync();
-  const name = () => text(all(section, 'dashboard-home-arcade-name')[0]);
+  const name = () => text(all(section, 'dashboard-home-nowplaying-title').at(-1));
   const chevrons = () => all(section, 'dashboard-home-pager');
   assert.equal(name(), 'Missile Command');
   chevrons()[0].listeners.click();

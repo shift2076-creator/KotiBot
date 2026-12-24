@@ -3636,9 +3636,11 @@ a.dashboard-home-media-link:focus-visible {
   padding-inline: var(--cover-inset);
 }
 
+/* Now playing template (dashboard-nowplaying.js): text beside the cover, on either side; the buttons sit at the
+   foot of the column, so they end level with the cover when the text is short. */
 .dashboard-home-nowplaying {
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   gap: var(--outer-space);
 }
 
@@ -3782,6 +3784,10 @@ a.dashboard-home-media-link:focus-visible {
   flex-wrap: wrap;
   column-gap: calc(var(--inner-space) * .5);
   row-gap: var(--inner-space);
+}
+
+.dashboard-home-nowplaying-main > .dashboard-home-nowplaying-controls {
+  margin-block-start: auto;
 }
 
 .dashboard-home-nowplaying-controls .dashboard-home-light-btn {
@@ -7534,25 +7540,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   box-shadow: none;
 }
 
-/* Arcade and Library: the same row. The cover fills its 2:3 box with no bars (the shared cover shape); name, console and time sit
-   beside it with Play under them. */
-.dashboard-home-current-row {
-  display: flex;
-  align-items: stretch;
-  gap: var(--outer-space);
-}
-
-.dashboard-home-current-row .dashboard-home-nowplaying-main {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-.dashboard-home-current-row .dashboard-home-nowplaying-controls {
-  margin-block-start: auto;
-}
-
-/* Game and book names, and "Recently added", use the card title font, like the film's name and the weather hero values. */
-.dashboard-home-arcade-name,
+/* "On this day" (Photo Album) uses the card title font, like the now playing name and the weather hero values. */
 .dashboard-home-library-name {
   margin: 0;
   font-size: var(--dashboard-title-size);

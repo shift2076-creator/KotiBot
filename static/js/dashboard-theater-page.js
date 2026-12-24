@@ -154,22 +154,7 @@
   function hero(item) {
     const { el, icon, control, poster, detailsUrl, postReset, percentOf } = parts();
     const href = detailsUrl(item.id);
-    const main = el("div", "dashboard-home-nowplaying-main");
-
-    const head = group();
-    const name = el("div", "dashboard-home-nowplaying-title theater-title", item.title);
-    const title = line(name);
-
-    name.title = item.title;
-
-    if (item.year || item.subtitle) title.appendChild(el("span", "dashboard-home-nowplaying-year", String(item.year || item.subtitle)));
-
-    const genres = line(el("span", "dashboard-home-nowplaying-year", (item.genres || []).join(", ")));
-
-    head.append(title, genres);
-    main.appendChild(head);
-
-    main.appendChild(el("p", "dashboard-home-nowplaying-overview", item.overview || ""));
+    const body = [el("p", "dashboard-home-nowplaying-overview", item.overview || "")];
 
     // Under the overview, one row of capsules: the rating, the score, then how it looks and sounds; a sound label
     // carries a speaker.
@@ -195,7 +180,7 @@
     });
 
     capsules.appendChild(tags);
-    main.appendChild(capsules);
+    body.push(capsules);
 
     // The progress bar follows the length on its line, and only a film that has been watched has one.
     const length = runtime(item.runtime_minutes);
@@ -223,10 +208,9 @@
       credit("user-group", "Cast", item.cast || []),
       credit("clock", "Runtime", length ? [length] : [], track)
     );
-    main.appendChild(people);
+    body.push(people);
 
     // Until the film's details arrive its progress is not known, so the buttons wait (their room is kept).
-    const controls = el("div", "dashboard-home-nowplaying-controls");
     const ready = item.loaded !== false;
     const started = percent > 0;
     const resume = control(href ? "a" : "button", "play", started ? "Resume" : "Play", "is-primary");
@@ -260,14 +244,24 @@
       resume.classList.add("is-pending");
     }
 
-    controls.append(...(ready && started ? [resume, restart, remove] : [resume]));
-    main.appendChild(controls);
+    // The genres sit tight under the name, as one group with it.
+    const genres = line(el("span", "dashboard-home-nowplaying-year", (item.genres || []).join(", ")));
+    const { root, name } = window.dashboardNowPlaying({
+      art: poster(item), title: item.title, after: item.year || item.subtitle ? String(item.year || item.subtitle) : "",
+      body, controls: ready && started ? [resume, restart, remove] : [resume],
+      group: title => {
+        const head = group();
 
-    const wrap = el("div", "dashboard-home-nowplaying");
+        head.append(title, genres);
 
-    wrap.append(main, poster(item));
+        return head;
+      }
+    });
 
-    return wrap;
+    name.classList.add("theater-title");
+    name.title = item.title;
+
+    return root;
   }
 
   const eraOf = year => ERAS.find(([, last]) => year <= last)[0];

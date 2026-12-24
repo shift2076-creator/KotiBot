@@ -212,20 +212,17 @@
   function current(books) {
     const { el, control, loop, paged } = parts();
     const book = books[index];
-    // The same row as Arcade's: cover, name and line, then the circle buttons under them.
-    const row = el("div", "dashboard-home-current-row");
-    const main = el("div", "dashboard-home-nowplaying-main");
-    const controls = el("div", "dashboard-home-nowplaying-controls");
     const read = link(control("a", "book-open", "Read", "is-primary"), bookUrl(book));
     const remove = control("button", "xmark", "Remove");
 
     remove.addEventListener("click", () => act(book, "remove", remove));
-    controls.append(read, remove);
-    main.appendChild(el("div", "dashboard-home-library-name", book.title));
-    main.appendChild(el("div", "dashboard-home-nowplaying-meta",
-      [book.author, String(book.format || "").toUpperCase()].filter(Boolean).join(" · ")));
-    main.appendChild(controls);
-    row.append(art(book, "dashboard-home-nowplaying-poster"), main);
+
+    const row = window.dashboardNowPlaying({
+      art: art(book, "dashboard-home-nowplaying-poster"), thumb: "left", title: book.title,
+      body: [el("div", "dashboard-home-nowplaying-meta",
+        [book.author, String(book.format || "").toUpperCase()].filter(Boolean).join(" · "))],
+      controls: [read, remove]
+    }).root;
 
     const turn = delta => {
       index = loop(index + delta, books.length);

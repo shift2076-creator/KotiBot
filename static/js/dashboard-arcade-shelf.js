@@ -150,18 +150,12 @@
   // The title row says "Arcade" like every other card; the game sits under it: cover, name, console, Play.
   function current(game) {
     const { el, control } = parts();
-    const wrap = el("div", "dashboard-home-current-row");
-    const main = el("div", "dashboard-home-nowplaying-main");
-    const controls = el("div", "dashboard-home-nowplaying-controls");
     const play = link(control("a", "play", "Play", "is-primary"), gameUrl(game));
 
-    controls.appendChild(play);
-    main.appendChild(el("div", "dashboard-home-arcade-name", game.title));
-    main.appendChild(el("div", "dashboard-home-nowplaying-meta", String(game.platform || "")));
-    main.appendChild(controls);
-    wrap.append(art(game), main);
-
-    return wrap;
+    return window.dashboardNowPlaying({
+      art: art(game), thumb: "left", title: game.title,
+      body: [el("div", "dashboard-home-nowplaying-meta", String(game.platform || ""))], controls: [play]
+    }).root;
   }
 
   function render(section) {

@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const { test } = require('node:test');
 
 const read = name => fs.readFileSync(path.resolve(__dirname, '../../..', 'static/js', name), 'utf8');
-const scripts = ['dashboard-service-links.js', 'dashboard-card-search.js', 'dashboard-home-prefs.js', 'dashboard-row.js', 'dashboard-card-header.js', 'dashboard-media-shelf.js',
+const scripts = ['dashboard-service-links.js', 'dashboard-card-search.js', 'dashboard-home-prefs.js', 'dashboard-row.js', 'dashboard-card-header.js', 'dashboard-nowplaying.js', 'dashboard-media-shelf.js',
   'dashboard-steam-shelf.js'].map(read);
 
 class FakeNode {
@@ -67,7 +67,7 @@ test('the title row says Steam; under it the latest game with its time and Play'
   await page.sync();
   assert.equal(page.section.hidden, false);
   assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title')[0]), 'Steam');
-  assert.equal(text(all(page.section, 'dashboard-home-arcade-name')[0]), "Baldur's Gate 3");
+  assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title').at(-1)), "Baldur's Gate 3");
   assert.equal(text(all(page.section, 'dashboard-home-nowplaying-meta')[0]), '12 h in the last 2 weeks');
   assert.equal(button(page.section, 'Play').href, 'steam://rungameid/1086940');
   assert.equal(button(page.section, 'Store'), undefined);

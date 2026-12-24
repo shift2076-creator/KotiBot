@@ -111,3 +111,23 @@ test('card header template gives every card the same title row', () => {
   assert.match(html, /^<div class="dashboard-home-nowplaying-head r">/);
   assert.match(html, /<div class="dashboard-home-nowplaying-brand"><i><\/i><h2 class="dashboard-home-nowplaying-title">Smart Home<\/h2><\/div><button><\/button>/);
 });
+
+test('now playing template puts the cover on the side the card asks for', () => {
+  const node = tag => ({ tag, className: '', textContent: '', children: [], appendChild(item) { this.children.push(item); } });
+  const context = { window: {}, document: { createElement: node } };
+  require('node:vm').runInNewContext(require('node:fs').readFileSync(
+    require('node:path').resolve(__dirname, '../../..', 'static/js/dashboard-nowplaying.js'), 'utf8'), context);
+  const art = node('img'), meta = node('div'), play = node('a');
+
+  const right = context.window.dashboardNowPlaying({ art, title: 'Film', after: '1927', body: [meta], controls: [play] });
+  assert.equal(right.root.className, 'dashboard-home-nowplaying');
+  assert.deepEqual(right.root.children, [right.main, art]);
+  assert.deepEqual(right.line.children.map(item => item.textContent), ['Film', '1927']);
+  assert.equal(right.main.children[0], right.line);
+  assert.equal(right.main.children[1], meta);
+  assert.deepEqual(right.main.children[2].children, [play]);
+
+  const left = context.window.dashboardNowPlaying({ art, thumb: 'left', title: 'Game' });
+  assert.equal(left.root.className, 'dashboard-home-nowplaying is-thumb-left');
+  assert.deepEqual(left.root.children, [art, left.main]);
+});

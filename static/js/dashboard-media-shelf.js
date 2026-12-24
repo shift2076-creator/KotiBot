@@ -198,19 +198,11 @@
   // The title being watched: name, overview, progress and buttons, with its cover on the right.
   function tile(section, item) {
     const href = detailsUrl(item.id);
-    const main = el("div", "dashboard-home-nowplaying-main");
-    const line = el("div", "dashboard-home-nowplaying-line");
     const afterTitle = item.year ? String(item.year) : item.subtitle;
-
-    // The film's own name sits one line below the card title, at the same size.
-    line.appendChild(el("div", "dashboard-home-nowplaying-title", item.title));
-
-    if (afterTitle) line.appendChild(el("span", "dashboard-home-nowplaying-year", afterTitle));
-
-    main.appendChild(line);
+    const body = [];
 
     if (item.overview) {
-      main.appendChild(el("p", "dashboard-home-nowplaying-overview", item.overview));
+      body.push(el("p", "dashboard-home-nowplaying-overview", item.overview));
     }
 
     // Length, then how far along they are as a thin bar (where the time left used to be).
@@ -229,9 +221,8 @@
     played.setAttribute("aria-label", `${item.title} progress`);
     played.appendChild(playedFill);
     meta.appendChild(played);
-    main.appendChild(meta);
+    body.push(meta);
 
-    const controls = el("div", "dashboard-home-nowplaying-controls");
     const resume = control(href ? "a" : "button", "play", "Resume", "is-primary");
 
     if (href) {
@@ -258,14 +249,9 @@
       postReset(item.id).then(() => refreshNow(section));
     });
 
-    controls.append(resume, restart, remove);
-    main.appendChild(controls);
-
-    const wrap = el("div", "dashboard-home-nowplaying");
-    const art = poster(item);
-    wrap.append(main, art);
-
-    return wrap;
+    return window.dashboardNowPlaying({
+      art: poster(item), title: item.title, after: afterTitle, body, controls: [resume, restart, remove]
+    }).root;
   }
 
   // A position carried round either end of a list of this many.

@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const { test } = require('node:test');
 
 const read = name => fs.readFileSync(path.resolve(__dirname, '../../..', 'static/js', name), 'utf8');
-const scripts = ['dashboard-service-links.js', 'dashboard-card-search.js', 'dashboard-home-prefs.js', 'dashboard-row.js', 'dashboard-card-header.js', 'dashboard-media-shelf.js',
+const scripts = ['dashboard-service-links.js', 'dashboard-card-search.js', 'dashboard-home-prefs.js', 'dashboard-row.js', 'dashboard-card-header.js', 'dashboard-nowplaying.js', 'dashboard-media-shelf.js',
   'dashboard-library-shelf.js'].map(read);
 
 let bodyWidth = 0;
@@ -72,7 +72,7 @@ test('shows the current book and new covers, with no label or count', async () =
   const page = fixture([card()]);
   await page.sync();
   assert.equal(page.section.hidden, false);
-  assert.equal(text(all(page.section, 'dashboard-home-library-name')[0]), 'Dracula');
+  assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title').at(-1)), 'Dracula');
   assert.equal(button(page.section, 'Read').href, 'https://library.kotibot.lan/read/1/epub');
   assert.equal(all(page.section, 'dashboard-home-library-cover')[0].href, 'https://library.kotibot.lan/read/7/epub');
   assert.doesNotMatch(text(page.section), /\d+ books|Just added/);
@@ -81,7 +81,7 @@ test('shows the current book and new covers, with no label or count', async () =
 test('the side chevrons loop through the Reading shelf', async () => {
   const page = fixture([card()]);
   await page.sync();
-  const title = () => text(all(page.section, 'dashboard-home-library-name')[0]);
+  const title = () => text(all(page.section, 'dashboard-home-nowplaying-title').at(-1));
   const chevrons = () => all(page.section, 'dashboard-home-pager');
   assert.equal(chevrons().length, 2);
   chevrons()[0].listeners.click();
@@ -121,16 +121,16 @@ test('Remove posts for that book and reloads the card; there is no Finished butt
   await page.settle();
   await page.settle();
   assert.ok(page.calls.includes('POST /api/shelves/calibre/books/1/remove'));
-  assert.equal(text(all(page.section, 'dashboard-home-library-name')[0]), 'Emma');
+  assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title').at(-1)), 'Emma');
 });
 
 test('the current book is laid out like Arcade: row, poster, main with name, line and buttons Read and Remove', async () => {
   const page = fixture([card()]);
   await page.sync();
-  const [row] = all(page.section, 'dashboard-home-current-row');
+  const [row] = all(page.section, 'dashboard-home-nowplaying');
   assert.deepEqual(row.children.map(n => n.className.split(' ')[0]), ['dashboard-home-nowplaying-poster', 'dashboard-home-nowplaying-main']);
   assert.deepEqual(row.children[1].children.map(n => n.className.split(' ')[0]),
-    ['dashboard-home-library-name', 'dashboard-home-nowplaying-meta', 'dashboard-home-nowplaying-controls']);
+    ['dashboard-home-nowplaying-line', 'dashboard-home-nowplaying-meta', 'dashboard-home-nowplaying-controls']);
   assert.deepEqual(all(row, 'dashboard-home-light-btn').map(text), ['Read', 'Remove']);
 });
 
@@ -171,7 +171,7 @@ test('no matches and a failed search each say so; closing brings the card back',
   assert.equal(message(page.section), 'Search is unavailable');
   openSearch(page.section);
   assert.equal(all(page.section, 'dashboard-home-library-results').length, 0);
-  assert.equal(text(all(page.section, 'dashboard-home-library-name')[0]), 'Dracula');
+  assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title').at(-1)), 'Dracula');
 });
 
 test('typing while a search is running sends only the latest text afterwards', async () => {
@@ -210,7 +210,7 @@ test('opening a new cover adds it to Reading and shows it as the current book', 
   all(page.section, 'dashboard-home-library-cover')[0].listeners.click();
   for (let turn = 0; turn < 4; turn += 1) await page.settle();
   assert.ok(page.calls.includes('POST /api/shelves/calibre/books/7/reading'));
-  assert.equal(text(all(page.section, 'dashboard-home-library-name')[0]), 'Walden');
+  assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title').at(-1)), 'Walden');
 });
 
 test('the title row is first and says Library, with the search; covers are never inside it', async () => {
@@ -223,14 +223,14 @@ test('the title row is first and says Library, with the search; covers are never
   assert.equal(all(head, 'card-tool').length > 0, true);
   assert.equal(all(page.section, 'dashboard-home-nowplaying-head').length, 1);
   assert.equal(all(head, 'dashboard-home-nowplaying-poster').length, 0);
-  assert.deepEqual(all(page.section, 'dashboard-home-library-name').map(text), ['Dracula']);
+  assert.deepEqual(all(page.section, 'dashboard-home-nowplaying-title').map(text).slice(1), ['Dracula']);
   assert.equal(all(page.section, 'dashboard-home-recent')[0].attrs['aria-label'], 'Recently added');
 });
 
 test('with no new books there is no Recently added section', async () => {
   const page = fixture([card({ added: [] })]);
   await page.sync();
-  assert.deepEqual(all(page.section, 'dashboard-home-library-name').map(text), ['Dracula']);
+  assert.deepEqual(all(page.section, 'dashboard-home-nowplaying-title').map(text).slice(1), ['Dracula']);
   assert.equal(all(page.section, 'dashboard-home-recent').length, 0);
 });
 
