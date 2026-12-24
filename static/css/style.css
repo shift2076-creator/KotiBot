@@ -9402,5 +9402,8 @@ html body #clientCards#clientCards .smart-zones .room-control-row > .card .card-
   padding: 0;
 }
 
-html body #clientCards#clientCards .smart-zones .room-control-row > .card .tapo-device-power-controls { order: 0; }
-html body #clientCards#clientCards .smart-zones .room-control-row > .card .tapo-settings-open { order: 1; }
+/* No settings button on the card, for a zone or a device: both live on the Smart Home page. Hidden, not removed,
+   because the status updates read the device button's data. */
+html body #clientCards#clientCards .smart-zones :is(.tapo-settings-open, .room-light-settings, [data-dashboard-action="open-dashboard-client-settings"]) {
+  display: none !important;
+}

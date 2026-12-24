@@ -143,7 +143,7 @@
 
     if (actions.__smartMarkup !== `${zonePinned}${markup}`) {
       actions.innerHTML = markup;
-      // An unpinned zone keeps its menu, which is where it gets pinned, but no power controls.
+      // An unpinned zone gets no power controls here.
       if (!zonePinned) actions.querySelectorAll(".tapo-scheme-button-row, .room-light-power").forEach(node => node.remove());
       actions.__smartMarkup = `${zonePinned}${markup}`;
     }
