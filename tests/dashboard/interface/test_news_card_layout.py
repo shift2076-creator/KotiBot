@@ -44,8 +44,9 @@ class NewsCardLayoutTests(unittest.TestCase):
         self.assertIn(".dashboard-home-pager:is(:hover, :focus-visible),", self.css)
         # The contents start and end where the strips do, shown or hidden.
         self.assertIn("inline-size: var(--pager-width);", pager)
-        inset = rule(self.css, ".dashboard-home .dashboard-home-news-section > :is(.dashboard-home-news-list, .dashboard-home-docs-grid)")
-        self.assertIn("margin-inline: calc(var(--pager-width) - var(--outer-space));", inset)
+        card = rule(self.css, ".dashboard-home .dashboard-home-media-section")
+        self.assertIn("--cover-inset: calc(var(--outer-space) * 1.1 + var(--pager-width));", card)
+        self.assertIn("padding-inline: var(--cover-inset);", card)
 
     def test_a_row_holds_exactly_two_title_lines_and_one_subtitle_line(self):
         self.assertIn("--news-row-size: calc((var(--dashboard-home-text-size) * var(--dashboard-home-text-line) * 3) + var(--news-gap) + 1rem + 2px);", self.css)

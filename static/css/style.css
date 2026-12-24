@@ -2833,20 +2833,15 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   text-decoration: none;
 }
 
-/* The bottom inset matches the title row's inset at the top (see the negative margin on it). */
 .dashboard-home .dashboard-home-news-section {
-  padding: calc(var(--outer-space) * 1.5);
-  padding-block-end: var(--outer-space);
-  gap: calc(var(--inner-space) * 1.4);
+  gap: var(--outer-space);
 }
 
 /*
- * Page chevrons for the News and Documents cards: a full-height strip down each
- * side of the contents. The contents start and end at the strips' inner edges,
- * whether or not a strip is showing.
+ * Row template: page chevrons, a full-height strip down each side of a card's contents. Their spacing is set once,
+ * on the card (.dashboard-home-media-section), whether or not a strip is showing.
  */
 .dashboard-home .dashboard-home-news-section:not([hidden]) {
-  --pager-width: calc(var(--inner-space) * 2.5);
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -2872,12 +2867,8 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   cursor: pointer;
 }
 
-.dashboard-home .dashboard-home-news-section > :is(.dashboard-home-news-list, .dashboard-home-docs-grid) {
-  margin-inline: calc(var(--pager-width) - var(--outer-space));
-}
-
-.dashboard-home .dashboard-home-pager.is-previous { inset-inline-start: calc(var(--outer-space) * -1); }
-.dashboard-home .dashboard-home-pager.is-next { inset-inline-end: calc(var(--outer-space) * -1); }
+.dashboard-home .dashboard-home-pager.is-previous { inset-inline-start: calc(var(--outer-space) * .5 - var(--cover-inset)); }
+.dashboard-home .dashboard-home-pager.is-next { inset-inline-end: calc(var(--outer-space) * .5 - var(--cover-inset)); }
 .dashboard-home .dashboard-home-pager[hidden] { display: none; }
 .dashboard-home .dashboard-home-pager .koti-icon { --icon-size: calc(1.25rem * var(--text-scale)); }
 
@@ -3636,11 +3627,12 @@ a.dashboard-home-media-link:focus-visible {
   padding-block-end: 0;
 }
 
-/* Cards with a cover (Theater, Library, Arcade) hold their contents in from the card edge by exactly what the
-   Feed and Documents cards do: half an outer space plus the page strips' width. Only the title row stays out at
-   the normal padding. */
-.dashboard-home .dashboard-home-media-section:not(.dashboard-home-news-section) {
-  --cover-inset: calc(var(--outer-space) * 1.1 + var(--inner-space) * 2.5);
+/* Row template: every card with page chevrons holds its contents in from the card edge by the same amount.
+   Only the title row stays out at the normal padding. */
+.dashboard-home .dashboard-home-media-section {
+  --pager-width: calc(var(--inner-space) * 2.5);
+  --cover-inset: calc(var(--outer-space) * 1.1 + var(--pager-width));
+  --head-inline: var(--cover-inset);
   padding-inline: var(--cover-inset);
 }
 
@@ -3869,9 +3861,6 @@ a.dashboard-home-media-link:focus-visible {
   background: var(--home-head-bg, var(--dashboard-footer-bg, var(--dashboard-aside-bg)));
   color: #fff;
 }
-
-.dashboard-home .dashboard-home-media-section:not(.dashboard-home-news-section) { --head-inline: var(--cover-inset); }
-.dashboard-home .dashboard-home-news-section { --head-inline: calc(var(--outer-space) * 1.5); --head-top: calc(var(--outer-space) * 1.5); }
 
 .dashboard-home .dashboard-home-light-section { --home-head-bg: hsl(from var(--yellow-5) h 17% 27%); }
 .dashboard-home [data-home-jukebox-shelf] { --home-head-bg: hsl(from var(--orange-5) h 17% 27%); }
@@ -7609,15 +7598,12 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   margin-block: calc(var(--inner-space) * 2) var(--inner-space);
 }
 
-/* The media cards: chevrons beside a row, or beside a block of cover rows. */
+/* Row template: chevrons beside one row, or beside a block of rows. */
 .dashboard-home-paged {
-  --pager-width: calc(var(--inner-space) * 2.5);
   position: relative;
 }
 
 .dashboard-home .dashboard-home-paged > .dashboard-home-pager { grid-area: auto; inset-block: 0; }
-.dashboard-home .dashboard-home-paged > .dashboard-home-pager.is-previous { inset-inline-start: calc(var(--outer-space) * .5 - var(--cover-inset)); }
-.dashboard-home .dashboard-home-paged > .dashboard-home-pager.is-next { inset-inline-end: calc(var(--outer-space) * .5 - var(--cover-inset)); }
 
 /* Everything on Home that is not a title or a hero value reads in one style: size, weight, colour, face, no shadow. */
 .dashboard-home {
