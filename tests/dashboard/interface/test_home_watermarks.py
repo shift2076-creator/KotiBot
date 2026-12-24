@@ -189,7 +189,7 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
         self.assertIn("border: 1px solid transparent;", brand[:brand.index("}")])
         self.assertIn("border-radius: var(--inner-radius);", brand[:brand.index("}")])
         self.assertIn("--dashboard-home-title-icon: calc(1.9rem * var(--text-scale));", self.css)
-        self.assertEqual(self.css.count("var(--dashboard-home-title-icon);"), 3)
+        self.assertEqual(self.css.count("var(--dashboard-home-title-icon);"), 6)
 
     def test_no_card_has_a_title_outside_it(self):
         self.assertNotIn("dashboard-home-block-title", self.render)

@@ -9256,10 +9256,10 @@ a:where(:not([class])):is(:hover, :focus-visible),
 }
 
 .smart-home-logo {
-  inline-size: var(--control-size);
-  block-size: var(--control-size);
-  flex: 0 0 var(--control-size);
-  background: url("../img/favicons/kotibot-smart-home.svg") center / 80% no-repeat;
+  inline-size: var(--dashboard-home-title-icon);
+  block-size: var(--dashboard-home-title-icon);
+  flex: 0 0 var(--dashboard-home-title-icon);
+  background: url("../img/favicons/kotibot-smart-home.svg") center / contain no-repeat;
 }
 
 .smart-home-picks {
