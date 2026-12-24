@@ -7900,18 +7900,6 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   object-fit: cover;
 }
 
-.dashboard-home .dashboard-home-album-name {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  overflow: hidden;
-  padding: calc(var(--inner-space) * 2) var(--inner-space) calc(var(--inner-space) * .6);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: #fff;
-  background: linear-gradient(transparent, rgb(0 0 0 / .65));
-}
-
 /* Settings, Weather: a room is on or off for the Weather card. */
 .environment-zone-list {
   display: flex;

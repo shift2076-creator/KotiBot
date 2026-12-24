@@ -57,14 +57,14 @@ async function shown(reply) {
 
 const headings = section => all(section, 'dashboard-home-library-name').map(text);
 
-test('one photo from this day is shown whole, with its album name and link', async () => {
+test('one photo from this day is shown whole, with its link and no label', async () => {
   const section = await shown(card([photo('p1')]));
   assert.equal(section.hidden, false);
   assert.deepEqual(headings(section), ['On this day']);
   assert.equal(all(section, 'is-thin').length, 1);
   const [tile] = all(section, 'dashboard-home-album-photo');
   assert.equal(tile.href, 'https://photos.kotibot.lan/photos/gallery/alb1/p1');
-  assert.equal(all(section, 'dashboard-home-album-name').map(text).join(), '2007 12 Xmas');
+  assert.equal(all(section, 'dashboard-home-album-name').length, 0, 'no labels on the photos');
 });
 
 test('three or more are fitted into three columns, in pages of up to six', async () => {

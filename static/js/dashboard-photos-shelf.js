@@ -124,9 +124,8 @@
   }
 
   // One photo that opens in Photos. `share` is its part of the column's height or the row's width.
-  function tile(item, share, named) {
-    const { el } = parts();
-    const anchor = link(el("a", "dashboard-home-album-photo"), target(item));
+  function tile(item, share) {
+    const anchor = link(parts().el("a", "dashboard-home-album-photo"), target(item));
     const year = String(item.takenAt || "").slice(0, 4);
     const words = [item.title, year && !String(item.title).startsWith(year) ? year : ""].filter(Boolean).join(" · ");
 
@@ -134,8 +133,6 @@
     anchor.title = words;
     anchor.setAttribute("aria-label", words || "Open photo");
     anchor.appendChild(picture(item));
-
-    if (named && item.title) anchor.appendChild(el("span", "dashboard-home-album-name", item.title));
 
     return anchor;
   }
@@ -166,7 +163,7 @@
     if (list.length < COLUMNS_FROM) {
       const thin = el("div", "dashboard-home-album-page is-thin");
 
-      list.forEach(item => thin.appendChild(tile(item, shape(item), true)));
+      list.forEach(item => thin.appendChild(tile(item, shape(item))));
 
       return thin;
     }
@@ -187,7 +184,7 @@
       const stack = el("div", "dashboard-home-album-column");
 
       places.filter(place => place.column === column)
-        .forEach(place => stack.appendChild(tile(place.item, place.share, true)));
+        .forEach(place => stack.appendChild(tile(place.item, place.share)));
       box.appendChild(stack);
     });
 
@@ -199,7 +196,7 @@
     const { el } = parts();
     const box = el("div", `dashboard-home-album-row${list.length < per ? " is-short" : ""}`);
 
-    list.forEach(item => box.appendChild(tile(item, shape(item), false)));
+    list.forEach(item => box.appendChild(tile(item, shape(item))));
 
     return box;
   }
