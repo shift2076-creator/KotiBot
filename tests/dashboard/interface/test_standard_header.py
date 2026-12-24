@@ -87,6 +87,7 @@ class StandardHeaderTests(unittest.TestCase):
         self.assertTrue(brand < search < nav)
         form = template[template.index('id="headerSearch"'):template.index("</form>", template.index('id="headerSearch"'))]
         # The magnifying glass, then one flat scope button (hard drive or globe and a tiny triangle), then the box.
+        self.assertNotIn("<a ", form)  # the magnifying glass is a picture, not a link
         self.assertTrue(form.index("dashboard-header-search-mark") < form.index("data-search-scope") < form.index("dashboard-header-search-input"))
         self.assertEqual(form.count('class="dashboard-header-scope"'), 1)
         self.assertIn("koti-fa-hard-drive", form)

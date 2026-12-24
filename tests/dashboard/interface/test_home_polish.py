@@ -36,7 +36,7 @@ class HomePolish(unittest.TestCase):
         self.assertIn("--blue-5: #3F6CB4;", CSS)
 
     def test_only_linked_card_titles_cast_a_shadow(self):
-        filtered = CSS[CSS.index("\n.dashboard-home-pager,\n.dashboard-header-search-mark,"):]
+        filtered = CSS[CSS.index("\n.dashboard-home-pager,\n.dashboard-header-scope,"):]
         filtered = filtered[:filtered.index("{")]
         self.assertIn("a.dashboard-home-nowplaying-brand,", filtered)
         self.assertNotIn("\n.dashboard-home-nowplaying-brand,", filtered)

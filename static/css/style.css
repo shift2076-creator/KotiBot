@@ -3048,7 +3048,7 @@ body[data-search-open] .dashboard-header-search {
   box-shadow: none;
 }
 
-.dashboard-header-search :is(.dashboard-header-search-input, .dashboard-header-scope, .dashboard-header-search-mark):focus-visible {
+.dashboard-header-search :is(.dashboard-header-search-input, .dashboard-header-scope):focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 1px;
 }
@@ -8300,7 +8300,6 @@ select.dashboard-home-cards-select.is-off {
 }
 
 .dashboard-home-pager,
-.dashboard-header-search-mark,
 .dashboard-header-scope,
 .dashboard-header-nav .smart-home-filter-btn,
 a.dashboard-home-nowplaying-brand,
@@ -8332,7 +8331,6 @@ a.dashboard-home-nowplaying-brand,
 :is(
   .ui-icon-circle.card-tool,
   .dashboard-home-pager,
-  .dashboard-header-search-mark,
   .dashboard-header-scope,
   .dashboard-header-nav .smart-home-filter-btn,
   a.dashboard-home-nowplaying-brand,
