@@ -11,28 +11,19 @@
     // The first entry showing.
     let start = 0;
 
-    function chevron(side, direction, label, step) {
-      const button = document.createElement("button");
-      const glyph = document.createElement("span");
-
-      button.className = `dashboard-home-pager is-${side}`;
-      button.type = "button";
-      button.hidden = true;
-      button.title = label;
-      button.setAttribute("aria-label", label);
-      glyph.className = `koti-icon koti-fa-chevron-${direction}`;
-      glyph.setAttribute("aria-hidden", "true");
-      button.appendChild(glyph);
-      button.addEventListener("click", () => {
+    function chevron(side, label, step) {
+      const button = window.dashboardRowTemplate.chevron(side, label, () => {
         start = Math.max(0, start + step * size());
         onTurn();
       });
 
+      button.hidden = true;
+
       return button;
     }
 
-    const previous = chevron("previous", "left", "Previous page", -1);
-    const next = chevron("next", "right", "Next page", 1);
+    const previous = chevron("previous", "Previous page", -1);
+    const next = chevron("next", "Next page", 1);
 
     return {
       attach(section) {

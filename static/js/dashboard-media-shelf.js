@@ -276,61 +276,8 @@
   // A position carried round either end of a list of this many.
   const loop = (position, count) => (count > 0 ? ((position % count) + count) % count : 0);
 
-  // The page chevrons of the Theater, Arcade, Jukebox and Library cards: one down each side, looping round at
-  // either end. None when there is only one page.
-  function chevrons(pages, [previous, next], turn) {
-    if (pages < 2) return [];
-
-    return [["previous", "left", previous, -1], ["next", "right", next, 1]].map(([side, name, label, delta]) => {
-      const button = el("button", `dashboard-home-pager is-${side}`);
-
-      button.type = "button";
-      button.title = label;
-      button.setAttribute("aria-label", label);
-      button.appendChild(icon(`chevron-${name}`));
-      button.addEventListener("click", () => turn(delta));
-
-      return button;
-    });
-  }
-
-  // A row of a card with its own chevrons beside it.
-  function paged(row, pages, labels, turn) {
-    const box = el("div", "dashboard-home-paged");
-
-    box.append(row, ...chevrons(pages, labels, turn));
-
-    return box;
-  }
-
-  // Covers in as many rows as asked for. A single short row sits in the middle; in a taller block the last row
-  // is padded with blanks so its covers stay in line with the ones above.
-  function coverRows({ list, page, per: count, rows, rowClass, itemClass, tile: draw }) {
-    const shown = list.slice(page * count * rows, (page + 1) * count * rows);
-    const lines = [];
-
-    for (let at = 0; at < shown.length; at += count) {
-      const line = shown.slice(at, at + count);
-      const box = el("div", `${rowClass}${shown.length < count ? " is-short" : ""}`);
-
-      box.style.setProperty("--cover-count", String(count));
-      line.forEach(item => box.appendChild(draw(item)));
-
-      for (let n = line.length; shown.length > count && n < count; n += 1) {
-        box.appendChild(el("span", `${itemClass} is-blank`));
-      }
-
-      lines.push(box);
-    }
-
-    if (lines.length === 1) return lines[0];
-
-    const stack = el("div", "dashboard-home-rows");
-
-    stack.append(...lines);
-
-    return stack;
-  }
+  // Rows, columns and page chevrons come from the row template (dashboard-row.js).
+  const { paged, grid: coverRows } = window.dashboardRowTemplate;
 
   function addedBlock(content) {
     const block = el("div", "dashboard-home-library-added dashboard-home-recent");

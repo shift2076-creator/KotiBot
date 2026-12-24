@@ -3109,22 +3109,29 @@ body[data-search-open] .dashboard-header-search {
   filter: brightness(0);
 }
 
+/* Row template: fixed-size cells in as many columns as fit and --cell-rows rows; the card sets the sizes. */
+.dashboard-home-row-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--cell-width));
+  grid-auto-rows: var(--cell-height);
+  justify-content: space-between;
+  align-content: start;
+  block-size: calc(var(--cell-height) * var(--cell-rows));
+  overflow: hidden;
+}
+
 .dashboard-home-docs-grid {
   --docs-tile-width: calc(var(--control-size) * 2);
   /* Icon, two name lines, the padding and the gap between them, and the border: less clips the second line. */
   --docs-tile-height: calc(var(--control-size) + 2.6em + (var(--inner-space) * 2.7) + 2px);
-  display: grid;
-  grid-template-columns: repeat(auto-fill, var(--docs-tile-width));
-  grid-auto-rows: var(--docs-tile-height);
-  justify-content: space-between;
-  align-content: start;
+  --cell-width: var(--docs-tile-width);
+  --cell-height: var(--docs-tile-height);
+  --cell-rows: var(--docs-rows, 2);
   gap: 0 calc(var(--inner-space) * .5);
-  block-size: calc(var(--docs-tile-height) * var(--docs-rows, 2));
   /* Room above the first row for a lifted tile, outside the two rows the height counts. */
   box-sizing: content-box;
   padding-block-start: .25rem;
   margin-block-start: -.25rem;
-  overflow: hidden;
 }
 
 @container home-docs (width < 28rem) {
@@ -7132,7 +7139,7 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
 }
 
 /* The newly added covers are the same height as every other cover on Home; they spread across the row. */
-.dashboard-home-library-covers {
+.dashboard-home-row {
   display: flex;
   justify-content: space-between;
   gap: var(--inner-space);
@@ -7144,7 +7151,7 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   gap: var(--inner-space);
 }
 
-.dashboard-home-library-covers.is-short {
+.dashboard-home-row.is-short {
   justify-content: center;
   gap: var(--outer-space);
 }
@@ -7646,17 +7653,6 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 }
 
 /* Jukebox: what was played lately, with the name and artist under each cover, then the newest albums. */
-.dashboard-home-jukebox-row {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--inner-space);
-}
-
-.dashboard-home-jukebox-row.is-short {
-  justify-content: center;
-  gap: var(--outer-space);
-}
-
 .dashboard-home-jukebox-item {
   display: flex;
   flex: 0 1 var(--dashboard-home-cover-height);

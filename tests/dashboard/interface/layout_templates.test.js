@@ -62,3 +62,31 @@ test('cells may narrow to stay on one line', () => {
   assert.equal(result.cell, 75);
   assert.ok(result.width <= 312);
 });
+
+test('row template builds a page in aligned columns with chevrons', () => {
+  const node = tag => ({
+    tag, className: '', children: [], listeners: {}, style: { setProperty() {} },
+    append(...items) { this.children.push(...items); }, appendChild(item) { this.children.push(item); },
+    setAttribute() {}, addEventListener(type, run) { this.listeners[type] = run; }
+  });
+  const context = { window: {}, document: { createElement: node } };
+  require('node:vm').runInNewContext(require('node:fs').readFileSync(
+    require('node:path').resolve(__dirname, '../../..', 'static/js/dashboard-row.js'), 'utf8'), context);
+  const { grid, paged } = context.window.dashboardRowTemplate;
+  const tile = () => node('a');
+
+  // Seven where five fit: the second row lines up under the columns, padded with blanks.
+  const stack = grid({ list: [1, 2, 3, 4, 5, 6, 7], page: 0, per: 5, rows: 2, rowClass: 'r', itemClass: 'i', tile });
+  assert.equal(stack.children.length, 2);
+  assert.equal(stack.children[1].children.length, 5);
+  assert.equal(stack.children[1].children.filter(c => c.className === 'i is-blank').length, 3);
+
+  const turns = [];
+  const box = paged(node('div'), 2, ['Back', 'On'], delta => turns.push(delta));
+  assert.deepEqual(box.children.slice(1).map(c => c.className),
+    ['dashboard-home-pager is-previous', 'dashboard-home-pager is-next']);
+  box.children[1].listeners.click();
+  box.children[2].listeners.click();
+  assert.deepEqual(turns, [-1, 1]);
+  assert.equal(paged(node('div'), 1, ['Back', 'On'], () => {}).children.length, 1);
+});

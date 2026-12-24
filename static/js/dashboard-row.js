@@ -1,5 +1,6 @@
-// Row layout template: cells side by side, centred. When they do not fit they wrap into rows of even length
-// (six make three and three). It only places cells: which cards use it, and when, is theirs to decide.
+// Row layout templates: which cards use one, and when, is theirs to decide.
+// dashboardRow places cells side by side, centred, wrapping into rows of even length (six make three and three).
+// dashboardRowTemplate builds a card's paged rows and columns, chevrons included.
 (function () {
   // width/height: one cell. min: how narrow a cell may get to stay on its line (width by default). gap:
   // between cells. lineGap: between rows. max: the width available. Returns each cell's [x, y], the cell width used, the
@@ -26,4 +27,71 @@
   }
 
   window.dashboardRow = row;
+
+  // A card's contents in rows and aligned columns, a page at a time, with a chevron down each side. The template
+  // owns the chevrons and, in style.css ("Row template"), their spacing; a card says what goes in a page.
+  function chevron(side, label, press) {
+    const button = document.createElement("button");
+    const glyph = document.createElement("span");
+
+    button.className = `dashboard-home-pager is-${side}`;
+    button.type = "button";
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    glyph.className = `koti-icon koti-fa-chevron-${side === "previous" ? "left" : "right"}`;
+    glyph.setAttribute("aria-hidden", "true");
+    button.appendChild(glyph);
+    button.addEventListener("click", press);
+
+    return button;
+  }
+
+  // Contents with their chevrons beside them, looping round at either end. None when there is only one page.
+  function paged(content, pages, [previous, next], turn) {
+    const box = document.createElement("div");
+
+    box.className = "dashboard-home-paged";
+    box.append(content, ...(pages < 2 ? [] : [
+      chevron("previous", previous, () => turn(-1)),
+      chevron("next", next, () => turn(1))
+    ]));
+
+    return box;
+  }
+
+  // One page of a list, in as many rows as asked for. A single short row sits in the middle; in a taller block
+  // the last row is padded with blanks so its cells stay in line with the ones above.
+  function grid({ list, page, per, rows, rowClass, itemClass, tile }) {
+    const shown = list.slice(page * per * rows, (page + 1) * per * rows);
+    const lines = [];
+
+    for (let at = 0; at < shown.length; at += per) {
+      const line = shown.slice(at, at + per);
+      const box = document.createElement("div");
+
+      box.className = `dashboard-home-row ${rowClass}${shown.length < per ? " is-short" : ""}`;
+      box.style.setProperty("--cover-count", String(per));
+      line.forEach(item => box.appendChild(tile(item)));
+
+      for (let n = line.length; shown.length > per && n < per; n += 1) {
+        const blank = document.createElement("span");
+
+        blank.className = `${itemClass} is-blank`;
+        box.appendChild(blank);
+      }
+
+      lines.push(box);
+    }
+
+    if (lines.length === 1) return lines[0];
+
+    const stack = document.createElement("div");
+
+    stack.className = "dashboard-home-rows";
+    stack.append(...lines);
+
+    return stack;
+  }
+
+  window.dashboardRowTemplate = { chevron, paged, grid };
 })();

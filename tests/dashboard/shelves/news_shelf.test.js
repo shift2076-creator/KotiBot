@@ -11,6 +11,8 @@ const source = fs.readFileSync(
 
 const cardPager = fs.readFileSync(
   path.resolve(__dirname, '../../..', 'static/js/dashboard-card-pager.js'), 'utf8');
+const rowTemplate = fs.readFileSync(
+  path.resolve(__dirname, '../../..', 'static/js/dashboard-row.js'), 'utf8');
 
 const cardSearch = fs.readFileSync(
   path.resolve(__dirname, '../../..', 'static/js/dashboard-card-search.js'), 'utf8');
@@ -84,6 +86,7 @@ async function run(items, { routes, extra = {}, timers, bootstrap, early, pageRo
   };
   vm.createContext(ctx);
   vm.runInContext(cardSearch, ctx);
+  vm.runInContext(rowTemplate, ctx);
   vm.runInContext(cardPager, ctx);
   vm.runInContext(source, ctx);
   window.syncDashboardHomeNewsShelf(home);

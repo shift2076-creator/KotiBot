@@ -322,7 +322,7 @@
   }
 
   function build(section) {
-    const list = el("div", "dashboard-home-docs-grid");
+    const list = el("div", "dashboard-home-row-grid dashboard-home-docs-grid");
     // The Documents icon (the one the footer uses), linking to Paperless.
     const head = el("div", "dashboard-home-nowplaying-head");
     const brand = el("a", "dashboard-home-nowplaying-brand");
