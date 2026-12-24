@@ -98,17 +98,11 @@
   const MARKS = ["gamepad", "coins", "dice", "puzzle-piece", "trophy", "ghost", "robot", "hat-wizard"];
 
   function head(title) {
-    const { el, icon } = parts();
-    const row = el("div", "dashboard-home-nowplaying-head");
-    const brand = link(el("a", "dashboard-home-nowplaying-brand"), arcadeUrl("/"));
+    const { row, brand } = window.dashboardCardHeader({ title, icon: "koti-icon-joystick", linked: true });
 
+    link(brand, arcadeUrl("/"));
     brand.title = "Open Arcade";
     brand.setAttribute("aria-label", "Open Arcade");
-    const glyph = el("span", "koti-icon koti-icon-joystick dashboard-home-mode-icon");
-    glyph.setAttribute("aria-hidden", "true");
-    brand.appendChild(glyph);
-    brand.appendChild(el("h2", "dashboard-home-nowplaying-title", title));
-    row.appendChild(brand);
     search = search || window.createDashboardShelfSearch({
       label: "Search games", hint: "Type a game name", url: `${API}/search`, result: found, redraw: refresh
     });

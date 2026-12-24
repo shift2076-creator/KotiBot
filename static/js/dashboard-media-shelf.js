@@ -149,10 +149,7 @@
 
   // The title row: icon, "Theater", then the card's buttons.
   function head() {
-    const row = el("div", "dashboard-home-nowplaying-head");
-    const brand = el("a", "dashboard-home-nowplaying-brand");
-
-    brand.appendChild(icon("clapperboard", "dashboard-home-mode-icon"));
+    const { row, brand } = window.dashboardCardHeader({ title: "Theater", icon: "koti-fa-clapperboard", linked: true });
     // The title opens KotiBot's own Theater page (dashboard-theater-page.js); its covers open Jellyfin.
     brand.href = "#theater";
     brand.title = "Open Theater";
@@ -161,8 +158,6 @@
       event.preventDefault();
       if (typeof window.showTheaterPage === "function") window.showTheaterPage();
     });
-    brand.appendChild(el("h2", "dashboard-home-nowplaying-title", "Theater"));
-    row.appendChild(brand);
     search = search || window.createDashboardShelfSearch({
       label: "Search films and shows", hint: "Type a title", url: "/api/shelves/jellyfin/search",
       result: found, redraw: refresh

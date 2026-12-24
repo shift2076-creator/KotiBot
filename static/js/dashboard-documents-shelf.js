@@ -324,16 +324,11 @@
   function build(section) {
     const list = el("div", "dashboard-home-row-grid dashboard-home-docs-grid");
     // The Documents icon (the one the footer uses), linking to Paperless.
-    const head = el("div", "dashboard-home-nowplaying-head");
-    const brand = el("a", "dashboard-home-nowplaying-brand");
-
-    brand.appendChild(icon("file-lines", "dashboard-home-mode-icon"));
+    const { row: head, brand } = window.dashboardCardHeader({ title: "Documents", icon: "koti-fa-file-lines", linked: true });
     brand.href = paperlessUrl("/documents");
     brand.target = "_blank";
     brand.rel = "noopener noreferrer";
     brand.title = "Open Paperless";
-    brand.appendChild(el("h2", "dashboard-home-nowplaying-title", "Documents"));
-    head.appendChild(brand);
     search = search || window.createDashboardCardSearch({ label: "Search documents", onInput: changeQuery });
     // Search, and the three dots whose menu picks the rows.
     if (window.attachDashboardCardTools) window.attachDashboardCardTools("documents", head, search, rowsShown);

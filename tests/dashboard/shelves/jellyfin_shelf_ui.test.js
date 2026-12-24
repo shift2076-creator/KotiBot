@@ -10,6 +10,8 @@ const source = fs.readFileSync(
   path.resolve(__dirname, '../../..', 'static/js/dashboard-media-shelf.js'),
   'utf8'
 );
+const headerTemplate = fs.readFileSync(
+  path.resolve(__dirname, '../../..', 'static/js/dashboard-card-header.js'), 'utf8');
 const rowTemplate = fs.readFileSync(
   path.resolve(__dirname, '../../..', 'static/js/dashboard-row.js'), 'utf8');
 const links = fs.readFileSync(
@@ -72,6 +74,7 @@ function fixture(replies, hostname = '192.168.4.90') {
   vm.createContext(context);
   vm.runInContext(links, context);
   vm.runInContext(tools, context);
+  vm.runInContext(headerTemplate, context);
   vm.runInContext(rowTemplate, context);
   vm.runInContext(source, context);
   const settle = () => new Promise(resolve => setImmediate(resolve));

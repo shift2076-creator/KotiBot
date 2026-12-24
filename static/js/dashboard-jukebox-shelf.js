@@ -77,17 +77,11 @@
   }
 
   function head() {
-    const { el, icon } = parts();
-    const row = el("div", "dashboard-home-nowplaying-head");
-    const brand = link(el("a", "dashboard-home-nowplaying-brand"), musicUrl("/music/"));
+    const { row, brand } = window.dashboardCardHeader({ title: "Jukebox", icon: "koti-fa-itunes-note", linked: true });
 
+    link(brand, musicUrl("/music/"));
     brand.title = "Open Jukebox";
     brand.setAttribute("aria-label", "Open Jukebox");
-    const glyph = el("span", "koti-icon koti-fa-itunes-note dashboard-home-mode-icon");
-    glyph.setAttribute("aria-hidden", "true");
-    brand.appendChild(glyph);
-    brand.appendChild(el("h2", "dashboard-home-nowplaying-title", "Jukebox"));
-    row.appendChild(brand);
     search = search || window.createDashboardShelfSearch({
       label: "Search music", hint: "Type an album, song or artist", url: `${API}/search`,
       result: item => tile(item, true), redraw: refresh

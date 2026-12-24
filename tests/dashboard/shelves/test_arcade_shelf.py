@@ -522,7 +522,7 @@ class ArcadeTitleIconTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[3]
         css = (root / "static/css/kotibot-icons.css").read_text(encoding="utf-8")
         script = (root / "static/js/dashboard-arcade-shelf.js").read_text(encoding="utf-8")
-        self.assertIn('"koti-icon koti-icon-joystick dashboard-home-mode-icon"', script)
+        self.assertIn('icon: "koti-icon-joystick", linked: true', script)
         self.assertIn('.koti-icon-joystick { --koti-icon-url: url("../img/dashboard-icons/koti__joystick.svg"); }', css)
         self.assertTrue((root / "static/img/dashboard-icons/koti__joystick.svg").is_file())
         render = (root / "static/js/dashboard-render.js").read_text(encoding="utf-8")
@@ -537,7 +537,7 @@ class JukeboxIconTests(unittest.TestCase):
         self.render = self.read("static/js/dashboard-render.js")
 
     def test_the_jukebox_card_and_footer_use_the_music_notes(self):
-        self.assertIn('"koti-icon koti-fa-itunes-note dashboard-home-mode-icon"',
+        self.assertIn('icon: "koti-fa-itunes-note", linked: true',
                       self.read("static/js/dashboard-jukebox-shelf.js"))
         self.assertIn('{ label: "Jukebox", icon: "koti-fa-itunes-note",', self.render)
         self.assertIn('.koti-fa-itunes-note { --koti-icon-url: url("../img/dashboard-icons/fab__itunes-note.svg"); }',
@@ -554,7 +554,7 @@ class LibraryIconTests(unittest.TestCase):
 
     def test_the_card_is_a_building_and_the_footer_is_a_closed_book(self):
         script = self.read("static/js/dashboard-library-shelf.js")
-        self.assertIn('icon("landmark", "dashboard-home-mode-icon")', script)
+        self.assertIn('icon: "koti-fa-landmark", linked: true', script)
         self.assertNotIn("watermark", script)
         self.assertIn('control("a", "book-open", "Read", "is-primary")', script)
         self.assertIn('{ label: "Library", icon: "koti-fa-book",', self.render)

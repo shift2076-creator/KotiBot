@@ -118,15 +118,11 @@
 
   // The title row every card has: icon, "Library", search. It sits above the contents, never beside a cover.
   function head() {
-    const { el, icon } = parts();
-    const row = el("div", "dashboard-home-nowplaying-head");
-    const brand = link(el("a", "dashboard-home-nowplaying-brand"), libraryUrl("/"));
+    const { row, brand } = window.dashboardCardHeader({ title: "Library", icon: "koti-fa-landmark", linked: true });
 
+    link(brand, libraryUrl("/"));
     brand.title = "Open Library";
     brand.setAttribute("aria-label", "Open Library");
-    brand.appendChild(icon("landmark", "dashboard-home-mode-icon"));
-    brand.appendChild(el("h2", "dashboard-home-nowplaying-title", "Library"));
-    row.appendChild(brand);
     search = search || window.createDashboardCardSearch({
       label: "Search books", onInput: changeQuery, onSubmit: runSearch, onToggle: refresh
     });

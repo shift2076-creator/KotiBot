@@ -2740,10 +2740,11 @@ function dashboardHomeEnvironmentLoadingSection() {
 
   return `
     <div class="dashboard-home-card dashboard-home-environment-section"${aqiStyle}>
-      <span class="dashboard-home-environment-head">
-        <div role="button" tabindex="0" data-dashboard-action="show-environment-modal" aria-label="Open weather and conditions" class="dashboard-home-nowplaying-brand">${window.dashboardIconHtml("cloud", "dashboard-home-mode-icon")}<h2 class="dashboard-home-nowplaying-title">Weather</h2></div>
-        <button class="ui-icon-circle card-tool" type="button" data-dashboard-action="show-environment-settings" title="Weather settings" aria-label="Weather settings"><span class="koti-icon koti-fa-ellipsis-vertical"></span></button>
-      </span>
+      ${window.dashboardCardHeaderHtml({
+        title: "Weather", icon: window.dashboardIconHtml("cloud", "dashboard-home-mode-icon"), rowClass: "dashboard-home-environment-head",
+        brandAttributes: 'role="button" tabindex="0" data-dashboard-action="show-environment-modal" aria-label="Open weather and conditions" ',
+        tools: `<button class="ui-icon-circle card-tool" type="button" data-dashboard-action="show-environment-settings" title="Weather settings" aria-label="Weather settings"><span class="koti-icon koti-fa-ellipsis-vertical"></span></button>`
+      })}
       <span class="dashboard-home-environment-forecast">${forecast
         ? dashboardHomeEnvironmentEsc(forecastName ? `${forecastName}: ${forecast}` : forecast)
         : ""}</span>

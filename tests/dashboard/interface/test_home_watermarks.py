@@ -198,10 +198,9 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
         self.assertNotIn("dashboard-home-section-head", self.envjs)
 
     def test_cards_carry_their_title_inside_beside_the_circle(self):
-        self.assertIn('<h2 class="dashboard-home-nowplaying-title">Smart Home</h2>',
+        self.assertIn('title: "Smart Home"',
                       (ROOT / "static/js/dashboard-home-smart.js").read_text(encoding="utf-8"))
-        self.assertIn('el("h2", "dashboard-home-nowplaying-title", "Feed")', self.news)
-        self.assertIn("koti-fa-rss", self.news)
+        self.assertIn('window.dashboardCardHeader({ title: "Feed", icon: "koti-fa-rss" })', self.news)
 
     def test_home_hovers_share_the_footer_link_look(self):
         shared = self.css[self.css.index(":is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(\n  .dashboard-home-docs-tile:is(:hover"):]

@@ -13,6 +13,8 @@ const links = fs.readFileSync(
 
 const cardPager = fs.readFileSync(
   path.resolve(__dirname, '../../..', 'static/js/dashboard-card-pager.js'), 'utf8');
+const headerTemplate = fs.readFileSync(
+  path.resolve(__dirname, '../../..', 'static/js/dashboard-card-header.js'), 'utf8');
 const rowTemplate = fs.readFileSync(
   path.resolve(__dirname, '../../..', 'static/js/dashboard-row.js'), 'utf8');
 
@@ -79,6 +81,7 @@ async function run(items, { bootstrap, answer, early, hostname = 'kotibot.lan' }
   vm.createContext(ctx);
   vm.runInContext(links, ctx);
   vm.runInContext(cardSearch, ctx);
+  vm.runInContext(headerTemplate, ctx);
   vm.runInContext(rowTemplate, ctx);
   vm.runInContext(cardPager, ctx);
   vm.runInContext(source, ctx);

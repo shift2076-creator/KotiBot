@@ -16,8 +16,7 @@ def rule(selector):
 
 class EnvironmentTileLayout(unittest.TestCase):
     def test_the_title_is_the_shared_card_title_and_the_link(self):
-        self.assertIn('class="dashboard-home-nowplaying-brand">${window.dashboardIconHtml("cloud", "dashboard-home-mode-icon")}'
-                      '<h2 class="dashboard-home-nowplaying-title">Weather</h2>', JS)
+        self.assertIn('window.dashboardCardHeaderHtml({\n        title: "Weather", icon: window.dashboardIconHtml("cloud", "dashboard-home-mode-icon")', JS)
         self.assertIn("cursor: pointer;", rule(".dashboard-home-environment-head > .dashboard-home-nowplaying-brand"))
         self.assertNotIn("metric-hero", CSS.split(".dashboard-home-environment-metric {")[0])
 

@@ -16,6 +16,7 @@ function load(snapshot = {}) {
   const esc = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const ctx = { S: { environmentState: snapshot }, window: { esc, escAttr: esc, dashboardIconHtml: (name, cls) => `<i class="${cls}" data-icon="${name}"></i>` } };
   vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(root, 'static/js/dashboard-card-header.js'), 'utf8'), ctx);
   vm.runInContext(code, ctx);
   return ctx;
 }

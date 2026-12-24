@@ -90,3 +90,24 @@ test('row template builds a page in aligned columns with chevrons', () => {
   assert.deepEqual(turns, [-1, 1]);
   assert.equal(paged(node('div'), 1, ['Back', 'On'], () => {}).children.length, 1);
 });
+
+test('card header template gives every card the same title row', () => {
+  const node = tag => ({
+    tag, className: '', children: [], attributes: {},
+    appendChild(item) { this.children.push(item); }, setAttribute(name, value) { this.attributes[name] = value; }
+  });
+  const context = { window: {}, document: { createElement: node } };
+  require('node:vm').runInNewContext(require('node:fs').readFileSync(
+    require('node:path').resolve(__dirname, '../../..', 'static/js/dashboard-card-header.js'), 'utf8'), context);
+
+  const { row, brand } = context.window.dashboardCardHeader({ title: 'Arcade', icon: 'koti-icon-joystick', linked: true });
+  assert.equal(row.className, 'dashboard-home-nowplaying-head');
+  assert.equal(brand.tag, 'a');
+  assert.equal(brand.children[0].className, 'koti-icon koti-icon-joystick dashboard-home-mode-icon');
+  assert.equal(brand.children[1].textContent, 'Arcade');
+  assert.equal(context.window.dashboardCardHeader({ title: 'Feed', icon: 'x' }).brand.tag, 'div');
+
+  const html = context.window.dashboardCardHeaderHtml({ title: 'Smart Home', icon: '<i></i>', rowClass: 'r', tools: '<button></button>' });
+  assert.match(html, /^<div class="dashboard-home-nowplaying-head r">/);
+  assert.match(html, /<div class="dashboard-home-nowplaying-brand"><i><\/i><h2 class="dashboard-home-nowplaying-title">Smart Home<\/h2><\/div><button><\/button>/);
+});

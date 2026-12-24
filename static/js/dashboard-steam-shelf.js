@@ -90,14 +90,7 @@
   }
 
   function head() {
-    const { el } = parts();
-    const row = el("div", "dashboard-home-nowplaying-head");
-    const brand = el("div", "dashboard-home-nowplaying-brand");
-    const glyph = el("span", "koti-icon koti-fa-steam dashboard-home-mode-icon");
-
-    glyph.setAttribute("aria-hidden", "true");
-    brand.append(glyph, el("h2", "dashboard-home-nowplaying-title", "Steam"));
-    row.appendChild(brand);
+    const { row } = window.dashboardCardHeader({ title: "Steam", icon: "koti-fa-steam" });
     window.attachDashboardCardTools?.("steam", row, null);
 
     return row;
