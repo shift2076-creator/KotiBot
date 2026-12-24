@@ -8598,8 +8598,9 @@ body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-camera-r
   max-block-size: calc(var(--control-size) + var(--outer-space) * 2) !important;
 }
 
-body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(.dashboard-device-card, .cameracard) .card-title {
-  font-size: var(--dashboard-title-size);
+/* Device names on Home and every Smart Home page: standard size, bold. */
+body:is([data-dashboard-page="smarthome"], [data-dashboard-page="controls"], [data-dashboard-page="monitor"], [data-dashboard-page="sensors"], [data-dashboard-page="home"]) :is(.dashboard-device-card, .cameracard, .tapo-client-card, .matter-card, .tapo-camera-card) .card-title {
+  font-size: var(--dashboard-text-size);
   font-weight: 700;
 }
 
@@ -9403,8 +9404,3 @@ html body #clientCards#clientCards .smart-zones .room-control-row > .card .card-
 
 html body #clientCards#clientCards .smart-zones .room-control-row > .card .tapo-device-power-controls { order: 0; }
 html body #clientCards#clientCards .smart-zones .room-control-row > .card .tapo-settings-open { order: 1; }
-
-html body #clientCards#clientCards .smart-zones .room-control-row > .card .card-title {
-  font-size: var(--dashboard-text-size) !important;
-  font-weight: 700 !important;
-}
