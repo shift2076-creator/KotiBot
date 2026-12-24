@@ -8742,9 +8742,9 @@ body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#cl
 }
 
 /* The filter hides the other rows, and any zone left with nothing to show. */
-body[data-dashboard-page="smarthome"][data-smart-home-filter="monitor"] #clientCards .room-card-row:not(.room-camera-row),
-body[data-dashboard-page="smarthome"][data-smart-home-filter="controls"] #clientCards .room-card-row:not(.room-control-row),
-body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientCards .room-card-row:not(.room-sensor-row) {
+body[data-dashboard-page="smarthome"][data-dashboard-render][data-smart-home-filter="monitor"] #clientCards.room-dashboard .room-card-row:not(.room-camera-row),
+body[data-dashboard-page="smarthome"][data-dashboard-render][data-smart-home-filter="controls"] #clientCards.room-dashboard .room-card-row:not(.room-control-row),
+body[data-dashboard-page="smarthome"][data-dashboard-render][data-smart-home-filter="sensors"] #clientCards.room-dashboard .room-card-row:not(.room-sensor-row) {
   display: none !important;
 }
 
