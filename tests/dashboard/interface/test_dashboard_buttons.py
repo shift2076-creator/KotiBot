@@ -16,6 +16,11 @@ class DashboardButtonTests(unittest.TestCase):
     def test_the_smart_home_card_has_no_settings_buttons(self):
         self.assertIn('.smart-zones :is(.tapo-settings-open, .room-light-settings, [data-dashboard-action="open-dashboard-client-settings"]) {\n  display: none !important;', CSS)
 
+    def test_favourite_and_power_buttons_on_the_card_have_no_hover_fill_or_border(self):
+        body = re.search(r"\.smart-zones :is\(\.tapo-scheme-toggle, \.room-light-power[^{]*:is\(:hover[^{]*\{([^}]*)\}", CSS).group(1)
+        for line in ("background: none !important;", "border: 0 !important;", "box-shadow: none !important;"):
+            self.assertIn(line, body)
+
 
 if __name__ == "__main__":
     unittest.main()

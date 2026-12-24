@@ -8341,6 +8341,13 @@ a.dashboard-home-nowplaying-brand,
   filter: var(--link-lift-box-filter);
 }
 
+/* Favourite and power buttons on the card never take a fill or border, hovered or not. */
+html body #clientCards#clientCards .smart-zones :is(.tapo-scheme-toggle, .room-light-power, .tapo-power-toggle:not(.tapo-title-power)):is(:hover, :focus, :focus-visible, :active) {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
 /* The link lift (owner, 2026-12-23): the one hover motion for every link and link-like control. It rises as one
    piece, as if picked up, and settles back on leave. `translate` leaves any `transform` alone. A plain text link
    is inline, which cannot be translated, so it is offset instead. No lift on touch: a tap would leave it raised. */
