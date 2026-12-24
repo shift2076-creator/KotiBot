@@ -7016,8 +7016,8 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   .aside-link[data-aside="settings"] { --aside-circle-bg: transparent; --aside-circle-color: #fff; }
 
   /* Each tile is a smoke tint of its button's hue, as the card headers are, and carries the shadow; nothing
-     inside it has one. The Dashboard has no tile: its mark and name keep their own shadow and the mark is
-     larger. Settings is left to the header gear. */
+     inside it has one. The Dashboard has no tile: its mark and name keep their own shadow, and the two fit in a
+     tile's height. Settings is left to the header gear. */
   .dashboard-aside .aside-group .aside-link[data-aside] {
     background: var(--aside-tile-bg, transparent);
     color: var(--text);
@@ -7039,8 +7039,8 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
     filter: var(--link-text-filter);
   }
 
-  .aside-link[data-aside="home"] .aside-circle { inline-size: calc(5.125rem * var(--text-scale)); block-size: calc(5.125rem * var(--text-scale)); }
-  .aside-link[data-aside="home"] .aside-circle > .koti-icon.aside-home-icon { --icon-size: calc(5.125rem * var(--text-scale)); }
+  .aside-link[data-aside="home"] .aside-circle { inline-size: calc(3.75rem * var(--text-scale)); block-size: calc(3.75rem * var(--text-scale)); }
+  .aside-link[data-aside="home"] .aside-circle > .koti-icon.aside-home-icon { --icon-size: calc(3.75rem * var(--text-scale)); }
 
   .dashboard-aside .aside-group .aside-link[data-aside="settings"] {
     display: none;
