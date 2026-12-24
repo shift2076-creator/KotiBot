@@ -333,6 +333,11 @@ class JukeboxStyleTests(unittest.TestCase):
         self.assertIn(".dashboard-home-jukebox-name {\n  --dashboard-home-text-weight: 700;\n}", css)
         self.assertIn(".dashboard-home-row.is-short {\n  justify-content: center;", css)
 
+    def test_it_is_spaced_like_the_other_cards(self):
+        css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
+        self.assertIn(".dashboard-home-jukebox-name {\n  margin-block-start: calc(var(--inner-space) * .7);", css)
+        self.assertIn(".dashboard-home-nowplaying-head + .dashboard-home-paged {\n  margin-block-start: var(--outer-space);", css)
+
 
 if __name__ == "__main__":
     unittest.main()

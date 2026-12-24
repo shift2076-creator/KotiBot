@@ -7605,6 +7605,11 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 
 .dashboard-home .dashboard-home-paged > .dashboard-home-pager { grid-area: auto; inset-block: 0; }
 
+/* Row template: a first row under the title gets the room the "Recently added" band has above its covers. */
+.dashboard-home .dashboard-home-nowplaying-head + .dashboard-home-paged {
+  margin-block-start: var(--outer-space);
+}
+
 /* Everything on Home that is not a title or a hero value reads in one style: size, weight, colour, face, no shadow. */
 .dashboard-home {
   --dashboard-home-text-size: var(--dashboard-text-size);
@@ -7643,7 +7648,6 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   display: flex;
   flex: 0 1 var(--dashboard-home-cover-height);
   flex-direction: column;
-  gap: calc(var(--inner-space) * .4);
   min-inline-size: 0;
   color: var(--text);
   text-decoration: none;
@@ -7687,6 +7691,11 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 /* Bold through the shared text rule's own weight variable, which that rule's higher specificity still reads. */
 .dashboard-home-jukebox-name {
   --dashboard-home-text-weight: 700;
+}
+
+/* Labels spaced as the Documents tiles': room under the picture, none between the two lines. */
+.dashboard-home-jukebox-name {
+  margin-block-start: calc(var(--inner-space) * .7);
 }
 
 .dashboard-home-jukebox-item:is(:hover, :focus-visible) .dashboard-home-jukebox-name {
