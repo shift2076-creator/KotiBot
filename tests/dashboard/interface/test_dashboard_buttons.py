@@ -21,6 +21,10 @@ class DashboardButtonTests(unittest.TestCase):
         for line in ("background: none !important;", "border: 0 !important;", "box-shadow: none !important;"):
             self.assertIn(line, body)
 
+    def test_card_menu_search_and_zone_buttons_cast_at_rest(self):
+        self.assertIn(":where(.dashboard-home) .ui-icon-circle.card-tool,\n:where(.dashboard-home) .smart-home-pick-settings .koti-icon,", CSS)
+        self.assertIn(".dashboard-home .smart-home-pick-settings:hover .koti-icon,", CSS)
+
 
 if __name__ == "__main__":
     unittest.main()

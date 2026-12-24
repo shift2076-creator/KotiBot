@@ -8348,6 +8348,61 @@ html body #clientCards#clientCards .smart-zones :is(.tapo-scheme-toggle, .room-l
   box-shadow: none !important;
 }
 
+/* The rest of the Dashboard's buttons cast and lift like its links (owner, 2026-12-24): the card menu and search
+   buttons, the picker menus, and the zone's power and favourite buttons. :where keeps the hover rules stronger. */
+:where(.dashboard-home) .ui-icon-circle.card-tool,
+:where(.dashboard-home) .smart-home-pick-settings .koti-icon,
+:where(.dashboard-home) .smart-zones :is(.tapo-scheme-toggle, .room-light-power) {
+  filter: var(--link-text-filter);
+}
+
+.dashboard-home .smart-home-pick-settings .koti-icon,
+.dashboard-home .smart-zones :is(.tapo-scheme-toggle, .room-light-power) {
+  transition: translate .16s ease-out, filter .16s ease-out;
+}
+
+@media (hover: hover) {
+  .dashboard-home .smart-home-pick-settings:hover .koti-icon,
+  .dashboard-home .smart-zones :is(.tapo-scheme-toggle, .room-light-power):not(:disabled):hover {
+    translate: 0 -.25rem;
+  }
+}
+
+.dashboard-home .smart-home-pick-settings:focus-visible .koti-icon,
+.dashboard-home .smart-zones :is(.tapo-scheme-toggle, .room-light-power):focus-visible {
+  translate: 0 -.25rem;
+}
+
+.dashboard-home .smart-zones :is(.tapo-scheme-toggle, .room-light-power):is(:hover, :focus-visible) {
+  filter: var(--link-lift-text-filter);
+}
+
+/* A device's power button is a filled circle, so it takes the box shadow. */
+html body #clientCards#clientCards .smart-zones .status-area > .tapo-title-power {
+  box-shadow: var(--link-box-shadow) !important;
+  transition: translate .16s ease-out, box-shadow .16s ease-out;
+}
+
+@media (hover: hover) {
+  html body #clientCards#clientCards .smart-zones .status-area > .tapo-title-power:not(:disabled):hover {
+    translate: 0 -.25rem;
+    box-shadow: var(--link-lift-box-shadow) !important;
+  }
+}
+
+html body #clientCards#clientCards .smart-zones .status-area > .tapo-title-power:focus-visible {
+  translate: 0 -.25rem;
+  box-shadow: var(--link-lift-box-shadow) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-home .smart-home-pick-settings .koti-icon,
+  .dashboard-home .smart-zones :is(.tapo-scheme-toggle, .room-light-power),
+  html body #clientCards#clientCards .smart-zones .status-area > .tapo-title-power {
+    transition: none;
+  }
+}
+
 /* The link lift (owner, 2026-12-23): the one hover motion for every link and link-like control. It rises as one
    piece, as if picked up, and settles back on leave. `translate` leaves any `transform` alone. A plain text link
    is inline, which cannot be translated, so it is offset instead. No lift on touch: a tap would leave it raised. */
