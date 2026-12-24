@@ -102,11 +102,10 @@ test('wind shows from 15 mph and air quality above Good, exact or fuzzy', () => 
   }
 });
 
-test('all seven sit in three columns: weather, then Sun over Earth over Moon, then wind and air', () => {
+test('readings keep one order, ready for the templates to place', () => {
   const html = gaugesAt({ precip_chance_6h_percent: 50, wind_mph: 20 }, noon, { aqi: 80, label: 'Moderate' });
-  const columns = html.split('dashboard-home-environment-gauges-column ').slice(1).map(part => gauges(part.split('gauges-column')[0]));
-  assert.deepEqual(columns, [['outdoor', 'precip'], ['sun', 'cloud', 'moon'], ['wind', 'air_quality']]);
-  assert.ok(!gaugesAt({ wind_mph: 20 }, noon, { aqi: 80, label: 'Moderate' }).includes('gauges-column'));
+  assert.deepEqual(gauges(html), ['outdoor', 'precip', 'wind', 'air_quality', 'cloud', 'sun', 'moon']);
+  assert.ok(!html.includes('gauges-column'));
 });
 
 test('temperature and humidity share one reading, like a room, with the sky icon', () => {
@@ -335,7 +334,36 @@ test('the rooms and readings share one board, and at most six rooms show', () =>
   const names = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
   const html = load({ indoor: { devices: names.map(n => ({ name: n, zone_name: n, temperature_f: 70, humidity_percent: 40 })) } })
     .dashboardHomeEnvironmentLoadingSection();
-  assert.match(html, /environment-board">\s*<span class="dashboard-home-environment-rooms"[^>]*>[\s\S]*<span class="dashboard-home-environment-gauges">/);
+  assert.match(html, /environment-board">\s*<span class="dashboard-home-environment-rooms">[\s\S]*<span class="dashboard-home-environment-gauges">/);
   assert.equal([...html.matchAll(/environment-room" role="group"/g)].length, 6);
   assert.ok(!html.includes('title="G"'));
+});
+
+// The card's choice of template, with the real templates. Cells are 84 wide, 72 at their narrowest.
+function places(counts, max) {
+  const ctx = { window: {} };
+  vm.createContext(ctx);
+  for (const name of ['dashboard-honeycomb.js', 'dashboard-row.js']) {
+    vm.runInContext(fs.readFileSync(path.join(root, 'static/js', name), 'utf8'), ctx);
+  }
+  const start = source.indexOf('function dashboardHomeWeatherPlaces(');
+  vm.runInContext(source.slice(start, source.indexOf('window.layoutDashboardHomeWeather', start)), ctx);
+  const result = ctx.dashboardHomeWeatherPlaces(counts, { width: 84, height: 100, narrow: 72, gap: 4, lineGap: 18, space: 12, max });
+  // How many cells are on each line of each section, top to bottom.
+  return JSON.parse(JSON.stringify(result.sections.map(points => {
+    const lines = new Map();
+    points.forEach(([, y]) => lines.set(y, (lines.get(y) || 0) + 1));
+    return [...lines.keys()].sort((a, b) => a - b).map(y => lines.get(y));
+  })));
+}
+
+test('stacked rooms and readings follow one rule', () => {
+  for (const [count, lines] of [[1, [1]], [3, [3]], [4, [4]], [5, [3, 2]], [6, [3, 3]], [7, [4, 3]]]) {
+    assert.deepEqual(places([count, 0], 342), [lines, []], `rooms ${count}`);
+    assert.deepEqual(places([0, count], 342), [[], lines], `readings ${count}`);
+  }
+});
+
+test('rooms and readings that fit side by side are both honeycombed', () => {
+  assert.deepEqual(places([4, 5], 620), [[2, 2], [3, 2]]);
 });

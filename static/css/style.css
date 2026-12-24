@@ -1770,12 +1770,11 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
 /*
  * Home weather tile only (every rule below is scoped to the Home card; the
  * Environment window reuses the generic classes above and keeps its own look).
- * Top to bottom: hero, the forecast paragraph across the card, then one centred board holding the rooms
- * (house shapes, up to two rows by three columns) and the six readings.
+ * Top to bottom: hero, the forecast paragraph across the card, then one board holding the rooms
+ * (house shapes) and the readings.
  */
 /* The same room between its parts as the Jukebox, Library and Arcade cards. */
 .dashboard-home .dashboard-home-environment-section {
-  container: dashboard-weather / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "hero" "forecast" "board";
@@ -1811,58 +1810,31 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   padding-inline: var(--outer-space);
 }
 
-/* The rooms and the six readings are one group, centred in the card: with no rooms the readings sit alone in the middle,
-   and each room added pushes the readings over. It wraps below the rooms when the card is too narrow for both. */
+/* The rooms and the readings are placed by the honeycomb and row templates (layoutDashboardHomeWeather). The board's
+   column gap is between cells, its row gap between rows, and the margin before the readings is the space between the
+   two sections. */
 .dashboard-home-environment-board {
   grid-area: board;
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: flex-start;
-  gap: calc(var(--outer-space) * 2);
+  column-gap: calc(var(--inner-space) * .5);
+  row-gap: calc(var(--outer-space) * 1.5);
 }
 
-/* Up to three across, each the width of the arc and its margin; a short row is centred under the full one. */
+.dashboard-home-environment-rooms,
 .dashboard-home-environment-gauges {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  inline-size: calc(var(--control-size) * 84 / 44 * 3 + var(--inner-space) * .5 * 2);
-  max-inline-size: 100%;
-  gap: calc(var(--outer-space) * 1.5) calc(var(--inner-space) * .5);
+  display: contents;
 }
 
-.dashboard-home-environment-gauges > .dashboard-home-environment-gauge {
-  flex: 0 0 calc(var(--control-size) * 84 / 44);
+.dashboard-home-environment-gauges {
+  margin-inline-start: var(--outer-space);
 }
 
-/* Four make two by two, never three and one; in a card wide enough they stand four across. */
-.dashboard-home-environment-gauges:has(> .dashboard-home-environment-gauge:nth-child(4):last-child) {
-  inline-size: calc(var(--control-size) * 84 / 44 * 2 + var(--inner-space) * .5);
-}
-
-@container dashboard-weather (inline-size >= 34rem) {
-  .dashboard-home-environment-gauges:has(> .dashboard-home-environment-gauge:nth-child(4):last-child) {
-    inline-size: calc(var(--control-size) * 84 / 44 * 4 + var(--inner-space) * .5 * 3);
-  }
-}
-
-/* All seven: three columns of two, three and two, so the Earth sits in the middle with the Sun a little higher above it
-   and the Moon a little lower below it. The side columns centre on the middle one. */
-.dashboard-home-environment-gauges:has(> .dashboard-home-environment-gauges-column) {
-  display: grid;
-  grid-template-columns: repeat(3, calc(var(--control-size) * 84 / 44));
-  align-items: center;
-}
-
-.dashboard-home-environment-gauges-column {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--outer-space) * 1.5);
-}
-
-.dashboard-home-environment-gauges-column.is-middle {
-  gap: calc(var(--outer-space) * 2);
+.dashboard-home-environment-board :is(.dashboard-home-environment-room, .dashboard-home-environment-gauge) {
+  inline-size: calc(var(--control-size) * 84 / 44);
 }
 
 .dashboard-home-environment-gauge {
@@ -2072,29 +2044,6 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
 }
 
 /* Rooms fill down the first column, then the next: two rows by three columns at most. Rows keep the readings' row gap. */
-.dashboard-home-environment-rooms {
-  display: grid;
-  grid-template-rows: repeat(2, auto);
-  grid-auto-flow: column;
-  grid-auto-columns: calc(var(--control-size) * 84 / 44);
-  gap: calc(var(--outer-space) * 1.5) calc(var(--inner-space) * .5);
-}
-
-/* Two rows, like the readings. Where one to three rooms would sit above the readings instead of beside them (the card is
-   narrower than the two blocks need), they run across in one row, not down a column. */
-@container dashboard-weather (inline-size < 24.5rem) {
-  .dashboard-home-environment-rooms:is([data-rooms="2"], [data-rooms="3"]) {
-    grid-template-rows: auto;
-  }
-}
-
-@container dashboard-weather (inline-size < 30rem) {
-  .dashboard-home-environment-board:has(> .dashboard-home-environment-gauges:is(:has(> :nth-child(5)), :has(> .dashboard-home-environment-gauges-column)))
-    > .dashboard-home-environment-rooms:is([data-rooms="2"], [data-rooms="3"]) {
-    grid-template-rows: auto;
-  }
-}
-
 /* A room reads like a gauge, inside the footer's Smart Home house: its icon, then the temperature, then the humidity.
    Each house is as wide as a reading, and its temperature and humidity lines sit level with the readings' value and label lines. */
 .dashboard-home-environment-room {
@@ -2102,7 +2051,6 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   display: flex;
   flex-direction: column;
   align-items: center;
-  inline-size: calc(var(--control-size) * 84 / 44);
   min-inline-size: 0;
 }
 

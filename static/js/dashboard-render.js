@@ -2686,13 +2686,6 @@ function dashboardHomeEnvironmentGaugesHtml(snapshot, nowSeconds, fuzzy = window
   const html = (id) => dashboardHomeEnvironmentGaugeHtml({ ...byId[id], fuzzy });
   const shown = Object.keys(byId).filter((id) => byId[id]);
 
-  if (shown.length === Object.keys(byId).length) {
-    // Weather either side of the sky: Sun over the Earth over the Moon down the middle.
-    const column = (ids, name) => `<span class="dashboard-home-environment-gauges-column ${name}">${ids.map(html).join("")}</span>`;
-
-    return column(["outdoor", "precip"], "is-side") + column(["sun", "cloud", "moon"], "is-middle") + column(["wind", "air_quality"], "is-side");
-  }
-
   return shown.map(html).join("");
 }
 
@@ -2713,7 +2706,7 @@ function dashboardHomeEnvironmentRoomsHtml(snapshot) {
   };
 
   const nameOf = (device) => zoneOf(device) || String(device.name || "Sensor");
-  // Two rows by three columns at most: six rooms.
+  // Six rooms at most.
   const shown = devices
     .filter((device) => window.dashboardHomePrefs?.zoneShown?.(nameOf(device)) !== false)
     .slice(0, DASHBOARD_HOME_ENVIRONMENT_MAX_ROOMS);
@@ -2733,8 +2726,7 @@ function dashboardHomeEnvironmentRoomsHtml(snapshot) {
     `;
   }).join("");
 
-  // The count lets a card too narrow to hold few rooms beside the readings run them across (the CSS).
-  return `<span class="dashboard-home-environment-rooms" data-rooms="${shown.length}">${rows}</span>`;
+  return `<span class="dashboard-home-environment-rooms">${rows}</span>`;
 }
 
 function dashboardHomeEnvironmentLoadingSection() {
@@ -2764,6 +2756,99 @@ function dashboardHomeEnvironmentLoadingSection() {
 }
 
 window.dashboardHomeEnvironmentTileHtml = dashboardHomeEnvironmentLoadingSection;
+
+// Where the rooms and readings sit on the board. Both honeycombed side by side when they fit; otherwise stacked,
+// each by its own count: five or seven honeycombed, the rest in rows (owner, 2026-12-24).
+function dashboardHomeWeatherPlaces(counts, { width, height, narrow, gap, lineGap, space, max }) {
+  const cell = { width, height, gap, lineGap };
+
+  if (counts.every(Boolean)) {
+    const beside = window.dashboardHoneycomb(counts, { ...cell, space });
+
+    if (beside.width <= max) {
+      const left = (max - beside.width) / 2;
+
+      return {
+        sections: beside.sections.map(points => points.map(([x, y]) => [x + left, y, width])),
+        height: beside.height
+      };
+    }
+  }
+
+  let top = 0;
+  let end = null;
+  const sections = counts.map(count => {
+    if (!count) return [];
+
+    const comb = count === 5 || count === 7;
+    // Cells narrow toward the arc's own width before a comb, or a line of four or fewer, breaks.
+    const combed = Math.max(narrow, Math.min(width, (2 * max - (count - 1) * gap) / (count + 1)));
+    const block = comb
+      ? window.dashboardHoneycomb([count], { ...cell, width: combed, max, start: end === null ? 0 : 1 - end })
+      : window.dashboardRow(count, { ...cell, max, min: count <= 4 ? narrow : width });
+    const left = (max - block.width) / 2;
+    const points = (comb ? block.sections[0] : block.points)
+      .map(([x, y]) => [x + left, y + top, comb ? combed : block.cell]);
+
+    end = block.end;
+    top += block.height + lineGap;
+
+    return points;
+  });
+
+  return { sections, height: Math.max(0, top - lineGap) };
+}
+
+window.layoutDashboardHomeWeather = function (root) {
+  const board = root?.querySelector?.(".dashboard-home-environment-board");
+  if (!board) return;
+
+  // The card is hidden or moving: the observer runs this again once it has a width.
+  if (!board.__dashboardWeatherObserver && window.ResizeObserver) {
+    board.__dashboardWeatherObserver = new ResizeObserver(() => {
+      window.requestAnimationFrame(() => window.layoutDashboardHomeWeather(root));
+    });
+    board.__dashboardWeatherObserver.observe(board);
+
+    // The ring follows Text Size, which can change without the board's width changing.
+    const ring = board.querySelector(".dashboard-home-environment-ring");
+    if (ring) board.__dashboardWeatherObserver.observe(ring);
+  }
+
+  const max = board.clientWidth;
+  const ring = board.querySelector(".dashboard-home-environment-ring");
+  if (!max || !ring) return;
+
+  const rooms = [...board.querySelectorAll(".dashboard-home-environment-room")];
+  const gauges = [...board.querySelectorAll(".dashboard-home-environment-gauge")];
+  const cells = [...rooms, ...gauges];
+
+  cells.forEach(cell => { cell.style.inlineSize = ""; });
+
+  const spacing = getComputedStyle(board);
+  const house = rooms[0] ? parseFloat(getComputedStyle(rooms[0], "::before").height) || 0 : 0;
+  const places = dashboardHomeWeatherPlaces([rooms.length, gauges.length], {
+    width: gauges[0].offsetWidth,
+    height: Math.max(house, ...cells.map(cell => cell.offsetHeight)),
+    narrow: ring.offsetWidth,
+    gap: parseFloat(spacing.columnGap) || 0,
+    lineGap: parseFloat(spacing.rowGap) || 0,
+    space: parseFloat(getComputedStyle(board.querySelector(".dashboard-home-environment-gauges")).marginLeft) || 0,
+    max
+  });
+
+  [rooms, gauges].forEach((section, index) => {
+    section.forEach((cell, i) => {
+      const [x, y, width] = places.sections[index][i];
+
+      cell.style.position = "absolute";
+      cell.style.left = `${x}px`;
+      cell.style.top = `${y}px`;
+      cell.style.inlineSize = `${width}px`;
+    });
+  });
+  board.style.blockSize = `${places.height}px`;
+};
 
 function syncDashboardPageHeader() {
   const header = document.getElementById("dashboardHeader");
@@ -2942,6 +3027,7 @@ window.renderDashboardHome = function () {
     weatherSlot.innerHTML = weatherMarkup;
     weatherSlot.__dashboardHomeWeatherMarkup = weatherMarkup;
     dashboardHomeEnvironmentResumeDrift(weatherSlot);
+    window.layoutDashboardHomeWeather?.(weatherSlot);
   }
 
   if (!syncDashboardHomeFoundSection(homeControls, S.currentClients || [])) {

@@ -21,23 +21,19 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertIn("cursor: pointer;", rule(".dashboard-home-environment-head > .dashboard-home-nowplaying-brand"))
         self.assertNotIn("metric-hero", CSS.split(".dashboard-home-environment-metric {")[0])
 
-    def test_all_seven_sit_in_three_columns_with_the_earth_in_the_middle(self):
-        self.assertIn("align-items: center;", rule(".dashboard-home-environment-gauges:has(> .dashboard-home-environment-gauges-column)"))
-        self.assertIn("flex-direction: column;", rule(".dashboard-home-environment-gauges-column"))
-        self.assertIn("gap: calc(var(--outer-space) * 2);", rule(".dashboard-home-environment-gauges-column.is-middle"))
-
-    def test_readings_are_three_by_two_and_share_a_centred_board_with_the_rooms(self):
-        gauges = rule(".dashboard-home-environment-gauges")
-        self.assertIn("flex-wrap: wrap;", gauges)
-        self.assertIn("justify-content: center;", gauges)
-        self.assertIn("calc(var(--control-size) * 84 / 44 * 3 + var(--inner-space) * .5 * 2)", gauges)
+    def test_the_rooms_and_readings_are_placed_by_the_templates(self):
+        self.assertIn("display: contents;", rule(".dashboard-home-environment-rooms,\n.dashboard-home-environment-gauges"))
         board = rule(".dashboard-home-environment-board")
         self.assertIn("grid-area: board;", board)
-        self.assertIn("flex-wrap: wrap;", board)
-        self.assertIn("justify-content: center;", board)
+        self.assertIn("position: relative;", board)
+        self.assertIn("row-gap: calc(var(--outer-space) * 1.5);", board)
         tile = rule(".dashboard-home .dashboard-home-environment-section")
         self.assertIn('grid-template-areas: "hero" "forecast" "board";', tile)
-        self.assertNotIn("min-width: 34rem) {\n  .dashboard-home .dashboard-home-environment-section", CSS)
+        self.assertNotIn("gauges-column", CSS + JS)
+        self.assertIn("window.layoutDashboardHomeWeather?.(weatherSlot);", JS)
+        index = (ROOT / "templates/index.html").read_text()
+        for name in ("honeycomb", "row"):
+            self.assertLess(index.index(f"js/dashboard-{name}.js"), index.index("js/dashboard-render.js"))
 
     def test_each_round_holds_its_icon_under_its_arc_with_no_circle(self):
         body = rule(".dashboard-home-environment-round")
@@ -65,11 +61,7 @@ class EnvironmentTileLayout(unittest.TestCase):
                       "    animation: none;", CSS)
         self.assertIn("DASHBOARD_HOME_ENVIRONMENT_DRIFT_SECONDS = 120;", JS)
 
-    def test_each_room_is_a_house_in_the_band_colour_filled_down_then_across(self):
-        rooms = rule(".dashboard-home-environment-rooms")
-        self.assertIn("grid-template-rows: repeat(2, auto);", rooms)
-        self.assertIn("grid-auto-flow: column;", rooms)
-        self.assertIn("gap: calc(var(--outer-space) * 1.5) calc(var(--inner-space) * .5);", rooms)
+    def test_each_room_is_a_house_in_the_band_colour(self):
         room = rule(".dashboard-home-environment-room")
         self.assertIn("flex-direction: column;", room)
         house = rule(".dashboard-home-environment-room::before")
@@ -81,17 +73,6 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertIn("--dashboard-home-text-weight: 700;", rule(".dashboard-home-environment-room-temp"))
         self.assertNotIn("padding-block-end: 0;", rule(".dashboard-home .dashboard-home-environment-section"))
 
-    def test_rooms_are_always_two_rows_like_the_readings(self):
-        rooms = rule(".dashboard-home-environment-rooms")
-        self.assertIn("grid-template-rows: repeat(2, auto);", rooms)
-        self.assertIn("grid-auto-flow: column;", rooms)
-        self.assertNotIn("--room-columns", CSS + JS)
-        self.assertIn('data-rooms="${shown.length}"', JS)
-
-    def test_few_rooms_run_across_when_they_would_sit_above_the_readings(self):
-        self.assertIn('@container dashboard-weather (inline-size < 24.5rem) {\n  .dashboard-home-environment-rooms:is([data-rooms="2"], [data-rooms="3"]) {\n    grid-template-rows: auto;', CSS)
-        self.assertIn("@container dashboard-weather (inline-size < 30rem) {\n  .dashboard-home-environment-board:has(", CSS)
-
     def test_the_globe_is_a_fifth_smaller_and_every_value_line_rises_by_the_space(self):
         self.assertIn("--icon-size: calc(var(--control-size) * .8);", CSS[CSS.index('[data-environment-gauge="cloud"] .dashboard-home-environment-glyph {'):])
         rise = "margin-block-end: calc(var(--inner-space) * .5 - var(--control-size) * 4.4 / 44);"
@@ -101,10 +82,6 @@ class EnvironmentTileLayout(unittest.TestCase):
     def test_the_sunset_has_its_own_orange_icon(self):
         self.assertIn("koti-icon-lighting-sundown dashboard-home-environment-glyph is-sunset", JS)
         self.assertIn('[data-environment-gauge="sun"] .dashboard-home-environment-glyph.is-sunset {\n  color: var(--orange-4);', CSS)
-
-    def test_four_readings_are_two_by_two_and_four_across_in_a_wide_card(self):
-        self.assertIn("nth-child(4):last-child) {\n  inline-size: calc(var(--control-size) * 84 / 44 * 2 + var(--inner-space) * .5);", CSS)
-        self.assertIn("@container dashboard-weather (inline-size >= 34rem) {", CSS)
 
     def test_the_rings_take_their_colour_from_the_reading(self):
         self.assertIn(".dashboard-home-environment-fill {\n  stroke: var(--gauge-color, var(--subdued-control));", CSS)
@@ -177,8 +154,6 @@ class EnvironmentTileLayout(unittest.TestCase):
         tile = CSS[start:CSS.index("}", start)]
         self.assertIn("row-gap: calc(var(--outer-space) * 2);", tile)
         self.assertIn("padding-block: calc(var(--outer-space) * 1.5);", tile)
-        start = CSS.index(".dashboard-home-environment-gauges {")
-        self.assertIn("gap: calc(var(--outer-space) * 1.5) calc(var(--inner-space) * .5);", CSS[start:CSS.index("}", start)])
 
 
 if __name__ == "__main__":
