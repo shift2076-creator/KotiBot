@@ -6958,12 +6958,13 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
     margin-inline: auto;
   }
 
-  /* Named tiles (owner, 2026-12-23). dashboard-aside-layout.js sets the nav's size and each tile's --x and --y;
-     the column gap separates tiles and groups alike, and the Dashboard tile's end margin adds to it. */
+  /* Named tiles in a honeycomb (owner, 2026-12-24). dashboard-aside-layout.js sets the nav's size and each
+     tile's --x and --y; the column gap separates tiles and rows, the row gap the sections. */
   .aside-nav {
     position: relative;
     display: block;
     column-gap: .75rem;
+    row-gap: var(--outer-space);
     inline-size: 100%;
     max-inline-size: none;
     min-block-size: calc(var(--control-size) * 2.15);
@@ -7084,7 +7085,6 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   .aside-link[data-aside="theater"] { --aside-tile-bg: hsl(from var(--red-5) h 17% 27%); }
 
   .dashboard-aside .aside-group .aside-link[data-aside="home"] {
-    margin-inline-end: 1.25rem;
     box-shadow: none;
     filter: var(--link-text-filter);
   }

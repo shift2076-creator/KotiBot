@@ -84,7 +84,7 @@ class AsideServiceLinksTests(unittest.TestCase):
         css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
         block = css[css.index("Navigation footer (landscape)"):]
         landscape = block[block.index("@media (min-aspect-ratio: 2/3)"):]
-        self.assertIn("column-gap: .75rem;", landscape)
+        self.assertIn("column-gap: .75rem;\n    row-gap: var(--outer-space);", landscape)
         self.assertIn("left: var(--x, 0);", landscape)
         self.assertIn("top: var(--y, 0);", landscape)
         self.assertNotIn("@container koti-footer", css)
@@ -95,6 +95,7 @@ class AsideServiceLinksTests(unittest.TestCase):
         self.assertIn('lead: "Offline"', self.render)
         self.assertNotIn("aside-group-title", css)
         index = (ROOT / "templates/index.html").read_text(encoding="utf-8")
+        self.assertLess(index.index("dashboard-honeycomb.js"), index.index("dashboard-aside-layout.js"))
         self.assertLess(index.index("dashboard-aside-layout.js"), index.index("dashboard-render.js"))
         self.assertIn("window.layoutDashboardAside?.(el);", self.render)
 
@@ -105,7 +106,7 @@ class AsideServiceLinksTests(unittest.TestCase):
         self.assertIn('dashboardIconHtml("kotibot", "aside-smarthome-icon")', nav)
         self.assertNotIn("aside-group-title", nav)
         layout = (ROOT / "static/js/dashboard-aside-layout.js").read_text(encoding="utf-8")
-        self.assertIn("if (tiles.length < 2) return [tiles];", layout)
+        self.assertIn("window.dashboardHoneycomb(used.map(links => links.length)", layout)
         css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
         self.assertIn('background: url("/static/img/favicons/kotibot-smart-home.svg") center / contain no-repeat;', css)
         svg = (ROOT / "static/img/favicons/kotibot-smart-home.svg").read_text(encoding="utf-8")

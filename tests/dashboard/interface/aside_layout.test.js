@@ -1,49 +1,54 @@
 // Run with: node --test tests/dashboard/interface/aside_layout.test.js
-// The landscape footer: named tiles, each group at most two rows.
+// The landscape footer: each group of links is one honeycomb section.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
 
-const source = fs.readFileSync(path.resolve(__dirname, '../../..', 'static/js/dashboard-aside-layout.js'), 'utf8');
-const window = {};
-vm.runInContext(source, vm.createContext({ window, getComputedStyle: () => ({}) }));
+const window = { matchMedia: () => ({ matches: true }) };
+const context = vm.createContext({
+  window,
+  getComputedStyle: el => el.computed || {}
+});
+for (const name of ['dashboard-honeycomb.js', 'dashboard-aside-layout.js']) {
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../..', 'static/js', name), 'utf8'), context);
+}
 
-const tiles = window.dashboardAsideTiles;
-const FOOTER = [
-  { kind: 'smart', count: 1, after: 20 },
-  { kind: 'smart', count: 3 },
-  { kind: 'office', count: 3 },
-  { kind: 'media', count: 5 }
-];
-const plain = value => JSON.parse(JSON.stringify(value));
-const top = points => points.map((p, i) => [p[1], i]).filter(([y]) => y === 0).map(([, i]) => i);
+const properties = () => {
+  const set = new Map();
+  return { set, setProperty: (k, v) => set.set(k, v), removeProperty: k => set.delete(k) };
+};
+const link = (shown = true) => ({ offsetWidth: 98, offsetHeight: 106, getClientRects: () => (shown ? [1] : []), style: properties() });
 
-test('one over two, two over one, two over three', () => {
-  const { groups, width, height } = tiles(FOOTER, 98, 106, 12);
+function lay(counts, clientWidth = 2000) {
+  const groups = counts.map(count => Array.from({ length: count }, () => link()));
+  const nav = {
+    computed: { columnGap: '12px', rowGap: '14px' },
+    style: properties(),
+    querySelectorAll: () => [...groups, [link(false)]].map(links => ({ querySelectorAll: () => links }))
+  };
+  window.layoutDashboardAside({ clientWidth, computed: {}, querySelector: () => nav });
 
-  assert.deepEqual(plain(groups.slice(1).map(top)), [[0], [0, 1], [1, 3]]);
-  assert.equal(height, 224);
-  assert.equal(width, 888);
+  return { nav, points: groups.map(links => links.map(l => ['--x', '--y'].map(k => parseFloat(l.style.set.get(k))))) };
+}
+
+test('the Dashboard starts top; each section starts in the other row, one section space on', () => {
+  const { points } = lay([1, 3, 3, 5]);
+
+  assert.deepEqual(points.map(group => group.map(([, y]) => y / 118)), [[0], [1, 0, 1], [0, 1, 0], [1, 0, 1, 0, 1]]);
+  assert.equal(points[1][0][0], 98 + 14);
 });
 
-test('a lone tile is centred between the rows, with extra room after the Dashboard', () => {
-  const { groups } = tiles(FOOTER, 98, 106, 12);
+test('a combined account keeps the same start for Smart Home', () => {
+  const { points } = lay([1, 1, 3, 5]);
 
-  assert.deepEqual(plain(groups[0]), [[0, 59]]);
-  assert.equal(Math.min(...groups[1].map(p => p[0])), 98 + 12 + 20);
+  assert.deepEqual(points[1], [[112, 118]]);
+  assert.equal(points[2][0][1], 0);
 });
 
-test('no two tiles overlap, whatever an account hides', () => {
-  for (let smart = 1; smart <= 3; smart += 1) {
-    for (let media = 1; media <= 5; media += 1) {
-      const all = tiles([FOOTER[0], { kind: 'smart', count: smart }, FOOTER[2], { kind: 'media', count: media }], 98, 106, 12)
-        .groups.flat();
+test('a footer wider than the screen is scaled down to fit', () => {
+  const { nav } = lay([1, 3, 3, 5], 500);
 
-      all.forEach((a, i) => all.slice(i + 1).forEach(b => {
-        assert.ok(Math.abs(a[0] - b[0]) >= 98 || Math.abs(a[1] - b[1]) >= 106, `${smart}/${media}`);
-      }));
-    }
-  }
+  assert.ok(Number(nav.style.set.get('--aside-scale')) < 1);
 });
