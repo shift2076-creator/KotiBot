@@ -25,6 +25,9 @@ class DashboardButtonTests(unittest.TestCase):
         self.assertIn(":where(.dashboard-home) .ui-icon-circle.card-tool,\n:where(.dashboard-home) .smart-home-pick-settings .koti-icon,", CSS)
         self.assertIn(".dashboard-home .smart-home-pick-settings:hover .koti-icon,", CSS)
 
+    def test_a_pickers_menu_button_drops_the_box(self):
+        self.assertIn(".smart-home-pick-box:has(> .smart-home-pick-settings:is(:hover, :focus-visible)) {\n  translate: none;\n  box-shadow: var(--link-box-shadow);", CSS)
+
 
 if __name__ == "__main__":
     unittest.main()

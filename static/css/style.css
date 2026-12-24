@@ -8569,6 +8569,12 @@ a:where(:not([class])):focus-visible {
   translate: 0 -.25rem;
 }
 
+/* On its ⋮, the box stays down and only the ⋮ is picked up (owner, 2026-12-24). */
+.dashboard-home .smart-home-pick .smart-home-pick-box:has(> .smart-home-pick-settings:is(:hover, :focus-visible)) {
+  translate: none;
+  box-shadow: var(--link-box-shadow);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dashboard-home .smart-home-pick-box {
     transition: none;
