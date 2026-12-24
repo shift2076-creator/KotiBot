@@ -1627,8 +1627,7 @@ window.ensureRoomGroup = function (container, room) {
     container.insertAdjacentHTML("beforeend", `
       <section class="room-group" data-room="${esc(room)}" data-room-label="${esc(roomTitle)}">
         ${window.dashboardZoneHeaderHtml({
-          title: esc(roomTitle),
-          icon: window.dashboardIconHtml(window.getRoomIcon?.(room) || "meeting_room")
+          title: esc(roomTitle)
         })}
         <div class="room-card-row room-control-row" data-room-row="controls" data-room-label="${esc(roomTitle)}"></div>
         <div class="room-card-row room-camera-row" data-room-row="cameras" data-room-label="${esc(roomTitle)}"></div>

@@ -106,6 +106,7 @@ test('card header template gives every card the same title row', () => {
   assert.equal(brand.children[0].className, 'koti-icon koti-icon-joystick dashboard-home-mode-icon');
   assert.equal(brand.children[1].textContent, 'Arcade');
   assert.equal(context.window.dashboardCardHeader({ title: 'Feed', icon: 'x' }).brand.tag, 'div');
+  assert.equal(context.window.dashboardCardHeader({ title: 'Feed' }).brand.children.length, 1);
 
   const html = context.window.dashboardCardHeaderHtml({ title: 'Smart Home', icon: '<i></i>', rowClass: 'r', tools: '<button></button>' });
   assert.match(html, /^<div class="dashboard-home-nowplaying-head r">/);
@@ -122,6 +123,7 @@ test('zone and device headers come from the header template', () => {
     '<div class="room-head"><div class="room-title-wrap"><span class="ui-icon-circle dashboard-zone-icon" aria-hidden="true"><i></i></span>'
     + '<h3 class="modal-section-title room-title dashboard-zone-drag-handle" title="Drag to reorder" data-dashboard-zone-drag-handle>Den</h3>'
     + '<span class="room-environment" data-room-environment hidden></span></div><div class="room-actions" data-room-actions></div></div>');
+  assert.doesNotMatch(context.window.dashboardZoneHeaderHtml({ title: 'Den' }), /dashboard-zone-icon/);
   assert.equal(tight(context.window.dashboardDeviceHeaderHtml({ title: 'Lamp', subtitle: 'L530', icon: '<i></i>', actions: '<button></button>' })),
     '<div class="card-head lone"><div class="status-area"><i></i><div class="card-title-group"><div class="card-title">Lamp</div>'
     + '<div class="card-type-label">L530</div></div></div><div class="card-actions"><button></button></div></div>');

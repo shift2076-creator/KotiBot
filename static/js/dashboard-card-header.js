@@ -1,25 +1,28 @@
 // Header template: the title row of every Dashboard card, zone and device (icon and name in one box, then the
-// buttons). Spacing and look are in style.css; a caller says what its icon and name are and adds its own buttons.
+// buttons). Spacing and look are in style.css; a caller says what its name is, whether it has an icon, and adds its
+// own buttons. Leave icon out for a title without one.
 (function () {
   const HEAD = "dashboard-home-nowplaying-head";
   const BRAND = "dashboard-home-nowplaying-brand";
   const TITLE = "dashboard-home-nowplaying-title";
 
-  // For cards built node by node. icon: the koti-icon class that draws it. linked: the box is an <a>, for the
-  // card to point somewhere.
+  // For cards built node by node. icon: the koti-icon class that draws it, left out for none. linked: the box is
+  // an <a>, for the card to point somewhere.
   window.dashboardCardHeader = function ({ title, icon, linked = false }) {
     const row = document.createElement("div");
     const brand = document.createElement(linked ? "a" : "div");
-    const glyph = document.createElement("span");
+    const glyph = icon ? document.createElement("span") : null;
     const name = document.createElement("h2");
 
     row.className = HEAD;
     brand.className = BRAND;
-    glyph.className = `koti-icon ${icon} dashboard-home-mode-icon`;
-    glyph.setAttribute("aria-hidden", "true");
+    if (glyph) {
+      glyph.className = `koti-icon ${icon} dashboard-home-mode-icon`;
+      glyph.setAttribute("aria-hidden", "true");
+      brand.appendChild(glyph);
+    }
     name.className = TITLE;
     name.textContent = title;
-    brand.appendChild(glyph);
     brand.appendChild(name);
     row.appendChild(brand);
 
@@ -27,7 +30,7 @@
   };
 
   // The shape every markup header shares. rowAttributes and brandAttributes are whole attributes.
-  const headerHtml = ({ rowAttributes, brandAttributes, icon, name, extra = "", tools = "" }) =>
+  const headerHtml = ({ rowAttributes, brandAttributes, icon = "", name, extra = "", tools = "" }) =>
     `<div ${rowAttributes}>
         <div ${brandAttributes}>${icon}${name}${extra}</div>${tools}
       </div>`;
@@ -45,11 +48,11 @@
 
   // A zone on the Smart Home page and card. The title drags to reorder; the zone's readings and buttons are
   // filled in later.
-  window.dashboardZoneHeaderHtml = function ({ title, icon }) {
+  window.dashboardZoneHeaderHtml = function ({ title, icon = "" }) {
     return headerHtml({
       rowAttributes: 'class="room-head"',
       brandAttributes: 'class="room-title-wrap"',
-      icon: `<span class="ui-icon-circle dashboard-zone-icon" aria-hidden="true">${icon}</span>`,
+      icon: icon && `<span class="ui-icon-circle dashboard-zone-icon" aria-hidden="true">${icon}</span>`,
       name: `<h3 class="modal-section-title room-title dashboard-zone-drag-handle" title="Drag to reorder" data-dashboard-zone-drag-handle>${title}</h3>`,
       extra: '<span class="room-environment" data-room-environment hidden></span>',
       tools: '<div class="room-actions" data-room-actions></div>'
