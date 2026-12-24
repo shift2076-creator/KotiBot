@@ -964,17 +964,12 @@ window.renderMatterClientCard = function (c) {
 
   return `
     <div class="${cardClass}" data-device-id="${id}" data-node-card="${nodeCard}" data-matter-kind="${matterEscAttr(cardKind)}">
-      <div class="card-head lone">
-        <div class="status-area">
-          ${window.dashboardIconHtml(iconText, `${iconClass} ${matterStatusClass(c)}`)}
-          <div class="card-title-group">
-            <div class="card-title">${title}</div>
-            <div class="card-type-label">${matterEsc(matterSubtitle(c))}</div>
-          </div>
-          ${environmentHtml}
-        </div>
-
-        <div class="card-actions">
+      ${window.dashboardDeviceHeaderHtml({
+        title,
+        subtitle: matterEsc(matterSubtitle(c)),
+        icon: window.dashboardIconHtml(iconText, `${iconClass} ${matterStatusClass(c)}`),
+        extra: environmentHtml,
+        actions: `
           ${batteryHtml}
 
           <button
@@ -986,8 +981,8 @@ window.renderMatterClientCard = function (c) {
           >
             ${window.dashboardIconHtml("more_vert")}
           </button>
-        </div>
-      </div>
+        `
+      })}
     </div>
   `;
 };
@@ -1414,16 +1409,13 @@ function matterFoundTapoCard(c) {
 
   return `
     <div class="card matter-card matter-new-client-card ${c?.stale ? "stale-client" : ""}" data-device-id="${id}" data-node-card="control">
-      <div class="card-head matter-card-head">
-        <div class="status-area">
-          ${window.dashboardIconHtml(icon, `status-matter ${statusClass}`)}
-          <div class="card-title-group">
-            <div class="card-title">${title}</div>
-            <div class="card-type-label">${subtitle}</div>
-          </div>
-        </div>
-
-        <div class="card-actions matter-card-actions">
+      ${window.dashboardDeviceHeaderHtml({
+        title,
+        subtitle,
+        icon: window.dashboardIconHtml(icon, `status-matter ${statusClass}`),
+        headClass: "matter-card-head",
+        actionsClass: "matter-card-actions",
+        actions: `
           ${batteryHtml}
 
           <button
@@ -1435,8 +1427,8 @@ function matterFoundTapoCard(c) {
           >
             ${window.dashboardIconHtml("more_vert")}
           </button>
-        </div>
-      </div>
+        `
+      })}
     </div>
   `;
 }
@@ -1475,16 +1467,13 @@ function matterFoundAndroidClientCard(c) {
 
   return `
     <div class="card matter-card matter-new-client-card ${c?.stale ? "stale-client" : ""}" data-device-id="${id}" data-node-card="control">
-      <div class="card-head matter-card-head">
-        <div class="status-area">
-          ${window.dashboardIconHtml(icon, `status-matter matter-new-client-icon ${statusClass}`)}
-          <div class="card-title-group">
-            <div class="card-title">${title}</div>
-            <div class="card-type-label">${subtitle}</div>
-          </div>
-        </div>
-
-        <div class="card-actions matter-card-actions">
+      ${window.dashboardDeviceHeaderHtml({
+        title,
+        subtitle,
+        icon: window.dashboardIconHtml(icon, `status-matter matter-new-client-icon ${statusClass}`),
+        headClass: "matter-card-head",
+        actionsClass: "matter-card-actions",
+        actions: `
           ${batteryHtml}
 
           <button
@@ -1496,8 +1485,8 @@ function matterFoundAndroidClientCard(c) {
           >
             ${window.dashboardIconHtml("more_vert")}
           </button>
-        </div>
-      </div>
+        `
+      })}
     </div>
   `;
 }

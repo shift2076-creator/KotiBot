@@ -913,17 +913,11 @@ root.innerHTML = devices.map((d) => {
 
   return `
     <article class="card tapo-card" data-id="${tapoEsc(d.id)}" data-ip="${tapoEsc(d.ip)}" data-node-card="tapo" data-tapo-kind="${tapoEsc(tapoKind)}">
-      <div class="card-head lone">
-        <div class="status-area">
-          ${window.dashboardIconHtml(tapoIconName, tapoTitleIconClass(tapoIconClass))}
-
-          <div class="card-title-group">
-            <div class="card-title">${tapoEsc(d.alias || d.model || d.ip)}</div>
-            <div class="card-type-label">${tapoEsc(d.model || "Tapo device")}</div>
-          </div>
-        </div>
-
-        <div class="card-actions">
+      ${window.dashboardDeviceHeaderHtml({
+        title: tapoEsc(d.alias || d.model || d.ip),
+        subtitle: tapoEsc(d.model || "Tapo device"),
+        icon: window.dashboardIconHtml(tapoIconName, tapoTitleIconClass(tapoIconClass)),
+        actions: `
           <button class="ui-icon-circle card-tool" type="button" title="Tapo menu" aria-label="Open Tapo menu" data-dashboard-action="toggle-menu">
             ${window.dashboardIconHtml("more_vert")}
           </button>
@@ -937,8 +931,8 @@ root.innerHTML = devices.map((d) => {
               <button class="menu-item" type="button" data-tapo-action="brightness" data-value="100" data-id="${tapoEsc(d.id)}">Brightness 100%</button>
             ` : ""}
           </div>
-        </div>
-      </div>
+        `
+      })}
     </article>
   `;
 }).join("");
@@ -962,16 +956,13 @@ window.renderTapoCameraCard = function (c) {
       data-tapo-kind="camera"
     >
       <div class="camera-preview-container">
-        <div class="card-head camera-card-head camera-preview-head">
-          <div class="status-area">
-            ${window.dashboardIconHtml("videocam", `status-cam ${c.stale ? "stale" : (c.frame_live ? "green" : "no-feed")}`)}
-            <div class="card-title-group">
-              <div class="card-title">${name}</div>
-              <div class="card-type-label">${renderCardSubtitle(c)}</div>
-            </div>
-          </div>
-
-          <div class="card-actions camera-card-actions">
+        ${window.dashboardDeviceHeaderHtml({
+          title: name,
+          subtitle: renderCardSubtitle(c),
+          icon: window.dashboardIconHtml("videocam", `status-cam ${c.stale ? "stale" : (c.frame_live ? "green" : "no-feed")}`),
+          headClass: "camera-card-head camera-preview-head",
+          actionsClass: "camera-card-actions",
+          actions: `
             <button
               class="camera-record-btn tapo-camera-record-btn ${isRec ? "active" : ""}"
               type="button"
@@ -1004,8 +995,8 @@ window.renderTapoCameraCard = function (c) {
             >
               ${window.dashboardIconHtml("more_vert")}
             </button>
-          </div>
-        </div>
+          `
+        })}
 
         <div class="camera-preview-rotator">
           <video
@@ -1243,17 +1234,12 @@ window.renderTapoClientCard = function (c) {
       data-control-sort-name="${tapoEsc(controlSortName)}"
       data-control-sort-order="${controlSortOrder}"
     >
-      <div class="card-head lone" data-tapo-power-state="${powerState}">
-        <div class="status-area">
-          ${titleHtml}
-
-          <div class="card-title-group">
-            <div class="card-title">${tapoEsc(c.clientName || c.tapo_alias || model)}</div>
-            <div class="card-type-label">${renderCardSubtitle(c)}</div>
-          </div>
-        </div>
-
-        <div class="card-actions">
+      ${window.dashboardDeviceHeaderHtml({
+        title: tapoEsc(c.clientName || c.tapo_alias || model),
+        subtitle: renderCardSubtitle(c),
+        icon: titleHtml,
+        headAttributes: ` data-tapo-power-state="${powerState}"`,
+        actions: `
           ${batteryHtml}
 
           <div class="tapo-device-power-controls">
@@ -1299,8 +1285,8 @@ window.renderTapoClientCard = function (c) {
           >
             ${window.dashboardIconHtml("more_vert")}
           </button>
-        </div>
-      </div>
+        `
+      })}
     </div>
   `;
 };

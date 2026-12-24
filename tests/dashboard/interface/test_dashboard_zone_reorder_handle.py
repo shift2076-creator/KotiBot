@@ -25,14 +25,20 @@ class DashboardZoneReorderHandleTests(unittest.TestCase):
             "window.ensureRoomLanes = function",
         )
 
-        title_source = self.source_block(room_group_source, "<h3", "</h3>")
+        header_source = self.source_block(
+            self.source("static/js/dashboard-card-header.js"),
+            "window.dashboardZoneHeaderHtml = function",
+            "window.dashboardDeviceHeaderHtml = function",
+        )
+        title_source = self.source_block(header_source, "<h3", "</h3>")
 
+        self.assertIn("window.dashboardZoneHeaderHtml(", room_group_source)
         self.assertIn("room-title dashboard-zone-drag-handle", title_source)
         self.assertIn("data-dashboard-zone-drag-handle", title_source)
-        self.assertIn("dashboard-zone-icon", room_group_source)
+        self.assertIn("dashboard-zone-icon", header_source)
         self.assertIn("getRoomIcon", room_group_source)
-        self.assertNotIn("koti-fa-grip", room_group_source)
-        self.assertNotIn("<button", room_group_source.split("room-actions")[0])
+        self.assertNotIn("koti-fa-grip", header_source + room_group_source)
+        self.assertNotIn("<button", header_source)
 
     def test_drag_ownership_is_limited_to_the_handle(self):
         actions_source = self.source("static/js/dashboard-actions.js")

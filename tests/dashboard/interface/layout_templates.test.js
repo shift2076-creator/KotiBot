@@ -112,6 +112,21 @@ test('card header template gives every card the same title row', () => {
   assert.match(html, /<div class="dashboard-home-nowplaying-brand"><i><\/i><h2 class="dashboard-home-nowplaying-title">Smart Home<\/h2><\/div><button><\/button>/);
 });
 
+test('zone and device headers come from the header template', () => {
+  const context = { window: {} };
+  require('node:vm').runInNewContext(require('node:fs').readFileSync(
+    require('node:path').resolve(__dirname, '../../..', 'static/js/dashboard-card-header.js'), 'utf8'), context);
+  const tight = html => html.replace(/>\s+</g, '><');
+
+  assert.equal(tight(context.window.dashboardZoneHeaderHtml({ title: 'Den', icon: '<i></i>' })),
+    '<div class="room-head"><div class="room-title-wrap"><span class="ui-icon-circle dashboard-zone-icon" aria-hidden="true"><i></i></span>'
+    + '<h3 class="modal-section-title room-title dashboard-zone-drag-handle" title="Drag to reorder" data-dashboard-zone-drag-handle>Den</h3>'
+    + '<span class="room-environment" data-room-environment hidden></span></div><div class="room-actions" data-room-actions></div></div>');
+  assert.equal(tight(context.window.dashboardDeviceHeaderHtml({ title: 'Lamp', subtitle: 'L530', icon: '<i></i>', actions: '<button></button>' })),
+    '<div class="card-head lone"><div class="status-area"><i></i><div class="card-title-group"><div class="card-title">Lamp</div>'
+    + '<div class="card-type-label">L530</div></div></div><div class="card-actions"><button></button></div></div>');
+});
+
 test('now playing template puts the cover on the side the card asks for', () => {
   const node = tag => ({ tag, className: '', textContent: '', children: [], appendChild(item) { this.children.push(item); } });
   const context = { window: {}, document: { createElement: node } };

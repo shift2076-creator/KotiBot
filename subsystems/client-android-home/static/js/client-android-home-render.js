@@ -56,19 +56,14 @@ window.renderDoorCard = function (c) {
 
   return `
     <div class="card ${isStale ? 'stale-client' : ''}" data-device-id="${id}" data-node-card="door">
-      <div class="card-head lone">
-        <div class="status-area">
-          ${window.dashboardIconHtml(
+      ${window.dashboardDeviceHeaderHtml({
+        title: esc(c.clientName),
+        subtitle: renderCardSubtitle(c),
+        icon: window.dashboardIconHtml(
             window.dashboardDeviceIconName(c, "door"),
             `status-door ${statusClass}`
-          )}
-          <div class="card-title-group">
-            <div class="card-title">${esc(c.clientName)}</div>
-            <div class="card-type-label">${renderCardSubtitle(c)}</div>
-          </div>
-        </div>
-
-        <div class="card-actions">
+        ),
+        actions: `
           ${renderBattery(c.battery)}
 
           <button
@@ -93,8 +88,8 @@ window.renderDoorCard = function (c) {
           >
             ${window.dashboardIconHtml("more_vert")}
           </button>
-        </div>
-      </div>
+        `
+      })}
     </div>
   `;
 };
@@ -114,19 +109,14 @@ window.renderAndroidMotionSensorCard = function (c) {
 
   return `
     <div class="card android-motion-card ${isStale ? "stale-client" : ""}" data-device-id="${id}" data-node-card="motion">
-      <div class="card-head lone">
-        <div class="status-area">
-          ${window.dashboardIconHtml(
+      ${window.dashboardDeviceHeaderHtml({
+        title: `${esc(c.clientName)} Motion`,
+        subtitle: renderCardSubtitle(c),
+        icon: window.dashboardIconHtml(
             window.dashboardDeviceIconName(c, "camera"),
             `status-cam status-motion ${isStale ? "stale" : "green"}${visibleMotionActive ? " security-active" : ""}`
-          )}
-          <div class="card-title-group">
-            <div class="card-title">${esc(c.clientName)} Motion</div>
-            <div class="card-type-label">${renderCardSubtitle(c)}</div>
-          </div>
-        </div>
-
-        <div class="card-actions">
+        ),
+        actions: `
           ${renderBattery(c.battery)}
 
           <button
@@ -140,8 +130,8 @@ window.renderAndroidMotionSensorCard = function (c) {
           >
             ${window.dashboardIconHtml("more_vert")}
           </button>
-        </div>
-      </div>
+        `
+      })}
     </div>
   `;
 };
@@ -205,18 +195,16 @@ window.renderCameraCard = function (c) {
   <div class="card cameracard ${isStale ? 'stale-client' : ''}" data-device-id="${id}" data-node-card="camera">
 
     <div class="camera-preview-container">
-      <div class="card-head camera-card-head camera-preview-head">
-        <div class="status-area">
-          ${window.dashboardIconHtml(
+      ${window.dashboardDeviceHeaderHtml({
+        title: esc(c.clientName),
+        subtitle: renderCardSubtitle(c),
+        icon: window.dashboardIconHtml(
             window.dashboardDeviceIconName(c, "camera"),
             `status-cam ${isStale ? "stale" : (c.frame_live ? "green" : "no-feed")}`
-          )}
-          <div class="card-title-group">
-            <div class="card-title">${esc(c.clientName)}</div>
-            <div class="card-type-label">${renderCardSubtitle(c)}</div>
-          </div>
-        </div>
-        <div class="card-actions camera-card-actions">
+        ),
+        headClass: "camera-card-head camera-preview-head",
+        actionsClass: "camera-card-actions",
+        actions: `
           ${renderBattery(c.battery)}
           ${talkButtonHtml}
           <button
@@ -242,8 +230,8 @@ window.renderCameraCard = function (c) {
           >
             ${window.dashboardIconHtml("more_vert")}
           </button>
-        </div>
-      </div>
+        `
+      })}
 
       <div class="camera-preview-rotator" role="button" tabindex="0" aria-label="Open ${escAttr(c.clientName || "camera")} video" data-camera-video-open="1" data-device-id="${id}">
         <img

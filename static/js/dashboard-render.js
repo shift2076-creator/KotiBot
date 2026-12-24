@@ -1626,18 +1626,10 @@ window.ensureRoomGroup = function (container, room) {
   if (!group) {
     container.insertAdjacentHTML("beforeend", `
       <section class="room-group" data-room="${esc(room)}" data-room-label="${esc(roomTitle)}">
-        <div class="room-head">
-          <div class="room-title-wrap">
-            <span class="ui-icon-circle dashboard-zone-icon" aria-hidden="true">${window.dashboardIconHtml(window.getRoomIcon?.(room) || "meeting_room")}</span>
-            <h3
-              class="modal-section-title room-title dashboard-zone-drag-handle"
-              title="Drag to reorder"
-              data-dashboard-zone-drag-handle
-            >${esc(roomTitle)}</h3>
-            <span class="room-environment" data-room-environment hidden></span>
-          </div>
-          <div class="room-actions" data-room-actions></div>
-        </div>
+        ${window.dashboardZoneHeaderHtml({
+          title: esc(roomTitle),
+          icon: window.dashboardIconHtml(window.getRoomIcon?.(room) || "meeting_room")
+        })}
         <div class="room-card-row room-control-row" data-room-row="controls" data-room-label="${esc(roomTitle)}"></div>
         <div class="room-card-row room-camera-row" data-room-row="cameras" data-room-label="${esc(roomTitle)}"></div>
         <div class="room-card-row room-sensor-row" data-room-row="sensors" data-room-label="${esc(roomTitle)}"></div>
