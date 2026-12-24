@@ -3012,9 +3012,9 @@ body[data-search-open] .dashboard-header-search {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: calc(var(--inner-space) * .25);
+  inline-size: var(--control-size);
   block-size: var(--control-size);
-  padding: 0 var(--inner-space) 0 calc(var(--control-size) / 4);
+  padding: 0;
   background: none;
   border: 0;
   border-radius: var(--inner-radius);
@@ -3023,8 +3023,7 @@ body[data-search-open] .dashboard-header-search {
   color: var(--teal-4);
 }
 
-/* The button shows where the search goes: the hard drive in teal for KotiBot, the globe in red for the web, and a tiny
-   triangle in the same colour. */
+/* The button shows where the search goes: the hard drive in teal for KotiBot, the globe in red for the web. */
 .dashboard-header-scope[data-scope="web"] {
   --koti-icon-color: var(--red-4);
   color: var(--red-4);
@@ -3033,13 +3032,6 @@ body[data-search-open] .dashboard-header-search {
 .dashboard-header-scope[data-scope="web"] .koti-fa-hard-drive,
 .dashboard-header-scope[data-scope="kotibot"] .koti-fa-globe {
   display: none;
-}
-
-.dashboard-header-scope-caret {
-  inline-size: .5rem;
-  block-size: .3125rem;
-  background: currentColor;
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
 /* No circle behind a button, hovered or just tapped. */
