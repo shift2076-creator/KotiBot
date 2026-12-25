@@ -16,7 +16,6 @@
   let loadedAt = 0;
   let inFlight = null;
   let ui = null;
-  let index = 0;
 
   const parts = () => window.dashboardShelfParts;
 
@@ -89,6 +88,19 @@
     return box;
   }
 
+  // A game's cover; pressing it starts the game, as Play does.
+  function cover(game) {
+    const { el } = parts();
+    const anchor = el("a", "dashboard-home-library-cover");
+
+    anchor.append(...Array.from(art(game).children));
+    anchor.href = `steam://rungameid/${String(game.appid)}`;
+    anchor.title = [game.title, words(game)].join(" · ");
+    anchor.setAttribute("aria-label", anchor.title);
+
+    return anchor;
+  }
+
   function head() {
     const { row } = window.dashboardCardHeader({ title: "Steam", icon: "koti-fa-steam" });
     window.attachDashboardCardTools?.("steam", row, null);
@@ -135,29 +147,21 @@
       section.replaceChildren(ui.body);
     }
 
-    const { loop, paged } = parts();
-    const prefs = window.dashboardHomePrefs;
-    const games = prefs.now("steam") ? data.games : [];
+    const drawn = window.dashboardCardSections.draw("steam", ui, {
+      head,
+      redraw: () => render(section),
+      lists: {
+        now: {
+          items: data.games, present: current, cover, words: game => [game.title, playtime(game.minutes)],
+          labels: ["Previous game", "Next game"]
+        }
+      }
+    });
 
-    index = loop(index, games.length);
+    if (!drawn) return;
 
-    const signature = JSON.stringify([games, index]);
-
-    if (ui.signature === signature) return;
-
-    const content = [head()];
-
-    if (games.length) {
-      content.push(paged(current(games[index]), games.length, ["Previous game", "Next game"], delta => {
-        index = loop(index + delta, games.length);
-        render(section);
-      }));
-    }
-
-    ui.signature = signature;
-    ui.body.replaceChildren(...content);
-
-    if (games.length) parts().marks(ui, MARKS, String(data.name || "steam"), null);
+    // The watermark belongs to the presentation, as on the Arcade card.
+    if (window.dashboardHomePrefs.now("steam")) parts().marks(ui, MARKS, String(data.name || "steam"), ".dashboard-home-recent");
     else parts().clearMarks(ui);
   }
 

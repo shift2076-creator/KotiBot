@@ -12,8 +12,6 @@
 (function () {
   const REFRESH_MS = 30000;
   const SEARCH_MS = 400;
-  // Newly added covers to a page: as many as fit the row, never fewer than four, each keeping its 2:3 shape.
-  const ADDED_MIN = 4;
   // The results area is never shorter than this, in pixels.
   const RESULTS_MIN_PX = 240;
   const API = "/api/shelves/calibre";
@@ -21,10 +19,6 @@
 
   let data = null;
   let loaded = false;
-  let index = 0;
-  let shownId = 0;
-  let addedPage = 0;
-  let addedPer = ADDED_MIN;
   let loadedAt = 0;
   let inFlight = null;
   let ui = null;
@@ -187,7 +181,8 @@
     return post(book, "reading").then(ok => {
       if (!ok) return undefined;
 
-      shownId = book.id;
+      // The book just opened is the one the Reading presentation shows next.
+      if (ui) ui.shown = String(book.id);
       loadedAt = 0;
 
       return load().then(refresh);
@@ -209,43 +204,27 @@
       });
   }
 
-  function current(books) {
-    const { el, control, loop, paged } = parts();
-    const book = books[index];
+  // One book large. A book on the Reading shelf can be taken off it; reading any other puts it there.
+  function current(book, reading) {
+    const { el, control } = parts();
     const read = link(control("a", "book-open", "Read", "is-primary"), bookUrl(book));
-    const remove = control("button", "xmark", "Remove");
+    const controls = [read];
 
-    remove.addEventListener("click", () => act(book, "remove", remove));
+    if (reading) {
+      const remove = control("button", "xmark", "Remove");
 
-    const row = window.dashboardNowPlaying({
+      remove.addEventListener("click", () => act(book, "remove", remove));
+      controls.push(remove);
+    } else {
+      read.addEventListener("click", () => startReading(book));
+    }
+
+    return window.dashboardNowPlaying({
       art: art(book, "dashboard-home-nowplaying-poster"), thumb: "left", title: book.title,
       body: [el("div", "dashboard-home-nowplaying-meta",
         [book.author, String(book.format || "").toUpperCase()].filter(Boolean).join(" · "))],
-      controls: [read, remove]
+      controls
     }).root;
-
-    const turn = delta => {
-      index = loop(index + delta, books.length);
-      shownId = books[index].id;
-      refresh();
-    };
-
-    return paged(row, books.length, ["Previous book", "Next book"], turn);
-  }
-
-  function added(books, rows) {
-    const { loop, paged, coverRows, addedBlock } = parts();
-    const pages = Math.ceil(books.length / (addedPer * rows));
-    const grid = coverRows({
-      list: books, page: addedPage, per: addedPer, rows, rowClass: "dashboard-home-library-covers",
-      itemClass: "dashboard-home-library-cover", tile: cover
-    });
-    const turn = delta => {
-      addedPage = loop(addedPage + delta, pages);
-      refresh();
-    };
-
-    return addedBlock(paged(grid, pages, ["Previous new books", "Next new books"], turn));
   }
 
   // A cover that opens the book in Calibre-Web's reader and adds it to Reading.
@@ -307,17 +286,6 @@
       : found.map(result)));
   }
 
-  // Sets how many covers a page holds from the row's width, keeping the first one shown in view.
-  function fitCovers() {
-    const width = ui && ui.body ? Number(ui.body.clientWidth) || 0 : 0;
-    const next = width ? parts().coversFit(width) : addedPer;
-
-    if (next === addedPer) return;
-
-    addedPage = Math.floor((addedPage * addedPer) / next);
-    addedPer = next;
-  }
-
   function render(section) {
     if (loaded && !data) {
       section.hidden = true;
@@ -341,17 +309,11 @@
       section.replaceChildren(ui.body);
 
       // A card that changes width changes how many covers fit; no polling.
-      if (typeof ResizeObserver === "function") {
-        new ResizeObserver(() => {
-          const before = addedPer;
-
-          fitCovers();
-          if (addedPer !== before) refresh();
-        }).observe(ui.body);
-      }
+      if (typeof ResizeObserver === "function") new ResizeObserver(refresh).observe(ui.body);
     }
 
     if (search && search.isOpen()) {
+      ui.head = null;
       renderSearch();
       return;
     }
@@ -361,33 +323,18 @@
       ui.signature = "";
     }
 
-    const books = data.reading;
-    const kept = books.findIndex(book => book.id === shownId);
+    const one = (list, reading, labels) => ({
+      items: list, present: book => current(book, reading), cover, words: book => [book.title, book.author], labels
+    });
 
-    if (kept >= 0) index = kept;
-    if (index >= books.length || index < 0) index = 0;
-
-    shownId = books.length ? books[index].id : 0;
-    fitCovers();
-
-    const prefs = window.dashboardHomePrefs;
-    const reading = prefs.now("library") ? books : [];
-    const newest = prefs.added("library") ? data.added : [];
-    const rows = prefs.rows("library_added");
-
-    addedPage = parts().loop(addedPage, Math.ceil(newest.length / (addedPer * rows)));
-
-    const signature = JSON.stringify([reading, newest, index, addedPage, addedPer, rows]);
-
-    if (ui.signature === signature) return;
-
-    ui.signature = signature;
-    const recent = newest.length ? added(newest, rows) : null;
-    ui.body.replaceChildren(
-      head(),
-      ...(reading.length ? [current(reading)] : []),
-      ...(recent ? [recent] : [])
-    );
+    window.dashboardCardSections.draw("library", ui, {
+      head,
+      redraw: refresh,
+      lists: {
+        now: one(data.reading, true, ["Previous book", "Next book"]),
+        added: one(data.added, false, ["Previous new books", "Next new books"])
+      }
+    });
   }
 
   function refresh() {

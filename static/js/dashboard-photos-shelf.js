@@ -22,9 +22,6 @@
   let loadedAt = 0;
   let inFlight = null;
   let ui = null;
-  let page = 0;
-  let addedPage = 0;
-  let per = 4;
   let search = null;
 
   const parts = () => window.dashboardShelfParts;
@@ -191,8 +188,8 @@
     return box;
   }
 
-  // One row of the newest photos, each as wide as its own shape asks.
-  function strip(list) {
+  // One row of photos, each as wide as its own shape asks; `per` is how many a full row holds.
+  function strip(list, per) {
     const { el } = parts();
     const box = el("div", `dashboard-home-album-row${list.length < per ? " is-short" : ""}`);
 
@@ -201,18 +198,28 @@
     return box;
   }
 
-  // Sets how many photos a row holds from the card's width, keeping the first one shown in view.
-  function fit() {
-    const width = ui && ui.body ? Number(ui.body.clientWidth) || 0 : 0;
-    const next = width ? Math.max(2, Math.min(6, Math.round(width / TILE_PX))) : per;
+  // How many of the newest photos a row holds, from the card's width.
+  const rowHolds = width => (width ? Math.max(2, Math.min(6, Math.round(width / TILE_PX))) : 4);
 
-    if (next === per) return false;
+  // One photo as a square cover.
+  function cover(item) {
+    const { el } = parts();
+    const anchor = link(el("a", "dashboard-home-jukebox-item"), target(item));
+    const box = el("div", "dashboard-home-jukebox-cover");
 
-    addedPage = Math.floor((addedPage * per) / next);
-    per = next;
+    if (item.image) box.appendChild(picture(item));
 
-    return true;
+    anchor.appendChild(box);
+    anchor.title = String(item.title || "");
+    anchor.setAttribute("aria-label", anchor.title || "Open photo");
+
+    return anchor;
   }
+
+  const listOf = (items, more) => ({
+    items, cover, words: item => [String(item.title || ""), String(item.takenAt || "").slice(0, 4)],
+    rowClass: "dashboard-home-jukebox-row", present: album, pages: dayPages, ...more
+  });
 
   function render(section) {
     if (loaded && !data) {
@@ -236,14 +243,11 @@
       section.replaceChildren(ui.body);
 
       // A card that changes width changes how many photos fit; no polling.
-      if (typeof ResizeObserver === "function") {
-        new ResizeObserver(() => {
-          if (fit()) refresh();
-        }).observe(ui.body);
-      }
+      if (typeof ResizeObserver === "function") new ResizeObserver(refresh).observe(ui.body);
     }
 
     if (search && search.isOpen()) {
+      ui.head = null;
       search.render(ui, head);
       return;
     }
@@ -253,56 +257,16 @@
       ui.signature = "";
     }
 
-    fit();
-
-    const { el, loop, paged, addedBlock } = parts();
-    const prefs = window.dashboardHomePrefs;
-    const days = prefs.now("photos") ? dayPages(data.items) : [];
-    const added = prefs.added("photos") ? data.added : [];
-    const rows = prefs.rows("photos_added");
-    const addedPages = Math.ceil(added.length / (per * rows));
-
-    page = loop(page, days.length);
-    addedPage = loop(addedPage, addedPages);
-
-    const signature = JSON.stringify([days, added, page, addedPage, per, rows]);
-
-    if (ui.signature === signature) return;
-
-    const content = [head()];
-
-    if (days.length) {
-      const block = el("div", "dashboard-home-library-added");
-
-      block.append(el("h3", "dashboard-home-library-name", "On this day"),
-        paged(album(days[page]), days.length, ["Previous page", "Next page"], delta => {
-          page = loop(page + delta, days.length);
-          render(section);
-        }));
-      content.push(block);
-    }
-
-    if (added.length) {
-      const lines = [];
-
-      for (let row = 0; row < rows; row += 1) {
-        const line = added.slice(addedPage * per * rows + row * per, addedPage * per * rows + (row + 1) * per);
-
-        if (line.length) lines.push(strip(line));
+    window.dashboardCardSections.draw("photos", ui, {
+      head,
+      redraw: () => render(section),
+      lists: {
+        now: listOf(data.items, { labels: ["Previous page", "Next page"] }),
+        added: listOf(data.added, {
+          strip, per: rowHolds, labels: ["Previous new photos", "Next new photos"]
+        })
       }
-
-      const stack = el("div", "dashboard-home-album-rows");
-
-      stack.append(...lines);
-
-      content.push(addedBlock(paged(stack, addedPages, ["Previous new photos", "Next new photos"], delta => {
-        addedPage = loop(addedPage + delta, addedPages);
-        render(section);
-      })));
-    }
-
-    ui.signature = signature;
-    ui.body.replaceChildren(...content);
+    });
   }
 
   function refresh() {

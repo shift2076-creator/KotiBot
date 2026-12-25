@@ -13,9 +13,6 @@
   let loadedAt = 0;
   let inFlight = null;
   let ui = null;
-  let index = 0;
-  let addedPage = 0;
-  let per = 4;
   let search = null;
 
   const parts = () => window.dashboardShelfParts;
@@ -134,19 +131,6 @@
     return box;
   }
 
-  // Sets how many covers a row holds from the card's width, keeping the first one shown in view.
-  function fit() {
-    const width = ui && ui.body ? Number(ui.body.clientWidth) || 0 : 0;
-    const next = width ? parts().coversFit(width) : per;
-
-    if (next === per) return false;
-
-    addedPage = Math.floor((addedPage * per) / next);
-    per = next;
-
-    return true;
-  }
-
   // The title row says "Arcade" like every other card; the game sits under it: cover, name, console, Play.
   function current(game) {
     const { el, control } = parts();
@@ -180,15 +164,12 @@
       section.replaceChildren(ui.body);
 
       // A card that changes width changes how many covers fit; no polling.
-      if (typeof ResizeObserver === "function") {
-        new ResizeObserver(() => {
-          if (fit()) refresh();
-        }).observe(ui.body);
-      }
+      if (typeof ResizeObserver === "function") new ResizeObserver(refresh).observe(ui.body);
     }
 
     if (search && search.isOpen()) {
       parts().clearMarks(ui);
+      ui.head = null;
       search.render(ui, () => head("Arcade"));
       return;
     }
@@ -198,49 +179,23 @@
       ui.signature = "";
     }
 
-    const { el, loop, paged, coverRows, addedBlock } = parts();
-    const prefs = window.dashboardHomePrefs;
+    const one = (list, labels) => ({
+      items: list, present: current, cover, words: game => [game.title, game.platform], labels
+    });
+    const drawn = window.dashboardCardSections.draw("arcade", ui, {
+      head: () => head("Arcade"),
+      redraw: () => render(section),
+      extra: data.seed,
+      lists: {
+        now: one(data.games, ["Previous game", "Next game"]),
+        added: one(data.added || [], ["Previous new games", "Next new games"])
+      }
+    });
 
-    fit();
+    if (!drawn) return;
 
-    const games = prefs.now("arcade") ? data.games : [];
-    const newest = prefs.added("arcade") ? data.added || [] : [];
-    const rows = prefs.rows("arcade_added");
-    const pages = Math.ceil(newest.length / (per * rows));
-
-    index = loop(index, data.games.length);
-    addedPage = loop(addedPage, pages);
-
-    const signature = JSON.stringify([games, newest, data.seed, index, addedPage, per, rows]);
-
-    if (ui.signature === signature) return;
-
-    const content = [head("Arcade")];
-
-    if (games.length) {
-      content.push(paged(current(games[index]), games.length, ["Previous game", "Next game"], delta => {
-        index = loop(index + delta, data.games.length);
-        render(section);
-      }));
-    }
-
-    if (newest.length) {
-      const grid = coverRows({
-        list: newest, page: addedPage, per, rows, rowClass: "dashboard-home-library-covers",
-        itemClass: "dashboard-home-library-cover", tile: cover
-      });
-
-      content.push(addedBlock(paged(grid, pages, ["Previous new games", "Next new games"], delta => {
-        addedPage = loop(addedPage + delta, pages);
-        render(section);
-      })));
-    }
-
-    ui.signature = signature;
-    ui.body.replaceChildren(...content);
-
-    // The watermark belongs to the "now playing" part: it ends at "Recently added", or at the card's bottom without it.
-    if (games.length) parts().marks(ui, MARKS, data.seed, ".dashboard-home-recent");
+    // The watermark belongs to the presentation: it ends at the lists, or at the card's bottom without them.
+    if (window.dashboardHomePrefs.now("arcade")) parts().marks(ui, MARKS, data.seed, ".dashboard-home-recent");
     else parts().clearMarks(ui);
   }
 

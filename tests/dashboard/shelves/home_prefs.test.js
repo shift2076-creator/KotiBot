@@ -67,12 +67,13 @@ test('a rows choice is applied at once and sent; 0 hides and keeps the row count
   ]);
 });
 
-test('a media card menu: Now playing on or off, then Recently added rows from a dropdown, and no settings link', () => {
+test('a media card menu: the presentation, then a row a category with view, rows and names', () => {
   const node = (tag) => ({
-    tag, children: [], attrs: {}, dataset: {}, listeners: {}, textContent: '',
+    tag, children: [], attrs: {}, dataset: {}, listeners: {}, textContent: '', style: {},
     classList: { add() {}, toggle() {} },
     appendChild(child) { this.children.push(child); return child; },
     append(...items) { this.children.push(...items); },
+    replaceChildren(...items) { this.children = items; },
     setAttribute(name, value) { this.attrs[name] = value; },
     addEventListener(type, run) { this.listeners[type] = this.listeners[type] || run; },
   });
@@ -88,20 +89,41 @@ test('a media card menu: Now playing on or off, then Recently added rows from a 
   assert.deepEqual(attached, [head]);
   assert.equal(more.popoverTargetElement, menu);
   assert.equal(menu.attrs.popover, 'auto');
-  assert.deepEqual(menu.children.map(item => item.children[1].textContent), ['On this day', 'Recently added']);
-  const [now, added] = menu.children;
-  assert.equal(now.dataset.homeTool, 'photos:now');
-  assert.equal(now.attrs['aria-pressed'], 'true');
-  const select = added.children[2];
-  assert.deepEqual(select.children.map(option => option.textContent), ['Hide', '1 row', '2 rows', '3 rows', '4 rows', '5 rows']);
-  assert.equal(select.value, '1');
-  assert.equal(added.dataset.on, 'true');
+  assert.deepEqual(menu.children.map(row => row.children[1].textContent), ['Presentation', 'On this day', 'Recently added']);
 
-  // What changed elsewhere shows the next time the menu opens.
-  window.dashboardHomePrefs.set('photos', 'added_rows', 0);
-  menu.listeners.beforetoggle({ newState: 'open' });
-  assert.equal(select.value, '0');
-  assert.equal(added.dataset.on, 'false');
+  const [shown, day, added] = menu.children;
+  const chosen = shown.children[2];
+  assert.deepEqual(chosen.children.map(option => option.textContent), ['On this day', 'Recently added']);
+  assert.deepEqual([shown.dataset.on, day.dataset.on, added.dataset.on], ['true', 'false', 'true']);
+
+  const prefs = window.dashboardHomePrefs;
+  const press = row => row.listeners.click({ target: { closest: () => null } });
+  const [view, count, labels] = day.children.slice(2);
+
+  // A click on the row turns it on; one on its own controls does not.
+  day.listeners.click({ target: { closest: () => view } });
+  assert.equal(prefs.list('photos', 'now').on, false);
+  press(day);
+  assert.equal(day.dataset.on, 'true');
+  press(day);
+  assert.equal(day.dataset.on, 'false');
+
+  // A beehive has two rows or more, and picking a view turns the row on.
+  assert.deepEqual(count.children.map(option => option.textContent), ['1 row', '2 rows', '3 rows', '4 rows', '5 rows']);
+  view.value = 'beehive';
+  view.listeners.change();
+  assert.equal(prefs.list('photos', 'now').on, true);
+  assert.deepEqual(count.children.map(option => option.textContent), ['2 rows', '3 rows', '4 rows', '5 rows']);
+  assert.equal(count.value, '2');
+
+  labels.listeners.click();
+  assert.equal(labels.attrs['aria-pressed'], 'true');
+
+  chosen.value = 'added';
+  chosen.listeners.change();
+  assert.equal(prefs.pres('photos'), 'added');
+  press(shown);
+  assert.equal(prefs.now('photos'), false);
 });
 
 test('the Feed menu is one Rows pick of 3, 6, 9 and 12, with six showing', () => {

@@ -1,7 +1,7 @@
 "use strict";
 
-// What this person shows on Home: the two parts of the five media cards, and how many rows each Recently added
-// section and the Documents card have, whether the Weather card reads in words, and which rooms it shows. The choices come with the page (window.KOTIBOT_HOME_PREFS) and are stored on the person's
+// What this person shows on Home: the sections of the six media cards, how many rows the Documents and Feed
+// cards have, whether the Weather card reads in words, and which rooms it shows. The choices come with the page (window.KOTIBOT_HOME_PREFS) and are stored on the person's
 // account by /api/security/my-dashboard. Where the cards sit and which are hidden is dashboard-layout.js; this
 // file describes Home to it, and draws the cards' title menus.
 (function () {
@@ -22,7 +22,7 @@
   const MEDIA = ["arcade", "jukebox", "library", "photos", "steam", "theater"];
   const ROWS = ["arcade_added", "jukebox_added", "library_added", "photos_added", "theater_added"];
   const MAX_ROWS = 5;
-  // Cards that have a "now" part and no "Recently added" one.
+  // Cards that have no "Recently added" list.
   const NOW_ONLY = ["steam"];
   // The Feed card shows one of these many rows to a page; six until one is picked.
   const FEED_ROWS = [3, 6, 9, 12];
@@ -219,11 +219,6 @@
       }
     }
 
-    document.querySelectorAll?.("[data-home-tool]").forEach(button => {
-      const [id, part] = button.dataset.homeTool.split(":");
-
-      button.setAttribute("aria-pressed", String(on(id, part)));
-    });
     document.querySelectorAll?.("[data-dashboard-pin]").forEach(box => {
       box.checked = prefs.pins.includes(box.dataset.dashboardPin);
     });
@@ -285,17 +280,20 @@
     return node;
   }
 
-  // What each media card's "now" part is called and drawn with.
-  const nowPart = card => (card === "photos" ? ["calendar-days", "On this day"]
-    : ["circle-play", card === "steam" ? "Recently played" : "Now playing"]);
+  // What each media card's first category is called and drawn with.
+  const nowPart = card => CATEGORIES[card][0].slice(1);
 
-  // Room the menu needs under its button before it opens above instead, in pixels.
+  // Room a short menu needs under its button before it opens above instead, and each row's height, in pixels.
   const MENU_PX = 220;
+  const MENU_ROW_PX = 56;
 
   // The menu is a popover, so the card's clipped edges do not cut it and Escape or a click elsewhere closes it.
   // It is placed from its button as it opens, and closes when anything scrolls.
   function placeMenu(menu, from) {
-    const close = () => {
+    const close = event => {
+      // A tall menu scrolls inside itself, which leaves its button where it was.
+      if (event && event.target === menu) return;
+
       window.removeEventListener("scroll", close, true);
       if (menu.isConnected) menu.hidePopover();
     };
@@ -307,26 +305,17 @@
       }
 
       const at = from.getBoundingClientRect();
-      const above = at.bottom + MENU_PX > window.innerHeight;
+      const below = window.innerHeight - at.bottom;
+      const needs = Math.max(MENU_PX, (menu.children.length || 0) * MENU_ROW_PX);
+      const above = below < needs && at.top > below;
+
+      menu.style.maxBlockSize = `${Math.max(MENU_PX, (above ? at.top : below) - 8)}px`;
 
       menu.style.insetBlockStart = above ? "auto" : `${at.bottom}px`;
       menu.style.insetBlockEnd = above ? `${window.innerHeight - at.top}px` : "auto";
       menu.style.insetInlineEnd = `${document.documentElement.clientWidth - at.right}px`;
       window.addEventListener("scroll", close, true);
     });
-  }
-
-  function menuItem(menu, name, words) {
-    const node = el("button", "dashboard-home-card-menu-item");
-    const glyph = el("span", `koti-icon koti-fa-${name}`);
-
-    node.type = "button";
-    glyph.setAttribute("aria-hidden", "true");
-    node.append(glyph, el("span", "", words));
-    node.addEventListener("click", () => menu.hidePopover?.());
-    menu.appendChild(node);
-
-    return node;
   }
 
   // A menu row that is a dropdown: icon, name and the choice. The icon is teal while something shows, and both
@@ -383,9 +372,130 @@
     return [select, () => prefs.rows.feed || FEED_DEFAULT];
   }
 
-  // The title buttons of a card: search, then the three dots. A media card's menu holds Now playing (on or off)
-  // and, under it, how many rows Recently added has. The Documents menu holds its rows; `current` says how many
-  // it shows now. The Feed menu holds its rows.
+  const VIEW_NAMES = [["beehive", "Beehive"], ["rows", "Rows"]];
+
+  function fill(select, choices) {
+    select.replaceChildren(...choices.map(([value, words]) => {
+      const option = el("option", "", words);
+
+      option.value = String(value);
+
+      return option;
+    }));
+  }
+
+  function picker(label) {
+    const select = el("select", "form-input settings-input dashboard-home-cards-select");
+
+    select.setAttribute("aria-label", label);
+
+    return select;
+  }
+
+  // One row of a media card's menu. A click anywhere but on its own controls turns the row on or off; its name
+  // does the same from the keyboard. `read` says whether it is on and sets the controls to what is stored.
+  function switchRow(menu, icon, words, controls, { toggle, read }) {
+    const row = el("div", "dashboard-home-card-menu-pick is-media");
+    const glyph = el("span", `koti-icon koti-fa-${icon}`);
+    const name = el("span", "dashboard-home-card-menu-name", words);
+    const show = () => {
+      const lit = read();
+
+      row.dataset.on = String(lit);
+      name.setAttribute("aria-checked", String(lit));
+    };
+
+    glyph.setAttribute("aria-hidden", "true");
+    name.setAttribute("role", "switch");
+    name.tabIndex = 0;
+    name.addEventListener("keydown", event => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+
+      event.preventDefault();
+      toggle();
+    });
+    row.addEventListener("click", event => {
+      if (!event.target.closest("select, button")) toggle();
+    });
+    row.append(glyph, name, ...controls);
+    menu.appendChild(row);
+
+    return show;
+  }
+
+  // A media card's menu: the presentation and what it shows, then a row for each category with its view, how
+  // many rows, and the button for names under the covers. It stays open while things are picked.
+  function mediaMenu(menu, card) {
+    const title = CARDS.find(row => row[0] === card)[1];
+    const shows = [];
+    const showAll = () => shows.forEach(show => show());
+    const change = (part, value) => {
+      set(card, part, value);
+      showAll();
+    };
+
+    const chosen = picker(`${title} presentation`);
+
+    chosen.classList.add("is-wide");
+    fill(chosen, CATEGORIES[card].map(([id, , words]) => [id, words]));
+    chosen.addEventListener("change", () => {
+      const category = chosen.value;
+
+      if (!on(card, "now")) set(card, "now", true);
+      change("pres", category);
+    });
+    shows.push(switchRow(menu, "circle-play", "Presentation", [chosen], {
+      toggle: () => change("now", !on(card, "now")),
+      read: () => {
+        chosen.value = pres(card);
+
+        return on(card, "now");
+      }
+    }));
+
+    CATEGORIES[card].forEach(([category, icon, words]) => {
+      const view = picker(`${title} ${words.toLowerCase()} view`);
+      const count = picker(`${title} ${words.toLowerCase()} rows`);
+      const labels = el("button", "dashboard-home-card-menu-labels", "A");
+      const key = field => `list.${category}.${field}`;
+      // Picking a view or a count for a row that is off turns it on.
+      const pick = (field, value) => {
+        if (!list(card, category).on) set(card, key("on"), true);
+        change(key(field), value);
+      };
+
+      fill(view, VIEW_NAMES);
+      view.addEventListener("change", () => pick("view", view.value));
+      count.addEventListener("change", () => pick("rows", Number(count.value)));
+      labels.type = "button";
+      labels.title = "Names under the covers";
+      labels.setAttribute("aria-label", `${title} ${words.toLowerCase()} names`);
+      labels.addEventListener("click", () => change(key("labels"), !list(card, category).labels));
+      shows.push(switchRow(menu, icon, words, [view, count, labels], {
+        toggle: () => change(key("on"), !list(card, category).on),
+        read: () => {
+          const settings = list(card, category);
+          const fewest = settings.view === "beehive" ? 2 : 1;
+
+          view.value = settings.view;
+          fill(count, Array.from({ length: MAX_ROWS - fewest + 1 }, (unused, at) => [fewest + at, rowWords(fewest + at)]));
+          count.value = String(Math.max(fewest, settings.rows));
+          labels.setAttribute("aria-pressed", String(settings.labels));
+
+          return settings.on;
+        }
+      }));
+    });
+
+    menu.classList.add("is-media");
+    menu.addEventListener("beforetoggle", event => {
+      if (event.newState === "open") showAll();
+    });
+    showAll();
+  }
+
+  // The title buttons of a card: search, then the three dots. A media card's menu chooses its sections. The
+  // Documents menu holds its rows; `current` says how many it shows now. The Feed menu holds its rows.
   function attachTools(card, head, search, current) {
     const more = button("ellipsis-vertical", `${CARDS.find(row => row[0] === card)[1]} menu`);
     const menu = el("div", "dashboard-home-card-menu");
@@ -396,16 +506,7 @@
     } else if (card === "feed") {
       menuPick(menu, "rss", "Rows", ...feedRows());
     } else {
-      const [icon, words] = nowPart(card);
-      const now = menuItem(menu, icon, words);
-
-      now.dataset.homeTool = `${card}:now`;
-      now.setAttribute("aria-pressed", String(on(card, "now")));
-      now.addEventListener("click", () => set(card, "now", !on(card, "now")));
-      if (!NOW_ONLY.includes(card)) {
-        menuPick(menu, "clock", "Recently added", choice(card, "added", `${CARDS.find(row => row[0] === card)[1]} recently added`, true),
-          () => (on(card, "added") ? rows(`${card}_added`) : 0));
-      }
+      mediaMenu(menu, card);
     }
     more.popoverTargetElement = menu;
     placeMenu(menu, more);
@@ -449,7 +550,7 @@
     const name = CARDS.find(card => card[0] === id)[1];
     const box = el("div", "dashboard-home-cards-options");
 
-    [["added", "Recently added"], ["now", nowPart(id)[1]]].filter(([part]) => part === "now" || !NOW_ONLY.includes(id)).forEach(([part, words]) => {
+    [["added", "Recently added"], ["now", "Presentation"]].filter(([part]) => part === "now" || !NOW_ONLY.includes(id)).forEach(([part, words]) => {
       const row = el("label", "dashboard-home-cards-option");
 
       row.append(el("span", "", words), choice(id, part, `${name} ${words.toLowerCase()}`, ROWS.includes(`${id}_${part}`)));

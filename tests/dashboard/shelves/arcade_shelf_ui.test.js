@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const { test } = require('node:test');
 
 const read = name => fs.readFileSync(path.resolve(__dirname, '../../..', 'static/js', name), 'utf8');
-const scripts = ['dashboard-service-links.js', 'dashboard-card-search.js', 'dashboard-home-prefs.js', 'dashboard-row.js', 'dashboard-card-header.js', 'dashboard-nowplaying.js', 'dashboard-media-shelf.js',
+const scripts = ['dashboard-service-links.js', 'dashboard-card-search.js', 'dashboard-home-prefs.js', 'dashboard-row.js', 'dashboard-card-header.js', 'dashboard-nowplaying.js', 'dashboard-home-sections.js', 'dashboard-media-shelf.js',
   'dashboard-arcade-shelf.js'].map(read);
 
 class FakeNode {
@@ -22,7 +22,7 @@ class FakeNode {
   replaceChildren(...nodes) { this.children = []; nodes.forEach(n => this.appendChild(n)); }
   setAttribute(name, value) { this.attrs[name] = value; }
   addEventListener(type, fn) { this.listeners[type] = fn; }
-  remove() {}
+  remove() { if (this.parent) this.parent.children = this.parent.children.filter(child => child !== this); }
 }
 
 const all = (node, name, found = []) => {

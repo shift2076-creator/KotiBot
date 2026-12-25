@@ -5,12 +5,8 @@
 
   let items = null;
   let added = [];
-  let addedPage = 0;
-  let per = 4;
   let ui = null;
   let search = null;
-  let index = 0;
-  let shownId = "";
   let loadedAt = 0;
   let inFlight = null;
 
@@ -195,8 +191,9 @@
     return box;
   }
 
-  // The title being watched: name, overview, progress and buttons, with its cover on the right.
-  function tile(section, item) {
+  // One title large: name, overview, progress and buttons, with its cover on the right. The one being watched can
+  // be resumed, restarted or removed; any other is only opened.
+  function tile(section, item, watched = true) {
     const href = detailsUrl(item.id);
     const afterTitle = item.year ? String(item.year) : item.subtitle;
     const body = [];
@@ -223,7 +220,7 @@
     meta.appendChild(played);
     body.push(meta);
 
-    const resume = control(href ? "a" : "button", "play", "Resume", "is-primary");
+    const resume = control(href ? "a" : "button", "play", watched ? "Resume" : "Play", "is-primary");
 
     if (href) {
       resume.href = href;
@@ -233,25 +230,44 @@
       resume.disabled = true;
     }
 
-    const restart = control("button", "rotate", "Restart");
-    const remove = control("button", "xmark", "Remove");
+    const controls = [resume];
 
-    restart.addEventListener("click", () => {
-      restart.disabled = true;
-      postReset(item.id).then(ok => {
-        if (ok && href) window.open(href, "_blank", "noopener,noreferrer");
-        return refreshNow(section);
+    if (watched) {
+      const restart = control("button", "rotate", "Restart");
+      const remove = control("button", "xmark", "Remove");
+
+      restart.addEventListener("click", () => {
+        restart.disabled = true;
+        postReset(item.id).then(ok => {
+          if (ok && href) window.open(href, "_blank", "noopener,noreferrer");
+          return refreshNow(section);
+        });
       });
-    });
 
-    remove.addEventListener("click", () => {
-      remove.disabled = true;
-      postReset(item.id).then(() => refreshNow(section));
-    });
+      remove.addEventListener("click", () => {
+        remove.disabled = true;
+        postReset(item.id).then(() => refreshNow(section));
+      });
+      controls.push(restart, remove);
+    }
 
     return window.dashboardNowPlaying({
-      art: poster(item), title: item.title, after: afterTitle, body, controls: [resume, restart, remove]
+      art: poster(item), title: item.title, after: afterTitle, body, controls
     }).root;
+  }
+
+  // What each of the card's categories holds and how one of its titles is drawn.
+  function lists(section) {
+    const one = (list, more) => ({
+      items: list, cover, words: item => [item.title, item.year ? String(item.year) : item.subtitle], ...more
+    });
+
+    return {
+      now: one(items, { present: item => tile(section, item), labels: ["Previous title", "Next title"] }),
+      added: one(added, {
+        present: item => tile(section, item, false), labels: ["Previous new titles", "Next new titles"]
+      })
+    };
   }
 
   // A position carried round either end of a list of this many.
@@ -260,37 +276,11 @@
   // Rows, columns and page chevrons come from the row template (dashboard-row.js).
   const { paged, grid: coverRows } = window.dashboardRowTemplate;
 
-  function addedBlock(content) {
-    const block = el("div", "dashboard-home-library-added dashboard-home-recent");
-
-    // No heading: the band says it. The name is kept for screen readers.
-    block.setAttribute("role", "group");
-    block.setAttribute("aria-label", "Recently added");
-    block.appendChild(content);
-
-    return block;
-  }
-
-  // Sets how many covers a row holds from the card's width, keeping the first one shown in view.
-  function fit() {
-    const width = ui && ui.body ? Number(ui.body.clientWidth) || 0 : 0;
-    const next = width ? coversFit(width) : per;
-
-    if (next === per) return false;
-
-    addedPage = Math.floor((addedPage * per) / next);
-    per = next;
-
-    return true;
-  }
-
   function render(section) {
     if (!items || (!items.length && !added.length)) {
       section.hidden = true;
       section.replaceChildren();
       ui = null;
-      index = 0;
-      shownId = "";
       return;
     }
 
@@ -304,14 +294,11 @@
       section.replaceChildren(ui.body);
 
       // A card that changes width changes how many covers fit; no polling.
-      if (typeof ResizeObserver === "function") {
-        new ResizeObserver(() => {
-          if (fit()) refresh();
-        }).observe(ui.body);
-      }
+      if (typeof ResizeObserver === "function") new ResizeObserver(refresh).observe(ui.body);
     }
 
     if (search && search.isOpen()) {
+      ui.head = null;
       search.render(ui, head);
       return;
     }
@@ -321,50 +308,9 @@
       ui.signature = "";
     }
 
-    const prefs = window.dashboardHomePrefs;
-    const kept = items.findIndex(entry => entry.id === shownId);
-
-    if (kept >= 0) index = kept;
-    if (index >= items.length || index < 0) index = 0;
-
-    shownId = items.length ? items[index].id : "";
-    fit();
-
-    const watching = prefs.now("theater") ? items : [];
-    const newest = prefs.added("theater") ? added : [];
-    const rows = prefs.rows("theater_added");
-    const pages = Math.ceil(newest.length / (per * rows));
-
-    addedPage = loop(addedPage, pages);
-
-    const signature = JSON.stringify([watching, newest, index, addedPage, per, rows]);
-
-    if (ui.signature === signature) return;
-
-    const content = [head()];
-
-    if (watching.length) {
-      content.push(paged(tile(section, watching[index]), watching.length, ["Previous title", "Next title"], delta => {
-        index = loop(index + delta, items.length);
-        shownId = items[index].id;
-        render(section);
-      }));
-    }
-
-    if (newest.length) {
-      const grid = coverRows({
-        list: newest, page: addedPage, per, rows, rowClass: "dashboard-home-library-covers",
-        itemClass: "dashboard-home-library-cover", tile: cover
-      });
-
-      content.push(addedBlock(paged(grid, pages, ["Previous new titles", "Next new titles"], delta => {
-        addedPage = loop(addedPage + delta, pages);
-        render(section);
-      })));
-    }
-
-    ui.signature = signature;
-    ui.body.replaceChildren(...content);
+    window.dashboardCardSections.draw("theater", ui, {
+      head, lists: lists(section), redraw: () => render(section)
+    });
   }
 
   function refresh() {
@@ -583,7 +529,7 @@
   const coversFit = width => Math.max(4, Math.floor((width + 10) / 95) || 0);
 
   window.dashboardShelfParts = {
-    el, icon, control, marks, clearMarks, freeLayout, loop, paged, coversFit, coverRows, addedBlock,
+    el, icon, control, marks, clearMarks, freeLayout, loop, paged, coversFit, coverRows,
     cover, poster, detailsUrl, postReset, percentOf
   };
 

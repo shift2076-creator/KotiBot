@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const { test } = require('node:test');
 
 const read = name => fs.readFileSync(path.resolve(__dirname, '../../..', 'static/js', name), 'utf8');
-const scripts = ['dashboard-service-links.js', 'dashboard-card-search.js', 'dashboard-home-prefs.js', 'dashboard-row.js', 'dashboard-card-header.js', 'dashboard-nowplaying.js', 'dashboard-media-shelf.js',
+const scripts = ['dashboard-service-links.js', 'dashboard-card-search.js', 'dashboard-home-prefs.js', 'dashboard-row.js', 'dashboard-card-header.js', 'dashboard-nowplaying.js', 'dashboard-home-sections.js', 'dashboard-media-shelf.js',
   'dashboard-jukebox-shelf.js'].map(read);
 
 class FakeNode {
@@ -22,7 +22,7 @@ class FakeNode {
   replaceChildren(...nodes) { this.children = []; nodes.forEach(n => this.appendChild(n)); }
   setAttribute(name, value) { this.attrs[name] = value; }
   addEventListener(type, fn) { this.listeners[type] = fn; }
-  remove() {}
+  remove() { if (this.parent) this.parent.children = this.parent.children.filter(child => child !== this); }
 }
 
 const all = (node, name, found = []) => {
@@ -35,7 +35,10 @@ const item = (extra = {}) => ({ kind: 'album', id: 'al1', title: 'The Nutcracker
   playedAt: '2026-12-06T11:00:00Z', cover: '/api/shelves/jukebox/cover/al1', path: '/music/app/#/album/al1/show', ...extra });
 const card = items => ({ ok: true, available: true, items, seed: 'a1b2c3d4' });
 
-function fixture(replies, boot, prefs) {
+// Now playing as a row of named covers in the band, with the presentation off.
+const LISTED = { now_off: ['jukebox'], lists: { jukebox: { now: { on: true, labels: true } } } };
+
+function fixture(replies, boot, prefs = LISTED) {
   const section = new FakeNode('section');
   section.hidden = true;
   const context = {
@@ -130,7 +133,7 @@ test('Recently added shows covers only, with its own chevrons in its own band', 
   const added = [1, 2, 3, 4, 5].map(n => item({ id: `new${n}`, title: `New ${n}`, albumId: `new${n}` }));
   const page = fixture([{ ...card([item()]), added }]);
   await page.sync();
-  const covers = () => all(all(page.section, 'dashboard-home-library-added')[0], 'dashboard-home-jukebox-item');
+  const covers = () => all(all(page.section, 'dashboard-home-section')[1], 'dashboard-home-jukebox-item');
   assert.equal(all(page.section, 'dashboard-home-recent').length, 1);
   assert.deepEqual(covers().map(node => node.attrs['aria-label']), ['New 1 · Tchaikovsky', 'New 2 · Tchaikovsky', 'New 3 · Tchaikovsky', 'New 4 · Tchaikovsky']);
   assert.deepEqual(all(page.section, 'dashboard-home-jukebox-name').map(text), ['The Nutcracker']);
@@ -158,9 +161,29 @@ test('two rows hold twice as many, with the short row padded to line up', async 
 });
 
 test('a part turned off is left out', async () => {
-  const page = fixture([{ ...card([item()]), added: [item({ id: 'n1' })] }], undefined, { added_off: ['jukebox'] });
+  const page = fixture([{ ...card([item()]), added: [item({ id: 'n1' })] }], undefined, { ...LISTED, added_off: ['jukebox'] });
   await page.sync();
-  assert.equal(all(page.section, 'dashboard-home-library-added').length, 0);
-  assert.equal(all(page.section, 'dashboard-home-recent').length, 0);
+  assert.deepEqual(all(page.section, 'dashboard-home-section').map(node => node.attrs['aria-label']), ['Now playing']);
   assert.equal(all(page.section, 'dashboard-home-jukebox-item').length, 1);
+});
+
+test('by default the latest album is shown large under its subheader, and Recently added under its own', async () => {
+  const page = fixture([{ ...card([item(), item({ id: 'al2', title: 'Second' })]), added: [item({ id: 'n1' })] }], undefined, {});
+  await page.sync();
+  assert.deepEqual(all(page.section, 'modal-section-title').map(text), ['Now playing', 'Recently added']);
+  assert.deepEqual(all(page.section, 'dashboard-home-nowplaying-title').map(text).slice(1), ['The Nutcracker']);
+  all(page.section, 'dashboard-home-pager')[1].listeners.click();
+  assert.deepEqual(all(page.section, 'dashboard-home-nowplaying-title').map(text).slice(1), ['Second']);
+});
+
+test('a beehive holds a full row and a short one, centred, a page at a time', async () => {
+  const added = [1, 2, 3, 4, 5, 6, 7, 8].map(n => item({ id: `n${n}`, title: `New ${n}` }));
+  const page = fixture([{ ...card([item()]), added }], undefined,
+    { now_off: ['jukebox'], lists: { jukebox: { added: { view: 'beehive' } } } });
+  await page.sync();
+  const rows = () => all(page.section, 'dashboard-home-jukebox-row');
+  assert.deepEqual(rows().map(row => row.children.length), [4, 3]);
+  assert.match(rows()[1].className, /is-short/);
+  all(page.section, 'dashboard-home-pager')[1].listeners.click();
+  assert.deepEqual(rows().map(row => row.children.length), [1]);
 });

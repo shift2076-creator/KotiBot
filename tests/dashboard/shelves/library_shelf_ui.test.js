@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const { test } = require('node:test');
 
 const read = name => fs.readFileSync(path.resolve(__dirname, '../../..', 'static/js', name), 'utf8');
-const scripts = ['dashboard-service-links.js', 'dashboard-card-search.js', 'dashboard-home-prefs.js', 'dashboard-row.js', 'dashboard-card-header.js', 'dashboard-nowplaying.js', 'dashboard-media-shelf.js',
+const scripts = ['dashboard-service-links.js', 'dashboard-card-search.js', 'dashboard-home-prefs.js', 'dashboard-row.js', 'dashboard-card-header.js', 'dashboard-nowplaying.js', 'dashboard-home-sections.js', 'dashboard-media-shelf.js',
   'dashboard-library-shelf.js'].map(read);
 
 let bodyWidth = 0;
@@ -26,7 +26,7 @@ class FakeNode {
   insertBefore(child, before) { child.parent = this; this.children.splice(Math.max(this.children.indexOf(before), 0), 0, child); return child; }
   get clientWidth() { return this.own ?? (String(this.className).includes('dashboard-home-library-body') ? bodyWidth : 0); }
   set clientWidth(value) { this.own = value; }
-  remove() {}
+  remove() { if (this.parent) this.parent.children = this.parent.children.filter(child => child !== this); }
 }
 
 const all = (node, name, found = []) => {
@@ -224,7 +224,7 @@ test('the title row is first and says Library, with the search; covers are never
   assert.equal(all(page.section, 'dashboard-home-nowplaying-head').length, 1);
   assert.equal(all(head, 'dashboard-home-nowplaying-poster').length, 0);
   assert.deepEqual(all(page.section, 'dashboard-home-nowplaying-title').map(text).slice(1), ['Dracula']);
-  assert.equal(all(page.section, 'dashboard-home-recent')[0].attrs['aria-label'], 'Recently added');
+  assert.deepEqual(all(page.section, 'dashboard-home-section').map(node => node.attrs['aria-label']), ['Now playing', 'Recently added']);
 });
 
 test('with no new books there is no Recently added section', async () => {

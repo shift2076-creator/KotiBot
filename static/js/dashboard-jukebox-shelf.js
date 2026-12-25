@@ -7,7 +7,6 @@
 // The card comes in the HTML (window.KOTIBOT_JUKEBOX_BOOTSTRAP) when cached.
 (function () {
   const REFRESH_MS = 30000;
-  const MIN_PER = 4;
   const API = "/api/shelves/jukebox";
   const ALBUM_PATH = /^\/music\/(?:app\/#\/album\/[A-Za-z0-9_-]+\/show)?$/;
   const COVER = /^\/api\/shelves\/jukebox\/cover\/[A-Za-z0-9_-]+$/;
@@ -17,9 +16,6 @@
   let loadedAt = 0;
   let inFlight = null;
   let ui = null;
-  let page = 0;
-  let addedPage = 0;
-  let per = MIN_PER;
   let search = null;
 
   const parts = () => window.dashboardShelfParts;
@@ -129,30 +125,27 @@
     return anchor;
   }
 
-  // One block of covers, in as many rows as asked for, with its own looping chevrons.
-  function block(list, at, rows, named, labels, turn) {
-    const { coverRows, paged } = parts();
-    const grid = coverRows({
-      list, page: at, per, rows, rowClass: "dashboard-home-jukebox-row", itemClass: "dashboard-home-jukebox-item",
-      tile: item => tile(item, named)
-    });
+  const albumUrl = item => musicUrl(ALBUM_PATH.test(String(item.path)) ? item.path : "/music/");
 
-    return paged(grid, Math.ceil(list.length / (per * rows)), labels, turn);
+  // One album or song large: cover, name, who it is by, and a button that opens it.
+  function current(item) {
+    const { el, control } = parts();
+    const art = el("div", "dashboard-home-nowplaying-poster is-square");
+    const play = link(control("a", "play", "Play", "is-primary"), albumUrl(item));
+
+    art.appendChild(tile(item, false).children[0]);
+
+    return window.dashboardNowPlaying({
+      art, thumb: "left", title: item.title,
+      body: [el("div", "dashboard-home-nowplaying-meta", String(item.subtitle || ""))], controls: [play]
+    }).root;
   }
 
-  // Sets how many covers a row holds from the card's width, keeping the first one shown in view.
-  function fit() {
-    const width = ui && ui.body ? Number(ui.body.clientWidth) || 0 : 0;
-    const next = width ? parts().coversFit(width) : per;
-
-    if (next === per) return false;
-
-    page = Math.floor((page * per) / next);
-    addedPage = Math.floor((addedPage * per) / next);
-    per = next;
-
-    return true;
-  }
+  // What one category holds and how one of its albums or songs is drawn.
+  const listOf = (items, labels) => ({
+    items, present: current, cover: item => tile(item, false), words: item => [item.title, item.subtitle],
+    rowClass: "dashboard-home-jukebox-row", labels
+  });
 
   function render(section) {
     if (loaded && !data) {
@@ -176,14 +169,11 @@
       section.replaceChildren(ui.body);
 
       // A card that changes width changes how many covers fit; no polling.
-      if (typeof ResizeObserver === "function") {
-        new ResizeObserver(() => {
-          if (fit()) refresh();
-        }).observe(ui.body);
-      }
+      if (typeof ResizeObserver === "function") new ResizeObserver(refresh).observe(ui.body);
     }
 
     if (search && search.isOpen()) {
+      ui.head = null;
       search.render(ui, head);
       return;
     }
@@ -193,42 +183,14 @@
       ui.signature = "";
     }
 
-    fit();
-
-    const { el, loop, addedBlock } = parts();
-    const prefs = window.dashboardHomePrefs;
-    const played = prefs.now("jukebox") ? data.items : [];
-    const added = prefs.added("jukebox") ? data.added || [] : [];
-    const addedRows = prefs.rows("jukebox_added");
-    // Now playing is shown or hidden, one row; only Recently added has a rows choice.
-    const pages = Math.ceil(played.length / per);
-    const addedPages = Math.ceil(added.length / (per * addedRows));
-
-    page = loop(page, pages);
-    addedPage = loop(addedPage, addedPages);
-
-    const signature = JSON.stringify([played, added, page, addedPage, per, addedRows]);
-
-    if (ui.signature === signature) return;
-
-    const content = [head()];
-
-    if (played.length) {
-      content.push(block(played, page, 1, true, ["Previous page", "Next page"], delta => {
-        page = loop(page + delta, pages);
-        render(section);
-      }));
-    }
-
-    if (added.length) {
-      content.push(addedBlock(block(added, addedPage, addedRows, false, ["Previous new albums", "Next new albums"], delta => {
-        addedPage = loop(addedPage + delta, addedPages);
-        render(section);
-      })));
-    }
-
-    ui.signature = signature;
-    ui.body.replaceChildren(...content);
+    window.dashboardCardSections.draw("jukebox", ui, {
+      head,
+      redraw: () => render(section),
+      lists: {
+        now: listOf(data.items, ["Previous page", "Next page"]),
+        added: listOf(data.added || [], ["Previous new albums", "Next new albums"])
+      }
+    });
   }
 
   function refresh() {

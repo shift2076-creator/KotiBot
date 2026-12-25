@@ -77,6 +77,7 @@ function fixture(replies, hostname = '192.168.4.90') {
   vm.runInContext(headerTemplate, context);
   vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../..', 'static/js/dashboard-nowplaying.js'), 'utf8'), context);
   vm.runInContext(rowTemplate, context);
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../..', 'static/js/dashboard-home-sections.js'), 'utf8'), context);
   vm.runInContext(source, context);
   const settle = () => new Promise(resolve => setImmediate(resolve));
   const sync = async () => {
@@ -210,12 +211,14 @@ test('an unchanged list is not rebuilt, a changed one is, and the shown title is
   await sync();
   findAll(section, 'dashboard-home-pager')[1].listeners.click();
   const [body] = findAll(section, 'dashboard-home-library-body');
-  const shown = body.children[0];
+  const [head, shown] = body.children;
   await sync();
-  assert.equal(body.children[0], shown);
+  assert.equal(body.children[1], shown);
   clock.now += 31_000;
   await sync();
-  assert.notEqual(body.children[0], shown);
+  assert.notEqual(body.children[1], shown);
+  // The title row stays in place, so its menu stays open.
+  assert.equal(body.children[0], head);
   // The list gained a title in front; the viewer stays on Metropolis.
   assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[1].textContent, 'Metropolis');
   assert.equal(findAll(section, 'dashboard-home-nowplaying-track')[0].attrs['aria-valuenow'], '70');
@@ -291,7 +294,7 @@ test('the title row runs across the top; the film and its cover sit below it, co
   await sync();
   const [body] = findAll(section, 'dashboard-home-library-body');
   assert.deepEqual(body.children.map(n => n.className.split(' ')[0]),
-    ['dashboard-home-nowplaying-head', 'dashboard-home-paged']);
+    ['dashboard-home-nowplaying-head', 'dashboard-home-section']);
   const [row] = findAll(body, 'dashboard-home-nowplaying');
   assert.deepEqual(row.children.map(n => n.className.split(' ')[0]),
     ['dashboard-home-nowplaying-main', 'dashboard-home-nowplaying-poster']);

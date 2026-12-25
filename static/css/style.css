@@ -7822,6 +7822,129 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   color: var(--tetrad-teal);
 }
 
+/* A media card's menu: icon, name, view, row count and the names button line up in columns. */
+.dashboard-home .dashboard-home-card-menu {
+  overflow-y: auto;
+}
+
+.dashboard-home .dashboard-home-card-menu .dashboard-home-card-menu-pick.is-media {
+  display: grid;
+  grid-template-columns: 1.75rem 7.5rem 6.75rem 6rem 2.75rem;
+  align-items: center;
+  column-gap: var(--inner-space);
+  flex: 0 0 auto;
+  min-block-size: 3.25rem;
+  border-radius: var(--inner-radius);
+  cursor: pointer;
+}
+
+.dashboard-home .dashboard-home-card-menu .dashboard-home-card-menu-pick.is-media:is(:hover, :focus-within) {
+  background: #ffffff12;
+}
+
+.dashboard-home-card-menu-pick.is-media > .koti-icon {
+  justify-self: center;
+}
+
+.dashboard-home .dashboard-home-card-menu .dashboard-home-card-menu-pick.is-media > select {
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: 2.75rem;
+}
+
+.dashboard-home .dashboard-home-card-menu .dashboard-home-card-menu-pick.is-media > select.is-wide {
+  grid-column: 3 / span 2;
+}
+
+/* A row that is on has a white icon and name; one that is off has both in the plain grey its dimmed dropdowns
+   read in, with no colour in it (owner, 2026-12-25). */
+.dashboard-home .dashboard-home-card-menu .is-media[data-on="true"] > .koti-icon {
+  --koti-icon-color: var(--text);
+  color: var(--text);
+}
+
+.dashboard-home .dashboard-home-card-menu .is-media[data-on="false"] > :is(.koti-icon, .dashboard-home-card-menu-name) {
+  --koti-icon-color: color-mix(in srgb, var(--text) 45%, transparent);
+  color: color-mix(in srgb, var(--text) 45%, transparent);
+}
+
+.dashboard-home-card-menu-pick[data-on="false"] > select,
+.dashboard-home-card-menu-pick[data-on="false"] > .dashboard-home-card-menu-labels {
+  opacity: .45;
+}
+
+.dashboard-home-card-menu-labels {
+  block-size: 2.75rem;
+  font: inherit;
+  font-weight: var(--dashboard-bold-weight);
+  color: var(--subdued-control);
+  background: transparent;
+  border: 1px solid currentcolor;
+  border-radius: var(--inner-radius);
+  cursor: pointer;
+}
+
+.dashboard-home-card-menu-labels[aria-pressed="true"] {
+  color: var(--tetrad-teal);
+}
+
+@media (max-width: 30rem) {
+  .dashboard-home .dashboard-home-card-menu .dashboard-home-card-menu-pick.is-media {
+    grid-template-columns: 1.25rem 6.25rem 5.5rem 4.75rem 2.25rem;
+    column-gap: calc(var(--inner-space) / 2);
+    padding-inline: 0;
+  }
+}
+
+/* A media card's sections (dashboard-home-sections.js): a subheader, then its large view, rows or beehive. */
+.dashboard-home-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--inner-space);
+}
+
+.dashboard-home-section > .modal-section-title {
+  margin: 0;
+}
+
+.dashboard-home .dashboard-home-recent {
+  gap: calc(var(--outer-space) * 2);
+}
+
+.dashboard-home-rows.is-beehive {
+  gap: var(--inner-space);
+}
+
+.dashboard-home-rows.is-beehive > .dashboard-home-row,
+.dashboard-home-rows.is-beehive > .dashboard-home-row.is-short {
+  justify-content: center;
+  gap: var(--inner-space);
+}
+
+/* A cover with its names takes the width a cover alone would. */
+.dashboard-home-labelled {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+  inline-size: min(calc(var(--dashboard-home-cover-height) * 2 / 3), calc((100% - var(--inner-space) * (var(--cover-count, 4) - 1)) / var(--cover-count, 4)));
+}
+
+.dashboard-home .dashboard-home-section-row > .dashboard-home-labelled > :first-child {
+  inline-size: 100%;
+}
+
+.dashboard-home-nowplaying-poster.is-square {
+  aspect-ratio: 1;
+}
+
+.dashboard-home-nowplaying-poster.is-square > .dashboard-home-jukebox-cover {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
 /* Cover rows past the first; blanks keep a short last row in line. */
 .dashboard-home-rows {
   display: flex;
