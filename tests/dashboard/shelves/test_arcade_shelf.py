@@ -70,6 +70,9 @@ class FakeWeb:
 
             return "text/x-script", page_data(self.newest)
 
+        if path == "/library/favorites.data":
+            return "text/x-script", page_data([rom(9, "Pitfall")], "routes/library-favorites")
+
         if path.startswith("/api/v1/roms/search"):
             return "application/json", json.dumps({"roms": self.found}).encode()
 
@@ -457,6 +460,18 @@ def page_data(roms, route="routes/library-roms"):
     put({"root": {"data": {}}, route: {"data": {"roms": roms, "pagination": {"total": len(roms)}}}})
 
     return (json.dumps(values) + "\n").encode()
+
+
+class FavoriteTests(unittest.TestCase):
+    def test_favorites_are_read_only_when_asked_for_and_their_art_may_be_fetched(self):
+        web = FakeWeb()
+        shelf = ArcadeShelf("http://arcade:8000", accounts=lambda: ACCOUNTS, web=web, clock=lambda: 1000.0)
+        email = next(iter(ACCOUNTS))
+        self.assertNotIn("more", shelf.card(email))
+        self.assertFalse([call for call in web.calls if "favorites" in str(call)])
+        more = shelf.card(email, ("fav",))["more"]
+        self.assertEqual([game["title"] for game in more["fav"]], ["Pitfall"])
+        self.assertIsNotNone(shelf.cover(email, "rom9"))
 
 
 class AddedAndSearchTests(unittest.TestCase):

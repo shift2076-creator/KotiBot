@@ -41,6 +41,7 @@ from server_core import app_sign_ins
 from server_core.credentials import CredentialMissingError
 from subsystems.media.calibre_shelf import Unavailable, parse_accounts, watermark_seed
 from subsystems.media.jellyfin_shelf import normalize_base_url
+from subsystems.media.shelf_lists import ShelfLists, wanted_lists
 
 
 LOGGER = logging.getLogger(__name__)
@@ -69,6 +70,9 @@ MAX_PAGE_DATA_BYTES = 4 * 1024 * 1024
 # is that page's data (React Router "single fetch").
 ADDED_PATH = "/library/roms.data?sort=added&direction=desc"
 TITLE_MAX = 120
+# Favorites have no REST list either; this is the data of RetroAssembly's own favorites page.
+FAVORITES_PATH = "/library/favorites.data"
+EXTRA_LISTS = ("fav",)
 
 COVER_ROUTE = "/api/shelves/arcade/cover/"
 
@@ -206,7 +210,7 @@ def thumbnail_urls(rom):
     return [url.replace(" ", "%20") for url in urls][:MAX_THUMBNAIL_URLS]
 
 
-def page_data_roms(body):
+def page_data_roms(body, page="routes/library-roms"):
     """The games in the data of RetroAssembly's game list page, or None if it is not that.
 
     The format (React Router's turbo-stream) is one flat JSON array: an object is {"_<key index>": value index},
@@ -256,7 +260,7 @@ def page_data_roms(body):
     for key, at in top.items():
         name = value(int(key[1:])) if key[1:].isdigit() else None
 
-        if name != "routes/library-roms":
+        if name != page:
             continue
 
         route = value(at)
@@ -468,6 +472,7 @@ class ArcadeShelf:
         self._found = {}
         self._searching = {}
         self._added_failed = False
+        self._lists_held = ShelfLists(clock, CACHE_SECONDS, Unavailable, self._note)
         self._outside = BoundedSemaphore(OUTSIDE_WAITERS)
 
     def account_for(self, email):
@@ -591,7 +596,12 @@ class ArcadeShelf:
 
         art = {}
         items = self._games(roms[:SEARCH_LIMIT], art)
+        self._remember_art(key, art)
 
+        return {"ok": True, "available": True, "items": items}
+
+    def _remember_art(self, key, art):
+        """Games outside the card's own lists whose covers may be asked for."""
         with self._lock:
             seen = self._found.setdefault(key, OrderedDict())
 
@@ -602,7 +612,18 @@ class ArcadeShelf:
             while len(seen) > FOUND_ENTRIES:
                 seen.popitem(last=False)
 
-        return {"ok": True, "available": True, "items": items}
+    def _favorites(self, account, key):
+        roms = page_data_roms(
+            self._call(account, FAVORITES_PATH, MAX_PAGE_DATA_BYTES)[1], "routes/library-favorites")
+
+        if roms is None:
+            raise Unavailable("bad_reply")
+
+        art = {}
+        games = self._games(roms[:ADDED_SHOWN], art)
+        self._remember_art(key, art)
+
+        return games
 
     def _note(self, reason):
         # Log only transitions, never details.
@@ -612,7 +633,18 @@ class ArcadeShelf:
             if reason:
                 LOGGER.warning("Arcade card unavailable: %s", reason)
 
-    def card(self, email):
+    def card(self, email, lists=()):
+        account = self.account_for(email)
+        payload = self._card(email)
+
+        if not account or "fav" not in lists or not payload.get("available"):
+            return payload
+
+        key = self._key(account)
+
+        return {**payload, "more": {"fav": self._lists_held.get(key, "fav", lambda: self._favorites(account, key))}}
+
+    def _card(self, email):
         account = self.account_for(email)
 
         if not account:
@@ -813,7 +845,7 @@ def register_arcade_shelf_routes(app, context=None):
 
     @app.route("/api/shelves/arcade/card", methods=["GET"])
     def api_arcade_card():
-        response = jsonify(shelf.card(current_email()))
+        response = jsonify(shelf.card(current_email(), wanted_lists(request.args.get("lists"), EXTRA_LISTS)))
         response.headers["Cache-Control"] = "no-store"
 
         return response

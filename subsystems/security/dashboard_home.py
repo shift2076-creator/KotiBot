@@ -11,7 +11,7 @@ MAX_ROWS = 5
 # What each media card can list under its presentation; "now" is what the card showed first. The presentation,
 # the large view at the top, shows any one of them.
 CATEGORIES = {
-    "arcade": ("now", "added"),
+    "arcade": ("now", "added", "fav"),
     "jukebox": ("now", "added", "fav", "most", "top", "random", "playlists"),
     "library": ("now", "added", "shelves", "read", "top", "hot", "discover"),
     "photos": ("now", "added"),

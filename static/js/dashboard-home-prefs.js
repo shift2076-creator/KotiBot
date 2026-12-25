@@ -33,7 +33,7 @@
   const ADDED = ["added", "clock", "Recently added"];
   const NOW = ["now", "circle-play", "Now playing"];
   const CATEGORIES = {
-    arcade: [NOW, ADDED],
+    arcade: [NOW, ADDED, ["fav", "star", "Favorites"]],
     jukebox: [NOW, ADDED, ["fav", "star", "Favorites"], ["most", "fire", "Most played"],
       ["top", "trophy", "Top rated"], ["random", "dice", "Random"], ["playlists", "bars-staggered", "Playlists"]],
     library: [NOW, ADDED, ["shelves", "folder", "Shelves"], ["read", "check", "Read"], ["top", "trophy", "Top rated"],

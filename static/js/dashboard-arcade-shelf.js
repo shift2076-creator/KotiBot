@@ -12,6 +12,7 @@
   let loaded = false;
   let loadedAt = 0;
   let inFlight = null;
+  let loadedFor = "";
   let ui = null;
   let search = null;
 
@@ -22,7 +23,7 @@
 
   function usable(reply) {
     return Boolean(reply && reply.available === true && titled(reply.games) && titled(reply.added || [])
-      && (reply.games.length || (reply.added || []).length));
+      && (reply.games.length || (reply.added || []).length || window.dashboardCardSections.hasMore(reply)));
   }
 
   function takeBootstrap() {
@@ -38,11 +39,15 @@
   }
 
   function load() {
-    if (inFlight) return inFlight;
+    const asked = window.dashboardCardSections.query("arcade");
 
-    if (loadedAt && Date.now() - loadedAt < REFRESH_MS) return Promise.resolve();
+    // A category just turned on is read now, after any read already on its way.
+    if (inFlight) return asked === loadedFor ? inFlight : inFlight.then(load);
 
-    inFlight = fetch(`${API}/card`, { cache: "no-store", credentials: "same-origin" })
+    if (loadedAt && asked === loadedFor && Date.now() - loadedAt < REFRESH_MS) return Promise.resolve();
+
+    loadedFor = asked;
+    inFlight = fetch(`${API}/card${asked}`, { cache: "no-store", credentials: "same-origin" })
       .then(res => (res.ok ? res.json() : null))
       .catch(() => null)
       .then(reply => {
@@ -188,7 +193,8 @@
       extra: data.seed,
       lists: {
         now: one(data.games, ["Previous game", "Next game"]),
-        added: one(data.added || [], ["Previous new games", "Next new games"])
+        added: one(data.added || [], ["Previous new games", "Next new games"]),
+        ...window.dashboardCardSections.more("arcade", data, games => one(games, ["Previous page", "Next page"]))
       }
     });
 
