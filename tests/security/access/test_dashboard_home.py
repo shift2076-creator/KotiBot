@@ -12,6 +12,35 @@ class DashboardHomePrefsTests(unittest.TestCase):
         self.assertEqual(set(prefs["rows"].values()), {1})
         self.assertEqual(stored_prefs(prefs), {})
 
+    def test_presentation_and_lists_are_stored_only_when_changed(self):
+        saved = None
+        for part, value in (("pres", "added"), ("list.now.on", True), ("list.now.view", "beehive"),
+                            ("list.now.rows", 3), ("list.added.labels", True)):
+            saved = stored_prefs(changed_prefs(saved, "jukebox", part, value))
+        self.assertEqual(saved, {"pres": {"jukebox": "added"}, "lists": {"jukebox": {
+            "now": {"on": True, "view": "beehive", "rows": 3}, "added": {"labels": True}}}})
+        for part, value in (("pres", "now"), ("list.now.on", False), ("list.now.view", "rows"),
+                            ("list.now.rows", 1), ("list.added.labels", False)):
+            saved = stored_prefs(changed_prefs(saved, "jukebox", part, value))
+        self.assertEqual(saved, {})
+
+    def test_recently_added_on_and_rows_stay_the_older_settings(self):
+        saved = stored_prefs(changed_prefs(None, "library", "list.added.rows", 3))
+        self.assertEqual(saved, {"rows": {"library_added": 3}})
+        saved = stored_prefs(changed_prefs(saved, "library", "list.added.on", False))
+        self.assertEqual(saved, {"added_off": ["library"], "rows": {"library_added": 3}})
+
+    def test_unknown_presentation_and_list_settings_are_refused(self):
+        for card, part, value in (("steam", "pres", "added"), ("feed", "pres", "now"),
+                                  ("steam", "list.added.on", True), ("theater", "list.now.view", "grid"),
+                                  ("theater", "list.now.rows", 6), ("theater", "list.now.rows", True),
+                                  ("theater", "list.now.on", 1), ("theater", "list.now", True),
+                                  ("theater", "list.now.on.x", True), ("theater", "list.added.rows", 0)):
+            with self.subTest(card=card, part=part, value=value), self.assertRaises(ValueError):
+                changed_prefs(None, card, part, value)
+        self.assertEqual(public_prefs({"pres": {"theater": "nope"}, "lists": {"theater": {"now": {"rows": 9}}}}),
+                         public_prefs(None))
+
     def test_hide_show_and_rows(self):
         saved = stored_prefs(changed_prefs(None, "theater", "card", False))
         saved = stored_prefs(changed_prefs(saved, "jukebox", "added_rows", 5))

@@ -28,6 +28,23 @@
   const FEED_ROWS = [3, 6, 9, 12];
   const FEED_DEFAULT = 6;
   const OFF = { card: "hidden", now: "now_off", added: "added_off" };
+  // What each media card can list under its presentation, as [id, icon, name]; "now" is what the card showed
+  // first. The server holds the same ids (subsystems/security/dashboard_home.py).
+  const ADDED = ["added", "clock", "Recently added"];
+  const NOW = ["now", "circle-play", "Now playing"];
+  const CATEGORIES = {
+    arcade: [NOW, ADDED],
+    jukebox: [NOW, ADDED],
+    library: [NOW, ADDED],
+    photos: [["now", "calendar-days", "On this day"], ADDED],
+    steam: [["now", "circle-play", "Recently played"]],
+    theater: [NOW, ADDED]
+  };
+  // Unset, a list is off, shows one row of covers and no names.
+  const LIST = { on: false, view: "rows", rows: 1, labels: false };
+  const VIEWS = ["rows", "beehive"];
+
+  const has = (card, category) => (CATEGORIES[card] || []).some(entry => entry[0] === category);
 
   function read(saved) {
     const from = saved && typeof saved === "object" ? saved : {};
@@ -48,6 +65,27 @@
     const feed = Number(from.rows && from.rows.feed);
 
     if (FEED_ROWS.includes(feed)) prefs.rows.feed = feed;
+    prefs.pres = {};
+    prefs.lists = {};
+    Object.keys(CATEGORIES).forEach(card => {
+      const chosen = from.pres && from.pres[card];
+
+      if (has(card, chosen) && chosen !== "now") prefs.pres[card] = chosen;
+
+      CATEGORIES[card].forEach(([category]) => {
+        const saved = from.lists && from.lists[card] && from.lists[card][category];
+
+        if (!saved || typeof saved !== "object") return;
+
+        const kept = {};
+
+        if (saved.on === true) kept.on = true;
+        if (VIEWS.includes(saved.view) && saved.view !== LIST.view) kept.view = saved.view;
+        if (Number.isInteger(saved.rows) && saved.rows > LIST.rows && saved.rows <= MAX_ROWS) kept.rows = saved.rows;
+        if (saved.labels === true) kept.labels = true;
+        if (Object.keys(kept).length) (prefs.lists[card] = prefs.lists[card] || {})[category] = kept;
+      });
+    });
     prefs.fuzzy = from.fuzzy === true;
     prefs.zones_off = Array.isArray(from.zones_off) ? from.zones_off.filter(name => typeof name === "string") : [];
     prefs.pins = Array.isArray(from.pins) ? from.pins.filter(key => typeof key === "string") : [];
@@ -80,6 +118,30 @@
       return;
     }
 
+    if (part === "pres") {
+      delete prefs.pres[card];
+      if (value !== "now") prefs.pres[card] = value;
+      return;
+    }
+
+    if (part.startsWith("list.")) {
+      const [, category, field] = part.split(".");
+
+      // Recently added's on and rows are the older "added" settings.
+      if (category === "added" && (field === "on" || field === "rows")) {
+        apply(card, field === "on" ? "added" : "added_rows", value);
+        return;
+      }
+
+      const all = prefs.lists[card] = prefs.lists[card] || {};
+      const kept = all[category] = { ...all[category], [field]: value };
+
+      if (kept[field] === LIST[field]) delete kept[field];
+      if (!Object.keys(kept).length) delete all[category];
+      if (!Object.keys(all).length) delete prefs.lists[card];
+      return;
+    }
+
     if (part === "rows") {
       prefs.rows[card] = value;
       return;
@@ -96,6 +158,21 @@
     if (!value) list.push(card);
 
     prefs[OFF[part]] = list;
+  }
+
+  const pres = card => prefs.pres[card] || "now";
+
+  // One list's settings, with its defaults filled in.
+  function list(card, category) {
+    const saved = (prefs.lists[card] && prefs.lists[card][category]) || {};
+    const settings = { ...LIST, ...saved };
+
+    if (category === "added") {
+      settings.on = on(card, "added");
+      settings.rows = rows(`${card}_added`);
+    }
+
+    return settings;
   }
 
   // Home, as the shared layout and organizer see it. `hidden` is the choice made before Home had a layout.
@@ -405,6 +482,9 @@
     now: card => on(card, "now"),
     added: card => on(card, "added"),
     rows,
+    categories: card => CATEGORIES[card] || [],
+    pres,
+    list,
     documentRows: () => prefs.rows.documents || 0,
     feedRows: () => prefs.rows.feed || FEED_DEFAULT,
     fuzzy: () => prefs.fuzzy,

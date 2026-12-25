@@ -8,6 +8,17 @@ CARDS = ("smarthome", "documents", "feed", "arcade", "jukebox", "library", "phot
 MEDIA = ("arcade", "jukebox", "library", "photos", "steam", "theater")
 ROWS = ("arcade_added", "jukebox_added", "library_added", "photos_added", "theater_added")
 MAX_ROWS = 5
+# What each media card can list under its presentation; "now" is what the card showed first. The presentation,
+# the large view at the top, shows any one of them.
+CATEGORIES = {
+    "arcade": ("now", "added"),
+    "jukebox": ("now", "added"),
+    "library": ("now", "added"),
+    "photos": ("now", "added"),
+    "steam": ("now",),
+    "theater": ("now", "added"),
+}
+VIEWS = ("rows", "beehive")
 # The Feed card shows one of these many rows to a page.
 FEED_ROWS = (3, 6, 9, 12)
 MAX_ZONES = 50
@@ -34,6 +45,11 @@ def public_prefs(saved):
         for name in ROWS
     }
 
+    pres = saved.get("pres") if isinstance(saved.get("pres"), dict) else {}
+    prefs["pres"] = {card: pres[card] for card, names in CATEGORIES.items()
+                     if pres.get(card) in names and pres[card] != "now"}
+    prefs["lists"] = clean_lists(saved.get("lists"))
+
     # Documents has no default count: unset, the card picks two rows, or three when narrow.
     if type(rows.get("documents")) is int and 1 <= rows["documents"] <= MAX_ROWS:
         prefs["rows"]["documents"] = rows["documents"]
@@ -50,6 +66,46 @@ def public_prefs(saved):
     prefs["pins"] = clean_pins(saved.get("pins"))
 
     return prefs
+
+
+def _list_value(category, field, value):
+    """True when a list setting can take this value. Recently added keeps on and rows where it always did."""
+    if field == "view":
+        return value in VIEWS
+
+    if field == "labels":
+        return type(value) is bool
+
+    if category == "added":
+        return False
+
+    if field == "on":
+        return type(value) is bool
+
+    return field == "rows" and type(value) is int and 1 <= value <= MAX_ROWS
+
+
+# Unset, a list is off, shows one row of covers and no names.
+LIST_DEFAULTS = {"on": False, "view": "rows", "rows": 1, "labels": False}
+
+
+def clean_lists(lists):
+    """The list settings that differ from the default, by card and category."""
+    lists = lists if isinstance(lists, dict) else {}
+    clean = {}
+
+    for card, names in CATEGORIES.items():
+        saved = lists.get(card) if isinstance(lists.get(card), dict) else {}
+
+        for category in names:
+            fields = saved.get(category) if isinstance(saved.get(category), dict) else {}
+            kept = {field: fields[field] for field, default in LIST_DEFAULTS.items()
+                    if field in fields and _list_value(category, field, fields[field]) and fields[field] != default}
+
+            if kept:
+                clean.setdefault(card, {})[category] = kept
+
+    return clean
 
 
 def clean_zones(names):
@@ -89,7 +145,8 @@ def _pin(key):
 def changed_prefs(saved, card, part, value):
     """The choices after one change.
 
-    part is "card", "now" or "added" (true shows it), or "now_rows"/"added_rows" for a section with rows:
+    part is "pres" (which category the presentation shows), "list.<category>.<on|view|rows|labels>",
+    "card", "now" or "added" (true shows it; "now" is the presentation), or "now_rows"/"added_rows" for a section with rows:
     0 hides it and keeps its row count, 1 to 5 shows it with that many rows. The Documents card takes part
     "rows", 1 to 5, and the Feed card takes part "rows", 3, 6, 9 or 12.
     """
@@ -124,6 +181,32 @@ def changed_prefs(saved, card, part, value):
             raise ValueError("unknown dashboard setting")
 
         prefs["pins"] = clean_pins(value)
+    elif part == "pres":
+        if value not in CATEGORIES.get(card, ()):
+            raise ValueError("unknown dashboard setting")
+
+        prefs["pres"].pop(card, None)
+
+        if value != "now":
+            prefs["pres"][card] = value
+    elif part.startswith("list."):
+        _, category, field = (part.split(".") + ["", ""])[:3]
+
+        if card not in CATEGORIES or category not in CATEGORIES[card] or part.count(".") != 2:
+            raise ValueError("unknown dashboard setting")
+
+        # Recently added's on and rows are the older "added" settings.
+        if category == "added" and field in ("on", "rows"):
+            if field == "rows" and (type(value) is not int or not 1 <= value <= MAX_ROWS):
+                raise ValueError("unknown dashboard setting")
+
+            return changed_prefs(saved, card, "added" if field == "on" else "added_rows", value)
+
+        if not _list_value(category, field, value):
+            raise ValueError("unknown dashboard setting")
+
+        prefs["lists"].setdefault(card, {}).setdefault(category, {})[field] = value
+        prefs["lists"] = clean_lists(prefs["lists"])
     elif part in SHOWN:
         key, cards = SHOWN[part]
 
@@ -154,6 +237,10 @@ def stored_prefs(prefs):
 
     if rows:
         saved["rows"] = rows
+
+    for key in ("pres", "lists"):
+        if prefs[key]:
+            saved[key] = prefs[key]
 
     if prefs["fuzzy"]:
         saved["fuzzy"] = True

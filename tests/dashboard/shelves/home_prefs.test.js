@@ -34,6 +34,22 @@ test('with nothing saved every card and section shows, one row each', () => {
   assert.equal(prefs.rows('jukebox_added'), 1);
 });
 
+test('the presentation and list choices are applied at once, and Recently added keeps its older settings', async () => {
+  const { prefs, sent } = load({ added_off: ['jukebox'], lists: { jukebox: { now: { view: 'grid', rows: 9 } } } });
+
+  assert.equal(prefs.pres('jukebox'), 'now');
+  assert.deepEqual({ ...prefs.list('jukebox', 'now') }, { on: false, view: 'rows', rows: 1, labels: false });
+  prefs.set('jukebox', 'pres', 'added');
+  prefs.set('jukebox', 'list.now.view', 'beehive');
+  prefs.set('jukebox', 'list.added.on', true);
+  const last = prefs.set('jukebox', 'list.added.rows', 3);
+  assert.equal(prefs.pres('jukebox'), 'added');
+  assert.equal(prefs.list('jukebox', 'now').view, 'beehive');
+  assert.deepEqual([prefs.added('jukebox'), prefs.list('jukebox', 'added').rows], [true, 3]);
+  await last;
+  assert.equal(sent.length, 4);
+});
+
 test('a rows choice is applied at once and sent; 0 hides and keeps the row count', async () => {
   const reply = { ok: true, prefs: { rows: { jukebox_added: 3 } } };
   const hidden = { ok: true, prefs: { added_off: ['jukebox'], rows: { jukebox_added: 3 } } };
