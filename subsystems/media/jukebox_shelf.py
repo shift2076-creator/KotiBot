@@ -84,6 +84,8 @@ CLIENT_NAME = "KotiBot"
 # The card's extra categories; all but the playlists are Subsonic album lists, by these names.
 ALBUM_LISTS = {"fav": "starred", "most": "frequent", "top": "highest", "random": "random"}
 EXTRA_LISTS = (*ALBUM_LISTS, "playlists")
+# A new random pick at every refresh would change the covers under the person's finger.
+RANDOM_SECONDS = 600
 
 
 def _read_accounts():
@@ -517,7 +519,8 @@ class JukeboxShelf:
         key = self._key(account)
 
         return {**payload, "more": {
-            name: self._lists_held.get(key, name, lambda name=name: self._list_items(account, key, name))
+            name: self._lists_held.get(key, name, lambda name=name: self._list_items(account, key, name),
+                                       RANDOM_SECONDS if name == "random" else None)
             for name in lists}}
 
     def _card(self, email):

@@ -140,6 +140,16 @@ class ExtraListTests(unittest.TestCase):
             "kind": "playlist", "id": "pl9", "title": "Sunday", "subtitle": "4 songs", "albumId": "pl-pl9",
             "path": "/music/app/#/playlist/pl9/show", "cover": "/api/shelves/jukebox/cover/pl-pl9"}])
 
+    def test_the_random_pick_stays_put_for_ten_minutes(self):
+        now = [1000.0]
+        shelf = JukeboxShelf("http://nd", accounts=lambda: ACCOUNTS, web=self.web, clock=lambda: now[0])
+        picks = lambda: len([call for call in self.web.calls if call[-1] == "random"])
+
+        for later, expected in ((0, 1), (300, 1), (601, 2)):
+            now[0] = 1000.0 + later
+            shelf.card(self.email, ("random",))
+            self.assertEqual(picks(), expected)
+
     def test_a_listed_cover_may_be_fetched(self):
         self.shelf.card(self.email, ("fav",))
         self.shelf.cover(self.email, "starred1")

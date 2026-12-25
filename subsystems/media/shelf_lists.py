@@ -26,8 +26,9 @@ class ShelfLists:
         self._held = OrderedDict()
         self._fetching = {}
 
-    def get(self, key, name, fetch):
-        """What `fetch()` lists, or the last good answer (else nothing) when the service does not give it."""
+    def get(self, key, name, fetch, seconds=None):
+        """What `fetch()` lists, kept for `seconds`; the last good answer (else nothing) when the service does not
+        give it."""
         with self._lock:
             fetching = self._fetching.setdefault((key, name), Lock())
 
@@ -35,7 +36,7 @@ class ShelfLists:
             with self._lock:
                 hit = self._held.get((key, name))
 
-            if hit and self._clock() - hit[0] < self._seconds:
+            if hit and self._clock() - hit[0] < (seconds or self._seconds):
                 return hit[1]
 
             try:
