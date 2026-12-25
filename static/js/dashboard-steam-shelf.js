@@ -15,6 +15,7 @@
   let loaded = false;
   let loadedAt = 0;
   let inFlight = null;
+  let loadedFor = "";
   let ui = null;
 
   const parts = () => window.dashboardShelfParts;
@@ -23,14 +24,19 @@
     && reply.games.every(game => game && typeof game === "object" && typeof game.title === "string" && game.title
       && APP_ID.test(String(game.appid)));
 
-  const usable = reply => Boolean(reply && reply.available === true && listed(reply) && reply.games.length);
+  const usable = reply => Boolean(reply && reply.available === true && listed(reply)
+    && (reply.games.length || window.dashboardCardSections.hasMore(reply)));
 
   function load() {
-    if (inFlight) return inFlight;
+    const asked = window.dashboardCardSections.query("steam");
 
-    if (loadedAt && Date.now() - loadedAt < REFRESH_MS) return Promise.resolve();
+    // A category just turned on is read now, after any read already on its way.
+    if (inFlight) return asked === loadedFor ? inFlight : inFlight.then(load);
 
-    inFlight = fetch(`${API}/card`, { cache: "no-store", credentials: "same-origin" })
+    if (loadedAt && asked === loadedFor && Date.now() - loadedAt < REFRESH_MS) return Promise.resolve();
+
+    loadedFor = asked;
+    inFlight = fetch(`${API}/card${asked}`, { cache: "no-store", credentials: "same-origin" })
       .then(res => (res.ok ? res.json() : null))
       .catch(() => null)
       .then(reply => {
@@ -61,6 +67,8 @@
 
   function words(game) {
     const time = playtime(game.minutes);
+
+    if (game.total) return `${time} played in all`;
 
     return time ? `${time} in the last 2 weeks` : "Played in the last 2 weeks";
   }
@@ -147,14 +155,17 @@
       section.replaceChildren(ui.body);
     }
 
+    const one = items => ({
+      items, present: current, cover, words: game => [game.title, playtime(game.minutes)],
+      labels: ["Previous game", "Next game"]
+    });
     const drawn = window.dashboardCardSections.draw("steam", ui, {
       head,
       redraw: () => render(section),
       lists: {
-        now: {
-          items: data.games, present: current, cover, words: game => [game.title, playtime(game.minutes)],
-          labels: ["Previous game", "Next game"]
-        }
+        now: one(data.games),
+        ...window.dashboardCardSections.more("steam", data,
+          games => one(games.filter(game => APP_ID.test(String(game.appid)))))
       }
     });
 

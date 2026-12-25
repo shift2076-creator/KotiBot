@@ -46,6 +46,14 @@ class FakeWeb:
         return self.played.get(steamid, ([], False))
 
 
+    def owned(self, key, steamid):
+        self.calls.append(("owned", steamid))
+
+        return [{"appid": 620, "name": "Portal 2", "playtime_forever": 90},
+                {"appid": 70, "name": "Half-Life", "playtime_forever": 600},
+                {"appid": 10, "name": "Never opened", "playtime_forever": 0}] if steamid == ANN_ID else []
+
+
 class Clock:
     def __init__(self):
         self.now = 1000.0
@@ -63,6 +71,21 @@ class StoreCase(unittest.TestCase):
         app_sign_ins.store_shared(KEY_CREDENTIAL, {"key": KEY})
         app_sign_ins.store(LINKS_CREDENTIAL, ANN, {"steamid": ANN_ID, "name": "Ann"})
         app_sign_ins.store(LINKS_CREDENTIAL, BOB, {"steamid": BOB_ID, "name": "Bob"})
+
+
+class MostPlayedTests(StoreCase):
+    def test_most_played_is_by_all_time_and_shows_without_recent_play(self):
+        web, images = FakeWeb(), []
+        web.played[ANN_ID] = ([], True)
+        shelf = SteamShelf(web=web, image=lambda url: images.append(url) or (b"x", "image/jpeg"), clock=Clock())
+        self.assertFalse(shelf.card(ANN)["available"])
+        self.assertNotIn(("owned", ANN_ID), web.calls)
+        card = shelf.card(ANN, ("most",))
+        self.assertTrue(card["available"])
+        self.assertEqual([(g["title"], g["minutes"], g["total"]) for g in card["more"]["most"]],
+                         [("Half-Life", 600, True), ("Portal 2", 90, True)])
+        self.assertIsNotNone(shelf.cover(ANN, "70"))
+        self.assertIsNone(shelf.cover(BOB, "70"))
 
 
 class CardTests(StoreCase):

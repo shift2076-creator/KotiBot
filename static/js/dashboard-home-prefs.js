@@ -39,7 +39,7 @@
     library: [NOW, ADDED, ["shelves", "folder", "Shelves"], ["read", "check", "Read"], ["top", "trophy", "Top rated"],
       ["hot", "fire", "Hot"], ["discover", "dice", "Discover"]],
     photos: [["now", "calendar-days", "On this day"], ADDED],
-    steam: [["now", "circle-play", "Recently played"]],
+    steam: [["now", "circle-play", "Recently played"], ["most", "fire", "Most played"]],
     theater: [NOW, ["next", "arrow-right", "Next up"], ADDED, ["fav", "star", "Favorites"],
       ["collections", "folder", "Collections"], ["playlists", "bars-staggered", "Playlists"]]
   };

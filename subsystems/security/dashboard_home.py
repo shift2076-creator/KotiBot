@@ -15,7 +15,7 @@ CATEGORIES = {
     "jukebox": ("now", "added", "fav", "most", "top", "random", "playlists"),
     "library": ("now", "added", "shelves", "read", "top", "hot", "discover"),
     "photos": ("now", "added"),
-    "steam": ("now",),
+    "steam": ("now", "most"),
     "theater": ("now", "next", "added", "fav", "collections", "playlists"),
 }
 VIEWS = ("rows", "beehive")

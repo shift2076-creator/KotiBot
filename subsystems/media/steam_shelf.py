@@ -31,6 +31,7 @@ from flask import Response, jsonify, request
 
 from server_core import app_sign_ins
 from subsystems.media.calibre_shelf import Unavailable
+from subsystems.media.shelf_lists import ShelfLists, wanted_lists
 
 
 LOGGER = logging.getLogger(__name__)
@@ -59,6 +60,10 @@ TIMEOUT_SECONDS = 6
 MAX_BYTES = 256 * 1024
 MAX_COVER_BYTES = 2 * 1024 * 1024
 IMAGE_TIMEOUT_SECONDS = 3
+# A whole library's names and hours; it changes slowly and is large, so it is read at most this often.
+MAX_OWNED_BYTES = 4 * 1024 * 1024
+OWNED_SECONDS = 10 * 60
+EXTRA_LISTS = ("most",)
 MAX_CACHE_ENTRIES = 64
 COVER_CACHE_ENTRIES = 64
 MISS_SECONDS = 60 * 60
@@ -122,20 +127,20 @@ class SteamWeb:
     def __init__(self, opener=None):
         self._opener = opener or urlrequest.build_opener(urlrequest.ProxyHandler({}), _NoRedirect)
 
-    def get(self, key, path, params):
+    def get(self, key, path, params, max_bytes=MAX_BYTES):
         query = urlparse.urlencode({"key": key, **params, "format": "json"})
 
         try:
             with self._opener.open(urlrequest.Request(f"{API_HOST}{path}?{query}", headers={"User-Agent": "KotiBot"}),
                                    timeout=TIMEOUT_SECONDS) as response:
-                body = response.read(MAX_BYTES + 1)
+                body = response.read(max_bytes + 1)
         except urlerror.HTTPError as problem:
             raise Unavailable("key" if problem.code in (401, 403) else "rate" if problem.code == 429
                               else "http_%d" % problem.code) from None
         except (urlerror.URLError, OSError, ValueError):
             raise Unavailable("network") from None
 
-        if len(body) > MAX_BYTES:
+        if len(body) > max_bytes:
             raise Unavailable("too_big")
 
         try:
@@ -163,6 +168,16 @@ class SteamWeb:
         games = reply.get("games") if isinstance(reply.get("games"), list) else []
 
         return [game for game in games if isinstance(game, dict)], "total_count" in reply
+
+
+    def owned(self, key, steamid):
+        """Every game this person owns or has played, with its hours, where Steam shows them."""
+        reply = self.get(key, "/IPlayerService/GetOwnedGames/v1/",
+                         {"steamid": steamid, "include_appinfo": 1, "include_played_free_games": 1},
+                         MAX_OWNED_BYTES).get("response")
+        games = reply.get("games") if isinstance(reply, dict) else None
+
+        return [game for game in games if isinstance(game, dict)] if isinstance(games, list) else []
 
 
 def fetch_image(url, opener=None):
@@ -205,6 +220,8 @@ class SteamShelf:
         self._lock = Lock()
         self._cards = {}
         self._known = {}
+        self._listed = {}
+        self._lists_held = ShelfLists(clock, OWNED_SECONDS, Unavailable, self._note)
         self._covers = OrderedDict()
         self._misses = {}
         self._last_reason = ""
@@ -233,6 +250,16 @@ class SteamShelf:
 
         return games[:SHOWN]
 
+    def _most_played(self, email, key, steamid):
+        rows = sorted(self.web.owned(key, steamid), key=lambda row: -_minutes(row.get("playtime_forever")))
+        games = self._games([{**row, "playtime_2weeks": row.get("playtime_forever")}
+                             for row in rows if _minutes(row.get("playtime_forever"))][:SHOWN])
+
+        with self._lock:
+            self._listed[email] = {game["appid"] for game in games}
+
+        return [{**game, "total": True} for game in games]
+
     def _fresh(self, key, steamid):
         """(payload, visible): the card's games, and whether Steam shows this person's games at all."""
         recent, visible = self.web.recent(key, steamid)
@@ -252,7 +279,23 @@ class SteamShelf:
 
         return {"profile_public": profile.get("communityvisibilitystate") == 3, "games_visible": visible}
 
-    def card(self, email):
+    def card(self, email, lists=()):
+        payload = self._card(email)
+        link, key = self._link(email), self._key()
+
+        if "most" not in lists or not link or not key:
+            return payload
+
+        steamid = link["steamid"]
+        games = self._lists_held.get((email, steamid), "most", lambda: self._most_played(email, key, steamid))
+
+        if not games:
+            return payload
+
+        # Nothing played in two weeks still leaves the all-time list to show.
+        return {"ok": True, "games": [], "name": link["name"], **payload, "available": True, "more": {"most": games}}
+
+    def _card(self, email):
         link, key = self._link(email), self._key()
 
         if not link or not key:
@@ -290,7 +333,7 @@ class SteamShelf:
             return None
 
         with self._lock:
-            if appid not in self._known.get(email, ()):
+            if appid not in self._known.get(email, ()) and appid not in self._listed.get(email, ()):
                 return None
 
             held = self._covers.get(appid)
@@ -569,7 +612,7 @@ def register_steam_routes(app, context=None):
 
     @app.get("/api/shelves/steam/card")
     def api_steam_card():
-        response = jsonify(shelf.card(current_email()))
+        response = jsonify(shelf.card(current_email(), wanted_lists(request.args.get("lists"), EXTRA_LISTS)))
         response.headers["Cache-Control"] = "no-store"
 
         return response
