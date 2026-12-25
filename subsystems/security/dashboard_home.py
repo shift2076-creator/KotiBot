@@ -16,7 +16,7 @@ CATEGORIES = {
     "library": ("now", "added"),
     "photos": ("now", "added"),
     "steam": ("now",),
-    "theater": ("now", "added"),
+    "theater": ("now", "next", "added", "fav", "collections", "playlists"),
 }
 VIEWS = ("rows", "beehive")
 # The Feed card shows one of these many rows to a page.

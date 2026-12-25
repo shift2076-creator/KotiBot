@@ -300,3 +300,16 @@ test('the title row runs across the top; the film and its cover sit below it, co
     ['dashboard-home-nowplaying-main', 'dashboard-home-nowplaying-poster']);
   assert.equal(findAll(row, 'dashboard-home-nowplaying-head').length, 0);
 });
+
+test('a category turned on is asked for by name and listed under its subheader', async () => {
+  const page = fixture([{ body: { available: true, items: [], added: [], more: { collections: [item({ title: 'Silents' })] } } }]);
+  page.context.window.dashboardHomePrefs = {
+    categories: () => [['now'], ['next'], ['added'], ['collections']],
+    pres: () => 'now',
+    now: () => false,
+    list: (card, category) => ({ on: category === 'collections', view: 'rows', rows: 1, labels: false }),
+  };
+  await page.sync();
+  assert.deepEqual(page.calls, ['/api/shelves/jellyfin/continue?lists=collections']);
+  assert.equal(page.section.hidden, false);
+});

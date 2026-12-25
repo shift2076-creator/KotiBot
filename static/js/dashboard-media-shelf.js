@@ -5,19 +5,25 @@
 
   let items = null;
   let added = [];
+  let reply = null;
+  let loadedFor = "";
   let ui = null;
   let search = null;
   let loadedAt = 0;
   let inFlight = null;
 
   function load() {
-    if (inFlight) return inFlight;
+    const asked = window.dashboardCardSections.query("theater");
 
-    if (loadedAt && Date.now() - loadedAt < REFRESH_MS) {
+    // A category just turned on is read now, after any read already on its way.
+    if (inFlight) return asked === loadedFor ? inFlight : inFlight.then(load);
+
+    if (loadedAt && asked === loadedFor && Date.now() - loadedAt < REFRESH_MS) {
       return Promise.resolve();
     }
 
-    inFlight = fetch("/api/shelves/jellyfin/continue", {
+    loadedFor = asked;
+    inFlight = fetch(`/api/shelves/jellyfin/continue${asked}`, {
       cache: "no-store",
       credentials: "same-origin"
     })
@@ -27,6 +33,7 @@
           ? data.items
           : null;
         added = items && Array.isArray(data.added) ? data.added : [];
+        reply = items ? data : null;
       })
       .catch(() => {
         items = null;
@@ -266,7 +273,10 @@
       now: one(items, { present: item => tile(section, item), labels: ["Previous title", "Next title"] }),
       added: one(added, {
         present: item => tile(section, item, false), labels: ["Previous new titles", "Next new titles"]
-      })
+      }),
+      ...window.dashboardCardSections.more("theater", reply, list => one(list, {
+        present: item => tile(section, item, false), labels: ["Previous title", "Next title"]
+      }))
     };
   }
 
@@ -277,7 +287,7 @@
   const { paged, grid: coverRows } = window.dashboardRowTemplate;
 
   function render(section) {
-    if (!items || (!items.length && !added.length)) {
+    if (!items || (!items.length && !added.length && !window.dashboardCardSections.hasMore(reply))) {
       section.hidden = true;
       section.replaceChildren();
       ui = null;

@@ -26,6 +26,7 @@ from urllib import request as urlrequest
 from flask import Response, jsonify, request
 
 from server_core.credentials import CredentialMissingError, read_text_credential
+from subsystems.media.shelf_lists import ShelfLists, wanted_lists
 
 
 LOGGER = logging.getLogger(__name__)
@@ -74,6 +75,8 @@ _CLIENT = (
 
 IMAGE_ROUTE = "/api/shelves/jellyfin/image/"
 PROGRESS_ROUTE = "/api/shelves/jellyfin/progress/"
+# The card's extra categories. All are the shared account's own view of the library.
+EXTRA_LISTS = ("next", "fav", "collections", "playlists")
 BACKDROP_ROUTE = "/api/shelves/jellyfin/backdrop/"
 
 
@@ -385,6 +388,7 @@ class JellyfinShelf:
         self._images = OrderedDict()
         self._backdrops = OrderedDict()
         self._last_reason = ""
+        self._lists_held = ShelfLists(clock, CACHE_SECONDS, ShelfUnavailable)
 
     # -- Jellyfin transport -------------------------------------------------
 
@@ -530,10 +534,10 @@ class JellyfinShelf:
         mapped = [map_resume_item(item) for item in items]
         return {"available": True, "items": [m for m in mapped if m]}
 
-    def _titles(self, extra, limit):
+    def _titles(self, extra, limit, endpoint="/Items", keep=None):
         """Films and series, newest or best match first, as the card shows them."""
         def path(user_id):
-            return "/Items?" + urlparse.urlencode({
+            return endpoint + "?" + urlparse.urlencode({
                 "userId": user_id,
                 "includeItemTypes": "Movie,Series",
                 "recursive": "true",
@@ -553,7 +557,7 @@ class JellyfinShelf:
         if not isinstance(items, list):
             raise ShelfUnavailable("unavailable")
 
-        return [m for m in map(map_resume_item, items[:limit]) if m]
+        return [m for m in map(map_resume_item, filter(keep, items[:limit])) if m]
 
     def _fetch_added(self):
         # If this cannot be read, Continue watching still shows.
@@ -561,6 +565,36 @@ class JellyfinShelf:
             return self._titles({"sortBy": "DateCreated", "sortOrder": "Descending"}, ADDED_LIMIT)
         except ShelfUnavailable:
             return []
+
+    def _list_titles(self, name):
+        """One of the card's extra categories."""
+        if name == "next":
+            return self._titles({"fields": DETAIL_FIELDS}, ITEM_LIMIT, endpoint="/Shows/NextUp")
+
+        if name == "fav":
+            return self._titles(
+                {"filters": "IsFavorite", "sortBy": "SortName", "fields": DETAIL_FIELDS}, ADDED_LIMIT
+            )
+
+        if name == "collections":
+            return self._titles({"includeItemTypes": "BoxSet", "sortBy": "SortName"}, ADDED_LIMIT)
+
+        # A music playlist belongs to Jukebox, not here.
+        return self._titles(
+            {"includeItemTypes": "Playlist", "sortBy": "SortName"}, ADDED_LIMIT,
+            keep=lambda raw: isinstance(raw, dict) and raw.get("MediaType") != "Audio",
+        )
+
+    def card(self, lists=()):
+        """Continue watching, with the extra categories asked for under `more`."""
+        shelf = self.continue_watching()
+
+        if not lists or not shelf.get("available"):
+            return shelf
+
+        return {**shelf, "more": {
+            name: self._lists_held.get("shared", name, lambda name=name: self._list_titles(name))
+            for name in lists}}
 
     def movies(self):
         """Every film as a cover with its year and genres, for the Theater page's rows.
@@ -818,7 +852,7 @@ def register_jellyfin_shelf_routes(app, context=None):
 
     @app.route("/api/shelves/jellyfin/continue", methods=["GET"])
     def api_jellyfin_continue():
-        return jsonify(shelf.continue_watching())
+        return jsonify(shelf.card(wanted_lists(request.args.get("lists"), EXTRA_LISTS)))
 
     @app.route("/api/shelves/jellyfin/movies", methods=["GET"])
     def api_jellyfin_movies():

@@ -39,7 +39,8 @@
     library: [NOW, ADDED],
     photos: [["now", "calendar-days", "On this day"], ADDED],
     steam: [["now", "circle-play", "Recently played"]],
-    theater: [NOW, ADDED]
+    theater: [NOW, ["next", "arrow-right", "Next up"], ADDED, ["fav", "star", "Favorites"],
+      ["collections", "folder", "Collections"], ["playlists", "bars-staggered", "Playlists"]]
   };
   // Unset, a list is off, shows one row of covers and no names.
   const LIST = { on: false, view: "rows", rows: 1, labels: false };

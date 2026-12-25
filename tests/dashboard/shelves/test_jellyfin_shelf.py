@@ -121,7 +121,7 @@ class FakeJellyfin:
                 if self.path.startswith("/Users/%s/Items/Resume" % USER_ID):
                     return self._send(200, json.dumps(RESUME).encode())
 
-                if self.path.startswith("/Items?"):
+                if self.path.startswith(("/Items?", "/Shows/NextUp?")):
                     if owner.titles is None:
                         return self._send(500)
 
@@ -586,6 +586,36 @@ class RouteTests(ShelfTestCase):
         self.assertEqual((good.status_code, good.mimetype), (200, "image/png"))
         self.assertEqual(client.get("/api/shelves/jellyfin/image/%s?tag=" % MOVIE_ID).status_code, 404)
         self.assertEqual(client.get("/api/shelves/jellyfin/image/zzz?tag=t").status_code, 404)
+
+
+class ExtraListTests(unittest.TestCase):
+    def setUp(self):
+        self.jellyfin = FakeJellyfin()
+        self.addCleanup(self.jellyfin.server.server_close)
+        self.addCleanup(self.jellyfin.server.shutdown)
+        self.shelf = JellyfinShelf(
+            self.jellyfin.url, read_credentials=lambda name: PASSWORD if "password" in name else "viewer"
+        )
+
+    def test_only_the_lists_asked_for_are_read(self):
+        self.assertNotIn("more", self.shelf.card())
+        self.assertEqual(self.jellyfin.count("GET", "/Shows/NextUp"), 0)
+        more = self.shelf.card(("next", "fav", "collections"))["more"]
+        self.assertEqual(sorted(more), ["collections", "fav", "next"])
+        self.assertEqual(more["next"][0]["title"], "Some Series")
+        asked = [path for method, path in self.jellyfin.requests if method == "GET"]
+        self.assertTrue(any(p.startswith("/Shows/NextUp?userId=" + USER_ID) for p in asked))
+        self.assertTrue(any("filters=IsFavorite" in p for p in asked))
+        self.assertTrue(any("includeItemTypes=BoxSet" in p for p in asked))
+
+    def test_music_playlists_are_left_to_jukebox(self):
+        self.jellyfin.titles = [
+            {"Id": MOVIE_ID, "Name": "Film night", "Type": "Playlist", "MediaType": "Video"},
+            {"Id": SERIES_ID, "Name": "Road songs", "Type": "Playlist", "MediaType": "Audio"},
+        ]
+        more = self.shelf.card(("playlists",))["more"]
+        self.assertEqual([item["title"] for item in more["playlists"]], ["Film night"])
+
 
 
 if __name__ == "__main__":
