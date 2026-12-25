@@ -371,7 +371,7 @@
   align-items: center;
   gap: calc(var(--inner-space) * .5);
   font-size: var(--dashboard-title-size);
-  font-weight: 600;
+  font-weight: var(--dashboard-title-weight);
 }
 .modal-title > .koti-icon {
   --koti-icon-color: currentColor;
@@ -382,7 +382,7 @@
   align-items: center;
   gap: calc(var(--inner-space) * .5);
   font-size: var(--dashboard-title-size);
-  font-weight: 600;
+  font-weight: var(--dashboard-title-weight);
 }
 .modal-section-title.danger {
   color: var(--text-error-strong);
@@ -623,7 +623,7 @@
 .matter-environment-readout-value {
   color: var(--text);
   font-size: var(--dashboard-title-size);
-  font-weight: 700;
+  font-weight: var(--dashboard-title-weight);
   line-height: 1;
 }
 .client-menu-label { color: var(--text); }
@@ -690,7 +690,7 @@ body.modal-open .modal .camera-preview {
 .client-transient-name {
   color: var(--text);
   font-size: var(--dashboard-title-size);
-  font-weight: 600;
+  font-weight: var(--dashboard-title-weight);
 }
 .client-transient-message,
 .client-transient-detail {
@@ -1212,7 +1212,7 @@ body.modal-open .modal .camera-preview {
 }
 .settings-dashboard-session-current {
   color: var(--system);
-  font-weight: 600;
+  font-weight: var(--dashboard-bold-weight);
 }
 .settings-dashboard-user-form-actions {
   justify-content: center;
@@ -2497,7 +2497,7 @@ body.modal-open .modal .camera-preview {
   background: color-mix(in srgb, var(--text) 8%, transparent);
 }
 .appearance-text-sample-title {
-  font-weight: 700;
+  font-weight: var(--dashboard-bold-weight);
 }
 .appearance-text-sample-line {
   margin-block-start: calc(var(--inner-space) * .35);
@@ -2515,7 +2515,7 @@ body.modal-open .modal .camera-preview {
 }
 .appearance-text-stops .is-current {
   color: var(--text);
-  font-weight: 700;
+  font-weight: var(--dashboard-bold-weight);
 }
 .appearance-theme-picker {
   display: flex;

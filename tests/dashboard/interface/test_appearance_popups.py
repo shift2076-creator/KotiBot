@@ -86,7 +86,7 @@ class AppearancePopupsTests(unittest.TestCase):
                 self.assertNotIn("letter-spacing", line, where)
                 if "font-family" in line:
                     families += 1
-                    self.assertIn("Verdana", line, where)
+                    self.assertIn("system-ui", line, where)
                 if "font-size:" not in line:
                     continue
                 if "var(--dashboard-title-size)" in line or "var(--dashboard-text-size)" in line:
@@ -106,6 +106,14 @@ class AppearancePopupsTests(unittest.TestCase):
         for css in (self.style, self.modals):
             for block in re.findall(r"[^{}]*data-dashboard-text-size[^{}]*\{[^}]*\}", css):
                 self.assertNotIn("font-weight", block)
+
+    def test_three_text_styles_take_their_weights_from_the_text_size(self):
+        for line in ("--dashboard-title-weight: 900;", "--dashboard-text-weight: 500;", "--dashboard-bold-weight: 700;"):
+            self.assertIn(line, self.style)
+        self.assertIn('body[data-dashboard-text-size="accessible"] { --dashboard-title-weight: 800; --dashboard-text-weight: 600; }', self.style)
+        # No rule may set its own number, or it would ignore the size setting's weights.
+        for css in (self.style, self.modals):
+            self.assertNotRegex(css, r"(?<![-\w])font-weight:\s*(\d|bold|normal|lighter)")
 
     def test_apps_tile_uses_the_android_icon(self):
         self.assertIn('icon: "koti-fab-android", label: "Apps"', self.render)

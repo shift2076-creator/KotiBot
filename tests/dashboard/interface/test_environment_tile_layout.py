@@ -69,7 +69,7 @@ class EnvironmentTileLayout(unittest.TestCase):
         self.assertNotIn("border-radius", house)
         round_ = rule(".dashboard-home-environment-room-round")
         self.assertIn("block-size: calc(var(--control-size) * 58 / 44);", round_)
-        self.assertIn("--dashboard-home-text-weight: 700;", rule(".dashboard-home-environment-room-temp"))
+        self.assertIn("--dashboard-home-text-weight: var(--dashboard-bold-weight);", rule(".dashboard-home-environment-room-temp"))
         self.assertNotIn("padding-block-end: 0;", rule(".dashboard-home .dashboard-home-environment-section"))
 
     def test_the_globe_is_a_fifth_smaller_and_every_value_line_rises_by_the_space(self):

@@ -330,7 +330,7 @@ class SetterTests(unittest.TestCase):
 class JukeboxStyleTests(unittest.TestCase):
     def test_names_are_bold_and_a_short_row_is_centred(self):
         css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
-        self.assertIn(".dashboard-home-jukebox-name {\n  --dashboard-home-text-weight: 700;\n}", css)
+        self.assertIn(".dashboard-home-jukebox-name {\n  --dashboard-home-text-weight: var(--dashboard-bold-weight);\n}", css)
         self.assertIn(".dashboard-home-row.is-short {\n  justify-content: center;", css)
 
     def test_it_is_spaced_like_the_other_cards(self):

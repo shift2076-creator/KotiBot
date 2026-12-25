@@ -11,7 +11,7 @@ class DashboardButtonTests(unittest.TestCase):
         for page in ("home", "smarthome", "controls", "monitor", "sensors"):
             self.assertIn(f'[data-dashboard-page="{page}"]', selector)
         self.assertIn("font-size: var(--dashboard-text-size);", body)
-        self.assertIn("font-weight: 700;", body)
+        self.assertIn("font-weight: var(--dashboard-bold-weight);", body)
 
     def test_the_smart_home_card_has_no_settings_buttons(self):
         self.assertIn('.smart-zones :is(.tapo-settings-open, .room-light-settings, [data-dashboard-action="open-dashboard-client-settings"]) {\n  display: none !important;', CSS)

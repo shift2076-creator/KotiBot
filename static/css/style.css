@@ -158,12 +158,19 @@ body {
   --page-bg: var(--background);
   color: var(--text);
   cursor: default;
-  font-family: "Verdana", sans-serif;
+  font-family: system-ui, sans-serif;
+  font-weight: var(--dashboard-text-weight);
   line-height: var(--text-line);
   --dashboard-text-size: .75rem;
   --dashboard-title-size: 1rem;
+  --dashboard-title-weight: 900;
+  --dashboard-text-weight: 500;
+  --dashboard-bold-weight: 700;
   font-size: var(--dashboard-text-size);
 }
+
+/* The browser's own heading and strong weights would miss the three above. */
+h1, h2, h3, h4, h5, h6, strong, b, th, optgroup { font-weight: var(--dashboard-bold-weight); }
 
 /* Standard and Title/Hero in px at the 16 px root: Small 10 and 14, Normal 12 and 16, Large 14 and 16, Accessible 16 and 18. */
 /* The scale is the text size over Normal's 12 px. */
@@ -173,6 +180,7 @@ body {
 body[data-dashboard-text-size="small"] { --dashboard-text-size: .625rem; --dashboard-title-size: .875rem; }
 body[data-dashboard-text-size="large"] { --dashboard-text-size: .875rem; --dashboard-title-size: 1rem; }
 body[data-dashboard-text-size="accessible"] { --dashboard-text-size: 1rem; --dashboard-title-size: 1.125rem; }
+body[data-dashboard-text-size="accessible"] { --dashboard-title-weight: 800; --dashboard-text-weight: 600; }
 
 body::before {
   content: "";
@@ -1646,7 +1654,7 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
 
 body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-title {
   font-size: var(--dashboard-title-size);
-  font-weight: 700;
+  font-weight: var(--dashboard-title-weight);
   line-height: var(--text-line);
   min-block-size: 0;
   text-shadow: none;
@@ -2084,7 +2092,7 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
 }
 
 .dashboard-home-environment-room-temp {
-  --dashboard-home-text-weight: 700;
+  --dashboard-home-text-weight: var(--dashboard-bold-weight);
 }
 
 .dashboard-home-environment-room-humidity {
@@ -2105,7 +2113,7 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
 }
 
 [data-environment-gauge="outdoor"] .dashboard-home-environment-gauge-value {
-  --dashboard-home-text-weight: 700;
+  --dashboard-home-text-weight: var(--dashboard-bold-weight);
 }
 
 .dashboard-home-environment-condition-icon {
@@ -2187,7 +2195,7 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
 
 .dashboard-home-environment-value-slot .dashboard-value-placeholder {
   color: var(--text);
-  font-weight: 700;
+  font-weight: var(--dashboard-bold-weight);
   line-height: 1;
 }
 
@@ -2326,7 +2334,7 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
 
 .dashboard-home-environment-value {
   color: var(--text);
-  font-weight: 700;
+  font-weight: var(--dashboard-bold-weight);
   line-height: 1;
 }
 
@@ -2791,6 +2799,7 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   margin: 0;
   color: var(--text);
   font-size: var(--dashboard-title-size);
+  font-weight: var(--dashboard-title-weight);
 }
 
 .dashboard-home-subtitle {
@@ -2819,7 +2828,7 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   margin: 0;
   color: var(--text);
   font-size: var(--dashboard-title-size);
-  font-weight: 600;
+  font-weight: var(--dashboard-title-weight);
   line-height: var(--text-line);
 }
 
@@ -3251,7 +3260,7 @@ a.dashboard-home-media-link:focus-visible {
   align-items: center;
   justify-content: center;
   font-size: var(--dashboard-title-size);
-  font-weight: 700;
+  font-weight: var(--dashboard-title-weight);
   color: var(--muted);
 }
 
@@ -3726,7 +3735,7 @@ a.dashboard-home-media-link:focus-visible {
   margin: 0;
   min-inline-size: 0;
   font-size: var(--dashboard-title-size);
-  font-weight: 700;
+  font-weight: var(--dashboard-title-weight);
   line-height: var(--text-line);
   overflow-wrap: anywhere;
 }
@@ -6227,7 +6236,7 @@ body[data-search-open] .app-main > section:not(#sectionSearch) {
 .search-card-title,
 .search-contact-body strong {
   font-size: var(--dashboard-title-size);
-  font-weight: 700;
+  font-weight: var(--dashboard-title-weight);
 }
 
 .search-row-source,
@@ -6289,6 +6298,7 @@ body[data-search-open] .app-main > section:not(#sectionSearch) {
 .search-head h2 {
   margin: 0;
   font-size: var(--dashboard-title-size);
+  font-weight: var(--dashboard-title-weight);
 }
 
 .search-cover,
@@ -6327,6 +6337,7 @@ body[data-search-open] .app-main > section:not(#sectionSearch) {
 
 .search-initial {
   font-size: var(--dashboard-title-size);
+  font-weight: var(--dashboard-title-weight);
 }
 
 .search-card-title,
@@ -6385,7 +6396,7 @@ body[data-search-open] .app-main > section:not(#sectionSearch) {
   padding: var(--inner-space);
   background: linear-gradient(transparent, rgb(0 0 0 / .7));
   font-size: var(--dashboard-title-size);
-  font-weight: 700;
+  font-weight: var(--dashboard-title-weight);
 }
 
 .search-strip {
@@ -6422,7 +6433,7 @@ body[data-search-open] .app-main > section:not(#sectionSearch) {
   background: var(--paper-teal);
   color: #fff;
   font-size: var(--dashboard-title-size);
-  font-weight: 700;
+  font-weight: var(--dashboard-title-weight);
 }
 
 .search-contact-body {
@@ -6562,6 +6573,7 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
 .videos-head h2 {
   margin: 0;
   font-size: var(--dashboard-title-size);
+  font-weight: var(--dashboard-title-weight);
 }
 
 .videos-head > .koti-icon {
@@ -6952,7 +6964,7 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   .aside-group .aside-label {
     display: block;
     inline-size: 100%;
-    font-weight: 700;
+    font-weight: var(--dashboard-bold-weight);
     text-align: center;
   }
 
@@ -7536,7 +7548,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 .dashboard-home-library-name {
   margin: 0;
   font-size: var(--dashboard-title-size);
-  font-weight: 700;
+  font-weight: var(--dashboard-title-weight);
   line-height: var(--text-line);
   overflow-wrap: anywhere;
 }
@@ -7593,7 +7605,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 /* Everything on Home that is not a title or a hero value reads in one style: size, weight, colour, face, no shadow. */
 .dashboard-home {
   --dashboard-home-text-size: var(--dashboard-text-size);
-  --dashboard-home-text-weight: 400;
+  --dashboard-home-text-weight: var(--dashboard-text-weight);
   --dashboard-home-text-line: var(--text-line);
 }
 
@@ -7670,7 +7682,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 
 /* Bold through the shared text rule's own weight variable, which that rule's higher specificity still reads. */
 .dashboard-home-jukebox-name {
-  --dashboard-home-text-weight: 700;
+  --dashboard-home-text-weight: var(--dashboard-bold-weight);
 }
 
 /* Labels spaced as the Documents tiles': room under the picture, none between the two lines. */
@@ -7986,6 +7998,7 @@ select.dashboard-home-cards-select.is-off {
 .service-card h2 {
   min-inline-size: 0;
   font-size: var(--dashboard-title-size);
+  font-weight: var(--dashboard-title-weight);
 }
 
 .service-card h3 {
@@ -8657,7 +8670,7 @@ body[data-dashboard-page="smarthome"] #clientCards.room-dashboard .room-camera-r
 /* Device names on Home and every Smart Home page: standard size, bold. */
 body:is([data-dashboard-page="smarthome"], [data-dashboard-page="controls"], [data-dashboard-page="monitor"], [data-dashboard-page="sensors"], [data-dashboard-page="home"]) :is(.dashboard-device-card, .cameracard, .tapo-client-card, .matter-card, .tapo-camera-card) .card-title {
   font-size: var(--dashboard-text-size);
-  font-weight: 700;
+  font-weight: var(--dashboard-bold-weight);
 }
 
 /* Only the device title icon sits in a circle (the glyph size of the other button circles); the glow follows the glyph. */
@@ -8783,7 +8796,7 @@ body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#cl
   border-radius: 1em;
   background: var(--red-3);
   color: #000;
-  font-weight: 700;
+  font-weight: var(--dashboard-bold-weight);
   line-height: 1.4em;
   text-align: center;
 }
@@ -8840,7 +8853,7 @@ body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientC
   gap: .3em;
   margin: 0;
   color: var(--text);
-  font-weight: 700;
+  font-weight: var(--dashboard-title-weight);
   line-height: var(--text-line);
 }
 
@@ -9000,7 +9013,7 @@ body[data-settings-page][data-settings-page] .app-main {
 }
 
 .android-sync-grid .dashboard-home-jukebox-cover { display: block; }
-.android-sync-grid .dashboard-home-jukebox-name { font-weight: 700; }
+.android-sync-grid .dashboard-home-jukebox-name { font-weight: var(--dashboard-bold-weight); }
 
 .android-sync-grid .dashboard-home-jukebox-item[aria-pressed="true"] .dashboard-home-jukebox-name {
   color: var(--system);
@@ -9207,7 +9220,7 @@ a:where(:not([class])):is(:hover, :focus-visible),
 }
 
 .dashboard-layout-name {
-  font-weight: 700;
+  font-weight: var(--dashboard-bold-weight);
 }
 
 /* Placeholders only: no thumbnails, icons or text. */

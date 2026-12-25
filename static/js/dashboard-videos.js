@@ -512,7 +512,7 @@
     const label = node("span", "videos-pill-label");
     const name = node("span", "", folder ? folder.name : "No folder");
 
-    name.style.cssText = "font-size:1.25rem;font-weight:700";
+    name.style.cssText = "font-size:1.25rem;font-weight:var(--dashboard-title-weight)";
     label.append(name, node("span", "videos-pill-sub", folder?.path || ""));
     return label;
   };
