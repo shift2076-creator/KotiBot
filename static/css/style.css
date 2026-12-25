@@ -6517,6 +6517,11 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
 }
 
 .videos-page {
+  box-sizing: content-box;
+  inline-size: calc(100% - var(--outer-space) * 2);
+  max-inline-size: 60rem;
+  margin-inline: auto;
+  padding-inline: var(--outer-space);
   display: grid;
   grid-template-columns: 22rem minmax(0, 1fr);
   align-items: start;
@@ -7961,11 +7966,6 @@ select.dashboard-home-cards-select.is-off {
 
 /* Settings, Services: one list, each service opening in place. No borders; controls take the colours of the
    window they are in. */
-/* The one-column width of KotiBot's windows, not the wider Settings column. */
-#sectionSettings.settings-pages :is(#dashboardServicesModal, #dashboardInviteModal) :is(.modal-shell, .modal-body) {
-  max-inline-size: 36rem;
-}
-
 .services-list {
   display: flex;
   flex-direction: column;
@@ -8929,11 +8929,16 @@ body[data-settings-page][data-settings-page] .app-main {
   display: flex;
   flex-direction: column;
   inline-size: 100%;
-  max-inline-size: 60rem;
+  max-inline-size: 36rem;
   max-block-size: none;
   margin-inline: auto;
   overflow: visible;
   scrollbar-gutter: auto;
+}
+
+/* Two widths only (owner, 2026-12-25): narrow above; wide for the tile page, the Dashboard board and Videos. */
+#sectionSettings.settings-pages :is(#settingsModal, #dashboardHomeCardsModal) :is(.modal-shell, .modal-body) {
+  max-inline-size: 60rem;
 }
 
 #sectionSettings.settings-pages .modal-head {

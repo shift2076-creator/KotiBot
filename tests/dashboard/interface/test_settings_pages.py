@@ -36,9 +36,21 @@ class SettingsPagesTests(unittest.TestCase):
 
     def test_a_page_has_no_glass_and_is_a_centred_column(self):
         self.assertIn(".modal.settings-page::before,", self.block)
-        self.assertIn("max-inline-size: 60rem;", self.block)
         self.assertIn("margin-inline: auto;", self.block)
         self.assertIn('classList.remove("modal-open")', self.pages)
+
+    def test_settings_pages_come_in_two_widths(self):
+        rules = re.findall(r"([^{}]+)\{([^{}]*)\}", self.block)
+        widths = {
+            " ".join(selector.split("*/")[-1].split()): re.search(r"max-inline-size: ([\d.]+rem);", body).group(1)
+            for selector, body in rules
+            if ".modal-shell" in selector and "max-inline-size" in body
+        }
+        self.assertEqual(widths, {
+            "#sectionSettings.settings-pages :is(.modal-shell, .modal-body)": "36rem",
+            "#sectionSettings.settings-pages :is(#settingsModal, #dashboardHomeCardsModal) :is(.modal-shell, .modal-body)": "60rem",
+        })
+        self.assertRegex(self.css, r"\n\.videos-page \{[^}]*max-inline-size: 60rem;")
 
 
 if __name__ == "__main__":
