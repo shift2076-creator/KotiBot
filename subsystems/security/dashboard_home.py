@@ -13,7 +13,7 @@ MAX_ROWS = 5
 CATEGORIES = {
     "arcade": ("now", "added"),
     "jukebox": ("now", "added", "fav", "most", "top", "random", "playlists"),
-    "library": ("now", "added"),
+    "library": ("now", "added", "shelves", "read", "top", "hot", "discover"),
     "photos": ("now", "added"),
     "steam": ("now",),
     "theater": ("now", "next", "added", "fav", "collections", "playlists"),

@@ -281,5 +281,42 @@ class AccountScriptTests(unittest.TestCase):
             self.assertEqual(os.listdir(folder), ["calibre-accounts"])
 
 
+class ExtraListTests(unittest.TestCase):
+    def setUp(self):
+        self.web = FakeWeb()
+        get = self.web.get
+
+        def with_shelves(account, path, max_bytes=0):
+            if path == "/opds/shelfindex":
+                self.web.calls.append((account[0], path))
+                return "x", feed(shelf_entry(5, "Reading"), shelf_entry(6, "Sea stories"))
+            if path == "/opds/shelf/6":
+                return "x", feed(book(40, "Moby-Dick"))
+            if path == "/opds/hot":
+                raise Unavailable("http_404")
+            if path == "/opds/rated":
+                return "x", feed(book(41, "Persuasion"))
+            return get(account, path, max_bytes)
+
+        self.web.get = with_shelves
+        self.shelf = CalibreShelf("http://calibre:8083", accounts=lambda: ACCOUNTS, web=self.web,
+                                  clock=lambda: 1000.0)
+
+    def test_shelves_show_a_book_and_leave_reading_out(self):
+        more = self.shelf.card("ann@example.com", ("shelves",))["more"]
+        self.assertEqual(more["shelves"], [{
+            "kind": "shelf", "id": 6, "title": "Sea stories", "author": "", "format": "",
+            "cover": "/api/shelves/calibre/cover/40", "book": 40}])
+        self.assertIsNotNone(self.shelf.cover("ann@example.com", 40))
+
+    def test_a_view_this_person_does_not_have_is_an_empty_list(self):
+        card = self.shelf.card("ann@example.com", ("top", "hot"))
+        self.assertEqual([b["title"] for b in card["more"]["top"]], ["Persuasion"])
+        self.assertEqual(card["more"]["hot"], [])
+        self.assertTrue(card["available"])
+        self.assertIsNotNone(self.shelf.cover("ann@example.com", 41))
+
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -65,7 +65,7 @@ function fixture(replies, boot) {
     context.window.syncDashboardHomeLibraryShelf({ querySelector: () => section });
     await settle();
   };
-  return { section, calls, opened, sync, settle };
+  return { section, calls, opened, sync, settle, context };
 }
 
 test('shows the current book and new covers, with no label or count', async () => {
@@ -268,4 +268,17 @@ test('as many new covers fit as the row holds, never fewer than four, and the co
   assert.equal((await count(483)).style['--cover-count'], '5');
   assert.equal((await count(0)).children.length, 4);
   bodyWidth = 0;
+});
+
+test('a shelf opens its own page and is not added to Reading', async () => {
+  const page = fixture([{ ok: true, available: true, reading: [], added: [], more: { shelves: [
+    { kind: 'shelf', id: 6, title: 'Sea stories', author: '', format: '', cover: '' }] } }]);
+  vm.runInContext(`window.dashboardHomePrefs = {
+    categories: () => [['now'], ['added'], ['shelves']], pres: () => 'now', now: () => false,
+    list: (card, category) => ({ on: category === 'shelves', view: 'rows', rows: 1, labels: false }) };`, page.context);
+  await page.sync();
+  const tile = all(page.section, 'dashboard-home-library-cover')[0];
+  assert.equal(tile.href, 'https://library.kotibot.lan/shelf/6');
+  assert.equal(tile.listeners.click, undefined);
+  assert.deepEqual(page.calls, ['/api/shelves/calibre/card?lists=shelves']);
 });

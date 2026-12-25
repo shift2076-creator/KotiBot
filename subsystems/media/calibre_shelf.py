@@ -36,6 +36,7 @@ from flask import Response, jsonify, request
 from server_core import app_sign_ins
 from server_core.credentials import CredentialMissingError
 from subsystems.media.jellyfin_shelf import normalize_base_url
+from subsystems.media.shelf_lists import ShelfLists, wanted_lists
 
 
 LOGGER = logging.getLogger(__name__)
@@ -55,6 +56,11 @@ MAX_PAGES = 50
 MAX_CACHE_ENTRIES = 64
 COVER_CACHE_ENTRIES = 48
 SEARCH_LIMIT = 24
+# The card's extra categories. All but the shelves are one Calibre-Web feed each.
+LIST_FEEDS = {"read": "/opds/readbooks", "top": "/opds/rated", "hot": "/opds/hot", "discover": "/opds/discover"}
+EXTRA_LISTS = ("shelves", *LIST_FEEDS)
+# Longer than the card's own lists: the shelves are several reads, and Discover is a new random pick each time.
+LIST_SECONDS = 600
 QUERY_MAX = 80
 # Search results whose covers may be asked for, remembered per person.
 FOUND_ENTRIES = 240
@@ -150,6 +156,17 @@ def _next_path(root):
                 return "?" + query
 
     return ""
+
+
+def shelf_link(entry):
+    """The shelf number an entry of the shelf list points at, or 0."""
+    for link in entry.findall(_ATOM + "link"):
+        found = _SHELF_LINK.search(link.get("href", ""))
+
+        if found:
+            return int(found.group(1))
+
+    return 0
 
 
 def map_book(entry):
@@ -292,6 +309,7 @@ class CalibreShelf:
         self._fetching = {}
         self._searching = {}
         self._found = {}
+        self._lists_held = ShelfLists(clock, LIST_SECONDS, Unavailable, self._note)
         self._warming = set()
         self._last_reason = ""
 
@@ -334,11 +352,8 @@ class CalibreShelf:
                 if _text(entry.findtext(_ATOM + "title"), 80).lower() != READING_SHELF:
                     continue
 
-                for link in entry.findall(_ATOM + "link"):
-                    found = _SHELF_LINK.search(link.get("href", ""))
-
-                    if found:
-                        return int(found.group(1))
+                if shelf_link(entry):
+                    return shelf_link(entry)
 
         return 0
 
@@ -388,7 +403,67 @@ class CalibreShelf:
 
             self._cards[key] = (self._clock(), payload)
 
-    def card(self, email):
+    def _shelves(self, account):
+        """The person's other shelves and the public ones, each with its first book's cover."""
+        root = _feed(self._web.get(account, "/opds/shelfindex")[1])
+        shelves = []
+
+        for entry in root.findall(_ATOM + "entry"):
+            number, title = shelf_link(entry), _text(entry.findtext(_ATOM + "title"), TITLE_MAX)
+
+            # The Reading shelf is what the card already shows.
+            if not number or not title or title.lower() == READING_SHELF:
+                continue
+
+            books = self._optional(lambda: self._books(account, f"/opds/shelf/{number}", SEARCH_LIMIT), [])
+            first = next((book for book in books if book["cover"]), None)
+            shelves.append({"kind": "shelf", "id": number, "title": title, "author": "", "format": "",
+                            "cover": first["cover"] if first else "", "book": first["id"] if first else 0})
+
+            if len(shelves) >= ADDED_LIMIT:
+                break
+
+        return shelves
+
+    def _list_items(self, account, key, name):
+        """One extra category; its covers may be fetched from now on."""
+        if name == "shelves":
+            items = self._optional(lambda: self._shelves(account), [])
+            ids = [shelf["book"] for shelf in items if shelf["book"]]
+        else:
+            items = self._optional(lambda: self._books(account, LIST_FEEDS[name], ADDED_LIMIT), [])
+            ids = [book["id"] for book in items]
+
+        with self._lock:
+            self._remember_found(key, ids)
+
+        return items
+
+    def _remember_found(self, key, ids):
+        """Books whose covers may be asked for. The caller holds the lock."""
+        seen = self._found.setdefault(key, OrderedDict())
+
+        for book_id in ids:
+            seen.pop(book_id, None)
+            seen[book_id] = True
+
+        while len(seen) > FOUND_ENTRIES:
+            seen.popitem(last=False)
+
+    def card(self, email, lists=()):
+        account = self.account_for(email)
+        payload = self._card(email)
+
+        if not account or not lists or not payload.get("available"):
+            return payload
+
+        key = self._key(account)
+
+        return {**payload, "more": {
+            name: self._lists_held.get(key, name, lambda name=name: self._list_items(account, key, name))
+            for name in lists}}
+
+    def _card(self, email):
         account = self.account_for(email)
 
         if not account:
@@ -478,14 +553,7 @@ class CalibreShelf:
                 return {"ok": True, "available": False, "reason": "unavailable"}
 
         with self._lock:
-            seen = self._found.setdefault(key, OrderedDict())
-
-            for book in books:
-                seen.pop(book["id"], None)
-                seen[book["id"]] = True
-
-            while len(seen) > FOUND_ENTRIES:
-                seen.popitem(last=False)
+            self._remember_found(key, [book["id"] for book in books])
 
         return {"ok": True, "available": True, "books": books}
 
@@ -652,7 +720,7 @@ def register_calibre_shelf_routes(app, context=None):
 
     @app.route("/api/shelves/calibre/card", methods=["GET"])
     def api_calibre_card():
-        response = jsonify(shelf.card(current_email()))
+        response = jsonify(shelf.card(current_email(), wanted_lists(request.args.get("lists"), EXTRA_LISTS)))
         response.headers["Cache-Control"] = "no-store"
 
         return response

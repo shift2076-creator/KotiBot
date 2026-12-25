@@ -21,6 +21,7 @@
   let loaded = false;
   let loadedAt = 0;
   let inFlight = null;
+  let loadedFor = "";
   let ui = null;
   let search = null;
   let query = "";
@@ -49,11 +50,15 @@
   }
 
   function load() {
-    if (inFlight) return inFlight;
+    const asked = window.dashboardCardSections.query("library");
 
-    if (loadedAt && Date.now() - loadedAt < REFRESH_MS) return Promise.resolve();
+    // A category just turned on is read now, after any read already on its way.
+    if (inFlight) return asked === loadedFor ? inFlight : inFlight.then(load);
 
-    inFlight = fetch(`${API}/card`, { cache: "no-store", credentials: "same-origin" })
+    if (loadedAt && asked === loadedFor && Date.now() - loadedAt < REFRESH_MS) return Promise.resolve();
+
+    loadedFor = asked;
+    inFlight = fetch(`${API}/card${asked}`, { cache: "no-store", credentials: "same-origin" })
       .then(res => (res.ok ? res.json() : null))
       .catch(() => null)
       .then(reply => {
@@ -79,9 +84,11 @@
 
   const libraryUrl = path => window.dashboardServiceUrl("library", path);
 
-  // Calibre-Web's reader for a format it opens, else the book's own page.
+  // Calibre-Web's reader for a format it opens, else the book's own page; a shelf's page for a shelf.
   function bookUrl(book) {
     const id = Number(book.id);
+
+    if (book.kind === "shelf") return libraryUrl(`/shelf/${id}`);
 
     return libraryUrl(FORMATS.test(book.format) ? `/read/${id}/${book.format}` : `/book/${id}`);
   }
@@ -207,7 +214,9 @@
   // One book large. A book on the Reading shelf can be taken off it; reading any other puts it there.
   function current(book, reading) {
     const { el, control } = parts();
-    const read = link(control("a", "book-open", "Read", "is-primary"), bookUrl(book));
+    const shelf = book.kind === "shelf";
+    const read = link(shelf ? control("a", "folder", "Open", "is-primary")
+      : control("a", "book-open", "Read", "is-primary"), bookUrl(book));
     const controls = [read];
 
     if (reading) {
@@ -215,7 +224,7 @@
 
       remove.addEventListener("click", () => act(book, "remove", remove));
       controls.push(remove);
-    } else {
+    } else if (!shelf) {
       read.addEventListener("click", () => startReading(book));
     }
 
@@ -232,7 +241,7 @@
     const anchor = link(art(book, "dashboard-home-library-cover", "a"), bookUrl(book));
 
     // The link itself still opens as usual; the shelf is updated alongside it.
-    anchor.addEventListener("click", () => startReading(book));
+    if (book.kind !== "shelf") anchor.addEventListener("click", () => startReading(book));
     anchor.title = [book.title, book.author].filter(Boolean).join(" · ");
     anchor.setAttribute("aria-label", anchor.title);
 
@@ -332,7 +341,8 @@
       redraw: refresh,
       lists: {
         now: one(data.reading, true, ["Previous book", "Next book"]),
-        added: one(data.added, false, ["Previous new books", "Next new books"])
+        added: one(data.added, false, ["Previous new books", "Next new books"]),
+        ...window.dashboardCardSections.more("library", data, books => one(books, false, ["Previous page", "Next page"]))
       }
     });
   }
