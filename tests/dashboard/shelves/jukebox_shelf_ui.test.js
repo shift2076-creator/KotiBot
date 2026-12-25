@@ -41,11 +41,12 @@ const LISTED = { now_off: ['jukebox'], lists: { jukebox: { now: { on: true, labe
 function fixture(replies, boot, prefs = LISTED) {
   const section = new FakeNode('section');
   section.hidden = true;
+  const asked = [];
   const context = {
     window: { KOTIBOT_JUKEBOX_BOOTSTRAP: boot, KOTIBOT_HOME_PREFS: prefs },
     location: { protocol: 'https:', hostname: 'kotibot.lan' },
     document: { createElement: tag => new FakeNode(tag), querySelector: () => section },
-    fetch: async () => ({ ok: true, json: async () => (replies.length > 1 ? replies.shift() : replies[0]) }),
+    fetch: async url => (asked.push(url), { ok: true, json: async () => (replies.length > 1 ? replies.shift() : replies[0]) }),
   };
   Object.assign(context, { setTimeout, clearTimeout, Date });
   context.window.location = context.location;
@@ -57,7 +58,7 @@ function fixture(replies, boot, prefs = LISTED) {
     await settle();
     await settle();
   };
-  return { section, sync };
+  return { section, sync, asked };
 }
 
 test('the title row says Jukebox; under it each album or song with its cover, name and artist', async () => {
@@ -186,4 +187,15 @@ test('a beehive holds a full row and a short one, centred, a page at a time', as
   assert.match(rows()[1].className, /is-short/);
   all(page.section, 'dashboard-home-pager')[1].listeners.click();
   assert.deepEqual(rows().map(row => row.children.length), [1]);
+});
+
+test('a category turned on is asked for by name and listed under its subheader', async () => {
+  const page = fixture([{ ...card([item()]), more: { playlists: [item({ id: 'p1', title: 'Sunday',
+    path: '/music/app/#/playlist/p1/show', cover: '/api/shelves/jukebox/cover/pl-p1' })] } }], undefined,
+    { now_off: ['jukebox'], lists: { jukebox: { playlists: { on: true } } } });
+  await page.sync();
+  assert.deepEqual(page.asked, ['/api/shelves/jukebox/card?lists=playlists']);
+  assert.deepEqual(all(page.section, 'modal-section-title').map(text), ['Playlists']);
+  assert.equal(all(page.section, 'dashboard-home-jukebox-item')[0].href,
+    'https://music.kotibot.lan/music/app/#/playlist/p1/show');
 });

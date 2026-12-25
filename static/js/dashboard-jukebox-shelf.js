@@ -8,13 +8,14 @@
 (function () {
   const REFRESH_MS = 30000;
   const API = "/api/shelves/jukebox";
-  const ALBUM_PATH = /^\/music\/(?:app\/#\/album\/[A-Za-z0-9_-]+\/show)?$/;
+  const ALBUM_PATH = /^\/music\/(?:app\/#\/(?:album|playlist)\/[A-Za-z0-9_-]+\/show)?$/;
   const COVER = /^\/api\/shelves\/jukebox\/cover\/[A-Za-z0-9_-]+$/;
 
   let data = null;
   let loaded = false;
   let loadedAt = 0;
   let inFlight = null;
+  let loadedFor = "";
   let ui = null;
   let search = null;
 
@@ -25,7 +26,7 @@
 
   function usable(reply) {
     return Boolean(reply && reply.available === true && entries(reply.items) && entries(reply.added || [])
-      && (reply.items.length || (reply.added || []).length));
+      && (reply.items.length || (reply.added || []).length || window.dashboardCardSections.hasMore(reply)));
   }
 
   function takeBootstrap() {
@@ -41,11 +42,15 @@
   }
 
   function load() {
-    if (inFlight) return inFlight;
+    const asked = window.dashboardCardSections.query("jukebox");
 
-    if (loadedAt && Date.now() - loadedAt < REFRESH_MS) return Promise.resolve();
+    // A category just turned on is read now, after any read already on its way.
+    if (inFlight) return asked === loadedFor ? inFlight : inFlight.then(load);
 
-    inFlight = fetch(`${API}/card`, { cache: "no-store", credentials: "same-origin" })
+    if (loadedAt && asked === loadedFor && Date.now() - loadedAt < REFRESH_MS) return Promise.resolve();
+
+    loadedFor = asked;
+    inFlight = fetch(`${API}/card${asked}`, { cache: "no-store", credentials: "same-origin" })
       .then(res => (res.ok ? res.json() : null))
       .catch(() => null)
       .then(reply => {
@@ -188,7 +193,8 @@
       redraw: () => render(section),
       lists: {
         now: listOf(data.items, ["Previous page", "Next page"]),
-        added: listOf(data.added || [], ["Previous new albums", "Next new albums"])
+        added: listOf(data.added || [], ["Previous new albums", "Next new albums"]),
+        ...window.dashboardCardSections.more("jukebox", data, items => listOf(items, ["Previous page", "Next page"]))
       }
     });
   }

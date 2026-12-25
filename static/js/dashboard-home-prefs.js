@@ -34,7 +34,8 @@
   const NOW = ["now", "circle-play", "Now playing"];
   const CATEGORIES = {
     arcade: [NOW, ADDED],
-    jukebox: [NOW, ADDED],
+    jukebox: [NOW, ADDED, ["fav", "star", "Favorites"], ["most", "fire", "Most played"],
+      ["top", "trophy", "Top rated"], ["random", "dice", "Random"], ["playlists", "bars-staggered", "Playlists"]],
     library: [NOW, ADDED],
     photos: [["now", "calendar-days", "On this day"], ADDED],
     steam: [["now", "circle-play", "Recently played"]],

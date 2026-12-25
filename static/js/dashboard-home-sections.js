@@ -171,5 +171,28 @@
     return true;
   }
 
-  window.dashboardCardSections = { draw };
+  // A category past a card's first two is read only once this person shows it.
+  const BASE = ["now", "added"];
+  const extras = card => prefs().categories(card).map(([category]) => category)
+    .filter(category => !BASE.includes(category));
+
+  // The end of a card's address: the extra categories to ask for.
+  function query(card) {
+    const wanted = extras(card).filter(category => prefs().list(card, category).on
+      || (prefs().now(card) && prefs().pres(card) === category));
+
+    return wanted.length ? `?lists=${wanted.join(",")}` : "";
+  }
+
+  // The card's extra categories as sections, from the reply's `more`, each drawn the way `make` says.
+  function more(card, data, make) {
+    const found = (data && data.more) || {};
+
+    return Object.fromEntries(extras(card).map(category =>
+      [category, make(Array.isArray(found[category]) ? found[category] : [], category)]));
+  }
+
+  const hasMore = data => Object.values((data && data.more) || {}).some(list => Array.isArray(list) && list.length);
+
+  window.dashboardCardSections = { draw, query, more, hasMore };
 })();

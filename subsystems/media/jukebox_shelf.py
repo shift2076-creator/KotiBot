@@ -41,6 +41,7 @@ from server_core.credentials import CredentialMissingError
 from subsystems.media.arcade_shelf import _NoRedirect, _text, watermark_seed
 from subsystems.media.calibre_shelf import Unavailable, parse_accounts
 from subsystems.media.jellyfin_shelf import normalize_base_url
+from subsystems.media.shelf_lists import ShelfLists, wanted_lists
 
 
 LOGGER = logging.getLogger(__name__)
@@ -80,6 +81,9 @@ _ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 PRESENT = json.dumps({"missing": "false"})
 SUBSONIC_VERSION = "1.16.1"
 CLIENT_NAME = "KotiBot"
+# The card's extra categories; all but the playlists are Subsonic album lists, by these names.
+ALBUM_LISTS = {"fav": "starred", "most": "frequent", "top": "highest", "random": "random"}
+EXTRA_LISTS = (*ALBUM_LISTS, "playlists")
 
 
 def _read_accounts():
@@ -194,6 +198,27 @@ def added_items(albums, shown=SHOWN):
                 "kind": "album", "id": album_id, "title": title,
                 "subtitle": _text(album.get("albumArtist") or album.get("artist"), TITLE_MAX),
                 "albumId": album_id, "path": _link(album_id), "cover": f"{COVER_ROUTE}{album_id}",
+            })
+
+    return items[:shown]
+
+
+def playlist_items(playlists, shown=SHOWN):
+    """This person's and the shared playlists, in the order Navidrome lists them."""
+    items = []
+
+    for playlist in playlists if isinstance(playlists, list) else []:
+        playlist = playlist if isinstance(playlist, dict) else {}
+        playlist_id = str(playlist.get("id") or "")
+        title = _text(playlist.get("name"), TITLE_MAX)
+
+        if _ID.fullmatch(playlist_id) and _ID.fullmatch(f"pl-{playlist_id}") and title:
+            count = playlist.get("songCount")
+            items.append({
+                "kind": "playlist", "id": playlist_id, "title": title,
+                "subtitle": f"{count} songs" if type(count) is int else "",
+                "albumId": f"pl-{playlist_id}", "path": f"/music/app/#/playlist/{playlist_id}/show",
+                "cover": f"{COVER_ROUTE}pl-{playlist_id}",
             })
 
     return items[:shown]
@@ -338,9 +363,37 @@ class Navidrome:
         except (ValueError, KeyError, TypeError, AttributeError):
             raise Unavailable("bad_reply") from None
 
+    def _subsonic(self, session, call, **params):
+        """The body of one Subsonic answer."""
+        query = urlparse.urlencode({**params, "f": "json", **self._signed(session)})
+        status, _, body = self._send(f"/rest/{call}?{query}")
+
+        if status != 200:
+            raise Unavailable(f"http_{status}")
+
+        try:
+            reply = json.loads(body)["subsonic-response"]
+
+            if reply.get("status") != "ok":
+                raise Unavailable("session")
+
+            return reply
+        except (ValueError, KeyError, TypeError, AttributeError):
+            raise Unavailable("bad_reply") from None
+
+    def album_list(self, session, kind):
+        """One of Subsonic's album lists: starred, frequent, highest or random."""
+        reply = self._subsonic(session, "getAlbumList2", type=kind, size=SHOWN)
+
+        return (reply.get("albumList2") or {}).get("album") or []
+
+    def playlists(self, session):
+        return (self._subsonic(session, "getPlaylists").get("playlists") or {}).get("playlist") or []
+
     def cover(self, session, album_id):
-        """(content type, bytes) of an album's cover."""
-        query = urlparse.urlencode({"id": f"al-{album_id}", "size": 400, **self._signed(session)})
+        """(content type, bytes) of an album's or a playlist's cover."""
+        art = album_id if album_id.startswith("pl-") else f"al-{album_id}"
+        query = urlparse.urlencode({"id": art, "size": 400, **self._signed(session)})
         status, headers, body = self._send(f"/rest/getCoverArt?{query}", max_bytes=MAX_COVER_BYTES)
 
         if status != 200:
@@ -366,6 +419,8 @@ class JukeboxShelf:
         self._last_reason = ""
         self._found = {}
         self._searching = {}
+        self._listed = {}
+        self._lists_held = ShelfLists(clock, CACHE_SECONDS, Unavailable, self._note)
 
     def account_for(self, email):
         key = str(email or "").strip().lower()
@@ -420,7 +475,52 @@ class JukeboxShelf:
             if reason:
                 LOGGER.warning("Jukebox card unavailable: %s", reason)
 
-    def card(self, email):
+    def _list_items(self, account, key, name):
+        """One extra category, signing in again when the session has ended."""
+        for attempt in (0, 1):
+            session = self._session(account, key, fresh=bool(attempt))
+
+            try:
+                if name == "playlists":
+                    items = playlist_items(self._web.playlists(session))
+                else:
+                    items = added_items(self._web.album_list(session, ALBUM_LISTS[name]))
+
+                break
+            except Unavailable as problem:
+                with self._lock:
+                    self._sessions.pop(key, None)
+
+                if problem.reason != "session" or attempt:
+                    raise
+
+        # Their covers may be fetched from now on.
+        with self._lock:
+            seen = self._listed.setdefault(key, OrderedDict())
+
+            for item in items:
+                seen.pop(item["albumId"], None)
+                seen[item["albumId"]] = True
+
+            while len(seen) > FOUND_ENTRIES:
+                seen.popitem(last=False)
+
+        return items
+
+    def card(self, email, lists=()):
+        account = self.account_for(email)
+        payload = self._card(email)
+
+        if not account or not lists or not payload.get("available"):
+            return payload
+
+        key = self._key(account)
+
+        return {**payload, "more": {
+            name: self._lists_held.get(key, name, lambda name=name: self._list_items(account, key, name))
+            for name in lists}}
+
+    def _card(self, email):
         account = self.account_for(email)
 
         if not account:
@@ -556,7 +656,8 @@ class JukeboxShelf:
             self.card(email)
 
         with self._lock:
-            allowed = self._albums.get(key, set()) | set(self._found.get(key, ()))
+            allowed = (self._albums.get(key, set()) | set(self._found.get(key, ()))
+                       | set(self._listed.get(key, ())))
             cached = self._covers.get((key, album_id))
             missed = self._misses.get((key, album_id))
 
@@ -615,7 +716,7 @@ def register_jukebox_shelf_routes(app, context=None):
 
     @app.route("/api/shelves/jukebox/card", methods=["GET"])
     def api_jukebox_card():
-        response = jsonify(shelf.card(current_email()))
+        response = jsonify(shelf.card(current_email(), wanted_lists(request.args.get("lists"), EXTRA_LISTS)))
         response.headers["Cache-Control"] = "no-store"
 
         return response

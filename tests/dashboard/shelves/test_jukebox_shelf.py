@@ -105,6 +105,16 @@ class FakeWeb:
 
         return self.history[session["user"]]
 
+    def album_list(self, session, kind):
+        self.calls.append(("album_list", session["user"], kind))
+
+        return [{"id": f"{kind}1", "name": f"A {kind} album", "artist": "Q"}]
+
+    def playlists(self, session):
+        self.calls.append(("playlists", session["user"]))
+
+        return [{"id": "pl9", "name": "Sunday", "songCount": 4}, {"name": "no id"}]
+
     def cover(self, session, album_id):
         self.calls.append(("cover", session["user"], album_id))
 
@@ -112,6 +122,29 @@ class FakeWeb:
             raise Unavailable("http_404")
 
         return "image/jpeg", b"JPG-" + session["user"].encode()
+
+
+class ExtraListTests(unittest.TestCase):
+    def setUp(self):
+        self.web = FakeWeb()
+        self.shelf = JukeboxShelf("http://nd", accounts=lambda: ACCOUNTS, web=self.web, clock=lambda: 1000.0)
+        self.email = next(iter(ACCOUNTS))
+
+    def test_only_the_lists_asked_for_are_read(self):
+        self.assertNotIn("more", self.shelf.card(self.email))
+        self.assertFalse([call for call in self.web.calls if call[0] in ("album_list", "playlists")])
+        more = self.shelf.card(self.email, ("most", "playlists"))["more"]
+        self.assertEqual(sorted(more), ["most", "playlists"])
+        self.assertEqual(more["most"][0]["title"], "A frequent album")
+        self.assertEqual(more["playlists"], [{
+            "kind": "playlist", "id": "pl9", "title": "Sunday", "subtitle": "4 songs", "albumId": "pl-pl9",
+            "path": "/music/app/#/playlist/pl9/show", "cover": "/api/shelves/jukebox/cover/pl-pl9"}])
+
+    def test_a_listed_cover_may_be_fetched(self):
+        self.shelf.card(self.email, ("fav",))
+        self.shelf.cover(self.email, "starred1")
+        self.assertIn("starred1", [call[2] for call in self.web.calls if call[0] == "cover"])
+        self.assertIsNone(self.shelf.cover(self.email, "unlisted"))
 
 
 class Clock:
