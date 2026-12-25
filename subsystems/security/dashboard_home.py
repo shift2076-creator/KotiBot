@@ -14,7 +14,7 @@ CATEGORIES = {
     "arcade": ("now", "added", "fav"),
     "jukebox": ("now", "added", "fav", "most", "top", "random", "playlists"),
     "library": ("now", "added", "shelves", "read", "top", "hot", "discover"),
-    "photos": ("now", "added"),
+    "photos": ("now", "added", "highlighted", "albums"),
     "steam": ("now", "most"),
     "theater": ("now", "next", "added", "fav", "collections", "playlists"),
 }

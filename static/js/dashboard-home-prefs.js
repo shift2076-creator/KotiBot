@@ -38,7 +38,8 @@
       ["top", "trophy", "Top rated"], ["random", "dice", "Random"], ["playlists", "bars-staggered", "Playlists"]],
     library: [NOW, ADDED, ["shelves", "folder", "Shelves"], ["read", "check", "Read"], ["top", "trophy", "Top rated"],
       ["hot", "fire", "Hot"], ["discover", "dice", "Discover"]],
-    photos: [["now", "calendar-days", "On this day"], ADDED],
+    photos: [["now", "calendar-days", "On this day"], ADDED,
+      ["highlighted", "star", "Highlighted"], ["albums", "folder", "Albums"]],
     steam: [["now", "circle-play", "Recently played"], ["most", "fire", "Most played"]],
     theater: [NOW, ["next", "arrow-right", "Next up"], ADDED, ["fav", "star", "Favorites"],
       ["collections", "folder", "Collections"], ["playlists", "bars-staggered", "Playlists"]]

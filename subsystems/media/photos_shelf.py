@@ -37,6 +37,7 @@ from server_core.credentials import CredentialMissingError
 from subsystems.media.arcade_shelf import _NoRedirect, _text
 from subsystems.media.calibre_shelf import Unavailable
 from subsystems.media.jellyfin_shelf import normalize_base_url
+from subsystems.media.shelf_lists import ShelfLists, wanted_lists
 
 
 LOGGER = logging.getLogger(__name__)
@@ -65,6 +66,9 @@ ON_DAY_SHOWN = 24
 ADDED_SHOWN = 30
 SEARCH_ALBUMS = 16
 SEARCH_PHOTOS = 8
+HIGHLIGHTED_SHOWN = 30
+ALBUMS_SHOWN = 30
+EXTRA_LISTS = ("highlighted", "albums")
 
 IMAGE_TYPES = frozenset({"image/jpeg", "image/png", "image/webp", "image/gif"})
 IMAGE_ROUTE = "/api/shelves/photos/image/"
@@ -149,6 +153,33 @@ def photos_from(rows):
     return [photo for photo in map(_photo, rows if isinstance(rows, list) else []) if photo]
 
 
+def album_entries(rows, limit):
+    """(what the card shows, pictures to allow) for Lychee's album rows."""
+    albums, pictures = [], []
+
+    for row in rows if isinstance(rows, list) else []:
+        row = row if isinstance(row, dict) else {}
+        album_id = _identifier(row.get("id"))
+
+        if not album_id or len(albums) >= limit:
+            continue
+
+        thumb = row.get("thumb") if isinstance(row.get("thumb"), dict) else {}
+        path = upload_path(thumb.get("thumb2x")) or upload_path(thumb.get("thumb"))
+        item_id = f"album-{album_id}"[:64]
+
+        if path:
+            pictures.append((item_id, path))
+
+        albums.append({
+            "id": album_id, "title": _text(row.get("title"), TITLE_MAX),
+            "image": IMAGE_ROUTE + item_id if path else "",
+            "path": f"/photos/gallery/{album_id}",
+        })
+
+    return albums, pictures
+
+
 def days_back(today, first=FIRST_YEAR):
     """Today's month and day in each earlier year, newest first (29 February only in leap years)."""
     days = []
@@ -224,6 +255,26 @@ class Lychee:
 
         return reply
 
+    def highlighted(self, token):
+        """The first page of Lychee's Highlighted album, as this person sees it."""
+        reply = self._json(token, "/api/v2/Album::photos", {"album_id": "highlighted"})
+
+        if not isinstance(reply, dict) or not isinstance(reply.get("photos"), list):
+            raise Unavailable("bad_reply")
+
+        return reply["photos"]
+
+    def albums(self, token):
+        """This person's top albums, then the ones shared with them."""
+        reply = self._json(token, "/api/v2/Albums")
+
+        if not isinstance(reply, dict) or not isinstance(reply.get("albums"), list):
+            raise Unavailable("bad_reply")
+
+        shared = reply.get("shared_albums")
+
+        return reply["albums"] + (shared if isinstance(shared, list) else [])
+
     def albums_of(self, token, photo_id):
         """The albums holding one photo."""
         reply = self._json(token, f"/api/v2/Photo/{photo_id}/albums")
@@ -258,6 +309,7 @@ class PhotosShelf:
         self._searching = {}
         self._warming = set()
         self._last_reason = ""
+        self._lists_held = ShelfLists(clock, CACHE_SECONDS, Unavailable, self._note)
 
     def account_for(self, email):
         key = str(email or "").strip().lower()
@@ -360,7 +412,33 @@ class PhotosShelf:
             if reason:
                 LOGGER.warning("Photo Album card unavailable: %s", reason)
 
-    def card(self, email):
+    def _list_items(self, token, key, name):
+        """One extra category; its pictures may be fetched from now on."""
+        if name == "albums":
+            albums, pictures = album_entries(self._web.albums(token), ALBUMS_SHOWN)
+            self._allow(key, pictures)
+
+            return albums
+
+        photos = photos_from(self._web.highlighted(token))[:HIGHLIGHTED_SHOWN]
+
+        with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+            return self._items(token, key, photos, pool)
+
+    def card(self, email, lists=()):
+        token = self.account_for(email)
+        payload = self._card(email)
+
+        if not token or not lists or not payload.get("available"):
+            return payload
+
+        key = self._key(token)
+
+        return {**payload, "more": {
+            name: self._lists_held.get(key, name, lambda name=name: self._list_items(token, key, name))
+            for name in lists}}
+
+    def _card(self, email):
         token = self.account_for(email)
 
         if not token:
@@ -452,24 +530,7 @@ class PhotosShelf:
         with searching:
             try:
                 reply = self._web.search(token, text, newest=True)
-                albums, pictures = [], []
-
-                for row in reply.get("albums") if isinstance(reply.get("albums"), list) else []:
-                    row = row if isinstance(row, dict) else {}
-                    album_id = _identifier(row.get("id"))
-                    thumb = row.get("thumb") if isinstance(row.get("thumb"), dict) else {}
-                    path = upload_path(thumb.get("thumb2x")) or upload_path(thumb.get("thumb"))
-
-                    if album_id and len(albums) < SEARCH_ALBUMS:
-                        if path:
-                            pictures.append((f"album-{album_id}"[:64], path))
-
-                        albums.append({
-                            "id": album_id, "title": _text(row.get("title"), TITLE_MAX),
-                            "image": IMAGE_ROUTE + f"album-{album_id}"[:64] if path else "",
-                            "path": f"/photos/gallery/{album_id}",
-                        })
-
+                albums, pictures = album_entries(reply.get("albums"), SEARCH_ALBUMS)
                 self._allow(key, pictures)
 
                 with ThreadPoolExecutor(max_workers=WORKERS) as pool:
@@ -551,7 +612,7 @@ def register_photos_shelf_routes(app, context=None):
 
     @app.route("/api/shelves/photos/card", methods=["GET"])
     def api_photos_card():
-        response = jsonify(shelf.card(current_email()))
+        response = jsonify(shelf.card(current_email(), wanted_lists(request.args.get("lists"), EXTRA_LISTS)))
         response.headers["Cache-Control"] = "no-store"
 
         return response

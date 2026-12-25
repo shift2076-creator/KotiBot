@@ -89,11 +89,13 @@ test('a media card menu: the presentation, then a row a category with view, rows
   assert.deepEqual(attached, [head]);
   assert.equal(more.popoverTargetElement, menu);
   assert.equal(menu.attrs.popover, 'auto');
-  assert.deepEqual(menu.children.map(row => row.children[1].textContent), ['Presentation', 'On this day', 'Recently added']);
+  assert.deepEqual(menu.children.map(row => row.children[1].textContent),
+    ['Presentation', 'On this day', 'Recently added', 'Highlighted', 'Albums']);
 
   const [shown, day, added] = menu.children;
   const chosen = shown.children[2];
-  assert.deepEqual(chosen.children.map(option => option.textContent), ['On this day', 'Recently added']);
+  assert.deepEqual(chosen.children.map(option => option.textContent),
+    ['On this day', 'Recently added', 'Highlighted', 'Albums']);
   assert.deepEqual([shown.dataset.on, day.dataset.on, added.dataset.on], ['true', 'false', 'true']);
 
   const prefs = window.dashboardHomePrefs;

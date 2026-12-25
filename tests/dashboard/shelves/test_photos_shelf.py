@@ -143,5 +143,24 @@ class QueryTests(unittest.TestCase):
         self.assertEqual(seen[0][1]["Content-Type"], "application/json")
 
 
+class ExtraListTests(unittest.TestCase):
+    def test_highlighted_and_albums_are_read_only_when_asked_for(self):
+        web = FakeLychee()
+        asked = []
+        picture = "http://lychee/uploads/thumb/ab/cover.jpg"
+        web.highlighted = lambda token: asked.append("highlighted") or []
+        web.albums = lambda token: asked.append("albums") or [
+            {"id": "al1", "title": "Summer", "thumb": {"thumb": picture}}, {"title": "no id"}]
+        shelf = PhotosShelf("http://lychee:8000", accounts=lambda: {"ann@example.com": "token-of-ann"}, web=web)
+        self.assertNotIn("more", shelf.card("ann@example.com"))
+        self.assertEqual(asked, [])
+        more = shelf.card("ann@example.com", ("highlighted", "albums"))["more"]
+        self.assertEqual(more["highlighted"], [])
+        self.assertEqual(more["albums"], [{"id": "al1", "title": "Summer", "path": "/photos/gallery/al1",
+                                           "image": "/api/shelves/photos/image/album-al1"}])
+        self.assertEqual(sorted(asked), ["albums", "highlighted"])
+
+
+
 if __name__ == "__main__":
     unittest.main()
