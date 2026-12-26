@@ -3813,6 +3813,11 @@ a.dashboard-home-media-link:focus-visible {
   --ui-icon-circle-bg: var(--green-5);
 }
 
+/* Library's green is at 75% Munsell chroma, on the card and its footer tile (owner, 2026-12-26). */
+[data-home-library-shelf] .dashboard-home-nowplaying-controls .dashboard-home-light-btn.is-primary .dashboard-home-mode-circle {
+  --ui-icon-circle-bg: #46a23a;
+}
+
 /* Steam's Play is Steam's blue. */
 [data-home-steam-shelf] .dashboard-home-nowplaying-controls .dashboard-home-light-btn.is-primary .dashboard-home-mode-circle {
   --ui-icon-circle-bg: var(--blue-5);
@@ -7018,7 +7023,7 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   .aside-link[data-aside="documents"] { --aside-circle-bg: var(--paper); --aside-circle-color: var(--paper-teal); }
   .aside-link[data-aside="photos"] { --aside-circle-bg: var(--paper-teal); --aside-circle-color: #fff; }
   .aside-link[data-aside="arcade"] { --aside-circle-bg: var(--purple-4); --aside-circle-color: #fff; }
-  .aside-link[data-aside="library"] { --aside-circle-bg: var(--green-4); --aside-circle-color: #fff; }
+  .aside-link[data-aside="library"] { --aside-circle-bg: #5aca4c; --aside-circle-color: #fff; }
   .aside-link[data-aside="jukebox"] { --aside-circle-bg: var(--orange-4); --aside-circle-color: #fff; }
   .aside-link[data-aside="theater"] { --aside-circle-bg: var(--red-4); --aside-circle-color: #fff; }
   .aside-link[data-aside="wiki"] { --aside-circle-bg: #f1f4f4; --aside-circle-color: #2b3030; }

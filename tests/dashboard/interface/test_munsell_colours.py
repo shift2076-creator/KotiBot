@@ -23,6 +23,11 @@ class MunsellColourTests(unittest.TestCase):
         for old in ("hsl(0 75% 45%)", "--paper-red: var(--red-5)", "--paper-green: var(--green-5)"):
             self.assertNotIn(old, style)
 
+    def test_library_green_is_muted_on_card_and_tile(self):
+        style = css("style.css")
+        self.assertIn("--ui-icon-circle-bg: #46a23a;", style)
+        self.assertIn('.aside-link[data-aside="library"] { --aside-circle-bg: #5aca4c;', style)
+
 
 if __name__ == "__main__":
     unittest.main()
