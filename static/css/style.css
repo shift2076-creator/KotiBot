@@ -9178,8 +9178,8 @@ body[data-settings-page][data-settings-page] .app-main {
 /*
  * Colour palettes (owner, 2026-12-09): five shades per hue, 1 light to 5 dark. Purple is the hue midway
  * through the widest gap of the others (OKLCH 290.5, between teal and red) on their average lightness and
- * chroma ladder. Teal is the primary: the KotiBot logo, page links and the Day/Evening/Night circles. Green is the
- * secondary: the alternating breadcrumb.
+ * chroma ladder. Teal is the primary: the KotiBot logo, page links and the Day/Evening/Night circles. The secondary,
+ * for the alternating breadcrumb, is teal at 50% Munsell chroma (owner, 2026-12-26).
  */
 :root {
   --teal-1: #78DCDC; --teal-2: #4BC6C6; --teal-3: #2AB3B3; --teal-4: #0CA2A2; --teal-5: #007D7D;
@@ -9195,7 +9195,7 @@ body[data-settings-page][data-settings-page] .app-main {
 
 :root {
   --primary: var(--tetrad-teal); --primary-5: var(--teal-5);
-  --crumb: var(--tetrad-green);
+  --crumb: var(--secondary);
 }
 
 /* Plain page links take the primary colour; classed links and buttons keep their own. */

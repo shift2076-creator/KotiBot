@@ -41,7 +41,7 @@
 :root[data-shade="light"] :is(.dashboard-standard-header, .dashboard-aside) {
   --text: #d8dcdc;
   --primary: var(--teal-2);
-  --dashboard-crumb-accent: var(--green-2);
+  --dashboard-crumb-accent: #89bebd;
   color: var(--text);
 }
 

@@ -48,9 +48,9 @@ class HomeTetradTests(unittest.TestCase):
             for i, hexa in enumerate(shades.split(), 1):
                 self.assertIn("--%s-%d: #%s;" % (hue, i, hexa), CSS, hue)
 
-    def test_teal_is_the_primary_and_green_the_secondary(self):
+    def test_teal_is_the_primary_and_muted_teal_the_secondary(self):
         block = re.search(r"\n:root \{([^{}]*--primary:[^{}]*)\}", CSS).group(1)
-        for role in ("--primary: var(--tetrad-teal);", "--primary-5: var(--teal-5);", "--crumb: var(--tetrad-green);"):
+        for role in ("--primary: var(--tetrad-teal);", "--primary-5: var(--teal-5);", "--crumb: var(--secondary);"):
             self.assertIn(role, block)
 
     def test_idle_scenes_and_security_icons_are_one_colour_in_both_themes(self):
