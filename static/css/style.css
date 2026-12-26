@@ -18,7 +18,7 @@
   --section-bg: var(--modal-bg);
   --item-bg: var(--theme-color-052);
 
-  --icon-role-core-color: #F6FFFF;
+  --icon-role-core-color: #fcfdfd;
   --icon-plug-color: color-mix(in srgb, var(--icon-role-core-color) 85%, #00FFFF 15%);
   --icon-bulb-color: color-mix(in srgb, var(--icon-role-core-color) 85%, #FFE02D 15%);
   --icon-camera-color: color-mix(in srgb, var(--icon-role-core-color) 85%, #9578FF 15%);
@@ -1966,7 +1966,7 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
 
 /* White toward grey by --cloud-grey (0 to 1), set by the cloud's cover. */
 .dashboard-home-environment-puffs {
-  fill: color-mix(in srgb, #EBF1F5, #7D8386 calc(var(--cloud-grey, 0) * 100%));
+  fill: color-mix(in srgb, #EBF1F5, #7e828c calc(var(--cloud-grey, 0) * 100%));
 }
 
 /* The pattern is half a circle round, so turning it half a turn in two minutes carries each cloud from the
@@ -1987,7 +1987,7 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
 }
 
 [data-theme="light"] .dashboard-home-environment-puffs {
-  fill: color-mix(in srgb, #8F9294, #50575A calc(var(--cloud-grey, 0) * 100%));
+  fill: color-mix(in srgb, #889493, #50575A calc(var(--cloud-grey, 0) * 100%));
 }
 
 .dashboard-home-environment-section [data-environment-gauge="sun"] .dashboard-home-environment-glyph {
@@ -2010,7 +2010,7 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
 }
 
 .dashboard-home-environment-moon-lit {
-  fill: #E8E9E3;
+  fill: #dfebe9;
 }
 
 /* Three stars stand in for the sun at night. */
@@ -2022,7 +2022,7 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
 
 .dashboard-home-environment-stars .koti-icon {
   position: absolute;
-  color: #E8E9E3;
+  color: #dfebe9;
 }
 
 .dashboard-home-environment-stars .koti-icon:nth-child(1) {
@@ -3605,7 +3605,7 @@ a.dashboard-home-media-link:focus-visible {
 
 :is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn) .dashboard-home-mode-circle {
   --ui-icon-circle-bg: var(--mode-circle-idle, transparent);
-  --ui-icon-circle-color: #6e8e8e; /* one idle icon colour in both themes (owner, 2026-12-09), tinted teal so it does not read as disabled */
+  --ui-icon-circle-color: #7f8a8a; /* one idle icon colour in both themes (owner, 2026-12-09), tinted teal so it does not read as disabled */
   --ui-icon-circle-border-color: var(--border);
   transition: background-color .16s ease, border-color .16s ease, color .16s ease;
 }
@@ -3875,14 +3875,14 @@ a.dashboard-home-media-link:focus-visible {
   color: #fff;
 }
 
-.dashboard-home .dashboard-home-light-section { --home-head-bg: hsl(from var(--yellow-5) h 17% 27%); }
-.dashboard-home [data-home-jukebox-shelf] { --home-head-bg: hsl(from var(--orange-5) h 17% 27%); }
-.dashboard-home .dashboard-home-arm-section { --home-head-bg: hsl(from var(--red-5) h 17% 27%); }
-.dashboard-home [data-home-arcade-shelf] { --home-head-bg: hsl(from var(--purple-5) h 17% 27%); }
-.dashboard-home :is(.dashboard-home-environment-section, [data-home-docs-shelf], [data-home-photos-shelf]) { --home-head-bg: hsl(from var(--teal-5) h 17% 27%); }
-.dashboard-home [data-home-library-shelf] { --home-head-bg: hsl(from var(--green-5) h 17% 27%); }
-.dashboard-home [data-home-media-shelf] { --home-head-bg: hsl(from var(--red-5) h 17% 27%); }
-.dashboard-home [data-home-steam-shelf] { --home-head-bg: hsl(from var(--blue-5) h 17% 27%); }
+.dashboard-home .dashboard-home-light-section { --home-head-bg: #514d39; }
+.dashboard-home [data-home-jukebox-shelf] { --home-head-bg: #58413a; }
+.dashboard-home .dashboard-home-arm-section { --home-head-bg: #563735; }
+.dashboard-home [data-home-arcade-shelf] { --home-head-bg: #3e3a4c; }
+.dashboard-home :is(.dashboard-home-environment-section, [data-home-docs-shelf], [data-home-photos-shelf]) { --home-head-bg: #454f4f; }
+.dashboard-home [data-home-library-shelf] { --home-head-bg: #414f40; }
+.dashboard-home [data-home-media-shelf] { --home-head-bg: #563735; }
+.dashboard-home [data-home-steam-shelf] { --home-head-bg: #3d414d; }
 
 /* Header buttons look the same hovered as at rest, with no circle (owner, 2026-12-23): they only lift (end of file). */
 .dashboard-home :is(.dashboard-home-nowplaying-head, .dashboard-home-environment-head) > .card-tool {
@@ -6782,7 +6782,7 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   justify-content: center;
   inline-size: calc(2.75rem * var(--text-scale));
   block-size: calc(4rem * var(--text-scale));
-  background: linear-gradient(160deg, var(--system-muted), #113333);
+  background: linear-gradient(160deg, var(--system-muted), #282f30);
   border-radius: .4rem;
   color: #fff;
 }
@@ -7041,13 +7041,13 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
     text-shadow: none;
   }
 
-  .aside-link:is([data-aside="controls"], [data-aside="jukebox"]) { --aside-tile-bg: hsl(from var(--orange-5) h 17% 27%); }
-  .aside-link:is([data-aside="monitor"], [data-aside="arcade"]) { --aside-tile-bg: hsl(from var(--purple-5) h 17% 27%); }
-  .aside-link:is([data-aside="sensors"], [data-aside="documents"], [data-aside="photos"], [data-aside="smarthome"]) { --aside-tile-bg: hsl(from var(--teal-5) h 17% 27%); }
-  .aside-link[data-aside="wiki"] { --aside-tile-bg: hsl(from var(--teal-5) h 5% 27%); }
-  .aside-link[data-aside="contacts"] { --aside-tile-bg: hsl(from var(--yellow-5) h 17% 27%); }
-  .aside-link[data-aside="library"] { --aside-tile-bg: hsl(from var(--green-5) h 17% 27%); }
-  .aside-link[data-aside="theater"] { --aside-tile-bg: hsl(from var(--red-5) h 17% 27%); }
+  .aside-link:is([data-aside="controls"], [data-aside="jukebox"]) { --aside-tile-bg: #58413a; }
+  .aside-link:is([data-aside="monitor"], [data-aside="arcade"]) { --aside-tile-bg: #3e3a4c; }
+  .aside-link:is([data-aside="sensors"], [data-aside="documents"], [data-aside="photos"], [data-aside="smarthome"]) { --aside-tile-bg: #454f4f; }
+  .aside-link[data-aside="wiki"] { --aside-tile-bg: #414848; }
+  .aside-link[data-aside="contacts"] { --aside-tile-bg: #514d39; }
+  .aside-link[data-aside="library"] { --aside-tile-bg: #414f40; }
+  .aside-link[data-aside="theater"] { --aside-tile-bg: #563735; }
 
   .dashboard-aside .aside-group .aside-link[data-aside="home"] {
     box-shadow: none;
@@ -7413,7 +7413,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 .dashboard-home-movies .movies-filters .dashboard-activity-filter.active {
   color: var(--text);
   box-shadow: none;
-  background: hsl(180 33% 16%);
+  background: #2b3333;
 }
 
 /* The chip stays dark on a light theme, so its text turns white there. */
@@ -8067,7 +8067,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 
 /* Settings, Dashboard: the row choices inside a tapped media card. */
 .dashboard-home-cards-options {
-  --subdued-control: color-mix(in srgb, color-mix(in srgb, var(--text) 62%, var(--dashboard-aside-bg)) 82%, var(--teal-3));
+  --subdued-control: color-mix(in srgb, color-mix(in srgb, var(--text) 62%, var(--dashboard-aside-bg)) 97%, var(--teal-3));
   display: flex;
   flex-direction: column;
   gap: var(--inner-space);
@@ -9230,7 +9230,7 @@ a:where(:not([class])):is(:hover, :focus-visible),
 
 /* Secondary controls share one subdued colour (owner, 2026-12-09): the card menu and card search buttons and the page chevrons. It follows the theme through the text and card colours; hover and focus keep the one Home hover look. The web search magnifier is not one of them. */
 :root {
-  --subdued-control: color-mix(in srgb, color-mix(in srgb, var(--text) 62%, var(--dashboard-aside-bg)) 82%, var(--teal-3));
+  --subdued-control: color-mix(in srgb, color-mix(in srgb, var(--text) 62%, var(--dashboard-aside-bg)) 97%, var(--teal-3));
 }
 
 .dashboard-home .dashboard-home-pager {

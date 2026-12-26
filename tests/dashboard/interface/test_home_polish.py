@@ -19,19 +19,19 @@ class HomePolish(unittest.TestCase):
         self.assertIn("color: #fff;", brand)
         head = rule(".dashboard-home :is(.dashboard-home-nowplaying-head, .dashboard-home-environment-head)")
         self.assertIn("background: var(--home-head-bg, var(--dashboard-footer-bg, var(--dashboard-aside-bg)));", head)
-        for cards, hue in (
-            (".dashboard-home-light-section", "yellow"),
-            (".dashboard-home-arm-section", "red"),
-            ("[data-home-jukebox-shelf]", "orange"),
-            ("[data-home-arcade-shelf]", "purple"),
-            (":is(.dashboard-home-environment-section, [data-home-docs-shelf], [data-home-photos-shelf])", "teal"),
-            ("[data-home-library-shelf]", "green"),
-            ("[data-home-media-shelf]", "red"),
+        for cards, colour in (
+            (".dashboard-home-light-section", "#514d39"),
+            (".dashboard-home-arm-section", "#563735"),
+            ("[data-home-jukebox-shelf]", "#58413a"),
+            ("[data-home-arcade-shelf]", "#3e3a4c"),
+            (":is(.dashboard-home-environment-section, [data-home-docs-shelf], [data-home-photos-shelf])", "#454f4f"),
+            ("[data-home-library-shelf]", "#414f40"),
+            ("[data-home-media-shelf]", "#563735"),
         ):
-            self.assertIn(f".dashboard-home {cards} {{ --home-head-bg: hsl(from var(--{hue}-5) h 17% 27%); }}", CSS)
+            self.assertIn(f".dashboard-home {cards} {{ --home-head-bg: {colour}; }}", CSS)
 
     def test_steam_header_and_play_button_are_steam_blue(self):
-        self.assertIn(".dashboard-home [data-home-steam-shelf] { --home-head-bg: hsl(from var(--blue-5) h 17% 27%); }", CSS)
+        self.assertIn(".dashboard-home [data-home-steam-shelf] { --home-head-bg: #3d414d; }", CSS)
         self.assertIn("--ui-icon-circle-bg: var(--blue-5);", CSS)
         self.assertIn("--blue-5: #3F6CB4;", CSS)
 

@@ -33,7 +33,7 @@ class HomeBackgroundTests(unittest.TestCase):
             ("black", "#0e0e0e", "#000000", "#000000"),
             ("dark", "#060606", "#181e1e", "#0c1313"),
             ("subdued", "#464c4c", "#2f3737", "#252c2c"),
-            ("light", "#c5cece", "#e4e7e7", "#252c2c"),
+            ("light", "#c5cece", "#dce9e8", "#252c2c"),
         ):
             css = (ROOT / f"static/css/themes/{theme}.css").read_text(encoding="utf-8")
             self.assertIn(f"--dashboard-home-bg: {page};", css)
@@ -148,9 +148,9 @@ class CoverFitAndStripeHueTests(unittest.TestCase):
     def test_smart_home_stripes_use_the_footer_button_hues(self):
         dark = (ROOT / "static/css/theme-dark.css").read_text(encoding="utf-8")
         light = (ROOT / "static/css/theme-light.css").read_text(encoding="utf-8")
-        for value in ("var(--orange-4) 22%", "#592bff 15.7%", "#00ffff 19.7%"):
+        for value in ("#eb8275 22%", "#592bff 15.7%", "#c4e9eb 19.7%"):
             self.assertIn(value, dark)
-        for value in ("--smart-ctl: var(--orange-1);", "--smart-cam: #bcabfa;", "--smart-sen: #8bd2d2;"):
+        for value in ("--smart-ctl: var(--orange-1);", "--smart-cam: #bcabfa;", "--smart-sen: #bbc8c7;"):
             self.assertIn(value, light)
 
     def test_the_wiki_w_is_two_crossing_vs_with_serifs(self):

@@ -28,6 +28,9 @@ class MunsellColourTests(unittest.TestCase):
         self.assertIn("--ui-icon-circle-bg: #46a23a;", style)
         self.assertIn('.aside-link[data-aside="library"] { --aside-circle-bg: #5aca4c;', style)
 
+    def test_bands_and_tiles_use_the_dull_literals(self):
+        self.assertNotIn("h 17% 27%", css("style.css"))
+
 
 if __name__ == "__main__":
     unittest.main()

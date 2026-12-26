@@ -54,7 +54,7 @@ class HomeTetradTests(unittest.TestCase):
             self.assertIn(role, block)
 
     def test_idle_scenes_and_security_icons_are_one_colour_in_both_themes(self):
-        self.assertIn("--ui-icon-circle-color: #6e8e8e;", CSS)
+        self.assertIn("--ui-icon-circle-color: #7f8a8a;", CSS)
 
     def test_every_theme_defines_the_hue_tokens(self):
         for name in ("theme-dark.css", "theme-light.css"):

@@ -19,7 +19,7 @@ class TheaterFilterTests(unittest.TestCase):
 
     def test_a_chosen_filter_is_a_dark_teal_chip_not_green_text(self):
         body = rule(BAR + " .dashboard-activity-filter.active")
-        self.assertIn("background: hsl(180 33% 16%);", body)
+        self.assertIn("background: #2b3333;", body)
         self.assertIn("color: var(--text);", body)
         self.assertNotIn("crumb", body)
         light = rule(':root[data-theme="light"] ' + BAR + " .dashboard-activity-filter.active")

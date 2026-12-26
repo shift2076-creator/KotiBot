@@ -11,8 +11,8 @@
     --background-input: #061010;
     --background-preview: #000;
     --background-top: #0c0f0e;
-    --background-bottom: #1c1f1e;
-    --text: #d8dcdc;
+    --background-bottom: #182020;
+    --text: #d0dedc;
     --muted: #8d9696;
     --text-attn: #b8c1c1;
     --system: #00FFFF;
@@ -31,7 +31,7 @@
     --text-normal-strong: #00E9E9;
     --text-warning-strong: #FFE44D;
     --text-error-strong: #FF8F8F;
-    --text-error-stronger: #FFD3D3;
+    --text-error-stronger: #f4d7d0;
     --border: #171918;
     --btn: #0d1818;
     --btn-hover: #00a2a2;
@@ -41,7 +41,7 @@
     --btn-hover-glow: 0 0 var(--inner-space) rgba(255, 255, 255, .45);
     --camera-action-color: var(--text);
     --camera-action-active-color: var(--text);
-    --camera-title-icon-color: #F6FFFF;
+    --camera-title-icon-color: #fcfdfd;
     --camera-title-icon-filter:
       drop-shadow(0 0 calc(var(--inner-space) * .25) rgba(255, 255, 255, .96))
       drop-shadow(0 0 calc(var(--inner-space) * .75) rgba(149, 120, 255, .72));
@@ -53,7 +53,7 @@
     --btn-normal-border: #00E9E9;
     --btn-warning: #5A4D00;
     --btn-warning-border: #E9C600;
-    --btn-error: #5A1F1F;
+    --btn-error: #472b2a;
     --btn-error-border: #FF5C5C;
     --btn-error-hover: rgba(255, 92, 92, .22);
     --shadow-card: rgba(0, 0, 0, .78);
@@ -101,29 +101,29 @@
   --theme-color-002: rgba(255, 255, 255, .16);
   --theme-color-003: rgba(255, 255, 255, .045);
   --theme-color-004: rgba(255, 255, 255, 0);
-  --theme-color-005: #102d2d;
+  --theme-color-005: #222a2b;
   --theme-color-006: #061515;
   --theme-color-007: rgba(255, 255, 255, .04);
   --theme-color-008: rgba(0, 255, 255, .18);
   --theme-color-009: rgba(255, 255, 255, .18);
   --theme-color-010: rgba(255, 255, 255, .055);
-  --theme-color-011: #143838;
+  --theme-color-011: #2c3434;
   --theme-color-012: #071a1a;
   --theme-color-013: rgba(255, 237, 132, .18);
   --theme-color-014: rgba(255, 228, 77, .075);
   --theme-color-015: rgba(255, 228, 77, 0);
-  --theme-color-016: #3a3208;
+  --theme-color-016: #373224;
   --theme-color-017: #170c03;
   --theme-color-018: rgba(255, 228, 77, .78);
   --theme-color-019: rgba(255, 228, 77, .42);
   --theme-color-020: rgba(0, 0, 0, .5);
   --theme-color-021: rgba(0, 198, 198, .24);
   --theme-color-022: rgba(0, 198, 198, .08);
-  --theme-color-023: #004040;
+  --theme-color-023: #323a3a;
   --theme-color-024: #00c6c6;
   --theme-color-025: rgba(0, 233, 233, .18);
   --theme-color-026: rgba(0, 233, 233, .16);
-  --theme-color-027: #f4ffff;
+  --theme-color-027: #fcfdfd;
   --theme-color-028: rgba(0, 233, 233, .95);
   --theme-color-029: rgba(0, 233, 233, .65);
   --theme-color-030: rgba(255, 228, 77, .95);
@@ -154,9 +154,9 @@
 /* Smart Home combined page: solid (no transparency) stripe colours, mixed from the shade's page colour. */
 :root {
   --smart-base: color-mix(in srgb, #000 48%, var(--dashboard-home-bg));
-  --smart-ctl: color-mix(in srgb, var(--orange-4) 22%, var(--smart-base));
+  --smart-ctl: color-mix(in srgb, #eb8275 22%, var(--smart-base));
   --smart-cam: color-mix(in srgb, #592bff 15.7%, var(--smart-base));
-  --smart-sen: color-mix(in srgb, #00ffff 19.7%, var(--smart-base));
+  --smart-sen: color-mix(in srgb, #c4e9eb 19.7%, var(--smart-base));
   --smart-line: var(--dashboard-aside-bg);
 }
 

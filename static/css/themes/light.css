@@ -20,12 +20,12 @@
 [data-swatch="light"] {           /* this theme's sample on the Theme page */
   /* Backgrounds */
   --dashboard-home-bg: #c5cece;   /* page */
-  --dashboard-aside-bg: #e4e7e7;  /* cards and sections */
+  --dashboard-aside-bg: #dce9e8;  /* cards and sections */
   --dashboard-footer-bg: #252c2c; /* header and footer */
   --dashboard-band-bg: #a7b4b4;   /* "Recently added" band and idle buttons */
 
   /* Text */
-  --text: #242626;                /* titles and body text */
+  --text: #1f2728;                /* titles and body text */
   --muted: #4c5555;               /* secondary text, such as dates */
   --text-attn: #3f4848;           /* secondary text that needs to stand out */
 
@@ -39,14 +39,14 @@
 /* The header and footer are dark on this theme, so their text is light. The header's search bar is a card, and
    so is its hover box: both keep the dark text. */
 :root[data-shade="light"] :is(.dashboard-standard-header, .dashboard-aside) {
-  --text: #d8dcdc;
+  --text: #d0dedc;
   --primary: var(--teal-2);
-  --dashboard-crumb-accent: #89bebd;
+  --dashboard-crumb-accent: #aab7b6;
   color: var(--text);
 }
 
 :root[data-shade="light"] :is(.dashboard-header-search, .dashboard-header-nav .smart-home-filter-btn:is(:hover, :focus-visible)) {
-  --text: #242626;
+  --text: #1f2728;
   color: var(--text);
 }
 

@@ -12,10 +12,10 @@
     --background-preview: #eef5f5;
     --background-top: #f8fbfb;
     --background-bottom: #dbe8e8;
-    --text: #242626;
+    --text: #1f2728;
     --muted: #566060;
     --text-attn: #3f4848;
-    --border: #8da197;
+    --border: #8fa28b;
     --system: #00D6D6;
     --dashboard-crumb-accent: var(--crumb);
     --tetrad-teal: #007D7D;
@@ -41,28 +41,28 @@
     --btn-hover-glow: 0 0 var(--inner-space) rgba(0, 214, 214, .28);
     --camera-action-color: var(--text);
     --camera-action-active-color: var(--text);
-    --camera-title-icon-color: #F6FFFF;
+    --camera-title-icon-color: #fcfdfd;
     --camera-title-icon-filter:
       drop-shadow(0 0 calc(var(--inner-space) * .25) rgba(68, 22, 236, .96))
       drop-shadow(0 0 calc(var(--inner-space) * .75) rgba(149, 120, 255, .72));
-    --btn-normal: #DFFDFD;
+    --btn-normal: #f3f8f7;
     --btn-normal-border: #00B8B8;
-    --btn-warning: #FFF6C2;
+    --btn-warning: #f8f5ea;
     --btn-warning-border: #D6B600;
-    --btn-error: #FFE2E2;
+    --btn-error: #fce4de;
     --btn-error-border: #D94747;
     --btn-error-hover: rgba(217, 71, 71, .16);
     --shadow-card: rgba(0, 16, 16, .15);
     --modal-separator: rgba(6, 16, 16, .18);
     --client-stripe-unp: rgb(115, 228, 228);
-    --client-stripe-sensor: rgb(139, 210, 210);
+    --client-stripe-sensor: #bbc8c7;
     --client-stripe-cam: rgb(188, 171, 250);
     --client-stripe-control: rgb(222, 150, 150);
     --stripe-bg: url("/static/img/bg_stripe_light.png");
     --light-card-head-bg:
       radial-gradient(
         circle at calc(var(--inner-space) + .8rem) calc((var(--inner-space) * .5) + 1rem),
-        rgba(187, 209, 187, 0.88) 0%,
+        rgba(188, 209, 183, 0.88) 0%,
         rgba(200, 217, 217, 0.082) 10%,
         rgba(238, 245, 245, 0.64) 19%,
         rgba(255, 255, 255, .96) 32%,
@@ -73,7 +73,7 @@
     --camera-preview-head-shadow: none;
     --camera-preview-head-backdrop-filter: blur(calc(var(--inner-space) * .11)) saturate(110%);
     --dashboard-home-bg: #c5cece;
-    --dashboard-aside-bg: #e4e7e7;
+    --dashboard-aside-bg: #dce9e8;
     --modal-bg: var(--dashboard-home-bg);
     --mode-circle-idle: rgba(6, 16, 16, .07);
     --title-text-shadow: none;
@@ -104,29 +104,29 @@
   --theme-color-002: rgba(255, 255, 255, .16);
   --theme-color-003: rgba(255, 255, 255, .045);
   --theme-color-004: rgba(255, 255, 255, 0);
-  --theme-color-005: #102d2d;
+  --theme-color-005: #222a2b;
   --theme-color-006: #061515;
   --theme-color-007: rgba(255, 255, 255, .04);
   --theme-color-008: rgba(0, 255, 255, .18);
   --theme-color-009: rgba(255, 255, 255, .18);
   --theme-color-010: rgba(255, 255, 255, .055);
-  --theme-color-011: #143838;
+  --theme-color-011: #2c3434;
   --theme-color-012: #071a1a;
   --theme-color-013: rgba(255, 237, 132, .18);
   --theme-color-014: rgba(255, 228, 77, .075);
   --theme-color-015: rgba(255, 228, 77, 0);
-  --theme-color-016: #3a3208;
+  --theme-color-016: #373224;
   --theme-color-017: #170c03;
   --theme-color-018: rgba(255, 228, 77, .78);
   --theme-color-019: rgba(255, 228, 77, .42);
   --theme-color-020: rgba(0, 0, 0, .5);
   --theme-color-021: rgba(0, 198, 198, .24);
   --theme-color-022: rgba(0, 198, 198, .08);
-  --theme-color-023: #004040;
+  --theme-color-023: #323a3a;
   --theme-color-024: #00c6c6;
   --theme-color-025: rgba(0, 233, 233, .18);
   --theme-color-026: rgba(0, 233, 233, .16);
-  --theme-color-027: #f4ffff;
+  --theme-color-027: #fcfdfd;
   --theme-color-028: rgba(0, 233, 233, .95);
   --theme-color-029: rgba(0, 233, 233, .65);
   --theme-color-030: rgba(255, 228, 77, .95);
@@ -167,6 +167,6 @@
   --smart-base: color-mix(in srgb, #fff 55%, var(--dashboard-home-bg));
   --smart-ctl: var(--orange-1);
   --smart-cam: #bcabfa;
-  --smart-sen: #8bd2d2;
+  --smart-sen: #bbc8c7;
   --smart-line: var(--dashboard-aside-bg);
 }
