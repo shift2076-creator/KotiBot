@@ -18,6 +18,11 @@ class MunsellColourTests(unittest.TestCase):
         self.assertIn("--secondary: #4f7776;", css("theme-light.css"))
         self.assertNotIn("var(--green-2)", css("themes/light.css"))
 
+    def test_document_icons_are_not_full_chroma(self):
+        style = css("style.css")
+        for old in ("hsl(0 75% 45%)", "--paper-red: var(--red-5)", "--paper-green: var(--green-5)"):
+            self.assertNotIn(old, style)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -3066,25 +3066,26 @@ body[data-search-open] .dashboard-header-search {
 /*
  * White buttons and file pages with coloured symbols: the Documents and Photos
  * footer buttons and the file icons (owner, 2026-12-12). Light themes use the
- * full shades of the media circles; dark themes are a little softer.
+ * full shades of the media circles; dark themes are a little softer. Both are
+ * at 75% of that Munsell chroma (owner, 2026-12-26).
  */
 :root {
   --paper: #f1f4f4;
-  --paper-teal: hsl(180 75% 28%);
-  --paper-purple: hsl(253 38% 52%);
-  --paper-red: hsl(0 75% 45%);
-  --paper-orange: hsl(27 80% 40%);
-  --paper-green: hsl(120 70% 29%);
+  --paper-teal: #3a7a7a;
+  --paper-purple: #685ba1;
+  --paper-red: #b63c31;
+  --paper-orange: #ae6433;
+  --paper-green: #387b32;
   --paper-grey: #4a5454;
 }
 
 [data-theme="light"] {
   --paper: #fff;
-  --paper-teal: var(--teal-5);
-  --paper-purple: var(--purple-5);
-  --paper-red: var(--red-5);
-  --paper-orange: var(--orange-5);
-  --paper-green: var(--green-5);
+  --paper-teal: #377a7a;
+  --paper-purple: #6d5eab;
+  --paper-red: #bd3525;
+  --paper-orange: #c46632;
+  --paper-green: #46a23a;
 }
 
 /*
