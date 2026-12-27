@@ -1,32 +1,35 @@
 "use strict";
 
-// The Theater page's filters (dashboard-theater-page.js): what is chosen, which films pass, the filter bar over the row
-// of covers, and the panel that takes the hero's place. Choices in one group widen it (Drama or Comedy); every group
-// and switch narrows the rest. Names come from Jellyfin, so nodes are built with textContent only.
+// Filters template for a library page (dashboard-shelf-page.js): what is chosen, which titles pass, the filter bar
+// over the row of covers, and the panel that takes the hero's place. Choices in one group widen it (Drama or Comedy);
+// every group and switch narrows the rest. A page declares only what differs:
+//   key        where this browser keeps the choices
+//   searchUrl  KotiBot's own search of that library
+//   unit       what one item is called, and what a search result is called
+//   flags      the switches: favorites, recent, unwatched
+//   eras       [name, short name, first year, last year] under the decades, or none
+//   people     [choice, tab name, item field] for the portraits
+//   portraits  which of those have pictures, and the only address a picture may come from
+// Names come from the libraries, so nodes are built with textContent only.
 (function () {
-  const KEY = "kotibot.theater.filters";
-  const FLAGS = [["favorites", "Favorites"], ["recent", "Recently added"], ["unwatched", "Unwatched"]];
-  // Name, short name for a phone, first year, last year.
-  const ERAS = [["Silent", "Silent", 0, 1929], ["Golden Age", "Golden", 1930, 1959],
-    ["New Hollywood", "New wave", 1960, 1979], ["Modern", "Modern", 1980, 9999]];
-  const SETS = ["genre", "director", "cast", "shelf", "playlist"];
-  const PEOPLE = [["director", "Directors"], ["cast", "Cast"], ["shelf", "Shelves"], ["playlist", "Playlists"]];
   const TABS = [["years", "Years"], ["genres", "Genres"], ["people", "People"]];
   const OTHER = "Other";
-  const PORTRAIT = /^\/api\/shelves\/jellyfin\/image\/[0-9a-f]{32}\?tag=[0-9A-Za-z_-]{1,64}$/;
   const PHONE_PER = 3;
   const PER = 5;
-  // KotiBot's own search of the library, the one the Theater card uses.
-  const SEARCH_URL = "/api/shelves/jellyfin/search";
   const SEARCH_MS = 400;
 
   const parts = () => window.dashboardShelfParts;
   const strings = value => (Array.isArray(value) ? value.filter(name => typeof name === "string" && name) : []);
 
+  window.createDashboardShelfFilters = function (config) {
+  const { key: KEY, searchUrl: SEARCH_URL, flags: FLAGS, eras: ERAS = [], people: PEOPLE, portraits: PORTRAITS } = config;
+  const SETS = ["genre", ...PEOPLE.map(([key]) => key)];
+  const FIELDS = Object.fromEntries(PEOPLE.map(([key, , field]) => [key, field]));
+
   function blank() {
     return {
       favorites: false, recent: false, unwatched: false, years: null,
-      genre: [], director: [], cast: [], shelf: [], playlist: [], search: ""
+      ...Object.fromEntries(SETS.map(key => [key, []])), search: ""
     };
   }
 
@@ -131,13 +134,13 @@
   function values(film, key) {
     if (key === "genre") return strings(film.genres).length ? strings(film.genres) : [OTHER];
 
-    return strings(film[{ director: "directors", cast: "cast", shelf: "shelves", playlist: "playlists" }[key]]);
+    return strings(film[FIELDS[key]]);
   }
 
   // The films that pass everything chosen. `skip` leaves one group out, to count what its choices would hold.
   function matching(data, skip = "", chosen = state) {
-    const byId = new Map(data.films.map(film => [film.id, film]));
-    let base = chosen.recent ? data.added.map(item => byId.get(item.id) || item) : data.films;
+    const byId = new Map(data.items.map(film => [film.id, film]));
+    let base = chosen.recent ? data.added.map(item => byId.get(item.id) || item) : data.items;
 
     // While something is typed the list is what the search found, series too; before the first answer it is as it was.
     if (chosen.search.trim() && search.found) {
@@ -202,10 +205,10 @@
   // The bar over the covers: the panel's button, the library search, the three switches, what is chosen, and the count.
   function bar(ctx) {
     const { el, icon } = parts();
-    const box = el("div", "dashboard-activity-filters movies-filters");
-    const count = el("span", "theater-count");
+    const box = el("div", "dashboard-activity-filters shelf-bar");
+    const count = el("span", "shelf-count");
     const tool = (name, label, key, on, press) => {
-      const node = button("dashboard-activity-filter theater-tool", undefined, key, press);
+      const node = button("dashboard-activity-filter shelf-tool", undefined, key, press);
 
       node.setAttribute("aria-label", label);
       node.title = label;
@@ -229,11 +232,11 @@
     }));
 
     if (view.searching) {
-      const field = el("input", "theater-search");
+      const field = el("input", "shelf-search");
 
       field.type = "search";
       field.value = state.search;
-      field.placeholder = "Title, name, genre";
+      field.placeholder = config.placeholder;
       field.dataset.key = "search-field";
       field.setAttribute("aria-label", "Search the library");
       // The bar stays in place while typing, so the keyboard and the cursor are never lost.
@@ -243,7 +246,7 @@
     }
 
     const switches = FLAGS.map(([key, label]) => {
-      const node = button("dashboard-activity-filter theater-flag", label, `flag-${key}`, () => apply(ctx, { [key]: !state[key] }));
+      const node = button("dashboard-activity-filter shelf-flag", label, `flag-${key}`, () => apply(ctx, { [key]: !state[key] }));
 
       toggle(node, state[key]);
       box.appendChild(node);
@@ -256,10 +259,10 @@
     if (state.years) chips.push([yearsLabel(state.years), { years: null }]);
     SETS.forEach(key => state[key].forEach(name => chips.push([name, { [key]: state[key].filter(other => other !== name) }])));
 
-    if (chips.length) box.appendChild(el("span", "theater-sep"));
+    if (chips.length) box.appendChild(el("span", "shelf-sep"));
 
     chips.forEach(([name, change]) => {
-      const node = button("dashboard-activity-filter active theater-chip", undefined, `chip-${name}`, () => apply(ctx, change));
+      const node = button("dashboard-activity-filter active shelf-chip", undefined, `chip-${name}`, () => apply(ctx, change));
 
       node.setAttribute("aria-label", `Remove ${name}`);
       node.append(el("span", "", name), icon("xmark"));
@@ -267,7 +270,7 @@
     });
 
     if (chips.length || state.search) {
-      box.appendChild(button("dashboard-activity-filter theater-clear", "Clear", "clear", () => {
+      box.appendChild(button("dashboard-activity-filter shelf-clear", "Clear", "clear", () => {
         state = blank();
         view.searching = false;
         forget();
@@ -281,8 +284,7 @@
     const update = () => {
       const total = matching(ctx.data).length;
 
-      // A search finds series too.
-      const unit = state.search.trim() ? "title" : "film";
+      const unit = config.unit[state.search.trim() ? 1 : 0];
 
       count.textContent = `${total} ${unit}${total === 1 ? "" : "s"}`;
       switches.forEach(([key, node]) => {
@@ -302,8 +304,8 @@
   // A column for each year, the chosen films filled in; drag across it, or press a decade or an era.
   function yearBlock(ctx) {
     const { el } = parts();
-    const block = el("div", "theater-block is-years");
-    const all = ctx.data.films.map(yearOf).filter(Boolean);
+    const block = el("div", "shelf-block is-years");
+    const all = ctx.data.items.map(yearOf).filter(Boolean);
 
     if (!all.length) return block;
 
@@ -316,13 +318,13 @@
     matching(ctx.data, "years").map(yearOf).forEach(year => pass.set(year, (pass.get(year) || 0) + 1));
 
     const most = Math.max(...total.values());
-    const chart = el("div", "theater-chart");
+    const chart = el("div", "shelf-chart");
     const columns = [];
 
     chart.setAttribute("aria-hidden", "true");
 
     for (let year = first; year <= last; year += 1) {
-      const column = el("span", "theater-year");
+      const column = el("span", "shelf-year");
       const whole = el("span");
       const part = el("span");
 
@@ -335,7 +337,7 @@
     }
 
     const paint = range => columns.forEach(([year, column]) => {
-      column.className = range && (year < range[0] || year > range[1]) ? "theater-year is-out" : "theater-year";
+      column.className = range && (year < range[0] || year > range[1]) ? "shelf-year is-out" : "shelf-year";
     });
 
     paint(state.years);
@@ -377,11 +379,11 @@
 
       return node;
     };
-    const decades = el("div", "theater-decades");
-    const periods = el("div", "theater-eras");
+    const decades = el("div", "shelf-decades");
+    const periods = el("div", "shelf-eras");
 
     for (let decade = Math.floor(first / 10) * 10; decade <= last; decade += 10) {
-      const node = span("theater-decade", undefined, decade, decade + 9,
+      const node = span("shelf-decade", undefined, decade, decade + 9,
         Math.min(last, decade + 9) - Math.max(first, decade) + 1, `decade-${decade}`);
 
       node.setAttribute("aria-label", `${decade}s`);
@@ -390,14 +392,15 @@
     }
 
     eras(first, last).forEach(([name, short, from, to]) => {
-      const node = span("theater-era", undefined, from, to, Math.min(last, to) - Math.max(first, from) + 1, `era-${name}`);
+      const node = span("shelf-era", undefined, from, to, Math.min(last, to) - Math.max(first, from) + 1, `era-${name}`);
 
       node.setAttribute("aria-label", name);
       node.append(el("span", "is-long", name), el("span", "is-short", short));
       periods.appendChild(node);
     });
 
-    block.append(chart, decades, periods);
+    block.append(chart, decades);
+    if (periods.children.length) block.appendChild(periods);
 
     return block;
   }
@@ -405,17 +408,17 @@
   // Genres as tiles, the biggest first; a choice with no films behind it fades.
   function genreBlock(ctx) {
     const { el } = parts();
-    const block = el("div", "theater-block is-genres");
-    const size = counts(ctx.data.films, "genre");
+    const block = el("div", "shelf-block is-genres");
+    const size = counts(ctx.data.items, "genre");
     const now = counts(matching(ctx.data, "genre"), "genre");
     const names = [...size.keys()].sort((a, b) => (a === OTHER) - (b === OTHER) || size.get(b) - size.get(a) || a.localeCompare(b));
 
     names.forEach((name, at) => {
       const on = state.genre.includes(name);
-      const node = button(`theater-genre${at < 3 ? " is-big" : ""}`, undefined, `genre-${name}`,
+      const node = button(`shelf-genre${at < 3 ? " is-big" : ""}`, undefined, `genre-${name}`,
         () => apply(ctx, { genre: flip(state.genre, name) }));
 
-      node.append(el("span", "", name), el("span", "theater-number", String(now.get(name) || 0)));
+      node.append(el("span", "", name), el("span", "shelf-number", String(now.get(name) || 0)));
       toggle(node, on);
       node.disabled = !on && !now.get(name);
       block.appendChild(node);
@@ -433,11 +436,11 @@
   function face(ctx, group, name, count) {
     const { el } = parts();
     const on = state[group].includes(name);
-    const node = button("theater-face", undefined, `${group}-${name}`, () => apply(ctx, { [group]: flip(state[group], name) }));
-    const url = group === "director" || group === "cast" ? (ctx.data.people || {})[name] : "";
-    const art = el("span", "theater-face-art", name.split(/\s+/).map(word => word[0]).join("").slice(0, 2));
+    const node = button("shelf-face", undefined, `${group}-${name}`, () => apply(ctx, { [group]: flip(state[group], name) }));
+    const url = PORTRAITS.groups.includes(group) ? (ctx.data.people || {})[name] : "";
+    const art = el("span", "shelf-face-art", name.split(/\s+/).map(word => word[0]).join("").slice(0, 2));
 
-    if (typeof url === "string" && PORTRAIT.test(url)) {
+    if (typeof url === "string" && PORTRAITS.pattern.test(url)) {
       const img = el("img");
 
       img.alt = "";
@@ -447,9 +450,9 @@
       art.appendChild(img);
     }
 
-    const label = el("span", "theater-face-name", `${name} `);
+    const label = el("span", "shelf-face-name", `${name} `);
 
-    label.appendChild(el("span", "theater-number", String(count)));
+    label.appendChild(el("span", "shelf-number", String(count)));
     node.title = name;
     node.append(art, label);
     toggle(node, on);
@@ -461,22 +464,22 @@
   // Directors, cast, shelves and playlists: a page of portraits at a time, with a box to find a name.
   function peopleBlock(ctx) {
     const { el, loop, paged } = parts();
-    const block = el("div", "theater-block is-people");
-    const groups = PEOPLE.filter(([key]) => ctx.data.films.some(film => values(film, key).length));
+    const block = el("div", "shelf-block is-people");
+    const groups = PEOPLE.filter(([key]) => ctx.data.items.some(film => values(film, key).length));
 
     if (!groups.length) return block;
     if (!groups.some(([key]) => key === view.group)) view.group = groups[0][0];
 
     const group = view.group;
-    const head = el("div", "theater-groups");
-    const field = el("input", "theater-find");
-    const slot = el("div", "theater-faces-slot");
-    const size = counts(ctx.data.films, group);
+    const head = el("div", "shelf-groups");
+    const field = el("input", "shelf-find");
+    const slot = el("div", "shelf-faces-slot");
+    const size = counts(ctx.data.items, group);
     const now = counts(matching(ctx.data, group), group);
     const per = window.matchMedia?.("(max-width: 47.999rem)").matches ? PHONE_PER : PER;
 
     groups.forEach(([key, label]) => {
-      const node = button("theater-group-tab", label, `group-${key}`, () => {
+      const node = button("shelf-group-tab", label, `group-${key}`, () => {
         view.group = key;
         view.page = 0;
         view.find = "";
@@ -500,7 +503,7 @@
 
       view.page = loop(view.page, pages);
 
-      const faces = el("div", "theater-faces");
+      const faces = el("div", "shelf-faces");
 
       names.slice(view.page * per, (view.page + 1) * per).forEach(name => faces.appendChild(face(ctx, group, name, now.get(name) || 0)));
       if (!names.length) faces.appendChild(el("p", "dashboard-home-nowplaying-overview", "No names match"));
@@ -531,12 +534,12 @@
   // The panel that stands where the hero was. A phone shows one of its three parts at a time.
   function panel(ctx) {
     const { el } = parts();
-    const box = el("div", "theater-filters");
-    const tabs = el("div", "theater-tabs");
+    const box = el("div", "shelf-panel");
+    const tabs = el("div", "shelf-tabs");
 
     box.dataset.tab = view.tab;
     TABS.forEach(([key, label]) => {
-      const node = button("theater-tab", label, `tab-${key}`, () => {
+      const node = button("shelf-tab", label, `tab-${key}`, () => {
         view.tab = key;
         ctx.redraw();
       });
@@ -549,7 +552,7 @@
     return box;
   }
 
-  window.dashboardTheaterFilters = {
+  return {
     matching,
     bar,
     panel,
@@ -562,5 +565,6 @@
       state.search = "";
       forget();
     }
+  };
   };
 })();

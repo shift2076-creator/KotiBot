@@ -9,7 +9,7 @@ const { test } = require('node:test');
 
 const read = name => fs.readFileSync(path.resolve(__dirname, '../../..', 'static/js', name), 'utf8');
 const scripts = ['dashboard-service-links.js', 'dashboard-card-search.js', 'dashboard-home-prefs.js',
-  'dashboard-row.js', 'dashboard-card-header.js', 'dashboard-nowplaying.js', 'dashboard-home-sections.js', 'dashboard-media-shelf.js', 'dashboard-theater-filters.js', 'dashboard-theater-page.js'].map(read);
+  'dashboard-row.js', 'dashboard-card-header.js', 'dashboard-nowplaying.js', 'dashboard-home-sections.js', 'dashboard-media-shelf.js', 'dashboard-shelf-filters.js', 'dashboard-shelf-page.js', 'dashboard-theater-page.js'].map(read);
 
 class FakeNode {
   constructor(tag) {
@@ -105,17 +105,17 @@ function fixture({ shelf, movies, search, store = {}, hash = '', painted = true,
   vm.createContext(context);
   vm.runInContext('Math.random = () => 0;', context);
   scripts.forEach(source => vm.runInContext(source, context));
-  const rows = () => findAll(sectionTheater, 'theater-row');
+  const rows = () => findAll(sectionTheater, 'shelf-row');
   // Every filter button and field carries a key: panel, search, flag-favorites, genre-Drama, era-Modern, chip-Drama.
   const keyed = (key, node = sectionTheater) => (node.dataset.key === key ? node
     : node.children.reduce((found, child) => found || keyed(key, child), null));
   const press = (...keys) => keys.forEach(key => keyed(key).listeners.click());
   // Opens the filter panel if it is shut, then presses.
   const choose = (...keys) => {
-    if (!findAll(sectionTheater, 'theater-filters').length) press('panel');
+    if (!findAll(sectionTheater, 'shelf-panel').length) press('panel');
     press(...keys);
   };
-  const titles = () => findAll(findAll(sectionTheater, 'theater-row')[0] || sectionTheater, 'dashboard-home-library-cover')
+  const titles = () => findAll(findAll(sectionTheater, 'shelf-row')[0] || sectionTheater, 'dashboard-home-library-cover')
     .map(node => node.attrs['aria-label']);
   const open = () => context.window.showTheaterPage();
   return { sectionTheater, title, document, context, calls, ticks, store, rows, titles, keyed, press, choose, open, where, listeners };
@@ -127,7 +127,7 @@ const library = items => ({ ok: true, available: true, items });
 test('opening the page sets the header, shows the section and reads both routes', async () => {
   const f = fixture({ shelf: available(), movies: library(FILMS) });
   await f.open();
-  assert.equal(f.document.body.dataset.theaterOpen, '1');
+  assert.equal(f.document.body.dataset.shelfPage, 'theater');
   assert.equal(f.sectionTheater.hidden, false);
   assert.equal(f.title.innerHTML, 'KotiBot > Theater');
   assert.ok(f.calls.includes('/api/shelves/jellyfin/continue') && f.calls.includes('/api/shelves/jellyfin/movies'));
@@ -145,16 +145,16 @@ test('the page keeps itself in the address, so a refresh comes back to it, and c
 
 test('a refresh with the page in the address opens it once the dashboard has drawn', async () => {
   const early = fixture({ shelf: available(), movies: library(FILMS), hash: '#theater', painted: false });
-  assert.equal(early.document.body.dataset.theaterOpen, undefined);
+  assert.equal(early.document.body.dataset.shelfPage, undefined);
   early.listeners['dashboard:initial-paint']();
-  assert.equal(early.document.body.dataset.theaterOpen, '1');
+  assert.equal(early.document.body.dataset.shelfPage, 'theater');
   assert.equal(early.where.hash, '#theater');
 
   const late = fixture({ shelf: available(), movies: library(FILMS), hash: '#theater' });
-  assert.equal(late.document.body.dataset.theaterOpen, '1');
+  assert.equal(late.document.body.dataset.shelfPage, 'theater');
 
   const other = fixture({ shelf: available(), movies: library(FILMS) });
-  assert.equal(other.document.body.dataset.theaterOpen, undefined);
+  assert.equal(other.document.body.dataset.shelfPage, undefined);
 });
 
 test('the film being watched shows its facts, quality, credits and progress, with the length once', async () => {
@@ -212,8 +212,8 @@ test('the watched bar is on the Runtime line only for a film that has been watch
   assert.equal(findAll(f.sectionTheater, 'dashboard-home-nowplaying-track').length, 0);
 });
 
-const chips = f => findAll(f.sectionTheater, 'theater-chip').map(text);
-const count = f => text(findAll(f.sectionTheater, 'theater-count')[0]);
+const chips = f => findAll(f.sectionTheater, 'shelf-chip').map(text);
+const count = f => text(findAll(f.sectionTheater, 'shelf-count')[0]);
 
 test('the bar shows only filters: the panel and search buttons, three switches and the count', async () => {
   const f = fixture({ shelf: available(), movies: library(FILMS) });
@@ -227,20 +227,20 @@ test('the panel stands where the hero was, stops the flow, and a picked cover br
   const f = fixture({ shelf: available(), movies: library(FILMS) });
   await f.open();
   f.press('panel');
-  const [heroBox] = findAll(f.sectionTheater, 'theater-hero');
-  assert.equal(findAll(heroBox, 'theater-filters').length, 1);
+  const [heroBox] = findAll(f.sectionTheater, 'shelf-hero');
+  assert.equal(findAll(heroBox, 'shelf-panel').length, 1);
   assert.equal(findAll(heroBox, 'dashboard-home-nowplaying').length, 0);
   assert.equal(f.ticks.length, 0);
   findAll(f.rows()[0], 'dashboard-home-library-cover')[1].listeners.click({ preventDefault() {} });
-  assert.equal(findAll(f.sectionTheater, 'theater-filters').length, 0);
-  assert.match(text(findAll(f.sectionTheater, 'theater-hero')[0]), /Metropolis/);
+  assert.equal(findAll(f.sectionTheater, 'shelf-panel').length, 0);
+  assert.match(text(findAll(f.sectionTheater, 'shelf-hero')[0]), /Metropolis/);
 });
 
 test('genres, biggest first and Other last, widen each other; a chip removes one', async () => {
   const f = fixture({ shelf: available(), movies: library(FILMS) });
   await f.open();
   f.press('panel');
-  assert.deepEqual(findAll(f.sectionTheater, 'theater-genre').map(node => node.dataset.key.slice(6)),
+  assert.deepEqual(findAll(f.sectionTheater, 'shelf-genre').map(node => node.dataset.key.slice(6)),
     ['Drama', 'Comedy', 'Horror', 'Science Fiction', 'Other']);
   f.choose('genre-Horror');
   assert.deepEqual(f.titles(), ['Nosferatu · 1922']);
@@ -358,12 +358,12 @@ test('a film’s backdrops take turns across the page, the first in the middle, 
   const urls = [backdrop(0), backdrop(1), backdrop(2)];
   const f = watching(urls);
   await f.open();
-  const [strip] = findAll(f.document.body, 'theater-glass-strip');
+  const [strip] = findAll(f.document.body, 'shelf-glass-strip');
   assert.deepEqual(strip.children.map(img => urls.indexOf(img.src)), [2, 0, 1, 2, 0, 1, 2, 0, 1]);
   [...strip.children].forEach(img => img.listeners.load());
   assert.match(strip.className, /is-on/);
   f.context.window.hideTheaterPage();
-  assert.equal(findAll(f.document.body, 'theater-glass').length, 0);
+  assert.equal(findAll(f.document.body, 'shelf-glass').length, 0);
 });
 
 test('the backdrop is clear behind the hero and hidden when either side is under 18rem', async () => {
@@ -373,8 +373,8 @@ test('the backdrop is clear behind the hero and hidden when either side is under
   f.context.window.getComputedStyle = () => ({ fontSize: '16px' });
   f.document.documentElement = new FakeNode('html');
   await f.open();
-  const [glass] = findAll(f.document.body, 'theater-glass');
-  const [heroBox] = findAll(f.sectionTheater, 'theater-hero');
+  const [glass] = findAll(f.document.body, 'shelf-glass');
+  const [heroBox] = findAll(f.sectionTheater, 'shelf-hero');
   const [hero] = findAll(heroBox, 'dashboard-home-nowplaying');
   const vars = {};
   let width = 1920;
@@ -397,7 +397,7 @@ test('the backdrop is clear behind the hero and hidden when either side is under
 test('an address that is not KotiBot’s backdrop route is never loaded', async () => {
   const f = watching(['https://example.com/a.jpg']);
   await f.open();
-  assert.equal(findAll(f.document.body, 'theater-glass').length, 0);
+  assert.equal(findAll(f.document.body, 'shelf-glass').length, 0);
 });
 
 test('a row with more than one page is marked, so its panel keeps a full page’s width', async () => {
@@ -427,7 +427,7 @@ test('leaving the page clears it and a late answer is ignored', async () => {
   const pending = f.open();
   f.context.window.hideTheaterPage();
   await pending;
-  assert.equal(f.document.body.dataset.theaterOpen, undefined);
+  assert.equal(f.document.body.dataset.shelfPage, undefined);
   assert.equal(f.sectionTheater.hidden, true);
   assert.equal(f.sectionTheater.children.length, 0);
 });
@@ -452,8 +452,8 @@ test('each opening starts the hero at a random film', async () => {
   const f = fixture({ shelf: available(), movies: library(FILMS) });
   vm.runInContext('Math.random = () => 0.99;', f.context);
   await f.open();
-  assert.match(text(findAll(f.sectionTheater, 'theater-hero')[0]), /^Undated/);
-  assert.equal(findAll(f.sectionTheater, 'theater-hero').length, 1);
+  assert.match(text(findAll(f.sectionTheater, 'shelf-hero')[0]), /^Undated/);
+  assert.equal(findAll(f.sectionTheater, 'shelf-hero').length, 1);
 });
 
 test('a picked cover takes the hero and stops the flow', async () => {
@@ -466,7 +466,7 @@ test('a picked cover takes the hero and stops the flow', async () => {
   assert.ok(prevented);
   assert.equal(heroTitle(f), 'Drama 2');
   assert.equal(f.ticks.length, 0);
-  assert.equal(findAll(f.sectionTheater, 'theater-cover-flow').filter(node => !node.hidden).length, 0);
+  assert.equal(findAll(f.sectionTheater, 'shelf-cover-flow').filter(node => !node.hidden).length, 0);
   assert.ok(f.calls.some(url => url.endsWith('/movie/' + id('2').replace(/^2/, '2'))) || f.calls.some(url => url.includes('/movie/')));
 });
 
@@ -520,7 +520,7 @@ test('the row follows the hero: at the end of a page it loads the next one, and 
   await f.open();
   const firstCover = () => findAll(f.sectionTheater, 'dashboard-home-library-cover')[0].attrs['aria-label'];
   const covers = () => findAll(f.sectionTheater, 'dashboard-home-library-cover').length;
-  assert.equal(findAll(f.sectionTheater, 'theater-cover-flow').length, 5);
+  assert.equal(findAll(f.sectionTheater, 'shelf-cover-flow').length, 5);
   assert.equal(firstCover(), 'Film 0 · 1950');
   assert.equal(covers(), 5);
   for (let n = 0; n < 5; n += 1) f.ticks[0]();
@@ -537,9 +537,9 @@ test('the flow fills along the foot of the cover the hero shows, and no other', 
   const f = fixture({ shelf: available(), movies: library(many) });
   await f.open();
   const shown = () => findAll(f.sectionTheater, 'dashboard-home-library-cover')
-    .map(cover => findAll(cover, 'theater-cover-flow')[0]).map(flow => !flow.hidden);
+    .map(cover => findAll(cover, 'shelf-cover-flow')[0]).map(flow => !flow.hidden);
   assert.deepEqual(shown(), [true, false, false, false]);
-  assert.equal(findAll(f.sectionTheater, 'theater-cover-flow')[0].children[0].style.width, '100%');
+  assert.equal(findAll(f.sectionTheater, 'shelf-cover-flow')[0].children[0].style.width, '100%');
   f.ticks[0]();
   assert.deepEqual(shown(), [false, true, false, false]);
 });
@@ -549,22 +549,22 @@ test('a cover click stops the flow and shows no bar; a filter turns it back on',
   await f.open();
   findAll(f.rows()[0], 'dashboard-home-library-cover')[1].listeners.click({ preventDefault() {} });
   assert.equal(f.ticks.length, 0);
-  assert.equal(findAll(f.sectionTheater, 'theater-cover-flow').filter(node => !node.hidden).length, 0);
+  assert.equal(findAll(f.sectionTheater, 'shelf-cover-flow').filter(node => !node.hidden).length, 0);
   // A filter change after a cover was picked sends the hero through the films again.
   f.choose('genre-Drama');
   f.press('panel');
   assert.equal(f.ticks.length, 1);
-  assert.equal(findAll(f.sectionTheater, 'theater-cover-flow').filter(node => !node.hidden).length, 1);
+  assert.equal(findAll(f.sectionTheater, 'shelf-cover-flow').filter(node => !node.hidden).length, 1);
 });
 
 test('the hero has no arrows of its own, and its buttons wait for the film\'s details', async () => {
   const f = fixture({ shelf: available(), movies: library(DRAMAS) });
   await f.open();
-  const [heroBox] = findAll(f.sectionTheater, 'theater-hero');
+  const [heroBox] = findAll(f.sectionTheater, 'shelf-hero');
   assert.equal(findAll(heroBox, 'dashboard-home-pager').length, 0);
   assert.match(findAll(heroBox, 'dashboard-home-light-btn')[0].className, /is-pending/);
   await settle();
-  assert.doesNotMatch(findAll(findAll(f.sectionTheater, 'theater-hero')[0], 'dashboard-home-light-btn')[0].className, /is-pending/);
+  assert.doesNotMatch(findAll(findAll(f.sectionTheater, 'shelf-hero')[0], 'dashboard-home-light-btn')[0].className, /is-pending/);
 });
 
 test('a film with progress shows Resume, Restart and Remove once its details arrive', async () => {
@@ -575,7 +575,7 @@ test('a film with progress shows Resume, Restart and Remove once its details arr
     : base(url));
   await f.open();
   await settle();
-  assert.deepEqual(findAll(findAll(f.sectionTheater, 'theater-hero')[0], 'dashboard-home-light-btn').map(text), ['Resume', 'Restart', 'Remove']);
+  assert.deepEqual(findAll(findAll(f.sectionTheater, 'shelf-hero')[0], 'dashboard-home-light-btn').map(text), ['Resume', 'Restart', 'Remove']);
 });
 
 test('turning to a new page of films changes the hero too, and leaves neither it nor the row faded out', async () => {
@@ -584,8 +584,8 @@ test('turning to a new page of films changes the hero too, and leaves neither it
   const f = fixture({ shelf: available(), movies: library(many), timeouts });
   await f.open();
   const settle = () => { while (timeouts.length) timeouts.shift()(); };
-  const hero = () => findAll(f.sectionTheater, 'theater-hero')[0];
-  const row = () => findAll(f.sectionTheater, 'theater-row')[0];
+  const hero = () => findAll(f.sectionTheater, 'shelf-hero')[0];
+  const row = () => findAll(f.sectionTheater, 'shelf-row')[0];
   const covers = () => findAll(row(), 'dashboard-home-library-cover').map(node => node.attrs['aria-label']);
 
   // The hero's title is followed by the year, so both name the film.
@@ -608,5 +608,5 @@ test('turning to a new page of films changes the hero too, and leaves neither it
 test('the line of capsules keeps its height whether or not the film has capsules', async () => {
   const f = fixture({ shelf: available([hero({ rating: '', score: null, quality: [], sound: [] })]), movies: library([]) });
   await f.open();
-  assert.equal(findAll(f.sectionTheater, 'theater-tags').length, 1);
+  assert.equal(findAll(f.sectionTheater, 'shelf-tags').length, 1);
 });

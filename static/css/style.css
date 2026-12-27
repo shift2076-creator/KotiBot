@@ -201,14 +201,14 @@ body::before {
 }
 
 /* The Theater page has no watermark: the film's backdrop is its only picture (owner, 2026-12-23). */
-body[data-theater-open]::before {
+body[data-shelf-page]::before {
   display: none;
 }
 
 /* Theater page backdrop: the hero film's pictures behind the hero, tinted to the page colour. They scroll with the
    page, stay sharp beside the hero's text and cover (--wrap-start to --wrap-end, set by the script), turn to blurred
    glass behind them, and fade into the page at the top and bottom (owner, 2026-12-27). */
-.theater-glass {
+.shelf-glass {
   position: absolute;
   inset-inline: 0;
   inset-block-start: 0;
@@ -223,7 +223,7 @@ body[data-theater-open]::before {
 }
 
 /* The glass: as wide as the hero's contents, easing into the sharp pictures over 6rem at each side. */
-.theater-glass::after {
+.shelf-glass::after {
   content: "";
   position: absolute;
   inset-block: 0;
@@ -238,11 +238,11 @@ body[data-theater-open]::before {
 }
 
 /* Too little room beside the hero to make sense of a picture: no backdrop. */
-.theater-glass[hidden] {
+.shelf-glass[hidden] {
   display: none;
 }
 
-.theater-glass-strip {
+.shelf-glass-strip {
   position: absolute;
   inset: 0;
   display: flex;
@@ -253,11 +253,11 @@ body[data-theater-open]::before {
   transition: opacity .35s ease;
 }
 
-.theater-glass-strip.is-on {
+.shelf-glass-strip.is-on {
   opacity: .85;
 }
 
-.theater-glass-strip > img {
+.shelf-glass-strip > img {
   flex: 0 0 auto;
   block-size: 100%;
   aspect-ratio: 16 / 9;
@@ -266,16 +266,16 @@ body[data-theater-open]::before {
 }
 
 /* A light page keeps its dark text readable: the picture is not dimmed, and is fainter. */
-:root[data-theme="light"] .theater-glass-strip {
+:root[data-theme="light"] .shelf-glass-strip {
   filter: none;
 }
 
-:root[data-theme="light"] .theater-glass-strip.is-on {
+:root[data-theme="light"] .shelf-glass-strip.is-on {
   opacity: .3;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .theater-glass-strip {
+  .shelf-glass-strip {
     transition: none;
   }
 }
@@ -1742,7 +1742,7 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
 }
 
 /* The Theater page's films are the page itself, not a card: they grow with its hero. */
-.theater-page .dashboard-home-library-cover {
+.shelf-page .dashboard-home-library-cover {
   --cell-width: calc(var(--dashboard-home-cover-height) * 2 / 3);
 }
 
@@ -7265,30 +7265,30 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
 /* The Theater page (static/js/dashboard-theater-page.js): the Home Theater card's own parts on a page of their own,
    under the page header. While it shows, the other page sections stay hidden. On a phone it is the Home card as it is;
    from tablet width up the cards and the hero are larger (owner, 2026-12-18: rows 15.875rem, hero 21.375rem). */
-body[data-theater-open] .app-main > section:not(#sectionTheater) {
+body[data-shelf-page] .app-main > section:not(.shelf-page) {
   display: none !important;
 }
 
-.theater-page {
+.shelf-page {
   padding-block-start: 0;
   color: var(--text);
 }
 
-.theater-page[hidden] {
+.shelf-page[hidden] {
   display: none;
 }
 
-.dashboard-home-movies .dashboard-home-nowplaying-main {
+.dashboard-home-shelf .dashboard-home-nowplaying-main {
   gap: var(--outer-space);
 }
 
-.dashboard-home-movies .theater-group {
+.dashboard-home-shelf .shelf-group {
   display: flex;
   flex-direction: column;
   gap: var(--inner-space);
 }
 
-.dashboard-home-movies .dashboard-home-nowplaying-line .koti-icon {
+.dashboard-home-shelf .dashboard-home-nowplaying-line .koti-icon {
   --icon-size: 1em;
   vertical-align: -.15em;
 }
@@ -7296,30 +7296,30 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 /* The watched graph: the footer colour unfilled, the theme's muted grey filled (visible on the footer colour in every theme). */
 /* The hero never moves from film to film: every line keeps its height, the overview is always five lines, a long
    title or list is cut with an ellipsis, and the buttons keep their room until the film's progress is known. */
-.dashboard-home-movies .dashboard-home-nowplaying-line {
+.dashboard-home-shelf .dashboard-home-nowplaying-line {
   min-block-size: calc(var(--dashboard-home-text-line) * 1em);
 }
 
-.dashboard-home-movies .theater-group .dashboard-home-nowplaying-line {
+.dashboard-home-shelf .shelf-group .dashboard-home-nowplaying-line {
   flex-wrap: nowrap;
   overflow: hidden;
 }
 
 /* A line of capsules is a text line plus the capsule's padding (.15rem above and below, `.videos-tag`), so an empty
    one keeps that height too: a film without a rating or quality tags no longer moves everything under it. */
-.dashboard-home-movies .dashboard-home-nowplaying-line.theater-tags {
+.dashboard-home-shelf .dashboard-home-nowplaying-line.shelf-tags {
   min-block-size: calc(var(--dashboard-home-text-line) * 1em + .3rem);
   align-items: center;
 }
 
-.dashboard-home-movies .theater-title {
+.dashboard-home-shelf .shelf-title {
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.dashboard-home-movies .theater-group .dashboard-home-nowplaying-year:only-child {
+.dashboard-home-shelf .shelf-group .dashboard-home-nowplaying-year:only-child {
   flex: 0 1 auto;
   min-inline-size: 0;
   overflow: hidden;
@@ -7327,24 +7327,24 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   white-space: nowrap;
 }
 
-.dashboard-home .dashboard-home-movies .dashboard-home-nowplaying-overview {
+.dashboard-home .dashboard-home-shelf .dashboard-home-nowplaying-overview {
   -webkit-line-clamp: 5;
   line-clamp: 5;
   block-size: calc(var(--dashboard-home-text-line) * 1em * 5);
 }
 
 /* A sound capsule carries a speaker; capsules keep to one line. */
-.dashboard-home-movies .videos-tag {
+.dashboard-home-shelf .videos-tag {
   white-space: nowrap;
 }
 
-.dashboard-home-movies .dashboard-home-nowplaying-line .videos-tag .koti-icon {
+.dashboard-home-shelf .dashboard-home-nowplaying-line .videos-tag .koti-icon {
   margin-inline-end: .35em;
 }
 
 /* On a phone the capsules wrap, so the row keeps room for three lines and the hero still never moves. */
 @media (max-width: 47.99rem) {
-  .dashboard-home-movies .theater-group .dashboard-home-nowplaying-line.theater-tags {
+  .dashboard-home-shelf .shelf-group .dashboard-home-nowplaying-line.shelf-tags {
     flex-wrap: wrap;
     row-gap: var(--inner-space);
     align-content: flex-start;
@@ -7352,34 +7352,34 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   }
 }
 
-.dashboard-home-movies .theater-credit-text {
+.dashboard-home-shelf .shelf-credit-text {
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.dashboard-home-movies .theater-credit-text + .dashboard-home-nowplaying-track {
+.dashboard-home-shelf .shelf-credit-text + .dashboard-home-nowplaying-track {
   flex: 0 0 7rem;
   inline-size: 7rem;
   align-self: center;
 }
 
-.dashboard-home-movies .dashboard-home-light-btn.is-pending {
+.dashboard-home-shelf .dashboard-home-light-btn.is-pending {
   visibility: hidden;
 }
 
-.dashboard-home-movies .dashboard-home-rows > h2[role="button"] {
+.dashboard-home-shelf .dashboard-home-rows > h2[role="button"] {
   cursor: pointer;
 }
 
-.dashboard-home-movies .dashboard-home-nowplaying-poster {
-  block-size: var(--theater-hero-height, var(--dashboard-home-cover-height));
+.dashboard-home-shelf .dashboard-home-nowplaying-poster {
+  block-size: var(--shelf-hero-height, var(--dashboard-home-cover-height));
 }
 
 /* The filters are the media row's header: the Activity page's buttons at the title size, centred, on a band in the card
    colour that reaches back over the row's padding. The chosen one is a dark teal chip (owner's colour, 2026-12-23). */
-.dashboard-home-movies .movies-filters {
+.dashboard-home-shelf .shelf-bar {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -7394,31 +7394,31 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   border-radius: var(--outer-radius) var(--outer-radius) 0 0;
 }
 
-.dashboard-home-movies .movies-filters .dashboard-activity-filter {
+.dashboard-home-shelf .shelf-bar .dashboard-activity-filter {
   gap: var(--inner-space);
   font-weight: var(--dashboard-bold-weight);
 }
 
-.dashboard-home-movies .movies-filters .dashboard-activity-filter .koti-icon {
+.dashboard-home-shelf .shelf-bar .dashboard-activity-filter .koti-icon {
   --icon-size: 1em;
 }
 
 /* The flow's progress sits above the cover the hero is showing, one standard gap off its top, in the primary teal.
    It hangs outside the cover, so these covers do not clip and their art carries the corners itself. */
 /* One more --outer-space over the row, so the bar clears the filters: the row template's room above a first row. */
-.dashboard-home-movies .theater-row {
+.dashboard-home-shelf .shelf-row {
   padding-block-start: var(--outer-space);
 }
 
-.dashboard-home-movies .theater-row .dashboard-home-library-cover {
+.dashboard-home-shelf .shelf-row .dashboard-home-library-cover {
   overflow: visible;
 }
 
-.dashboard-home-movies .theater-row .dashboard-home-library-cover > .dashboard-home-media-image {
+.dashboard-home-shelf .shelf-row .dashboard-home-library-cover > .dashboard-home-media-image {
   border-radius: inherit;
 }
 
-.dashboard-home-movies .theater-cover-flow {
+.dashboard-home-shelf .shelf-cover-flow {
   position: absolute;
   inset-inline: 0;
   inset-block-end: calc(100% + var(--inner-space));
@@ -7426,11 +7426,11 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   background: color-mix(in srgb, var(--text) 16%, transparent);
 }
 
-.dashboard-home-movies .theater-cover-flow[hidden] {
+.dashboard-home-shelf .shelf-cover-flow[hidden] {
   display: none;
 }
 
-.dashboard-home-movies .theater-cover-flow > span {
+.dashboard-home-shelf .shelf-cover-flow > span {
   display: block;
   block-size: 100%;
   inline-size: 0;
@@ -7439,33 +7439,33 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 
 /* No panel behind the hero; the media row is a rounded box of its own. Its covers, chevrons and spacing are the
    row template's, with nothing of the page's own (owner, 2026-12-27). */
-.theater-page .dashboard-home .dashboard-home-media-section {
+.shelf-page .dashboard-home .dashboard-home-media-section {
   background: none;
 }
 
-.theater-page .dashboard-home .dashboard-home-recent {
+.shelf-page .dashboard-home .dashboard-home-recent {
   border-radius: var(--outer-radius);
 }
 
 /* The hero and the row fade out and in when the film or the page changes. */
-.dashboard-home-movies .theater-hero,
-.dashboard-home-movies .theater-row {
+.dashboard-home-shelf .shelf-hero,
+.dashboard-home-shelf .shelf-row {
   transition: opacity .35s ease;
 }
 
-.dashboard-home-movies .theater-hero.is-leaving,
-.dashboard-home-movies .theater-row.is-leaving {
+.dashboard-home-shelf .shelf-hero.is-leaving,
+.dashboard-home-shelf .shelf-row.is-leaving {
   opacity: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dashboard-home-movies .theater-hero,
-  .dashboard-home-movies .theater-row {
+  .dashboard-home-shelf .shelf-hero,
+  .dashboard-home-shelf .shelf-row {
     transition: none;
   }
 }
 
-.dashboard-home-movies .movies-filters .dashboard-activity-filter {
+.dashboard-home-shelf .shelf-bar .dashboard-activity-filter {
   flex: 0 0 auto;
   inline-size: auto;
   padding-inline: var(--outer-space);
@@ -7474,24 +7474,24 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   border-radius: var(--inner-radius);
 }
 
-.dashboard-home-movies .movies-filters .dashboard-activity-filter.active {
+.dashboard-home-shelf .shelf-bar .dashboard-activity-filter.active {
   color: var(--text);
   box-shadow: none;
   background: var(--primary-5);
 }
 
 /* The chip stays dark on a light theme, so its text turns white there. */
-:root[data-theme="light"] .dashboard-home-movies .movies-filters .dashboard-activity-filter.active {
+:root[data-theme="light"] .dashboard-home-shelf .shelf-bar .dashboard-activity-filter.active {
   color: #fff;
 }
 
-.dashboard-home-movies .movies-filters .dashboard-activity-filter:disabled {
+.dashboard-home-shelf .shelf-bar .dashboard-activity-filter:disabled {
   opacity: .35;
   cursor: default;
 }
 
-.dashboard-home-movies .theater-search,
-.dashboard-home-movies .theater-find {
+.dashboard-home-shelf .shelf-search,
+.dashboard-home-shelf .shelf-find {
   flex: 0 1 14rem;
   min-inline-size: 7.5rem;
   margin: 0;
@@ -7503,27 +7503,27 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   font: inherit;
 }
 
-.dashboard-home-movies .theater-sep {
+.dashboard-home-shelf .shelf-sep {
   flex: 0 0 1px;
   align-self: stretch;
   background: color-mix(in srgb, var(--text) 20%, transparent);
 }
 
-.dashboard-home-movies .theater-count {
+.dashboard-home-shelf .shelf-count {
   margin-inline-start: auto;
   padding-inline-start: var(--outer-space);
   white-space: nowrap;
   font-weight: var(--dashboard-title-weight);
 }
 
-.dashboard-home-movies .theater-none {
+.dashboard-home-shelf .shelf-none {
   margin: 0;
   text-align: center;
 }
 
-/* The filter panel, in the hero's place (static/js/dashboard-theater-filters.js): years across the top, genres and
+/* The filter panel, in the hero's place (static/js/dashboard-shelf-filters.js): years across the top, genres and
    people under them; a phone shows one of the three at a time. */
-.dashboard-home-movies .theater-filters {
+.dashboard-home-shelf .shelf-panel {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: var(--inner-space);
@@ -7539,7 +7539,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   margin-inline: auto;
 }
 
-.dashboard-home-movies .theater-block {
+.dashboard-home-shelf .shelf-block {
   display: flex;
   flex-direction: column;
   gap: var(--inner-space);
@@ -7550,15 +7550,15 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   backdrop-filter: blur(calc(var(--outer-space) * 1.25));
 }
 
-.dashboard-home-movies .theater-block:empty {
+.dashboard-home-shelf .shelf-block:empty {
   display: none;
 }
 
-.dashboard-home-movies .theater-block.is-years {
+.dashboard-home-shelf .shelf-block.is-years {
   grid-column: 1 / -1;
 }
 
-.dashboard-home-movies .theater-filters :where(button:not(.dashboard-home-pager)) {
+.dashboard-home-shelf .shelf-panel :where(button:not(.dashboard-home-pager)) {
   margin: 0;
   border: 0;
   border-radius: var(--inner-radius);
@@ -7568,20 +7568,20 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   cursor: pointer;
 }
 
-.dashboard-home-movies .theater-filters button.active {
+.dashboard-home-shelf .shelf-panel button.active {
   background: var(--primary-5);
 }
 
-:root[data-theme="light"] .dashboard-home-movies .theater-filters button.active {
+:root[data-theme="light"] .dashboard-home-shelf .shelf-panel button.active {
   color: #fff;
 }
 
-.dashboard-home-movies .theater-filters button:disabled {
+.dashboard-home-shelf .shelf-panel button:disabled {
   opacity: .3;
   cursor: default;
 }
 
-.dashboard-home-movies .theater-chart {
+.dashboard-home-shelf .shelf-chart {
   display: flex;
   align-items: flex-end;
   gap: calc(var(--inner-space) * .2);
@@ -7590,13 +7590,13 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   cursor: ew-resize;
 }
 
-.dashboard-home-movies .theater-year {
+.dashboard-home-shelf .shelf-year {
   position: relative;
   flex: 1;
   block-size: 100%;
 }
 
-.dashboard-home-movies .theater-year > span {
+.dashboard-home-shelf .shelf-year > span {
   position: absolute;
   inset-inline: 0;
   inset-block-end: 0;
@@ -7604,22 +7604,22 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   background: color-mix(in srgb, var(--text) 14%, transparent);
 }
 
-.dashboard-home-movies .theater-year > span + span {
+.dashboard-home-shelf .shelf-year > span + span {
   background: var(--primary);
 }
 
-.dashboard-home-movies .theater-year.is-out > span + span {
+.dashboard-home-shelf .shelf-year.is-out > span + span {
   background: var(--muted-teal);
 }
 
-.dashboard-home-movies .theater-decades,
-.dashboard-home-movies .theater-eras {
+.dashboard-home-shelf .shelf-decades,
+.dashboard-home-shelf .shelf-eras {
   display: flex;
   gap: calc(var(--inner-space) * .2);
 }
 
-.dashboard-home-movies .theater-filters .theater-decade,
-.dashboard-home-movies .theater-filters .theater-era {
+.dashboard-home-shelf .shelf-panel .shelf-decade,
+.dashboard-home-shelf .shelf-panel .shelf-era {
   flex-basis: 0;
   min-inline-size: 2.5rem;
   overflow: hidden;
@@ -7627,21 +7627,21 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   white-space: nowrap;
 }
 
-.dashboard-home-movies .theater-filters .theater-decade:not(.active) {
+.dashboard-home-shelf .shelf-panel .shelf-decade:not(.active) {
   background: none;
 }
 
-.dashboard-home-movies .theater-filters .is-short {
+.dashboard-home-shelf .shelf-panel .is-short {
   display: none;
 }
 
-.dashboard-home-movies .theater-block.is-genres {
+.dashboard-home-shelf .shelf-block.is-genres {
   flex-direction: row;
   flex-wrap: wrap;
   align-content: stretch;
 }
 
-.dashboard-home-movies .theater-filters .theater-genre {
+.dashboard-home-shelf .shelf-panel .shelf-genre {
   display: flex;
   flex: 1 1 17%;
   flex-direction: column;
@@ -7653,50 +7653,50 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   text-align: start;
 }
 
-.dashboard-home-movies .theater-filters .theater-genre.is-big {
+.dashboard-home-shelf .shelf-panel .shelf-genre.is-big {
   flex-basis: 30%;
 }
 
-.dashboard-home-movies .theater-number {
+.dashboard-home-shelf .shelf-number {
   opacity: .65;
   font-weight: var(--dashboard-title-weight);
 }
 
-.dashboard-home-movies .theater-groups,
-.dashboard-home-movies .theater-tabs {
+.dashboard-home-shelf .shelf-groups,
+.dashboard-home-shelf .shelf-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: var(--inner-space);
 }
 
-.dashboard-home-movies .theater-filters .theater-group-tab,
-.dashboard-home-movies .theater-filters .theater-tab {
+.dashboard-home-shelf .shelf-panel .shelf-group-tab,
+.dashboard-home-shelf .shelf-panel .shelf-tab {
   padding: var(--inner-space) var(--outer-space);
   font-weight: var(--dashboard-title-weight);
 }
 
-.dashboard-home-movies .theater-filters .theater-group-tab:not(.active) {
+.dashboard-home-shelf .shelf-panel .shelf-group-tab:not(.active) {
   background: none;
 }
 
-.dashboard-home-movies .theater-groups > .theater-find {
+.dashboard-home-shelf .shelf-groups > .shelf-find {
   margin-inline-start: auto;
 }
 
 /* The names page like a row of covers, with the chevrons inside the block's edges. */
-.dashboard-home-movies .theater-faces-slot {
+.dashboard-home-shelf .shelf-faces-slot {
   --cover-inset: calc(var(--outer-space) * .5);
   flex: 1;
 }
 
-.dashboard-home-movies .theater-faces {
+.dashboard-home-shelf .shelf-faces {
   display: flex;
   justify-content: center;
   gap: var(--inner-space);
   padding-inline: var(--pager-width, 2rem);
 }
 
-.dashboard-home-movies .theater-filters .theater-face {
+.dashboard-home-shelf .shelf-panel .shelf-face {
   display: flex;
   flex: 0 1 6rem;
   flex-direction: column;
@@ -7706,11 +7706,11 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   text-align: start;
 }
 
-.dashboard-home-movies .theater-filters .theater-face.active {
+.dashboard-home-shelf .shelf-panel .shelf-face.active {
   box-shadow: inset 0 0 0 calc(var(--inner-space) * .3) var(--primary);
 }
 
-.dashboard-home-movies .theater-face-art {
+.dashboard-home-shelf .shelf-face-art {
   position: relative;
   display: grid;
   place-items: center;
@@ -7720,7 +7720,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   font-weight: var(--dashboard-title-weight);
 }
 
-.dashboard-home-movies .theater-face-art > img {
+.dashboard-home-shelf .shelf-face-art > img {
   position: absolute;
   inset: 0;
   inline-size: 100%;
@@ -7728,7 +7728,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   object-fit: cover;
 }
 
-.dashboard-home-movies .theater-face-name {
+.dashboard-home-shelf .shelf-face-name {
   display: block;
   min-block-size: 2.8em;
   padding: var(--inner-space);
@@ -7736,73 +7736,73 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   line-height: var(--text-line);
 }
 
-:root[data-theme="light"] .dashboard-home-movies .theater-face-art {
+:root[data-theme="light"] .dashboard-home-shelf .shelf-face-art {
   color: #fff;
 }
 
-.dashboard-home-movies .theater-tabs {
+.dashboard-home-shelf .shelf-tabs {
   display: none;
 }
 
 @media (max-width: 47.999rem) {
-  .dashboard-home-movies .theater-filters {
+  .dashboard-home-shelf .shelf-panel {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .dashboard-home-movies .theater-tabs {
+  .dashboard-home-shelf .shelf-tabs {
     display: flex;
   }
 
-  .dashboard-home-movies .theater-filters .theater-tab {
+  .dashboard-home-shelf .shelf-panel .shelf-tab {
     flex: 1;
   }
 
-  .dashboard-home-movies .theater-filters[data-tab="years"] > :is(.is-genres, .is-people),
-  .dashboard-home-movies .theater-filters[data-tab="genres"] > :is(.is-years, .is-people),
-  .dashboard-home-movies .theater-filters[data-tab="people"] > :is(.is-years, .is-genres) {
+  .dashboard-home-shelf .shelf-panel[data-tab="years"] > :is(.is-genres, .is-people),
+  .dashboard-home-shelf .shelf-panel[data-tab="genres"] > :is(.is-years, .is-people),
+  .dashboard-home-shelf .shelf-panel[data-tab="people"] > :is(.is-years, .is-genres) {
     display: none;
   }
 
-  .dashboard-home-movies .theater-filters .is-long {
+  .dashboard-home-shelf .shelf-panel .is-long {
     display: none;
   }
 
-  .dashboard-home-movies .theater-filters .is-short {
+  .dashboard-home-shelf .shelf-panel .is-short {
     display: inline;
   }
 
-  .dashboard-home-movies .theater-filters .theater-decade,
-  .dashboard-home-movies .theater-filters .theater-era {
+  .dashboard-home-shelf .shelf-panel .shelf-decade,
+  .dashboard-home-shelf .shelf-panel .shelf-era {
     min-inline-size: 0;
   }
 
-  .dashboard-home-movies .theater-filters .theater-era {
+  .dashboard-home-shelf .shelf-panel .shelf-era {
     flex-grow: 1 !important;
   }
 
-  .dashboard-home-movies .theater-filters .theater-genre {
+  .dashboard-home-shelf .shelf-panel .shelf-genre {
     flex-basis: 28%;
   }
 
-  .dashboard-home-movies .theater-filters .theater-genre.is-big {
+  .dashboard-home-shelf .shelf-panel .shelf-genre.is-big {
     flex-basis: 45%;
   }
 
-  .dashboard-home-movies .theater-groups {
+  .dashboard-home-shelf .shelf-groups {
     column-gap: 0;
   }
 
-  .dashboard-home-movies .theater-filters .theater-group-tab {
+  .dashboard-home-shelf .shelf-panel .shelf-group-tab {
     min-inline-size: 0;
     padding-inline: calc(var(--inner-space) * .5);
   }
 
-  .dashboard-home-movies .theater-groups > .theater-find {
+  .dashboard-home-shelf .shelf-groups > .shelf-find {
     flex: 1 0 100%;
   }
 
   /* The count leads on a phone, where the rest of the bar scrolls sideways. */
-  .dashboard-home-movies .theater-count {
+  .dashboard-home-shelf .shelf-count {
     order: -1;
     margin: 0;
     padding: 0;
@@ -7810,45 +7810,45 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 }
 
 @media (min-width: 48rem) {
-  .theater-page .dashboard-home-columns > .dashboard-home-movies {
+  .shelf-page .dashboard-home-columns > .dashboard-home-shelf {
     grid-column: 1 / -1;
     /* A full player on load: the hero and one row of covers fit the screen, so both follow its height. */
     --dashboard-home-cover-height: clamp(9.5rem, calc(100dvh - 47rem), 22rem);
-    --theater-hero-height: clamp(21rem, calc(100dvh - 41rem), 22rem);
+    --shelf-hero-height: clamp(21rem, calc(100dvh - 41rem), 22rem);
   }
 
-  .theater-page .dashboard-home-columns > .dashboard-home-movies[data-filtering] {
+  .shelf-page .dashboard-home-columns > .dashboard-home-shelf[data-filtering] {
     --dashboard-home-cover-height: 10rem;
   }
 
   /* A short screen: smaller covers, chart and tiles, so the panel and its results are seen together. */
   @media (max-height: 56rem) {
-    .theater-page .dashboard-home-columns > .dashboard-home-movies[data-filtering] {
+    .shelf-page .dashboard-home-columns > .dashboard-home-shelf[data-filtering] {
       --dashboard-home-cover-height: 7.5rem;
     }
 
-    .dashboard-home-movies .theater-chart {
+    .dashboard-home-shelf .shelf-chart {
       block-size: 3rem;
     }
 
-    .dashboard-home-movies .theater-filters .theater-genre {
+    .dashboard-home-shelf .shelf-panel .shelf-genre {
       min-block-size: 2.75rem;
     }
 
-    .dashboard-home-movies .theater-face-art {
+    .dashboard-home-shelf .shelf-face-art {
       aspect-ratio: 2 / 1;
     }
   }
 
   /* The text and the cover sit together as one block in the middle of the card. */
-  .dashboard-home-movies .dashboard-home-nowplaying {
+  .dashboard-home-shelf .dashboard-home-nowplaying {
     justify-content: center;
     align-items: center;
     gap: calc(var(--outer-space) * 2);
     padding-block-start: var(--outer-space);
   }
 
-  .dashboard-home-movies .dashboard-home-nowplaying-main {
+  .dashboard-home-shelf .dashboard-home-nowplaying-main {
     flex: 0 1 40rem;
   }
 }
@@ -7856,7 +7856,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 /* On a wide screen the Theater media panel is only as wide as the filters or the covers, whichever is wider, centred
    on the card even when it reaches past the card's own padding. */
 @media (min-width: 64rem) {
-  .theater-page .dashboard-home-movies[data-filtering] .dashboard-home-recent {
+  .shelf-page .dashboard-home-shelf[data-filtering] .dashboard-home-recent {
     inset-inline-start: auto;
     translate: none;
     inline-size: 100%;
@@ -7864,7 +7864,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
     margin-inline: auto;
   }
 
-  .theater-page .dashboard-home .dashboard-home-recent {
+  .shelf-page .dashboard-home .dashboard-home-recent {
     max-inline-size: calc(100vw - 4 * var(--outer-space));
     position: relative;
     inset-inline-start: 50%;
@@ -7873,11 +7873,11 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
     translate: -50% 0;
   }
 
-  .theater-page .dashboard-home-movies .dashboard-home-library-cover {
+  .shelf-page .dashboard-home-shelf .dashboard-home-library-cover {
     inline-size: min(calc(var(--dashboard-home-cover-height) * 2 / 3), calc((100vw - 11rem - var(--inner-space) * (var(--cover-count, 4) - 1)) / var(--cover-count, 4)));
   }
 
-  .theater-page .dashboard-home-movies .dashboard-home-library-covers.is-paged {
+  .shelf-page .dashboard-home-shelf .dashboard-home-library-covers.is-paged {
     min-inline-size: calc(var(--dashboard-home-cover-height) * 2 / 3 * var(--cover-count, 4) + var(--inner-space) * (var(--cover-count, 4) - 1));
   }
 }

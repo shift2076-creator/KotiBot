@@ -21,7 +21,7 @@ function fixture({ theater = false } = {}) {
   };
   const observers = [];
   const calls = [];
-  const dataset = theater ? { theaterOpen: '1' } : {};
+  const dataset = theater ? { shelfPage: 'theater' } : {};
   const windowListeners = {};
   const context = {
     MutationObserver: class { constructor(fn) { this.fn = fn; observers.push(this); } observe() {} },
@@ -36,7 +36,7 @@ function fixture({ theater = false } = {}) {
   };
   context.window = {
     esc: text => text,
-    showTheaterPage: () => calls.push('theater'),
+    showShelfPage: name => calls.push(name),
     addEventListener: (type, fn) => { windowListeners[type] = fn; },
   };
   vm.createContext(context);

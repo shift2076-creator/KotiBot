@@ -10,7 +10,7 @@ class ActiveColourTests(unittest.TestCase):
     def test_active_fills_are_not_dulled(self):
         self.assertIn("--btn-normal: #DFFDFD;", (CSS / "theme-light.css").read_text(encoding="utf-8"))
         style = (CSS / "style.css").read_text(encoding="utf-8")
-        start = style.index(".movies-filters .dashboard-activity-filter.active {")
+        start = style.index(".shelf-bar .dashboard-activity-filter.active {")
         self.assertIn("background: var(--primary-5);", style[start:style.index("}", start)])
 
 

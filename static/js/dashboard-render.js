@@ -2845,7 +2845,7 @@ window.layoutDashboardHomeWeather = function (root) {
 function syncDashboardPageHeader() {
   const header = document.getElementById("dashboardHeader");
   if (!header) return null;
-  if (document.body.dataset.videosOpen || document.body.dataset.settingsPage || document.body.dataset.searchOpen || document.body.dataset.theaterOpen) return header;
+  if (document.body.dataset.videosOpen || document.body.dataset.settingsPage || document.body.dataset.searchOpen || document.body.dataset.shelfPage) return header;
 
   const mode = dashboardPageHeaderMode();
 

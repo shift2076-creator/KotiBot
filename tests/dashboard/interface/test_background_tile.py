@@ -33,7 +33,7 @@ class BackgroundTileTests(unittest.TestCase):
 
     def test_the_theater_page_has_no_watermark(self):
         css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
-        rule = css[css.index("body[data-theater-open]::before {"):]
+        rule = css[css.index("body[data-shelf-page]::before {"):]
         self.assertIn("display: none;", rule[:rule.index("}")])
 
     def test_the_page_masks_with_the_tile_at_its_own_size(self):

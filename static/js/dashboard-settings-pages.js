@@ -115,7 +115,7 @@
 
     window.hideSearchPage?.();
     window.hideVideosPage?.();
-    window.hideTheaterPage?.();
+    window.hideShelfPages?.();
     document.body.dataset.settingsPage = id;
     writeCrumbs(id);
     markAside();
@@ -160,7 +160,7 @@
     closeAll();
 
     // After the dashboard has put its own header and footer back, which the closing pages trigger.
-    if (back === "theater") Promise.resolve().then(() => window.showTheaterPage?.());
+    if (back) Promise.resolve().then(() => window.showShelfPage?.(back));
   }
 
   function goTo(target) {
@@ -183,7 +183,7 @@
     if (!el) return;
 
     if (!document.body.dataset.settingsPage) {
-      from = document.body.dataset.theaterOpen ? "theater" : "";
+      from = document.body.dataset.shelfPage || "";
     } else if (el.closest(".dashboard-header-tools")) {
       event.preventDefault();
       event.stopPropagation();

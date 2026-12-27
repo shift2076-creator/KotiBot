@@ -4,7 +4,7 @@ from pathlib import Path
 
 CSS = (Path(__file__).resolve().parents[3] / "static/css/style.css").read_text(encoding="utf-8")
 RULES = [(" ".join(s.split()), b) for s, b in re.findall(r"([^{}]+)\{([^{}]*)\}", re.sub(r"/\*.*?\*/", "", CSS, flags=re.S))]
-BAR = ".dashboard-home-movies .movies-filters"
+BAR = ".dashboard-home-shelf .shelf-bar"
 
 
 def rule(selector):
@@ -26,33 +26,33 @@ class TheaterFilterTests(unittest.TestCase):
         self.assertIn("color: #fff;", light)
 
     def test_on_a_wide_screen_the_panel_wraps_its_contents(self):
-        body = "".join(b for name, b in RULES if name.endswith(".theater-page .dashboard-home .dashboard-home-recent"))
+        body = "".join(b for name, b in RULES if name.endswith(".shelf-page .dashboard-home .dashboard-home-recent"))
         for line in ("inline-size: max-content;", "translate: -50% 0;"):
             self.assertIn(line, body)
 
     def test_the_thumb_row_keeps_the_row_template_spacing(self):
         self.assertNotIn("--theater-air", CSS)
-        self.assertFalse([name for name, _ in RULES if ".dashboard-home-movies .dashboard-home-library-covers," in name])
+        self.assertFalse([name for name, _ in RULES if ".dashboard-home-shelf .dashboard-home-library-covers," in name])
 
     def test_the_progress_bar_sits_a_standard_gap_above_the_cover(self):
-        flow = rule(".dashboard-home-movies .theater-cover-flow")
+        flow = rule(".dashboard-home-shelf .shelf-cover-flow")
         self.assertIn("inset-block-end: calc(100% + var(--inner-space));", flow)
-        self.assertIn("overflow: visible;", rule(".dashboard-home-movies .theater-row .dashboard-home-library-cover"))
+        self.assertIn("overflow: visible;", rule(".dashboard-home-shelf .shelf-row .dashboard-home-library-cover"))
 
     def test_the_backdrop_strip_is_behind_the_page_and_faded_into_it(self):
-        box = rule(".theater-glass")
+        box = rule(".shelf-glass")
         self.assertIn("z-index: -1;", box)
         self.assertIn("position: absolute;", box)
         # Only the glass behind the hero blurs; the pictures beside it stay sharp.
-        glass = rule(".theater-glass::after")
+        glass = rule(".shelf-glass::after")
         self.assertIn("backdrop-filter: blur(18px);", glass)
         self.assertIn("var(--wrap-start, 25%)", glass)
-        self.assertIn("display: none;", rule(".theater-glass[hidden]"))
+        self.assertIn("display: none;", rule(".shelf-glass[hidden]"))
         self.assertIn("#000 8%, #000 75%", box)
-        strip = rule(".theater-glass-strip")
+        strip = rule(".shelf-glass-strip")
         self.assertIn("justify-content: center;", strip)
         self.assertIn("filter: brightness(.75);", strip)
-        self.assertIn("opacity: .85;", rule(".theater-glass-strip.is-on"))
+        self.assertIn("opacity: .85;", rule(".shelf-glass-strip.is-on"))
 
 if __name__ == "__main__":
     unittest.main()

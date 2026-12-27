@@ -422,7 +422,7 @@
 
     if (!isOpen()) {
       window.hideVideosPage?.();
-      window.hideTheaterPage?.();
+      window.hideShelfPages?.();
       window.showDashboardHome?.();
       document.body.dataset.searchOpen = "1";
       root.hidden = false;
