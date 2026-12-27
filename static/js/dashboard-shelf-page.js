@@ -7,7 +7,7 @@
 (function () {
   const MIN_PER = 4;
   const MAX_PER = 12;
-  const FLOW_MS = 12000;
+  const FLOW_MS = 27000;
   const FADE_MS = 350;
   // Enough copies of a 16:9 picture to cross a very wide screen; odd, so one sits in the middle.
   const TILES = 9;
