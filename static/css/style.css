@@ -203,8 +203,9 @@ body[data-shelf-page]::before {
 }
 
 /* Theater page backdrop: the hero film's pictures behind the hero, tinted to the page colour. They scroll with the
-   page, stay sharp beside the hero's text and cover (--wrap-start to --wrap-end, set by the script), turn to blurred
-   glass behind them, and fade into the page at the top and bottom (owner, 2026-12-27). */
+   page and stand still: one against each side, sharp beside the hero's text and cover (--wrap-start to --wrap-end,
+   set by the script) and faded out completely behind them, and faded into the page at the top and bottom
+   (owner, 2026-12-27). */
 .shelf-glass {
   position: absolute;
   inset-inline: 0;
@@ -219,68 +220,59 @@ body[data-shelf-page]::before {
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 75%, transparent);
 }
 
-/* The glass: as wide as the hero's contents, easing into the sharp pictures over 6rem at each side. */
-.shelf-glass::after {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-  z-index: 1;
-  left: calc(var(--wrap-start, 25%) - 7rem);
-  width: calc(var(--wrap-end, 75%) - var(--wrap-start, 25%) + 14rem);
-  background: color-mix(in srgb, var(--page-bg) 62%, transparent);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  mask-image: linear-gradient(to right, transparent, #000 6rem, #000 calc(100% - 6rem), transparent);
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 6rem, #000 calc(100% - 6rem), transparent);
-}
-
 /* Too little room beside the hero to make sense of a picture: no backdrop. */
 .shelf-glass[hidden] {
   display: none;
 }
 
-.shelf-glass-strip {
+.shelf-glass-view {
   position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  display: flex;
-  inline-size: max-content;
-  animation: shelf-drift 900s linear infinite;
+  inset: 0;
   mix-blend-mode: luminosity;
   filter: brightness(.75);
   opacity: 0;
   transition: opacity .35s ease;
 }
 
-.shelf-glass-strip.is-on {
+.shelf-glass-view.is-on {
   opacity: .85;
 }
 
-.shelf-glass-strip > img {
-  flex: 0 0 auto;
+/* Each picture reaches 10rem in behind the hero and has faded to nothing by there, starting 6rem outside it. */
+.shelf-glass-view > img {
+  position: absolute;
+  inset-block: 0;
   block-size: 100%;
-  aspect-ratio: 16 / 9;
-  max-inline-size: none;
   object-fit: cover;
 }
 
-/* The script sets how long one pass takes and where along it the strip starts. */
-@keyframes shelf-drift {
-  to { transform: translateX(-50%); }
+.shelf-glass-view > .is-left {
+  left: 0;
+  inline-size: calc(var(--wrap-start, 25%) + 10rem);
+  object-position: left center;
+  mask-image: linear-gradient(to right, #000 calc(100% - 16rem), transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 16rem), transparent);
+}
+
+.shelf-glass-view > .is-right {
+  left: calc(var(--wrap-end, 75%) - 10rem);
+  inline-size: calc(100% - var(--wrap-end, 75%) + 10rem);
+  object-position: right center;
+  mask-image: linear-gradient(to left, #000 calc(100% - 16rem), transparent);
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 16rem), transparent);
 }
 
 /* A light page keeps its dark text readable: the picture is not dimmed, and is fainter. */
-:root[data-theme="light"] .shelf-glass-strip {
+:root[data-theme="light"] .shelf-glass-view {
   filter: none;
 }
 
-:root[data-theme="light"] .shelf-glass-strip.is-on {
+:root[data-theme="light"] .shelf-glass-view.is-on {
   opacity: .3;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shelf-glass-strip {
-    animation-play-state: paused;
+  .shelf-glass-view {
     transition: none;
   }
 }
@@ -1753,10 +1745,6 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
 
 /* Music page: the same row, with square covers; only the heights differ. */
 .shelf-page .dashboard-home .dashboard-home-library-cover.shelf-album {
-  aspect-ratio: 1;
-}
-
-body[data-shelf-page="jukebox"] .shelf-glass-strip > img {
   aspect-ratio: 1;
 }
 

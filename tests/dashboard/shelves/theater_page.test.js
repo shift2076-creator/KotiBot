@@ -400,26 +400,20 @@ const backdrop = n => `/api/shelves/jellyfin/backdrop/${id('1')}?tag=t${n}&index
 // A continue-watching title is the hero when there is no film list, and carries its backdrops.
 const watching = backdrops => fixture({ shelf: available([hero({ backdrops })]), movies: library([]) });
 
-test('a film’s backdrops take turns across the page, drift from a random spot, and leave with it', async () => {
+test('a film’s first backdrop stands against each side and leaves with the page', async () => {
   const urls = [backdrop(0), backdrop(1), backdrop(2)];
   const f = watching(urls);
   await f.open();
-  const [strip] = findAll(f.document.body, 'shelf-glass-strip');
-  // Two identical halves, so drifting by one of them comes back to the start without a seam.
-  const order = strip.children.map(img => urls.indexOf(img.src));
-  assert.equal(order.length, 18);
-  assert.deepEqual(order.slice(0, 9), [0, 1, 2, 0, 1, 2, 0, 1, 2]);
-  assert.deepEqual(order.slice(9), order.slice(0, 9));
-  vm.runInContext('Math.random = () => 0.5;', f.context);
-  [...strip.children].forEach(img => img.listeners.load());
-  assert.equal(strip.style.animationDuration, '900s');
-  assert.equal(strip.style.animationDelay, '-450s');
-  assert.match(strip.className, /is-on/);
+  const [view] = findAll(f.document.body, 'shelf-glass-view');
+  assert.deepEqual(view.children.map(img => [img.className, img.src]), [['is-left', urls[0]], ['is-right', urls[0]]]);
+  [...view.children].forEach(img => img.listeners.load());
+  assert.match(view.className, /is-on/);
+  assert.equal(view.style.animationDuration, undefined);
   f.context.window.hideTheaterPage();
   assert.equal(findAll(f.document.body, 'shelf-glass').length, 0);
 });
 
-test('the backdrop is clear behind the hero and hidden when either side is under 18rem', async () => {
+test('the backdrop is measured against the hero and hidden when either side is under 18rem', async () => {
   const f = watching([backdrop(0)]);
   let resized = null;
   f.context.ResizeObserver = class { constructor(fn) { resized = fn; } observe() {} };

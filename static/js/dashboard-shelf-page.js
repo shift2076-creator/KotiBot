@@ -9,10 +9,6 @@
   const MAX_PER = 12;
   const FLOW_MS = 27000;
   const FADE_MS = 350;
-  // Enough copies of a 16:9 picture to cross a very wide screen; odd, so one sits in the middle.
-  const TILES = 9;
-  // The backdrop's drift, in CSS pixels a second.
-  const DRIFT = 6;
   // The backdrop shows only with this much room, in rem, on each side of the hero's text and cover.
   const SIDE_ROOM = 18;
   // Every library page made here, by name, so that opening any other page can close them.
@@ -332,16 +328,15 @@
     }, animate);
   }
 
-  // The film's backdrops run side by side between the page header and the media panel, in turn (1 2 3, 1 2 3),
-  // drifting left, tinted to the page colour and faded into it (style.css .shelf-glass).
+  // The film's backdrop stands still behind the hero, once against each side: the left one shows the picture from its
+  // left edge and the right one from its right edge, each fading out behind the hero (style.css .shelf-glass).
   function glass(urls) {
-    const list = (Array.isArray(urls) ? urls : []).filter(url => config.backdrop.test(url));
-    const key = list.join(" ");
+    const url = (Array.isArray(urls) ? urls : []).find(one => config.backdrop.test(one));
 
-    if (!list.length) return clearGlass();
-    if (key === glassKey) return;
+    if (!url) return clearGlass();
+    if (url === glassKey) return;
 
-    glassKey = key;
+    glassKey = url;
 
     if (!glassBox) {
       glassBox = parts().el("div", "shelf-glass");
@@ -350,32 +345,28 @@
     }
 
     const box = glassBox;
-    const strip = parts().el("div", "shelf-glass-strip");
-    // Two identical halves, each wider than the screen and a whole number of turns through the pictures, so the
-    // drift comes back to where it started without a seam.
-    const half = Math.ceil(TILES / list.length) * list.length;
-    let waiting = half * 2;
+    const view = parts().el("div", "shelf-glass-view");
+    let waiting = 2;
     let loaded = 0;
 
-    // The new strip fades in over the old once all its pictures are in.
+    // The new pictures fade in over the old once both are in.
     const settle = () => {
       waiting -= 1;
 
-      if (box !== glassBox || key !== glassKey) return strip.remove();
+      if (box !== glassBox || url !== glassKey) return view.remove();
       if (waiting > 0) return;
       if (!loaded) return clearGlass();
 
-      drift(strip, half);
-      void strip.offsetWidth;
-      strip.classList.add("is-on");
+      void view.offsetWidth;
+      view.classList.add("is-on");
 
-      const older = [...box.children].filter(other => other !== strip);
+      const older = [...box.children].filter(other => other !== view);
 
       if (typeof setTimeout === "function") setTimeout(() => older.forEach(other => other.remove()), FADE_MS);
     };
 
-    for (let n = 0; n < half * 2; n += 1) {
-      const img = parts().el("img");
+    ["is-left", "is-right"].forEach(side => {
+      const img = parts().el("img", side);
 
       img.alt = "";
       img.addEventListener("load", () => {
@@ -386,24 +377,15 @@
         img.remove();
         settle();
       });
-      img.src = list[n % list.length];
-      strip.appendChild(img);
-    }
+      img.src = url;
+      view.appendChild(img);
+    });
 
-    box.appendChild(strip);
+    box.appendChild(view);
     placeGlass();
   }
 
-  // Sets the strip drifting left, very slowly, from a random place along it (style.css .shelf-glass-strip).
-  function drift(strip, half) {
-    const wide = strip.getBoundingClientRect?.().width / 2;
-    const seconds = Math.round(wide > 0 ? wide / DRIFT : half * 100);
-
-    strip.style.animationDuration = `${seconds}s`;
-    strip.style.animationDelay = `-${Math.round(Math.random() * seconds)}s`;
-  }
-
-  // The strip's box runs from the foot of the page header to the top of the media panel.
+  // The backdrop's box runs from the foot of the page header to the top of the media panel.
   function placeGlass() {
     const header = document.getElementById("dashboardHeader");
 
@@ -424,7 +406,7 @@
     clearBehindHero();
   }
 
-  // Where the hero's text and cover are: the backdrop is clear between them, and hidden when the sides are too narrow.
+  // Where the hero's text and cover are: the backdrop fades out behind them, and is hidden when the sides are too narrow.
   function clearBehindHero() {
     const hero = heroBox?.querySelector?.(".dashboard-home-nowplaying");
     const boxes = [...(hero?.children || [])].map(node => node.getBoundingClientRect()).filter(box => box.width);

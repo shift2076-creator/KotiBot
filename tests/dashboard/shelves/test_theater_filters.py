@@ -42,24 +42,20 @@ class TheaterFilterTests(unittest.TestCase):
     def test_the_footer_starts_below_the_first_screen(self):
         self.assertIn("body[data-shelf-page] .app-main {\n    min-block-size: 100dvh;", CSS)
 
-    def test_the_backdrop_strip_is_behind_the_page_and_faded_into_it(self):
+    def test_the_backdrop_stands_still_and_fades_out_behind_the_hero(self):
         box = rule(".shelf-glass")
         self.assertIn("z-index: -1;", box)
         self.assertIn("position: absolute;", box)
-        # Only the glass behind the hero blurs; the pictures beside it stay sharp.
-        glass = rule(".shelf-glass::after")
-        self.assertIn("backdrop-filter: blur(18px);", glass)
-        self.assertIn("var(--wrap-start, 25%)", glass)
-        self.assertIn("display: none;", rule(".shelf-glass[hidden]"))
         self.assertIn("#000 8%, #000 75%", box)
-        strip = rule(".shelf-glass-strip")
-        # Two halves drifting left by one of them, so the loop has no seam; still for reduced motion.
-        self.assertIn("inline-size: max-content;", strip)
-        self.assertIn("animation: shelf-drift", strip)
-        self.assertIn("to { transform: translateX(-50%); }", CSS)
-        self.assertIn("animation-play-state: paused;", CSS)
-        self.assertIn("filter: brightness(.75);", strip)
-        self.assertIn("opacity: .85;", rule(".shelf-glass-strip.is-on"))
+        self.assertIn("display: none;", rule(".shelf-glass[hidden]"))
+        for side, edge, way in ((".is-left", "left", "right"), (".is-right", "right", "left")):
+            picture = rule(".shelf-glass-view > " + side)
+            self.assertIn("object-position: %s center;" % edge, picture)
+            self.assertIn("mask-image: linear-gradient(to %s, #000 calc(100%% - 16rem), transparent);" % way, picture)
+        self.assertNotIn("shelf-drift", CSS)
+        self.assertNotIn(".shelf-glass::after", CSS)
+        self.assertIn("filter: brightness(.75);", rule(".shelf-glass-view"))
+        self.assertIn("opacity: .85;", rule(".shelf-glass-view.is-on"))
 
 if __name__ == "__main__":
     unittest.main()
