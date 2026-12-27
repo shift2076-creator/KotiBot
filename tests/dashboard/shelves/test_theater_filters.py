@@ -48,10 +48,11 @@ class TheaterFilterTests(unittest.TestCase):
         self.assertIn("position: absolute;", box)
         self.assertIn("#000 8%, #000 75%", box)
         self.assertIn("display: none;", rule(".shelf-glass[hidden]"))
-        for side, edge, way in ((".is-left", "left", "right"), (".is-right", "right", "left")):
+        self.assertIn("inline-size: calc(var(--wrap-start, 25%) - 1rem);", rule(".shelf-glass-view > .is-left"))
+        for side, edge, way, fade in ((".is-left", "left", "right", 12), (".is-right", "right", "left", 16)):
             picture = rule(".shelf-glass-view > " + side)
             self.assertIn("object-position: %s center;" % edge, picture)
-            self.assertIn("mask-image: linear-gradient(to %s, #000 calc(100%% - 16rem), transparent);" % way, picture)
+            self.assertIn("mask-image: linear-gradient(to %s, #000 calc(100%% - %drem), transparent);" % (way, fade), picture)
         self.assertNotIn("shelf-drift", CSS)
         self.assertNotIn(".shelf-glass::after", CSS)
         self.assertIn("filter: brightness(.75);", rule(".shelf-glass-view"))

@@ -238,7 +238,8 @@ body[data-shelf-page]::before {
   opacity: .85;
 }
 
-/* Each picture reaches 10rem in behind the hero and has faded to nothing by there, starting 6rem outside it. */
+/* The right picture reaches 10rem in behind the hero and fades to nothing there. The left one is gone 1rem before the
+   hero's text starts, so the text reads on the plain page (owner, 2026-12-27). */
 .shelf-glass-view > img {
   position: absolute;
   inset-block: 0;
@@ -248,10 +249,10 @@ body[data-shelf-page]::before {
 
 .shelf-glass-view > .is-left {
   left: 0;
-  inline-size: calc(var(--wrap-start, 25%) + 10rem);
+  inline-size: calc(var(--wrap-start, 25%) - 1rem);
   object-position: left center;
-  mask-image: linear-gradient(to right, #000 calc(100% - 16rem), transparent);
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 16rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 12rem), transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 12rem), transparent);
 }
 
 .shelf-glass-view > .is-right {
