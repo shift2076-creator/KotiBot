@@ -43,13 +43,16 @@ class TheaterFilterTests(unittest.TestCase):
         box = rule(".theater-glass")
         self.assertIn("z-index: -1;", box)
         self.assertIn("position: absolute;", box)
-        self.assertIn("transparent var(--wrap-start, 25%), transparent var(--wrap-end, 75%)", box)
+        # Only the glass behind the hero blurs; the pictures beside it stay sharp.
+        glass = rule(".theater-glass::after")
+        self.assertIn("backdrop-filter: blur(18px);", glass)
+        self.assertIn("var(--wrap-start, 25%)", glass)
         self.assertIn("display: none;", rule(".theater-glass[hidden]"))
-        self.assertIn("#000 15%, #000 65%", box)
+        self.assertIn("#000 8%, #000 75%", box)
         strip = rule(".theater-glass-strip")
         self.assertIn("justify-content: center;", strip)
-        self.assertIn("filter: brightness(.5) blur(16px);", strip)
-        self.assertIn("opacity: .5;", rule(".theater-glass-strip.is-on"))
+        self.assertIn("filter: brightness(.75);", strip)
+        self.assertIn("opacity: .85;", rule(".theater-glass-strip.is-on"))
 
 if __name__ == "__main__":
     unittest.main()

@@ -205,10 +205,9 @@ body[data-theater-open]::before {
   display: none;
 }
 
-/* The Theater page's backdrop: a strip of the film's pictures between the header and the media panel (the page script
-   sets its top and height), behind a blurred glass that takes its hue and saturation from the page colour. It scrolls
-   with the page, is clear behind the hero's text and cover (--wrap-start to --wrap-end, set by the script) and fades
-   in over 14rem on each side of them, and into the page at its top and bottom (owner, 2026-12-27). */
+/* Theater page backdrop: the hero film's pictures behind the hero, tinted to the page colour. They scroll with the
+   page, stay sharp beside the hero's text and cover (--wrap-start to --wrap-end, set by the script), turn to blurred
+   glass behind them, and fade into the page at the top and bottom (owner, 2026-12-27). */
 .theater-glass {
   position: absolute;
   inset-inline: 0;
@@ -219,10 +218,23 @@ body[data-theater-open]::before {
   isolation: isolate;
   pointer-events: none;
   background: var(--page-bg);
-  mask-image: linear-gradient(to right, #000 calc(var(--wrap-start, 25%) - 14rem), transparent var(--wrap-start, 25%), transparent var(--wrap-end, 75%), #000 calc(var(--wrap-end, 75%) + 14rem)), linear-gradient(to bottom, transparent, #000 15%, #000 65%, transparent);
-  mask-composite: intersect;
-  -webkit-mask-image: linear-gradient(to right, #000 calc(var(--wrap-start, 25%) - 14rem), transparent var(--wrap-start, 25%), transparent var(--wrap-end, 75%), #000 calc(var(--wrap-end, 75%) + 14rem)), linear-gradient(to bottom, transparent, #000 15%, #000 65%, transparent);
-  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 75%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 75%, transparent);
+}
+
+/* The glass: as wide as the hero's contents, easing into the sharp pictures over 6rem at each side. */
+.theater-glass::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  z-index: 1;
+  left: calc(var(--wrap-start, 25%) - 7rem);
+  width: calc(var(--wrap-end, 75%) - var(--wrap-start, 25%) + 14rem);
+  background: color-mix(in srgb, var(--page-bg) 62%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  mask-image: linear-gradient(to right, transparent, #000 6rem, #000 calc(100% - 6rem), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 6rem, #000 calc(100% - 6rem), transparent);
 }
 
 /* Too little room beside the hero to make sense of a picture: no backdrop. */
@@ -230,20 +242,19 @@ body[data-theater-open]::before {
   display: none;
 }
 
-/* The blur is on the whole strip, so two pictures meet softly. */
 .theater-glass-strip {
   position: absolute;
   inset: 0;
   display: flex;
   justify-content: center;
   mix-blend-mode: luminosity;
-  filter: brightness(.5) blur(16px);
+  filter: brightness(.75);
   opacity: 0;
   transition: opacity .35s ease;
 }
 
 .theater-glass-strip.is-on {
-  opacity: .5;
+  opacity: .85;
 }
 
 .theater-glass-strip > img {
@@ -256,7 +267,7 @@ body[data-theater-open]::before {
 
 /* A light page keeps its dark text readable: the picture is not dimmed, and is fainter. */
 :root[data-theme="light"] .theater-glass-strip {
-  filter: blur(16px);
+  filter: none;
 }
 
 :root[data-theme="light"] .theater-glass-strip.is-on {
