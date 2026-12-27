@@ -21,6 +21,8 @@
   const BACKDROP = /^\/api\/shelves\/jellyfin\/backdrop\/[0-9a-f]{32}\?tag=[0-9A-Za-z_-]{1,64}&index=[0-4]$/;
   // Enough copies of a 16:9 picture to cross a very wide screen; odd, so one sits in the middle.
   const TILES = 9;
+  // The backdrop shows only with this much room, in rem, on each side of the hero's text and cover.
+  const SIDE_ROOM = 18;
 
   const NO_FILTERS = { recent: false, genre: "", decade: "", favorites: false };
 
@@ -464,6 +466,7 @@
     fade(box, () => {
       if (shown) box.replaceChildren(shown);
       else box.replaceChildren();
+      placeGlass();
     }, animate);
   }
 
@@ -538,6 +541,28 @@
 
     glassBox.style.top = `${top}px`;
     glassBox.style.height = `${Math.max(0, height)}px`;
+    clearBehindHero();
+  }
+
+  // Where the hero's text and cover are: the backdrop is clear between them, and hidden when the sides are too narrow.
+  function clearBehindHero() {
+    const hero = heroBox?.querySelector?.(".dashboard-home-nowplaying");
+    const boxes = [...(hero?.children || [])].map(node => node.getBoundingClientRect()).filter(box => box.width);
+
+    if (!boxes.length) return;
+
+    const whole = glassBox.getBoundingClientRect();
+    const start = Math.min(...boxes.map(box => box.left)) - whole.left;
+    const end = Math.max(...boxes.map(box => box.right)) - whole.left;
+    const rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
+
+    glassBox.hidden = false;
+
+    const width = glassBox.getBoundingClientRect().width;
+
+    glassBox.hidden = Math.min(start, width - end) < SIDE_ROOM * rem;
+    glassBox.style.setProperty("--wrap-start", `${start}px`);
+    glassBox.style.setProperty("--wrap-end", `${end}px`);
   }
 
   function clearGlass() {

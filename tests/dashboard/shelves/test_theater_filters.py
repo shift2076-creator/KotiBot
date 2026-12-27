@@ -35,7 +35,9 @@ class TheaterFilterTests(unittest.TestCase):
     def test_the_backdrop_strip_is_behind_the_page_and_faded_into_it(self):
         box = rule(".theater-glass")
         self.assertIn("z-index: -1;", box)
-        self.assertIn("#000 25%, #000 75%", box)
+        self.assertIn("position: absolute;", box)
+        self.assertIn("transparent var(--wrap-start, 25%), transparent var(--wrap-end, 75%)", box)
+        self.assertIn("display: none;", rule(".theater-glass[hidden]"))
         self.assertIn("#000 15%, #000 65%", box)
         strip = rule(".theater-glass-strip")
         self.assertIn("justify-content: center;", strip)

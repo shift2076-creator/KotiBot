@@ -206,10 +206,11 @@ body[data-theater-open]::before {
 }
 
 /* The Theater page's backdrop: a strip of the film's pictures between the header and the media panel (the page script
-   sets its top and height), behind a blurred glass that takes its hue and saturation from the page colour, faded into
-   the page on every side (owner's mockup settings, 2026-12-23). */
+   sets its top and height), behind a blurred glass that takes its hue and saturation from the page colour. It scrolls
+   with the page, is clear behind the hero's text and cover (--wrap-start to --wrap-end, set by the script) and fades
+   in over 14rem on each side of them, and into the page at its top and bottom (owner, 2026-12-27). */
 .theater-glass {
-  position: fixed;
+  position: absolute;
   inset-inline: 0;
   inset-block-start: 0;
   block-size: 0;
@@ -218,10 +219,15 @@ body[data-theater-open]::before {
   isolation: isolate;
   pointer-events: none;
   background: var(--page-bg);
-  mask-image: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent), linear-gradient(to bottom, transparent, #000 15%, #000 65%, transparent);
+  mask-image: linear-gradient(to right, #000 calc(var(--wrap-start, 25%) - 14rem), transparent var(--wrap-start, 25%), transparent var(--wrap-end, 75%), #000 calc(var(--wrap-end, 75%) + 14rem)), linear-gradient(to bottom, transparent, #000 15%, #000 65%, transparent);
   mask-composite: intersect;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent), linear-gradient(to bottom, transparent, #000 15%, #000 65%, transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(var(--wrap-start, 25%) - 14rem), transparent var(--wrap-start, 25%), transparent var(--wrap-end, 75%), #000 calc(var(--wrap-end, 75%) + 14rem)), linear-gradient(to bottom, transparent, #000 15%, #000 65%, transparent);
   -webkit-mask-composite: source-in;
+}
+
+/* Too little room beside the hero to make sense of a picture: no backdrop. */
+.theater-glass[hidden] {
+  display: none;
 }
 
 /* The blur is on the whole strip, so two pictures meet softly. */
@@ -7460,7 +7466,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   }
 
   .dashboard-home-movies .dashboard-home-nowplaying-main {
-    flex: 0 1 48rem;
+    flex: 0 1 40rem;
   }
 }
 

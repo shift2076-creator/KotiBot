@@ -335,6 +335,34 @@ test('a film’s backdrops take turns across the page, the first in the middle, 
   assert.equal(findAll(f.document.body, 'theater-glass').length, 0);
 });
 
+test('the backdrop is clear behind the hero and hidden when either side is under 18rem', async () => {
+  const f = watching([backdrop(0)]);
+  let resized = null;
+  f.context.ResizeObserver = class { constructor(fn) { resized = fn; } observe() {} };
+  f.context.window.getComputedStyle = () => ({ fontSize: '16px' });
+  f.document.documentElement = new FakeNode('html');
+  await f.open();
+  const [glass] = findAll(f.document.body, 'theater-glass');
+  const [heroBox] = findAll(f.sectionTheater, 'theater-hero');
+  const [hero] = findAll(heroBox, 'dashboard-home-nowplaying');
+  const vars = {};
+  let width = 1920;
+  f.document.getElementById('dashboardHeader').getBoundingClientRect = () => ({ bottom: 95 });
+  findAll(f.sectionTheater, 'dashboard-home-recent')[0].getBoundingClientRect = () => ({ top: 555 });
+  heroBox.querySelector = () => hero;
+  glass.style.setProperty = (name, value) => { vars[name] = value; };
+  glass.getBoundingClientRect = () => ({ left: 0, width });
+  hero.children.forEach((node, n) => {
+    node.getBoundingClientRect = () => (n ? { left: 1200, right: 1430, width: 230 } : { left: 450, right: 1150, width: 700 });
+  });
+  resized();
+  assert.equal(glass.hidden, false);
+  assert.deepEqual(vars, { '--wrap-start': '450px', '--wrap-end': '1430px' });
+  width = 1600;
+  resized();
+  assert.equal(glass.hidden, true);
+});
+
 test('an address that is not KotiBot’s backdrop route is never loaded', async () => {
   const f = watching(['https://example.com/a.jpg']);
   await f.open();
