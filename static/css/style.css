@@ -7379,20 +7379,14 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   background: var(--primary);
 }
 
-/* No panel behind the hero; the media row is a rounded box of its own, its covers a standard gap apart and
-   centred, so whatever room is left over goes into the row's padding, not between the covers. */
+/* No panel behind the hero; the media row is a rounded box of its own. Its covers, chevrons and spacing are the
+   row template's, with nothing of the page's own (owner, 2026-12-27). */
 .theater-page .dashboard-home .dashboard-home-media-section {
   background: none;
 }
 
 .theater-page .dashboard-home .dashboard-home-recent {
   border-radius: var(--outer-radius);
-}
-
-.dashboard-home-movies .dashboard-home-library-covers,
-.dashboard-home-movies .dashboard-home-library-covers.is-short {
-  justify-content: center;
-  gap: var(--inner-space);
 }
 
 /* The hero and the row fade out and in when the film or the page changes. */
@@ -7470,15 +7464,10 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   }
 }
 
-/* On a wide screen the Theater media panel is only as wide as the filters or the covers, whichever is wider, with
-   airy sides, centred on the card even when it reaches past the card's own padding. */
+/* On a wide screen the Theater media panel is only as wide as the filters or the covers, whichever is wider, centred
+   on the card even when it reaches past the card's own padding. */
 @media (min-width: 64rem) {
-  .theater-page {
-    --theater-air: 4rem;
-  }
-
   .theater-page .dashboard-home .dashboard-home-recent {
-    --cover-inset: var(--theater-air);
     position: relative;
     inset-inline-start: 50%;
     inline-size: max-content;

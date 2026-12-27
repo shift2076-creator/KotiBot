@@ -114,13 +114,9 @@
     const gap = probe.offsetWidth;
     const high = probe.offsetHeight;
 
-    // On a wide screen the media panel has airy sides (--theater-air), which the covers must leave free.
-    probe.style.inlineSize = "max(0px, calc(var(--theater-air, 0px) - var(--cover-inset, 0px)))";
-    const extra = probe.offsetWidth;
-
     probe.remove();
 
-    return Math.min(MAX_PER, Math.max(MIN_PER, Math.floor((width - 2 * extra + gap) / ((high * 2) / 3 + gap)) || 0));
+    return Math.min(MAX_PER, Math.max(MIN_PER, Math.floor((width + gap) / ((high * 2) / 3 + gap)) || 0));
   }
 
   const group = () => parts().el("div", "theater-group");

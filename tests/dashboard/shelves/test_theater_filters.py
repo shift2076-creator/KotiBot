@@ -25,12 +25,14 @@ class TheaterFilterTests(unittest.TestCase):
         light = rule(':root[data-theme="light"] ' + BAR + " .dashboard-activity-filter.active")
         self.assertIn("color: #fff;", light)
 
-    def test_on_a_wide_screen_the_panel_wraps_its_contents_with_airy_sides(self):
-        wide = CSS[CSS.index("@media (min-width: 64rem) {\n  .theater-page {"):]
-        self.assertIn("--theater-air: 4rem;", wide[:200])
+    def test_on_a_wide_screen_the_panel_wraps_its_contents(self):
         body = "".join(b for name, b in RULES if name.endswith(".theater-page .dashboard-home .dashboard-home-recent"))
-        for line in ("--cover-inset: var(--theater-air);", "inline-size: max-content;", "translate: -50% 0;"):
+        for line in ("inline-size: max-content;", "translate: -50% 0;"):
             self.assertIn(line, body)
+
+    def test_the_thumb_row_keeps_the_row_template_spacing(self):
+        self.assertNotIn("--theater-air", CSS)
+        self.assertFalse([name for name, _ in RULES if ".dashboard-home-movies .dashboard-home-library-covers," in name])
 
     def test_the_backdrop_strip_is_behind_the_page_and_faded_into_it(self):
         box = rule(".theater-glass")
