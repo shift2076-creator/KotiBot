@@ -7538,7 +7538,7 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
 }
 
 /* Theater's progress fills take its Play button's red (owner, 2026-12-27). */
-body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .shelf-cover-progress) > span {
+body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .shelf-cover-progress, .dashboard-home-nowplaying-track) > span {
   background: var(--red-5);
 }
 

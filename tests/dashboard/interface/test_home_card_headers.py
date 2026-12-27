@@ -23,7 +23,7 @@ class HomeCardHeaderTests(unittest.TestCase):
 
     def test_theater_progress_fills_take_the_play_button_red(self):
         css = (Path(__file__).resolve().parents[3] / "static/css/style.css").read_text(encoding="utf-8")
-        self.assertIn('body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .shelf-cover-progress)'
+        self.assertIn('body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .shelf-cover-progress, .dashboard-home-nowplaying-track)'
                       ' > span {\n  background: var(--red-5);', css)
 
     def test_shelf_filters_are_as_tall_as_the_circle_button(self):
