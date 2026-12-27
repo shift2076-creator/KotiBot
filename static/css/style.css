@@ -7381,8 +7381,12 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
    colour that reaches back over the row's padding. The chosen one is a dark teal chip (owner's colour, 2026-12-23). */
 .dashboard-home-movies .movies-filters {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  min-inline-size: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
   gap: var(--inner-space);
   margin: calc(-2 * var(--outer-space)) calc(-1 * var(--cover-inset)) 0;
   padding: var(--inner-space) var(--outer-space);
@@ -7392,6 +7396,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 
 .dashboard-home-movies .movies-filters .dashboard-activity-filter {
   gap: var(--inner-space);
+  font-weight: var(--dashboard-bold-weight);
 }
 
 .dashboard-home-movies .movies-filters .dashboard-activity-filter .koti-icon {
@@ -7460,22 +7465,6 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   }
 }
 
-.dashboard-home-movies .movies-filter-choice {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-/* The list is the browser's own; it sits over the whole button, invisible, so the button is what is seen and pressed. */
-.dashboard-home-movies .movies-filter-select {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-
 .dashboard-home-movies .movies-filters .dashboard-activity-filter {
   flex: 0 0 auto;
   inline-size: auto;
@@ -7496,12 +7485,359 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   color: #fff;
 }
 
+.dashboard-home-movies .movies-filters .dashboard-activity-filter:disabled {
+  opacity: .35;
+  cursor: default;
+}
+
+.dashboard-home-movies .theater-search,
+.dashboard-home-movies .theater-find {
+  flex: 0 1 14rem;
+  min-inline-size: 7.5rem;
+  margin: 0;
+  padding: var(--inner-space) var(--outer-space);
+  background: var(--item-bg);
+  border: 1px solid transparent;
+  border-radius: var(--inner-radius);
+  color: var(--text);
+  font: inherit;
+}
+
+.dashboard-home-movies .theater-sep {
+  flex: 0 0 1px;
+  align-self: stretch;
+  background: color-mix(in srgb, var(--text) 20%, transparent);
+}
+
+.dashboard-home-movies .theater-count {
+  margin-inline-start: auto;
+  padding-inline-start: var(--outer-space);
+  white-space: nowrap;
+  font-weight: var(--dashboard-title-weight);
+}
+
+.dashboard-home-movies .theater-none {
+  margin: 0;
+  text-align: center;
+}
+
+/* The filter panel, in the hero's place (static/js/dashboard-theater-filters.js): years across the top, genres and
+   people under them; a phone shows one of the three at a time. */
+.dashboard-home-movies .theater-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--inner-space);
+  inline-size: 100%;
+  grid-auto-rows: max-content;
+  align-content: start;
+  max-inline-size: 93rem;
+  /* The covers stay on screen under the panel; on a short screen the panel scrolls instead. */
+  max-block-size: max(16rem, calc(100dvh - 24rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  margin-inline: auto;
+}
+
+.dashboard-home-movies .theater-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--inner-space);
+  min-inline-size: 0;
+  padding: var(--outer-space);
+  background: color-mix(in srgb, var(--dashboard-aside-bg) 88%, transparent);
+  border-radius: var(--outer-radius);
+  backdrop-filter: blur(calc(var(--outer-space) * 1.25));
+}
+
+.dashboard-home-movies .theater-block:empty {
+  display: none;
+}
+
+.dashboard-home-movies .theater-block.is-years {
+  grid-column: 1 / -1;
+}
+
+.dashboard-home-movies .theater-filters :where(button:not(.dashboard-home-pager)) {
+  margin: 0;
+  border: 0;
+  border-radius: var(--inner-radius);
+  background: var(--item-bg);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dashboard-home-movies .theater-filters button.active {
+  background: var(--primary-5);
+}
+
+:root[data-theme="light"] .dashboard-home-movies .theater-filters button.active {
+  color: #fff;
+}
+
+.dashboard-home-movies .theater-filters button:disabled {
+  opacity: .3;
+  cursor: default;
+}
+
+.dashboard-home-movies .theater-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--inner-space) * .2);
+  block-size: 4.5rem;
+  touch-action: none;
+  cursor: ew-resize;
+}
+
+.dashboard-home-movies .theater-year {
+  position: relative;
+  flex: 1;
+  block-size: 100%;
+}
+
+.dashboard-home-movies .theater-year > span {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  border-radius: calc(var(--inner-space) * .2) calc(var(--inner-space) * .2) 0 0;
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+}
+
+.dashboard-home-movies .theater-year > span + span {
+  background: var(--primary);
+}
+
+.dashboard-home-movies .theater-year.is-out > span + span {
+  background: var(--muted-teal);
+}
+
+.dashboard-home-movies .theater-decades,
+.dashboard-home-movies .theater-eras {
+  display: flex;
+  gap: calc(var(--inner-space) * .2);
+}
+
+.dashboard-home-movies .theater-filters .theater-decade,
+.dashboard-home-movies .theater-filters .theater-era {
+  flex-basis: 0;
+  min-inline-size: 2.5rem;
+  overflow: hidden;
+  padding: var(--inner-space) calc(var(--inner-space) * .2);
+  white-space: nowrap;
+}
+
+.dashboard-home-movies .theater-filters .theater-decade:not(.active) {
+  background: none;
+}
+
+.dashboard-home-movies .theater-filters .is-short {
+  display: none;
+}
+
+.dashboard-home-movies .theater-block.is-genres {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-content: stretch;
+}
+
+.dashboard-home-movies .theater-filters .theater-genre {
+  display: flex;
+  flex: 1 1 17%;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  min-block-size: 3.5rem;
+  padding: var(--inner-space) var(--outer-space);
+  font-weight: var(--dashboard-bold-weight);
+  text-align: start;
+}
+
+.dashboard-home-movies .theater-filters .theater-genre.is-big {
+  flex-basis: 30%;
+}
+
+.dashboard-home-movies .theater-number {
+  opacity: .65;
+  font-weight: var(--dashboard-title-weight);
+}
+
+.dashboard-home-movies .theater-groups,
+.dashboard-home-movies .theater-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--inner-space);
+}
+
+.dashboard-home-movies .theater-filters .theater-group-tab,
+.dashboard-home-movies .theater-filters .theater-tab {
+  padding: var(--inner-space) var(--outer-space);
+  font-weight: var(--dashboard-title-weight);
+}
+
+.dashboard-home-movies .theater-filters .theater-group-tab:not(.active) {
+  background: none;
+}
+
+.dashboard-home-movies .theater-groups > .theater-find {
+  margin-inline-start: auto;
+}
+
+/* The names page like a row of covers, with the chevrons inside the block's edges. */
+.dashboard-home-movies .theater-faces-slot {
+  --cover-inset: calc(var(--outer-space) * .5);
+  flex: 1;
+}
+
+.dashboard-home-movies .theater-faces {
+  display: flex;
+  justify-content: center;
+  gap: var(--inner-space);
+  padding-inline: var(--pager-width, 2rem);
+}
+
+.dashboard-home-movies .theater-filters .theater-face {
+  display: flex;
+  flex: 0 1 6rem;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow: hidden;
+  padding: 0;
+  text-align: start;
+}
+
+.dashboard-home-movies .theater-filters .theater-face.active {
+  box-shadow: inset 0 0 0 calc(var(--inner-space) * .3) var(--primary);
+}
+
+.dashboard-home-movies .theater-face-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  aspect-ratio: 4 / 5;
+  background: var(--muted-teal);
+  font-weight: var(--dashboard-title-weight);
+}
+
+.dashboard-home-movies .theater-face-art > img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.dashboard-home-movies .theater-face-name {
+  display: block;
+  min-block-size: 2.8em;
+  padding: var(--inner-space);
+  overflow: hidden;
+  line-height: var(--text-line);
+}
+
+:root[data-theme="light"] .dashboard-home-movies .theater-face-art {
+  color: #fff;
+}
+
+.dashboard-home-movies .theater-tabs {
+  display: none;
+}
+
+@media (max-width: 47.999rem) {
+  .dashboard-home-movies .theater-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-home-movies .theater-tabs {
+    display: flex;
+  }
+
+  .dashboard-home-movies .theater-filters .theater-tab {
+    flex: 1;
+  }
+
+  .dashboard-home-movies .theater-filters[data-tab="years"] > :is(.is-genres, .is-people),
+  .dashboard-home-movies .theater-filters[data-tab="genres"] > :is(.is-years, .is-people),
+  .dashboard-home-movies .theater-filters[data-tab="people"] > :is(.is-years, .is-genres) {
+    display: none;
+  }
+
+  .dashboard-home-movies .theater-filters .is-long {
+    display: none;
+  }
+
+  .dashboard-home-movies .theater-filters .is-short {
+    display: inline;
+  }
+
+  .dashboard-home-movies .theater-filters .theater-decade,
+  .dashboard-home-movies .theater-filters .theater-era {
+    min-inline-size: 0;
+  }
+
+  .dashboard-home-movies .theater-filters .theater-era {
+    flex-grow: 1 !important;
+  }
+
+  .dashboard-home-movies .theater-filters .theater-genre {
+    flex-basis: 28%;
+  }
+
+  .dashboard-home-movies .theater-filters .theater-genre.is-big {
+    flex-basis: 45%;
+  }
+
+  .dashboard-home-movies .theater-groups {
+    column-gap: 0;
+  }
+
+  .dashboard-home-movies .theater-filters .theater-group-tab {
+    min-inline-size: 0;
+    padding-inline: calc(var(--inner-space) * .5);
+  }
+
+  .dashboard-home-movies .theater-groups > .theater-find {
+    flex: 1 0 100%;
+  }
+
+  /* The count leads on a phone, where the rest of the bar scrolls sideways. */
+  .dashboard-home-movies .theater-count {
+    order: -1;
+    margin: 0;
+    padding: 0;
+  }
+}
+
 @media (min-width: 48rem) {
   .theater-page .dashboard-home-columns > .dashboard-home-movies {
     grid-column: 1 / -1;
     /* A full player on load: the hero and one row of covers fit the screen, so both follow its height. */
     --dashboard-home-cover-height: clamp(9.5rem, calc(100dvh - 47rem), 22rem);
     --theater-hero-height: clamp(21rem, calc(100dvh - 41rem), 22rem);
+  }
+
+  .theater-page .dashboard-home-columns > .dashboard-home-movies[data-filtering] {
+    --dashboard-home-cover-height: 10rem;
+  }
+
+  /* A short screen: smaller covers, chart and tiles, so the panel and its results are seen together. */
+  @media (max-height: 56rem) {
+    .theater-page .dashboard-home-columns > .dashboard-home-movies[data-filtering] {
+      --dashboard-home-cover-height: 7.5rem;
+    }
+
+    .dashboard-home-movies .theater-chart {
+      block-size: 3rem;
+    }
+
+    .dashboard-home-movies .theater-filters .theater-genre {
+      min-block-size: 2.75rem;
+    }
+
+    .dashboard-home-movies .theater-face-art {
+      aspect-ratio: 2 / 1;
+    }
   }
 
   /* The text and the cover sit together as one block in the middle of the card. */
@@ -7520,7 +7856,16 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 /* On a wide screen the Theater media panel is only as wide as the filters or the covers, whichever is wider, centred
    on the card even when it reaches past the card's own padding. */
 @media (min-width: 64rem) {
+  .theater-page .dashboard-home-movies[data-filtering] .dashboard-home-recent {
+    inset-inline-start: auto;
+    translate: none;
+    inline-size: 100%;
+    max-inline-size: 93rem;
+    margin-inline: auto;
+  }
+
   .theater-page .dashboard-home .dashboard-home-recent {
+    max-inline-size: calc(100vw - 4 * var(--outer-space));
     position: relative;
     inset-inline-start: 50%;
     inline-size: max-content;

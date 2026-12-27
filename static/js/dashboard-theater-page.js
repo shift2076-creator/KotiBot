@@ -5,55 +5,22 @@
 // the browser never talks to Jellyfin. Everything the routes return is untrusted text: nodes are built with
 // textContent, and the shared parts check every address and picture.
 (function () {
-  // New and Favorites are switches; Genre and Era each hold a choice ("" is All). Every one narrows the same list.
-  const FILTERS = [["recent", "New"], ["genre", "Genre"], ["decade", "Era"], ["favorites", "Favorites"]];
-  const FILTER_ICONS = { recent: "calendar-plus", genre: "masks-theater", decade: "calendar-days", favorites: "star" };
-  const ALL = "All";
-  // Eras by release year, oldest first; a film is in the first era whose last year it does not pass.
-  const ERAS = [["Silent", 1929], ["Golden Age", 1959], ["New Hollywood", 1979], ["Modern", Infinity]];
-  const MODE_KEY = "kotibot.theater.filters";
   const MIN_PER = 4;
   const MAX_PER = 12;
-  const OTHER = "Other";
   const FLOW_MS = 12000;
   const FADE_MS = 350;
-  const NO_YEAR = "No year";
   const BACKDROP = /^\/api\/shelves\/jellyfin\/backdrop\/[0-9a-f]{32}\?tag=[0-9A-Za-z_-]{1,64}&index=[0-4]$/;
   // Enough copies of a 16:9 picture to cross a very wide screen; odd, so one sits in the middle.
   const TILES = 9;
   // The backdrop shows only with this much room, in rem, on each side of the hero's text and cover.
   const SIDE_ROOM = 18;
 
-  const NO_FILTERS = { recent: false, genre: "", decade: "", favorites: false };
-
-  function savedFilters() {
-    try {
-      const saved = JSON.parse(window.localStorage.getItem(MODE_KEY) || "null");
-
-      if (!saved || typeof saved !== "object") return { ...NO_FILTERS };
-
-      return {
-        recent: saved.recent === true,
-        genre: typeof saved.genre === "string" ? saved.genre : "",
-        decade: typeof saved.decade === "string" ? saved.decade : "",
-        favorites: saved.favorites === true
-      };
-    } catch (_) {
-      return { ...NO_FILTERS };
-    }
-  }
-
-  function saveFilters() {
-    try {
-      window.localStorage.setItem(MODE_KEY, JSON.stringify(filter));
-    } catch (_) {}
-  }
-
   let root = null;
   let token = 0;
   let data = null;
   let ui = null;
-  let filter = savedFilters();
+  let barView = null;
+  let focusNext = "";
   let index = 0;
   let picked = null;
   let spot = null;
@@ -69,6 +36,8 @@
   let per = MIN_PER;
 
   const parts = () => window.dashboardShelfParts;
+  const filters = () => window.dashboardTheaterFilters;
+  const matching = () => filters().matching(data);
   const isOpen = () => document.body.dataset.theaterOpen === "1";
   // The address keeps the page open across a refresh; the path and query are left as they are.
   const HASH = "#theater";
@@ -92,7 +61,8 @@
       return {
         watching: Array.isArray(shelf.items) ? shelf.items : [],
         added: Array.isArray(shelf.added) ? shelf.added : [],
-        films: movies && movies.available && Array.isArray(movies.items) ? movies.items : []
+        films: movies && movies.available && Array.isArray(movies.items) ? movies.items : [],
+        people: (movies && movies.available && movies.people) || {}
       };
     });
   }
@@ -262,48 +232,6 @@
     return root;
   }
 
-  const eraOf = year => ERAS.find(([, last]) => year <= last)[0];
-
-  const genresOf = film => (film.genres && film.genres.length ? film.genres : [OTHER]);
-
-  function eraOfFilm(film) {
-    const year = Number(film.year);
-
-    return Number.isFinite(year) && year > 0 ? eraOf(year) : NO_YEAR;
-  }
-
-  // The films that pass every filter that is on: New narrows to the recently added, Favorites to the favourites, and
-  // Genre and Era to the chosen one ("" is All). `skip` leaves one filter out, to see what its choices would hold.
-  function matching(skip = "") {
-    const byId = new Map(data.films.map(film => [film.id, film]));
-    const base = filter.recent && skip !== "recent" ? data.added.map(item => byId.get(item.id) || item) : data.films;
-
-    return base.filter(film => {
-      if (filter.favorites && skip !== "favorites" && !film.favorite) return false;
-      if (filter.genre && skip !== "genre" && !genresOf(film).includes(filter.genre)) return false;
-      if (filter.decade && skip !== "decade" && eraOfFilm(film) !== filter.decade) return false;
-
-      return true;
-    });
-  }
-
-  // The names a filter can take, in order: genres A to Z with Other last, eras oldest first with No year last.
-  function choices(by) {
-    const names = new Set();
-
-    data.films.forEach(film => (by === "genre" ? genresOf(film) : [eraOfFilm(film)]).forEach(name => names.add(name)));
-
-    const last = by === "genre" ? OTHER : NO_YEAR;
-
-    return [...names].sort((a, b) => {
-      if (a === last || b === last) return a === last ? 1 : -1;
-
-      if (by !== "genre") return ERAS.findIndex(([name]) => name === a) - ERAS.findIndex(([name]) => name === b);
-
-      return a.localeCompare(b, undefined, { numeric: true });
-    });
-  }
-
   // A cover on this page picks the film for the hero instead of opening it; the film's details are fetched once.
   function tile(item) {
     const { el } = parts();
@@ -345,7 +273,7 @@
   function startFlow() {
     stopFlow();
 
-    if (!spot || picked || spot.list.length < 2) return;
+    if (!spot || picked || filters().isOpen() || spot.list.length < 2) return;
 
     timer = setInterval(() => {
       if (!isOpen() || !spot || picked) return stopFlow();
@@ -425,6 +353,8 @@
 
       details.set(film.id, ok ? { ...found.item, loaded: true } : { ...details.get(film.id), loaded: true });
 
+      // The filter panel stands in the hero's place while it is open.
+      if (filters().isOpen()) return;
       if (picked ? picked.id === film.id : spot && spot.list[spot.at].id === film.id) fillHero();
     });
 
@@ -433,6 +363,13 @@
 
   function fillHero(animate = false) {
     if (!heroBox) return;
+
+    // While the filters are open they stand where the hero was; the covers below show what passes them.
+    if (filters().isOpen()) {
+      heroBox.replaceChildren(filters().panel(context()));
+      placeGlass();
+      return;
+    }
 
     const { loop, paged } = parts();
     let shown = null;
@@ -568,6 +505,7 @@
   }
 
   function select(film) {
+    filters().close();
     picked = film;
     stopFlow();
     draw();
@@ -602,75 +540,38 @@
 
     fade(slot, () => {
       bars = [];
-      slot.replaceChildren(...(spot ? [row()] : []));
+      slot.replaceChildren(spot ? row() : parts().el("p", "dashboard-home-nowplaying-overview theater-none", filters().note()));
       runTimeline();
     }, animate);
   }
 
-  // A change to any filter sends the hero and the row through the films that pass them all, and is kept per browser.
-  function refilter(change) {
-    Object.assign(filter, change);
-    saveFilters();
+  // A change to any filter sends the hero and the row through the films that pass them all. While something is being
+  // typed in the bar, the bar itself stays.
+  function refilter(keepBar) {
     picked = null;
     spot = chooseSpot();
-    draw();
+
+    if (!keepBar) return draw();
+
+    barView?.update();
+    fillHero();
+    fillRow();
+    startFlow();
   }
 
-  // The filters are the title row: an icon, then the name or, for Genre and Era, the chosen value ("All" when none)
-  // with an arrow. New and Favorites are switches; a filter that narrows the list is a teal chip.
-  function filters() {
-    const { el, icon } = parts();
-    const bar = el("div", "dashboard-activity-filters movies-filters");
-
-    FILTERS.forEach(([key, label]) => {
-      const menu = key === "genre" || key === "decade";
-      const on = menu ? !!filter[key] : filter[key];
-      const choice = el("span", "movies-filter-choice");
-      const button = el("button", `dashboard-activity-filter dashboard-home-nowplaying-title${on ? " active" : ""}`);
-
-      button.type = "button";
-      button.append(icon(FILTER_ICONS[key]), el("span", "", menu ? filter[key] || ALL : label));
-      if (menu) button.appendChild(icon("chevron-down"));
-      choice.appendChild(button);
-
-      if (menu) {
-        // The list is the browser's own and covers the whole button, so a press anywhere on it opens the list.
-        const select = el("select", "movies-filter-select");
-        const reach = new Set(matching(key).flatMap(film => (key === "genre" ? genresOf(film) : [eraOfFilm(film)])));
-
-        button.tabIndex = -1;
-        button.setAttribute("aria-hidden", "true");
-        select.setAttribute("aria-label", label);
-
-        [ALL, ...choices(key)].forEach(name => {
-          const option = el("option", "", name);
-
-          option.value = name === ALL ? "" : name;
-          option.selected = option.value === filter[key];
-          // A choice that no film passes together with the other filters is shown but cannot be picked.
-          option.disabled = name !== ALL && !reach.has(name) && option.value !== filter[key];
-          select.appendChild(option);
-        });
-        select.addEventListener("change", () => refilter({ [key]: select.value }));
-        choice.appendChild(select);
-      } else {
-        button.setAttribute("aria-pressed", String(on));
-        button.addEventListener("click", () => refilter({ [key]: !filter[key] }));
-      }
-
-      bar.appendChild(choice);
-    });
-
-    return bar;
+  // What the filters need from the page.
+  function context() {
+    return { data, changed: refilter, redraw: () => draw(), focus: key => { focusNext = key; } };
   }
 
   function band() {
-    const { el, coverRows } = parts();
+    const { el } = parts();
     const box = el("div", "dashboard-home-library-added dashboard-home-recent");
     const rows = el("div", "dashboard-home-rows");
 
     bandBox = box;
-    rows.appendChild(filters());
+    barView = filters().bar(context());
+    rows.appendChild(barView.node);
 
     // One row at a time, the films the hero is flowing through; the timeline in it runs with the hero.
     rowSlot = el("div", "theater-row");
@@ -686,6 +587,19 @@
     if (!ui || !data) return;
 
     const { loop } = parts();
+    // What had the focus gets it back, and the panel stays where it was scrolled.
+    const focused = focusNext || document.activeElement?.dataset?.key || "";
+    const scrolled = heroBox?.querySelector?.(".theater-filters")?.scrollTop || 0;
+
+    focusNext = "";
+    // The row is rebuilt below; its timeline starts again only if the flow does.
+    stopFlow();
+    // The open panel needs the room, so the covers are smaller while it is up (style.css).
+    if (ui.column) {
+      if (filters().isOpen()) ui.column.dataset.filtering = "1";
+      else delete ui.column.dataset.filtering;
+    }
+
     const next = fitCount();
 
     if (next !== per) {
@@ -708,6 +622,11 @@
     ui.body.replaceChildren(...content);
     placeGlass();
     startFlow();
+
+    const panel = heroBox.querySelector?.(".theater-filters");
+
+    if (panel) panel.scrollTop = scrolled;
+    if (focused) ui.body.querySelector?.(`[data-key="${focused.replace(/["\\]/g, "\\$&")}"]`)?.focus();
   }
 
   function frame() {
@@ -735,7 +654,7 @@
       }).observe(body);
     }
 
-    return { body };
+    return { body, column };
   }
 
   function message(words) {
@@ -778,6 +697,7 @@
       index = 0;
       picked = null;
       spot = null;
+      filters().reset();
       details.clear();
       ui = frame();
       window.dashboardFadeIn?.(root);
@@ -813,6 +733,7 @@
     heroBox = null;
     rowSlot = null;
     bandBox = null;
+    barView = null;
     bars = [];
     document.querySelector('[data-aside="theater"]')?.classList.remove("active");
 

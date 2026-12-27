@@ -9,7 +9,7 @@ const { test } = require('node:test');
 
 const read = name => fs.readFileSync(path.resolve(__dirname, '../../..', 'static/js', name), 'utf8');
 const scripts = ['dashboard-service-links.js', 'dashboard-card-search.js', 'dashboard-home-prefs.js',
-  'dashboard-row.js', 'dashboard-card-header.js', 'dashboard-nowplaying.js', 'dashboard-home-sections.js', 'dashboard-media-shelf.js', 'dashboard-theater-page.js'].map(read);
+  'dashboard-row.js', 'dashboard-card-header.js', 'dashboard-nowplaying.js', 'dashboard-home-sections.js', 'dashboard-media-shelf.js', 'dashboard-theater-filters.js', 'dashboard-theater-page.js'].map(read);
 
 class FakeNode {
   constructor(tag) {
@@ -63,7 +63,7 @@ const FILMS = [
   film(5, 'Undated', null, ['Drama']),
 ];
 
-function fixture({ shelf, movies, store = {}, hash = '', painted = true, timeouts = null } = {}) {
+function fixture({ shelf, movies, search, store = {}, hash = '', painted = true, timeouts = null } = {}) {
   const sectionTheater = new FakeNode('section');
   const header = new FakeNode('header');
   const title = new FakeNode('h1');
@@ -98,7 +98,7 @@ function fixture({ shelf, movies, store = {}, hash = '', painted = true, timeout
     clearInterval: () => { ticks.length = 0; },
     fetch: async url => {
       calls.push(url);
-      const body = url.includes('/movies') ? movies : shelf;
+      const body = url.includes('/movies') ? movies : url.includes('/search') ? search : shelf;
       return body === undefined ? { ok: false, json: async () => null } : { ok: true, json: async () => body };
     },
   };
@@ -106,13 +106,19 @@ function fixture({ shelf, movies, store = {}, hash = '', painted = true, timeout
   vm.runInContext('Math.random = () => 0;', context);
   scripts.forEach(source => vm.runInContext(source, context));
   const rows = () => findAll(sectionTheater, 'theater-row');
-  // The four filters, in order: New, Genre, Era, Favorites.
-  const FILTER_ORDER = ['New', 'Genre', 'Era', 'Favorites'];
-  const filterButton = label => findAll(sectionTheater, 'dashboard-activity-filter')[FILTER_ORDER.indexOf(label)];
+  // Every filter button and field carries a key: panel, search, flag-favorites, genre-Drama, era-Modern, chip-Drama.
+  const keyed = (key, node = sectionTheater) => (node.dataset.key === key ? node
+    : node.children.reduce((found, child) => found || keyed(key, child), null));
+  const press = (...keys) => keys.forEach(key => keyed(key).listeners.click());
+  // Opens the filter panel if it is shut, then presses.
+  const choose = (...keys) => {
+    if (!findAll(sectionTheater, 'theater-filters').length) press('panel');
+    press(...keys);
+  };
   const titles = () => findAll(findAll(sectionTheater, 'theater-row')[0] || sectionTheater, 'dashboard-home-library-cover')
     .map(node => node.attrs['aria-label']);
   const open = () => context.window.showTheaterPage();
-  return { sectionTheater, title, document, context, calls, ticks, store, rows, titles, filterButton, open, where, listeners };
+  return { sectionTheater, title, document, context, calls, ticks, store, rows, titles, keyed, press, choose, open, where, listeners };
 }
 
 const available = (items = [hero()], added = []) => ({ available: true, items, added });
@@ -206,96 +212,122 @@ test('the watched bar is on the Runtime line only for a film that has been watch
   assert.equal(findAll(f.sectionTheater, 'dashboard-home-nowplaying-track').length, 0);
 });
 
-const options = (f, label) => findAll(f.filterButton(label).parent, 'movies-filter-select')[0];
-const optionNames = (f, label) => options(f, label).children.map(node => node.textContent);
+const chips = f => findAll(f.sectionTheater, 'theater-chip').map(text);
+const count = f => text(findAll(f.sectionTheater, 'theater-count')[0]);
 
-test('Genre lists All first, its categories alphabetically, the rest last; a film is under each of its genres', async () => {
+test('the bar shows only filters: the panel and search buttons, three switches and the count', async () => {
   const f = fixture({ shelf: available(), movies: library(FILMS) });
   await f.open();
-  assert.deepEqual(optionNames(f, 'Genre'), ['All', 'Comedy', 'Drama', 'Horror', 'Science Fiction', 'Other']);
-  assert.equal(f.rows().length, 1);
-  assert.equal(f.titles().length, 5);
-  options(f, 'Genre').value = 'Drama';
-  options(f, 'Genre').listeners.change();
-  assert.deepEqual(f.titles(), ['Metropolis · 1927', 'The General · 1926', 'Undated']);
-  options(f, 'Genre').value = '';
-  options(f, 'Genre').listeners.change();
-  assert.equal(f.titles().length, 5);
+  assert.deepEqual(findAll(f.sectionTheater, 'dashboard-activity-filter').map(node => node.dataset.key),
+    ['panel', 'search', 'flag-favorites', 'flag-recent', 'flag-unwatched']);
+  assert.equal(count(f), '5 films');
 });
 
-test('Era lists All first, eras oldest first with no year last, and picking one narrows the list', async () => {
-  const f = fixture({ shelf: available(), movies: library([...FILMS, film(6, 'Seven', 1995, ['Thriller']), film(7, 'Dune', 2021, ['Science Fiction'])]) });
+test('the panel stands where the hero was, stops the flow, and a picked cover brings the hero back', async () => {
+  const f = fixture({ shelf: available(), movies: library(FILMS) });
   await f.open();
-  assert.deepEqual(optionNames(f, 'Era'), ['All', 'Silent', 'Golden Age', 'Modern', 'No year']);
-  options(f, 'Era').value = 'Golden Age';
-  options(f, 'Era').listeners.change();
+  f.press('panel');
+  const [heroBox] = findAll(f.sectionTheater, 'theater-hero');
+  assert.equal(findAll(heroBox, 'theater-filters').length, 1);
+  assert.equal(findAll(heroBox, 'dashboard-home-nowplaying').length, 0);
+  assert.equal(f.ticks.length, 0);
+  findAll(f.rows()[0], 'dashboard-home-library-cover')[1].listeners.click({ preventDefault() {} });
+  assert.equal(findAll(f.sectionTheater, 'theater-filters').length, 0);
+  assert.match(text(findAll(f.sectionTheater, 'theater-hero')[0]), /Metropolis/);
+});
+
+test('genres, biggest first and Other last, widen each other; a chip removes one', async () => {
+  const f = fixture({ shelf: available(), movies: library(FILMS) });
+  await f.open();
+  f.press('panel');
+  assert.deepEqual(findAll(f.sectionTheater, 'theater-genre').map(node => node.dataset.key.slice(6)),
+    ['Drama', 'Comedy', 'Horror', 'Science Fiction', 'Other']);
+  f.choose('genre-Horror');
+  assert.deepEqual(f.titles(), ['Nosferatu · 1922']);
+  f.choose('genre-Comedy');
+  assert.deepEqual(f.titles(), ['Nosferatu · 1922', 'The General · 1926']);
+  assert.deepEqual(chips(f), ['Horror', 'Comedy']);
+  f.press('chip-Horror');
+  assert.deepEqual(f.titles(), ['The General · 1926']);
+  f.press('clear');
+  assert.equal(f.titles().length, 5);
+  assert.equal(f.keyed('clear'), null);
+});
+
+test('an era or a decade narrows the years, and pressing it again lets them all back', async () => {
+  const f = fixture({ shelf: available(), movies: library(FILMS) });
+  await f.open();
+  f.choose('era-Golden Age');
   assert.deepEqual(f.titles(), ['Mystery Reel · 1938']);
-  assert.match(f.filterButton('Era').className, /\bactive\b/);
-  assert.doesNotMatch(f.filterButton('Genre').className, /\bactive\b/);
-  assert.deepEqual(JSON.parse(f.store['kotibot.theater.filters']), { recent: false, genre: '', decade: 'Golden Age', favorites: false });
+  assert.match(f.keyed('era-Golden Age').className, /\bactive\b/);
+  f.choose('decade-1920');
+  assert.deepEqual(f.titles(), ['Nosferatu · 1922', 'Metropolis · 1927', 'The General · 1926']);
+  f.choose('decade-1920');
+  assert.equal(f.titles().length, 5);
 });
 
-test('New narrows the list to the recently added films, and the filters keep to the title row', async () => {
-  const added = FILMS.slice(0, 2).map(item => ({ ...item, title: `New ${item.title}` }));
-  const f = fixture({ shelf: available([hero()], added), movies: library(FILMS) });
-  await f.open();
-  f.filterButton('New').listeners.click();
-  assert.deepEqual(f.titles(), ['Nosferatu · 1922', 'Metropolis · 1927']);
-  assert.deepEqual(findAll(f.sectionTheater, 'dashboard-activity-filter').map(text), ['New', 'All', 'All', 'Favorites']);
-});
-
-test('the filters are the title row: an icon at the left of each, at the title size, an arrow on Genre and Era', async () => {
-  const f = fixture({ shelf: available(), movies: library(FILMS) });
-  await f.open();
-  const buttons = findAll(f.sectionTheater, 'dashboard-activity-filter');
-  assert.equal(buttons.length, 4);
-  assert.deepEqual(buttons.map(node => node.children[0].className.match(/koti-fa-[a-z-]+/)[0]),
-    ['koti-fa-calendar-plus', 'koti-fa-masks-theater', 'koti-fa-calendar-days', 'koti-fa-star']);
-  assert.deepEqual(buttons.map(node => node.children.length), [2, 3, 3, 2]);
-  assert.match(buttons[1].children[2].className, /koti-fa-chevron-down/);
-  buttons.forEach(node => assert.match(node.className, /dashboard-home-nowplaying-title/));
-  assert.equal(findAll(f.sectionTheater, 'dashboard-home-rows').filter(node => node.children[0] && node.children[0].tagName === 'h2').length, 0);
-});
-
-test('Genre and Era show All, or the chosen category in place of their name', async () => {
-  const f = fixture({ shelf: available(), movies: library(FILMS) });
-  await f.open();
-  assert.equal(text(f.filterButton('Genre')), 'All');
-  assert.doesNotMatch(f.filterButton('Genre').className, /\bactive\b/);
-  options(f, 'Genre').value = 'Horror';
-  options(f, 'Genre').listeners.change();
-  assert.equal(text(f.filterButton('Genre')), 'Horror');
-  assert.match(f.filterButton('Genre').className, /\bactive\b/);
-  assert.equal(text(f.filterButton('Era')), 'All');
-});
-
-test('the filters work in conjunction, and a choice nothing passes is not offered', async () => {
+test('groups and switches narrow each other, and a choice that would leave nothing is faded', async () => {
   const movies = library([
-    film(1, 'Old Drama', 1925, ['Drama']), film(2, 'Old Comedy', 1926, ['Comedy']),
-    { ...film(3, 'New Drama', 2015, ['Drama']), favorite: true }, film(4, 'New Comedy', 2016, ['Comedy']),
+    { ...film(1, 'Old Drama', 1925, ['Drama']), directors: ['Al Gordon'], unwatched: true },
+    { ...film(2, 'Old Comedy', 1926, ['Comedy']), shelves: ['Heists'] },
+    { ...film(3, 'New Drama', 2015, ['Drama']), favorite: true, directors: ['Bea Cole'], cast: ['Al Gordon'] },
   ]);
-  const f = fixture({ shelf: available([hero()], [film(3, 'New Drama', 2015, ['Drama']), film(2, 'Old Comedy', 1926, ['Comedy'])]), movies });
+  const f = fixture({ shelf: available([hero()], [film(3, 'New Drama', 2015, ['Drama'])]), movies });
   await f.open();
-  options(f, 'Genre').value = 'Drama';
-  options(f, 'Genre').listeners.change();
-  assert.deepEqual(f.titles(), ['Old Drama · 1925', 'New Drama · 2015']);
-  options(f, 'Era').value = 'Modern';
-  options(f, 'Era').listeners.change();
+  f.press('flag-favorites');
+  assert.equal(f.keyed('flag-unwatched').disabled, true);
+  f.press('panel');
+  assert.equal(f.keyed('genre-Comedy').disabled, true);
+  assert.equal(f.keyed('genre-Drama').disabled, false);
+  f.press('flag-favorites', 'group-director', 'director-Al Gordon');
+  assert.deepEqual(f.titles(), ['Old Drama · 1925']);
+  f.press('director-Al Gordon', 'group-cast', 'cast-Al Gordon');
   assert.deepEqual(f.titles(), ['New Drama · 2015']);
-  // Modern holds a comedy too, so Genre still offers it; with Favorites on as well, no comedy passes.
-  const disabled = label => options(f, label).children.filter(node => node.disabled).map(node => node.textContent);
-  assert.deepEqual(disabled('Genre'), []);
-  f.filterButton('Favorites').listeners.click();
+  f.press('cast-Al Gordon', 'group-shelf', 'shelf-Heists');
+  assert.deepEqual(f.titles(), ['Old Comedy · 1926']);
+  f.press('clear', 'flag-recent');
   assert.deepEqual(f.titles(), ['New Drama · 2015']);
-  assert.deepEqual(disabled('Genre'), ['Comedy']);
-  f.filterButton('New').listeners.click();
-  assert.deepEqual(f.titles(), ['New Drama · 2015']);
-  options(f, 'Era').value = '';
-  options(f, 'Era').listeners.change();
-  assert.deepEqual(f.titles(), ['New Drama · 2015']);
-  options(f, 'Genre').value = 'Comedy';
-  options(f, 'Genre').listeners.change();
-  assert.deepEqual(f.titles(), []);
+});
+
+test('the name box finds whole words only', async () => {
+  const movies = library([{ ...film(1, 'One', 1990, ['Drama']), directors: ['Al Gordon'] },
+    { ...film(2, 'Two', 1991, ['Drama']), directors: ['Alan Parker'] }]);
+  const f = fixture({ shelf: available(), movies });
+  await f.open();
+  f.choose('group-director');
+  const field = f.keyed('find-field');
+  field.value = 'al';
+  field.listeners.input();
+  assert.ok(f.keyed('director-Al Gordon'));
+  assert.equal(f.keyed('director-Alan Parker'), null);
+});
+
+test('search asks KotiBot once for the typed words and lists what it found, series too', async () => {
+  const series = film(9, 'Clown Town', 2001, ['Comedy']);
+  const f = fixture({ shelf: available(), movies: library(FILMS), search: { available: true, items: [FILMS[0], series] } });
+  await f.open();
+  f.press('search');
+  const field = f.keyed('search-field');
+  field.value = 'clown';
+  field.listeners.input();
+  await settle();
+  assert.ok(f.calls.includes('/api/shelves/jellyfin/search?q=clown'));
+  assert.deepEqual(f.titles(), ['Nosferatu · 1922', 'Clown Town · 2001']);
+  assert.equal(count(f), '2 titles');
+  assert.equal(f.keyed('search-field'), field);
+  f.press('search');
+  assert.equal(f.titles().length, 5);
+});
+
+test('a search that cannot be run says so', async () => {
+  const f = fixture({ shelf: available(), movies: library(FILMS) });
+  await f.open();
+  f.press('search');
+  f.keyed('search-field').value = 'x';
+  f.keyed('search-field').listeners.input();
+  await settle();
+  assert.equal(f.titles().length, 0);
+  assert.match(text(f.sectionTheater), /Search is unavailable/);
 });
 
 test('as many covers fit a row as the cover size allows, and a longer row pages', async () => {
@@ -314,8 +346,7 @@ test('a row never holds more than twelve covers, however wide the page', async (
   const f = fixture({ shelf: available(), movies: library(many) });
   await f.open();
   findAll(f.sectionTheater, 'dashboard-home-library-body')[0].clientWidth = 5000;
-  options(f, 'Era').value = 'Golden Age';
-  options(f, 'Era').listeners.change();
+  f.choose('era-Golden Age');
   assert.equal(findAll(f.rows()[0], 'dashboard-home-library-cover').length, 12);
 });
 
@@ -442,8 +473,8 @@ test('a picked cover takes the hero and stops the flow', async () => {
 test('picking a category sends the hero through its films', async () => {
   const f = fixture({ shelf: available(), movies: library([...DRAMAS, film(300, 'Scream', 1996, ['Horror']), film(301, 'It', 2017, ['Horror'])]) });
   await f.open();
-  options(f, 'Genre').value = 'Horror';
-  options(f, 'Genre').listeners.change();
+  f.choose('genre-Horror');
+  f.press('panel');
   assert.equal(heroTitle(f), 'Scream');
   assert.equal(f.ticks.length, 1);
   f.ticks[0]();
@@ -454,16 +485,23 @@ test('the chosen filters are kept for the browser and the hero follows them on l
   const movies = library([...DRAMAS, { ...film(400, 'Loved', 1990, ['Comedy']), favorite: true }]);
   const f = fixture({ shelf: available(), movies });
   await f.open();
-  f.filterButton('Favorites').listeners.click();
-  assert.deepEqual(JSON.parse(f.store['kotibot.theater.filters']), { recent: false, genre: '', decade: '', favorites: true });
+  f.press('flag-favorites');
+  assert.equal(JSON.parse(f.store['kotibot.theater.filters']).favorites, true);
   assert.equal(heroTitle(f), 'Loved');
   const again = fixture({ shelf: available(), movies, store: f.store });
   await again.open();
   assert.equal(heroTitle(again), 'Loved');
-  assert.ok(again.filterButton('Favorites').className.includes('active'));
+  assert.ok(again.keyed('flag-favorites').className.includes('active'));
 });
 
-test('New sends the hero through the newest films', async () => {
+test('a genre and era saved by the earlier filters carry over', async () => {
+  const store = { 'kotibot.theater.filters': JSON.stringify({ genre: 'Drama', decade: 'Silent' }) };
+  const f = fixture({ shelf: available(), movies: library(FILMS), store });
+  await f.open();
+  assert.deepEqual(f.titles(), ['Metropolis · 1927', 'The General · 1926']);
+});
+
+test('Recently added sends the hero through the newest films', async () => {
   const store = { 'kotibot.theater.filters': JSON.stringify({ recent: true }) };
   const f = fixture({ shelf: available([hero()], DRAMAS), movies: library(FILMS), store });
   await f.open();
@@ -513,8 +551,8 @@ test('a cover click stops the flow and shows no bar; a filter turns it back on',
   assert.equal(f.ticks.length, 0);
   assert.equal(findAll(f.sectionTheater, 'theater-cover-flow').filter(node => !node.hidden).length, 0);
   // A filter change after a cover was picked sends the hero through the films again.
-  options(f, 'Genre').value = 'Drama';
-  options(f, 'Genre').listeners.change();
+  f.choose('genre-Drama');
+  f.press('panel');
   assert.equal(f.ticks.length, 1);
   assert.equal(findAll(f.sectionTheater, 'theater-cover-flow').filter(node => !node.hidden).length, 1);
 });
