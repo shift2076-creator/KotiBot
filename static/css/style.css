@@ -7359,11 +7359,25 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   --icon-size: 1em;
 }
 
-/* The flow's progress runs along the foot of the cover the hero is showing, in the primary teal. */
+/* The flow's progress sits above the cover the hero is showing, one standard gap off its top, in the primary teal.
+   It hangs outside the cover, so these covers do not clip and their art carries the corners itself. */
+/* One more --outer-space over the row, so the bar clears the filters: the row template's room above a first row. */
+.dashboard-home-movies .theater-row {
+  padding-block-start: var(--outer-space);
+}
+
+.dashboard-home-movies .theater-row .dashboard-home-library-cover {
+  overflow: visible;
+}
+
+.dashboard-home-movies .theater-row .dashboard-home-library-cover > .dashboard-home-media-image {
+  border-radius: inherit;
+}
+
 .dashboard-home-movies .theater-cover-flow {
   position: absolute;
   inset-inline: 0;
-  inset-block-end: 0;
+  inset-block-end: calc(100% + var(--inner-space));
   block-size: .1875rem;
   background: color-mix(in srgb, var(--text) 16%, transparent);
 }

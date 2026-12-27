@@ -34,6 +34,11 @@ class TheaterFilterTests(unittest.TestCase):
         self.assertNotIn("--theater-air", CSS)
         self.assertFalse([name for name, _ in RULES if ".dashboard-home-movies .dashboard-home-library-covers," in name])
 
+    def test_the_progress_bar_sits_a_standard_gap_above_the_cover(self):
+        flow = rule(".dashboard-home-movies .theater-cover-flow")
+        self.assertIn("inset-block-end: calc(100% + var(--inner-space));", flow)
+        self.assertIn("overflow: visible;", rule(".dashboard-home-movies .theater-row .dashboard-home-library-cover"))
+
     def test_the_backdrop_strip_is_behind_the_page_and_faded_into_it(self):
         box = rule(".theater-glass")
         self.assertIn("z-index: -1;", box)

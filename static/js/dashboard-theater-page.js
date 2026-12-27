@@ -309,7 +309,7 @@
     const { el } = parts();
     const node = parts().cover(item);
 
-    // The flow's progress runs along the foot of the cover the hero is showing, and nowhere else.
+    // The flow's progress sits above the cover the hero is showing, and nowhere else.
     const flow = el("span", "theater-cover-flow");
     const bar = el("span");
 
@@ -367,7 +367,7 @@
     else runTimeline();
   }
 
-  // While the flow runs, the cover the hero shows fills along its foot over the film's time; the others show nothing.
+  // While the flow runs, the cover the hero shows fills the bar above it over the film's time; the others show nothing.
   function runTimeline() {
     const current = spot && spot.list[spot.at];
 
