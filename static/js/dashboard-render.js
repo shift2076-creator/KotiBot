@@ -945,8 +945,8 @@ function revealDashboardNavigation(el) {
 // request from this page.
 // Office: Contacts (a KotiBot window, so a button) then these, alphabetical.
 const DASHBOARD_ASIDE_SERVICES_TOP = [
-  { label: "Documents", lead: "My", icon: "koti-fa-file-lines", service: "documents" },
-  { label: "Wiki", lead: "Offline", icon: "koti-icon-wiki-w", service: "wiki" }
+  { label: "Documents", icon: "koti-fa-file-lines", service: "documents" },
+  { label: "Wiki", icon: "koti-icon-wiki-w", service: "wiki" }
 ];
 
 // Media, alphabetical.
@@ -977,7 +977,7 @@ function dashboardAsideServiceLinksHtml(services) {
         aria-label="${escAttr(service.label)}"
       >
         <span class="aside-circle">${window.dashboardIconHtml(service.icon)}</span>
-        <span class="aside-label">${service.lead ? `<span class="aside-label-wide">${esc(service.lead)} </span>` : ""}${esc(service.label)}</span>
+        <span class="aside-label">${esc(service.label)}</span>
       </${close}>
   `;
   }).join("");
@@ -1090,7 +1090,7 @@ window.renderDashboardAside = function () {
           data-dashboard-action="aside-home"
         >
           <span class="aside-circle">${window.dashboardIconHtml("kotibot", "aside-home-icon")}</span>
-          <span class="aside-label"><span class="aside-label-narrow">Home</span><span class="aside-label-wide">KotiBot<br>Dashboard</span></span>
+          <span class="aside-label"><span class="aside-label-narrow">Home</span><span class="aside-label-wide">Dashboard</span></span>
         </button>
       </div>
 
@@ -1119,7 +1119,7 @@ ${combinedView ? `
           data-dashboard-action="aside-render-controls"
         >
           <span class="aside-circle">${window.dashboardIconHtml("toggle_on", "aside-controls-icon")}</span>
-          <span class="aside-label"><span class="aside-label-wide">Smarthome </span>Controls</span>
+          <span class="aside-label">Controls</span>
         </button>
 
         <button
@@ -1132,7 +1132,7 @@ ${combinedView ? `
           data-dashboard-action="aside-render-monitors"
         >
           <span class="aside-circle">${window.dashboardIconHtml("videocam")}</span>
-          <span class="aside-label"><span class="aside-label-wide">Smarthome </span>Monitor</span>
+          <span class="aside-label">Monitor</span>
         </button>
 
         <button
@@ -1145,7 +1145,7 @@ ${combinedView ? `
           data-dashboard-action="aside-render-sensors"
         >
           <span class="aside-circle">${window.dashboardIconHtml("sensors")}</span>
-          <span class="aside-label"><span class="aside-label-wide">Smarthome </span>Sensors</span>
+          <span class="aside-label">Sensors</span>
         </button>
 `}
 
@@ -1174,7 +1174,7 @@ ${combinedView ? `
           data-dashboard-action="show-contacts"
         >
           <span class="aside-circle">${window.dashboardIconHtml("koti-fa-id-badge")}</span>
-          <span class="aside-label"><span class="aside-label-wide">My </span>Contacts</span>
+          <span class="aside-label">Contacts</span>
         </button>
         ${dashboardAsideServiceLinksHtml(DASHBOARD_ASIDE_SERVICES_TOP)}
       </div>

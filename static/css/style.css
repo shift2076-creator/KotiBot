@@ -7016,12 +7016,12 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
     margin-inline: auto;
   }
 
-  /* Named tiles in a honeycomb (owner, 2026-12-24). dashboard-aside-layout.js sets the nav's size and each
-     tile's --x and --y; the column gap separates tiles and rows, the row gap the sections. */
+  /* Named houses in two rows (owner, 2026-12-27). dashboard-aside-layout.js sets the nav's size and each
+     tile's --x, --y and data-row; the column gap separates tiles, the row gap the sections. */
   .aside-nav {
     position: relative;
     display: block;
-    column-gap: .75rem;
+    column-gap: .375rem;
     row-gap: var(--outer-space);
     inline-size: 100%;
     max-inline-size: none;
@@ -7068,6 +7068,7 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   .aside-group .aside-label {
     display: block;
     inline-size: 100%;
+    white-space: nowrap;
     font-weight: var(--dashboard-bold-weight);
     text-align: center;
   }
@@ -7080,22 +7081,20 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
     display: none;
   }
 
-  /* Footer buttons are the standard circle and icon, each in its own colour (owner, 2026-12-11), with no
-     active effect and no rules between groups. */
+  /* Footer icons are bare glyphs, the size of the weather cloud (owner, 2026-12-27). --aside-circle-bg is the
+     colour of the tile behind them and --aside-circle-color the glyph. */
   .aside-circle {
     display: flex;
     flex: none;
     align-items: center;
     justify-content: center;
-    inline-size: var(--control-size);
-    block-size: var(--control-size);
-    border-radius: 50%;
-    background: var(--aside-circle-bg, var(--dashboard-aside-bg));
+    inline-size: calc(var(--control-size) * .8);
+    block-size: calc(var(--control-size) * .8);
     color: var(--aside-circle-color, #7d8686);
   }
 
   .aside-circle > .koti-icon {
-    --icon-size: var(--circle-glyph-size);
+    --icon-size: calc(var(--control-size) * .8);
   }
 
   .aside-group .aside-link.active:not(:hover):not(:focus-visible) {
@@ -7123,16 +7122,52 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   .aside-link[data-aside="contacts"] { --aside-circle-bg: #f1f4f4; --aside-circle-color: var(--yellow-5); }
   .aside-link[data-aside="settings"] { --aside-circle-bg: transparent; --aside-circle-color: #fff; }
 
-  /* Each tile is a smoke tint of its button's hue, as the card headers are, and carries the shadow; nothing
-     inside it has one. The Dashboard has no tile: its mark and name keep their own shadow, and the two fit in a
-     tile's height. Settings is left to the header gear. */
+  /* Each tile is a house: the icon's colour on top and a smoke tint of its hue behind the label. The top row
+     points down and the bottom row up; the splits give both the same area of each colour. The link carries the
+     shadow as a drop-shadow, so it follows the shape. The Dashboard has no tile. */
   .dashboard-aside .aside-group .aside-link[data-aside] {
-    background: var(--aside-tile-bg, transparent);
+    isolation: isolate;
+    background: transparent;
     color: var(--text);
-    box-shadow: var(--link-box-shadow);
-    filter: none;
+    box-shadow: none;
+    filter: var(--link-box-filter);
     text-shadow: none;
   }
+
+  .aside-group .aside-link[data-aside]:not([data-aside="home"]) {
+    justify-content: flex-start;
+    gap: calc(.7rem * var(--text-scale));
+    padding-block-start: calc(.72rem * var(--text-scale));
+    pointer-events: none;
+  }
+
+  .aside-group .aside-link[data-aside]:not([data-aside="home"])[data-row="1"] {
+    gap: calc(1.08rem * var(--text-scale));
+    padding-block-start: calc(1.53rem * var(--text-scale));
+  }
+
+  /* Only the shape takes the pointer: the two rows' boxes overlap. */
+  .aside-group .aside-link[data-aside]:not([data-aside="home"])::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(var(--aside-tile-cover, var(--aside-circle-bg)) 54.7%, var(--aside-tile-bg) 0);
+    -webkit-mask: url("../img/dashboard-icons/koti__tile-down.svg") center / 100% 100% no-repeat;
+    mask: url("../img/dashboard-icons/koti__tile-down.svg") center / 100% 100% no-repeat;
+    clip-path: polygon(0 0, 100% 0, 100% 73.6%, 50% 100%, 0 73.6%);
+    pointer-events: auto;
+  }
+
+  .aside-group .aside-link[data-aside]:not([data-aside="home"])[data-row="1"]::before {
+    background: linear-gradient(var(--aside-tile-cover, var(--aside-circle-bg)) 67.9%, var(--aside-tile-bg) 0);
+    -webkit-mask-image: url("../img/dashboard-icons/koti__tile-up.svg");
+    mask-image: url("../img/dashboard-icons/koti__tile-up.svg");
+    clip-path: polygon(50% 0, 100% 26.4%, 100% 100%, 0 100%, 0 26.4%);
+  }
+
+  /* The combined view's mascot keeps the plain tint. */
+  .aside-link[data-aside="smarthome"] { --aside-tile-cover: var(--aside-tile-bg); }
 
   .aside-link:is([data-aside="controls"], [data-aside="jukebox"]) { --aside-tile-bg: #58413a; }
   .aside-link:is([data-aside="monitor"], [data-aside="arcade"]) { --aside-tile-bg: #3e3a4c; }
@@ -7143,42 +7178,16 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   .aside-link[data-aside="theater"] { --aside-tile-bg: #563735; }
 
   .dashboard-aside .aside-group .aside-link[data-aside="home"] {
-    box-shadow: none;
     filter: var(--link-text-filter);
+    gap: .25rem;
   }
 
-  .aside-link[data-aside="home"] .aside-circle { inline-size: calc(3.75rem * var(--text-scale)); block-size: calc(3.75rem * var(--text-scale)); }
-  .aside-link[data-aside="home"] .aside-circle > .koti-icon.aside-home-icon { --icon-size: calc(3.75rem * var(--text-scale)); }
+  .aside-link[data-aside="home"] .aside-circle { inline-size: calc(4.75rem * var(--text-scale)); block-size: calc(4.75rem * var(--text-scale)); }
+  .aside-link[data-aside="home"] .aside-circle > .koti-icon.aside-home-icon { --icon-size: calc(4.75rem * var(--text-scale)); }
 
   .dashboard-aside .aside-group .aside-link[data-aside="settings"] {
     display: none;
   }
-
-  /* Icon badge shapes (owner, 2026-12-18). Smart Home: the
-     logo's house without ears and antenna, plus a chimney; its glyph sits in the walls. Office: portrait
-     rectangles, with the glyph filling more of them. Media stays round. */
-  .aside-link[data-aside="controls"] .aside-circle,
-  .aside-link[data-aside="monitor"] .aside-circle,
-  .aside-link[data-aside="sensors"] .aside-circle {
-    box-sizing: border-box;
-    inline-size: calc(var(--control-size) * .862);
-    padding-block-start: calc(var(--control-size) * .182);
-    border-radius: 0;
-    -webkit-mask: url("../img/dashboard-icons/koti__footer-house.svg") center / 100% 100% no-repeat;
-    mask: url("../img/dashboard-icons/koti__footer-house.svg") center / 100% 100% no-repeat;
-  }
-
-  .aside-link[data-aside="contacts"] .aside-circle,
-  .aside-link[data-aside="documents"] .aside-circle,
-  .aside-link[data-aside="wiki"] .aside-circle {
-    inline-size: calc(var(--control-size) * .773);
-    border-radius: var(--inner-radius);
-  }
-
-  /* The W is as wide as the two file-shaped glyphs, at its own proportions. */
-  .aside-link[data-aside="contacts"] .aside-circle > .koti-icon,
-  .aside-link[data-aside="documents"] .aside-circle > .koti-icon { --icon-size: calc(var(--control-size) * .727); }
-  .aside-link[data-aside="wiki"] .aside-circle > .koti-icon { --icon-size: calc(var(--control-size) * .618); }
 
   /* Initial reveal: the footer grows in height instead of the old sidebar's width. */
   body:not([data-dashboard-navigation-revealed="1"]) .dashboard-aside:not(.dashboard-navigation-measuring) {
@@ -9087,11 +9096,11 @@ a:where(:not([class])):focus-visible {
   top: -.25rem;
 }
 
-/* Wide footer tiles also throw a deeper shadow while raised; the Dashboard has no tile to throw one. */
+/* Wide footer tiles also throw a deeper shadow while raised; the Dashboard's mark takes the text one. */
 @media (min-aspect-ratio: 2/3) {
   .dashboard-aside .aside-group .aside-link[data-aside]:not([data-aside="home"]):is(:hover, :focus-visible) {
-    box-shadow: var(--link-lift-box-shadow);
-    filter: none;
+    box-shadow: none;
+    filter: var(--link-lift-box-filter);
   }
 
   .dashboard-aside .aside-group .aside-link[data-aside="home"]:is(:hover, :focus-visible) {

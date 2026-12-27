@@ -43,17 +43,14 @@ class PrimaryChromeTests(unittest.TestCase):
         self.assertEqual(render.count('<span class="aside-circle">'), 9)
         self.assertIn('data-aside="${escAttr(service.service)}"', render)
 
-    def test_footer_button_shapes_are_house_portrait_and_round_on_the_same_button_size(self):
-        house = (CSS_DIR.parent / "img/dashboard-icons/koti__footer-house.svg").read_text(encoding="utf-8")
-        self.assertIn('<rect fill="#000" x="650" y="140"', house)  # the chimney
-        for name in ("controls", "monitor", "sensors"):
-            self.assertIn('.aside-link[data-aside="%s"] .aside-circle' % name, STYLE)
-        self.assertIn('mask: url("../img/dashboard-icons/koti__footer-house.svg") center / 100% 100% no-repeat;', STYLE)
-        for name in ("contacts", "documents", "wiki"):
-            self.assertIn('.aside-link[data-aside="%s"] .aside-circle' % name, STYLE)
-        self.assertIn("inline-size: calc(var(--control-size) * .773);\n    border-radius: var(--inner-radius);", STYLE)
-        # Settings keeps its white gear with no circle; Contacts takes the palette's yellow-5.
-        self.assertIn('.aside-link[data-aside="settings"] { --aside-circle-bg: transparent; --aside-circle-color: #fff; }', STYLE)
+    def test_footer_tiles_are_houses_holding_bare_glyphs(self):
+        for name, split in (("down", "54.7%"), ("up", "67.9%")):
+            self.assertTrue((CSS_DIR.parent / f"img/dashboard-icons/koti__tile-{name}.svg").is_file())
+            self.assertIn(f'url("../img/dashboard-icons/koti__tile-{name}.svg")', STYLE)
+            self.assertIn(f"var(--aside-circle-bg)) {split}, var(--aside-tile-bg) 0)", STYLE)
+        self.assertIn(".aside-circle > .koti-icon {\n    --icon-size: calc(var(--control-size) * .8);", STYLE)
+        self.assertNotRegex(STYLE, r'data-aside="[a-z]+"\] \.aside-circle[ ,{]*\{[^}]*(mask|border-radius)')
+        # Contacts takes the palette's yellow-5 on white.
         self.assertIn('.aside-link[data-aside="contacts"] { --aside-circle-bg: #f1f4f4; --aside-circle-color: var(--yellow-5); }', STYLE)
 
     def test_every_link_lifts_once_on_hover_with_no_loop(self):

@@ -37,13 +37,16 @@
     const space = parseFloat(spacing.rowGap) || 0;
     const box = getComputedStyle(aside);
     const available = aside.clientWidth - (parseFloat(box.paddingLeft) || 0) - (parseFloat(box.paddingRight) || 0);
-    const result = window.dashboardHoneycomb(used.map(links => links.length), { width, height, gap, space });
+    // The rows overlap so the house roofs of one nest between those of the other.
+    const lineGap = -height * 21 / 106;
+    const result = window.dashboardHoneycomb(used.map(links => links.length), { width, height, gap, lineGap, space });
     const scale = available > 0 && result.width > available ? available / result.width : 1;
 
     used.forEach((links, index) => {
       links.forEach((link, i) => {
         link.style.setProperty("--x", `${result.sections[index][i][0]}px`);
         link.style.setProperty("--y", `${result.sections[index][i][1]}px`);
+        link.setAttribute("data-row", result.sections[index][i][1] ? "1" : "0");
       });
     });
 

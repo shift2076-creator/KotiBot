@@ -84,15 +84,15 @@ class AsideServiceLinksTests(unittest.TestCase):
         css = (ROOT / "static/css/style.css").read_text(encoding="utf-8")
         block = css[css.index("Navigation footer (landscape)"):]
         landscape = block[block.index("@media (min-aspect-ratio: 2/3)"):]
-        self.assertIn("column-gap: .75rem;\n    row-gap: var(--outer-space);", landscape)
+        self.assertIn("column-gap: .375rem;\n    row-gap: var(--outer-space);", landscape)
         self.assertIn("left: var(--x, 0);", landscape)
         self.assertIn("top: var(--y, 0);", landscape)
         self.assertNotIn("@container koti-footer", css)
-        # Every tile is named, with the longer names; the groups still have none.
+        # Every tile is named on one line; the groups still have none.
         self.assertIn(".aside-group .aside-label {\n    display: block;", landscape)
         self.assertIn('.aside-group .aside-link[data-aside="settings"] {\n    display: none;', landscape)
-        self.assertIn('<span class="aside-label-wide">KotiBot<br>Dashboard</span>', self.render)
-        self.assertIn('lead: "Offline"', self.render)
+        self.assertIn('<span class="aside-label-wide">Dashboard</span>', self.render)
+        self.assertNotIn("lead:", self.render)
         self.assertNotIn("aside-group-title", css)
         index = (ROOT / "templates/index.html").read_text(encoding="utf-8")
         self.assertLess(index.index("dashboard-honeycomb.js"), index.index("dashboard-aside-layout.js"))

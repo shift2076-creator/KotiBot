@@ -25,7 +25,7 @@ class TwoLayerIconTests(unittest.TestCase):
 
 class FooterMarkTests(unittest.TestCase):
     def test_the_home_mark_leaves_room_for_its_name_in_a_tile(self):
-        self.assertIn('.aside-link[data-aside="home"] .aside-circle { inline-size: calc(3.75rem * var(--text-scale));', CSS)
+        self.assertIn('.aside-link[data-aside="home"] .aside-circle { inline-size: calc(4.75rem * var(--text-scale));', CSS)
         self.assertIn("block-size: calc(6.625rem * var(--text-scale));", CSS)
 
 
