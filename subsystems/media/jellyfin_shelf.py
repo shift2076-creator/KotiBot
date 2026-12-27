@@ -66,6 +66,7 @@ INDEX_LIMIT = 5000
 INDEX_FIELDS = "ProductionYear,Genres,People,Overview,OriginalTitle,Studios,Tags,Taglines"
 TITLE_KEYS = (
     "id", "title", "subtitle", "year", "image", "genres", "favorite", "directors", "cast", "runtime_minutes",
+    "percent",
 )
 # How many shelves (collections) and playlists the Theater filters read the contents of.
 MEMBERSHIP_LIMIT = 40

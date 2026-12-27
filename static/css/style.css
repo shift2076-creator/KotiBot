@@ -7472,6 +7472,42 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   background: var(--primary);
 }
 
+/* The marks inside a cover. Cover art is any colour, so they are white on their own dark backing in every theme. */
+.dashboard-home-shelf .shelf-cover-badge {
+  --icon-size: .75rem;
+  position: absolute;
+  inset-block-start: .25rem;
+  inset-inline-end: .25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.375rem;
+  block-size: 1.375rem;
+  border-radius: 50%;
+  background: rgb(0 0 0 / .65);
+  color: #fff;
+}
+
+.dashboard-home-shelf .shelf-cover-badge .koti-icon {
+  --koti-icon-color: #fff;
+}
+
+.dashboard-home-shelf .shelf-cover-progress {
+  position: absolute;
+  inset-inline: .375rem;
+  inset-block-end: .375rem;
+  block-size: .25rem;
+  overflow: hidden;
+  border-radius: .125rem;
+  background: rgb(0 0 0 / .65);
+}
+
+.dashboard-home-shelf .shelf-cover-progress > span {
+  display: block;
+  block-size: 100%;
+  background: var(--primary);
+}
+
 /* No panel behind the hero; the media row is a rounded box of its own. Its covers, chevrons and spacing are the
    row template's, with nothing of the page's own (owner, 2026-12-27). */
 .shelf-page .dashboard-home .dashboard-home-media-section {

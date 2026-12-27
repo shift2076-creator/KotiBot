@@ -128,6 +128,7 @@
     flow.appendChild(bar);
     node.appendChild(flow);
     bars.push({ node: flow, bar });
+    mark(node, item);
 
     node.addEventListener("click", event => {
       event.preventDefault();
@@ -135,6 +136,35 @@
     });
 
     return node;
+  }
+
+  // Inside the cover: a heart for a favourite, else a tick once it has been watched or played, and along the foot
+  // how far a part-watched one has got.
+  function mark(node, item) {
+    const { el, icon } = parts();
+    const name = item.favorite ? "heart" : item.unwatched === false ? "check" : "";
+    const percent = Math.round(Number(item.percent) || 0);
+    const said = [];
+
+    if (name) {
+      const badge = el("span", "shelf-cover-badge");
+
+      badge.appendChild(icon(name));
+      node.appendChild(badge);
+      said.push(item.favorite ? "favorite" : "watched or played");
+    }
+
+    if (percent > 0 && percent < 100) {
+      const track = el("span", "shelf-cover-progress");
+      const fill = el("span");
+
+      fill.style.width = `${percent}%`;
+      track.appendChild(fill);
+      node.appendChild(track);
+      said.push(`${percent}% watched`);
+    }
+
+    if (said.length) node.setAttribute("aria-label", [node.title, ...said].filter(Boolean).join(", "));
   }
 
   // The hero flows through the films that pass the filters, from a random one each time the page opens.

@@ -282,11 +282,11 @@ test('groups and switches narrow each other, and a choice that would leave nothi
   f.press('flag-favorites', 'group-director', 'director-Al Gordon');
   assert.deepEqual(f.titles(), ['Old Drama · 1925']);
   f.press('director-Al Gordon', 'group-cast', 'cast-Al Gordon');
-  assert.deepEqual(f.titles(), ['New Drama · 2015']);
+  assert.deepEqual(f.titles(), ['New Drama · 2015, favorite']);
   f.press('cast-Al Gordon', 'group-shelf', 'shelf-Heists');
   assert.deepEqual(f.titles(), ['Old Comedy · 1926']);
   f.press('clear', 'flag-recent');
-  assert.deepEqual(f.titles(), ['New Drama · 2015']);
+  assert.deepEqual(f.titles(), ['New Drama · 2015, favorite']);
 });
 
 test('the portraits are a row of the row template', async () => {
@@ -471,6 +471,24 @@ test('each opening starts the hero at a random film', async () => {
   await f.open();
   assert.match(text(findAll(f.sectionTheater, 'shelf-hero')[0]), /^Undated/);
   assert.equal(findAll(f.sectionTheater, 'shelf-hero').length, 1);
+});
+
+test('a cover carries a heart or a tick, and how far a part-watched film has got', async () => {
+  const marked = [
+    { ...film(1, 'Faved', 1922, ['Horror']), favorite: true, unwatched: false, percent: 0 },
+    { ...film(2, 'Seen', 1927, ['Drama']), unwatched: false },
+    { ...film(3, 'Halfway', 1926, ['Drama']), unwatched: true, percent: 40 },
+    { ...film(4, 'New', 1931, ['Drama']), unwatched: true, percent: 0 },
+  ];
+  const f = fixture({ shelf: available([]), movies: library(marked) });
+  await f.open();
+  const covers = findAll(f.sectionTheater, 'dashboard-home-library-cover').slice(0, 4);
+  const icons = covers.map(c => findAll(c, 'shelf-cover-badge').map(b => b.children[0].className).join());
+  assert.match(icons[0], /koti-fa-heart/);
+  assert.match(icons[1], /koti-fa-check/);
+  assert.deepEqual(icons.slice(2), ['', '']);
+  assert.deepEqual(covers.map(c => findAll(c, 'shelf-cover-progress').length), [0, 0, 1, 0]);
+  assert.equal(findAll(covers[2], 'shelf-cover-progress')[0].children[0].style.width, '40%');
 });
 
 test('a picked cover takes the hero and stops the flow', async () => {
