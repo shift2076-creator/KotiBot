@@ -2774,10 +2774,10 @@ function dashboardHomeWeatherPlaces(counts, { width, height, narrow, gap, lineGa
 
     const comb = count === 5 || count === 7;
     // Cells narrow toward the arc's own width before a comb, or a line of four or fewer, breaks.
-    const combed = Math.max(narrow, Math.min(width, (2 * max - (count - 1) * gap) / (count + 1)));
+    const combed = Math.max(Math.min(narrow, width), Math.min(width, (2 * max - (count - 1) * gap) / (count + 1)));
     const block = comb
       ? window.dashboardHoneycomb([count], { ...cell, width: combed, max, start: end === null ? 0 : 1 - end })
-      : window.dashboardRow(count, { ...cell, max, min: count <= 4 ? narrow : width });
+      : window.dashboardRow(count, { ...cell, max, min: count <= 4 ? Math.min(narrow, width) : width });
     const left = (max - block.width) / 2;
     const points = (comb ? block.sections[0] : block.points)
       .map(([x, y]) => [x + left, y + top, comb ? combed : block.cell]);

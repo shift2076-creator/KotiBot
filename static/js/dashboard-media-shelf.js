@@ -536,7 +536,18 @@
 
   // How many covers a row holds, from the card's inner width: Library's and Jukebox's rows line up. The
   // narrowest a cover gets is 85px, with 10px between covers.
-  const coversFit = width => Math.max(4, Math.floor((width + 10) / 95) || 0);
+  // How many --cell-width cells a card holds, four at least. width is the whole body; the rows sit inside it.
+  const coversFit = width => {
+    const probe = el("span");
+
+    probe.style.cssText = "position:absolute;visibility:hidden;inline-size:var(--cell-width)";
+    document.body?.appendChild(probe);
+    const cell = probe.offsetWidth || 85;
+    probe.remove?.();
+
+    return Math.max(4, Math.floor((width + 10) / (cell + 10)) || 0);
+  };
+
 
   window.dashboardShelfParts = {
     el, icon, control, marks, clearMarks, freeLayout, loop, paged, coversFit, coverRows,

@@ -1709,6 +1709,32 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   inline-size: 100%;
 }
 
+:root {
+  /* The one button width: covers, Documents and footer tiles, Weather cells, in rows and beehives alike
+     (owner, 2026-12-27). Templates size by it; a card sets only heights. Four always fit across a card, so it
+     follows the card's width: the page's column, less the row template's inset each side and three gaps.
+     --home-columns matches .dashboard-home-columns' breakpoints. */
+  --home-columns: 1;
+}
+
+:root {
+  --cell-width: clamp(4rem, calc(((100vw - (var(--home-columns) + 1) * var(--outer-space)) / var(--home-columns)
+    - var(--outer-space) * 2.2 - var(--inner-space) * 8) / 4), calc(6.125rem * var(--text-scale)));
+}
+
+@media (min-width: 48rem) {
+  :root { --home-columns: 2; }
+}
+
+@media (min-width: 1200px) {
+  :root { --home-columns: 3; }
+}
+
+/* The Theater page's films are the page itself, not a card: they grow with its hero. */
+.theater-page .dashboard-home-library-cover {
+  --cell-width: calc(var(--dashboard-home-cover-height) * 2 / 3);
+}
+
 .dashboard-home {
   --dashboard-home-title-icon: calc(1.9rem * var(--text-scale));
   --dashboard-home-cover-height: calc(9.5rem * var(--text-scale));
@@ -1848,7 +1874,7 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
 }
 
 .dashboard-home-environment-board :is(.dashboard-home-environment-room, .dashboard-home-environment-gauge) {
-  inline-size: calc(var(--control-size) * 84 / 44);
+  inline-size: var(--cell-width);
 }
 
 .dashboard-home-environment-gauge {
@@ -3138,7 +3164,7 @@ body[data-search-open] .dashboard-header-search {
 }
 
 .dashboard-home-docs-grid {
-  --docs-tile-width: calc(var(--control-size) * 2);
+  --docs-tile-width: var(--cell-width);
   /* Icon, two name lines, the padding and the gap between them, and the border: less clips the second line. */
   --docs-tile-height: calc(var(--control-size) + 2.6em + (var(--inner-space) * 2.7) + 2px);
   --cell-width: var(--docs-tile-width);
@@ -6977,7 +7003,7 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
     align-items: center;
     justify-content: center;
     gap: .5rem;
-    inline-size: calc(6.125rem * var(--text-scale));
+    inline-size: var(--cell-width);
     block-size: calc(6.625rem * var(--text-scale));
     min-block-size: 0;
     min-inline-size: 0;
@@ -7200,7 +7226,7 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   flex: 0 0 auto;
   min-inline-size: 0;
   /* The shared cover shape, or a share of the row when that is narrower: --cover-count covers per row, 2:3 always. */
-  inline-size: min(calc(var(--dashboard-home-cover-height) * 2 / 3), calc((100% - var(--inner-space) * (var(--cover-count, 4) - 1)) / var(--cover-count, 4)));
+  inline-size: min(var(--cell-width), calc((100% - var(--inner-space) * (var(--cover-count, 4) - 1)) / var(--cover-count, 4)));
   aspect-ratio: 2 / 3;
   overflow: hidden;
   color: var(--text);
@@ -7707,7 +7733,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 /* Square covers as wide as a book cover, so Jukebox's rows line up with Library's. */
 .dashboard-home-jukebox-row .dashboard-home-jukebox-item {
   flex: 0 0 auto;
-  inline-size: min(calc(var(--dashboard-home-cover-height) * 2 / 3), calc((100% - var(--inner-space) * (var(--cover-count, 4) - 1)) / var(--cover-count, 4)));
+  inline-size: min(var(--cell-width), calc((100% - var(--inner-space) * (var(--cover-count, 4) - 1)) / var(--cover-count, 4)));
 }
 
 .dashboard-home-jukebox-row .dashboard-home-jukebox-cover {
@@ -7964,7 +7990,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
   flex: 0 0 auto;
   flex-direction: column;
   min-inline-size: 0;
-  inline-size: min(calc(var(--dashboard-home-cover-height) * 2 / 3), calc((100% - var(--inner-space) * (var(--cover-count, 4) - 1)) / var(--cover-count, 4)));
+  inline-size: min(var(--cell-width), calc((100% - var(--inner-space) * (var(--cover-count, 4) - 1)) / var(--cover-count, 4)));
 }
 
 .dashboard-home .dashboard-home-section-row > .dashboard-home-labelled > :first-child {
