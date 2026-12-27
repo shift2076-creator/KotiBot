@@ -3168,7 +3168,8 @@ body[data-search-open] .dashboard-header-search {
   display: grid;
   grid-template-columns: repeat(auto-fill, var(--cell-width));
   grid-auto-rows: var(--cell-height);
-  justify-content: space-between;
+  justify-content: center;
+  column-gap: var(--inner-space);
   align-content: start;
   block-size: calc(var(--cell-height) * var(--cell-rows));
   overflow: hidden;
@@ -3573,9 +3574,9 @@ a.dashboard-home-media-link:focus-visible {
 
 .dashboard-home-pair :is(.dashboard-home-arm-row, .dashboard-home-light-row) {
   grid-template-columns: repeat(auto-fill, var(--dashboard-home-mode-button-width));
-  justify-content: space-between;
+  justify-content: center;
   justify-items: center;
-  column-gap: calc(var(--inner-space) * .5);
+  column-gap: var(--inner-space);
   margin-inline: calc((var(--inner-space) * 2.5) - (var(--outer-space) * .5));
 }
 
@@ -7214,9 +7215,11 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
 }
 
 /* The newly added covers are the same height as every other cover on Home; they spread across the row. */
+/* Row template, everywhere: objects keep the standard gap; slack goes to the padding around them, never
+   between them (owner). */
 .dashboard-home-row {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   gap: var(--inner-space);
 }
 
@@ -7228,7 +7231,6 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
 
 .dashboard-home-row.is-short {
   justify-content: center;
-  gap: var(--outer-space);
 }
 
 .dashboard-home-library-cover {
