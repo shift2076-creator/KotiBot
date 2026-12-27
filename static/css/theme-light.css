@@ -45,7 +45,7 @@
     --camera-title-icon-filter:
       drop-shadow(0 0 calc(var(--inner-space) * .25) rgba(68, 22, 236, .96))
       drop-shadow(0 0 calc(var(--inner-space) * .75) rgba(149, 120, 255, .72));
-    --btn-normal: #f3f8f7;
+    --btn-normal: #DFFDFD;
     --btn-normal-border: #00B8B8;
     --btn-warning: #f8f5ea;
     --btn-warning-border: #D6B600;

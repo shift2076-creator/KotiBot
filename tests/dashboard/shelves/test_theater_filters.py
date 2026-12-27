@@ -17,9 +17,9 @@ class TheaterFilterTests(unittest.TestCase):
         self.assertIn("background: var(--dashboard-aside-bg);", body)
         self.assertIn("gap: var(--inner-space);", body)
 
-    def test_a_chosen_filter_is_a_dark_teal_chip_not_green_text(self):
+    def test_a_chosen_filter_is_a_teal_chip_not_green_text(self):
         body = rule(BAR + " .dashboard-activity-filter.active")
-        self.assertIn("background: #2b3333;", body)
+        self.assertIn("background: var(--primary-5);", body)
         self.assertIn("color: var(--text);", body)
         self.assertNotIn("crumb", body)
         light = rule(':root[data-theme="light"] ' + BAR + " .dashboard-activity-filter.active")

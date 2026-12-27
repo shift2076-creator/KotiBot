@@ -7488,7 +7488,7 @@ body[data-theater-open] .app-main > section:not(#sectionTheater) {
 .dashboard-home-movies .movies-filters .dashboard-activity-filter.active {
   color: var(--text);
   box-shadow: none;
-  background: #2b3333;
+  background: var(--primary-5);
 }
 
 /* The chip stays dark on a light theme, so its text turns white there. */
