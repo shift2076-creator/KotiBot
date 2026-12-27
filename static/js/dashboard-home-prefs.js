@@ -583,6 +583,9 @@
   window.dashboardLayout?.onChange(() => changed());
 
   window.dashboardHomePrefs = {
+    // The card corner button and its popover placing, for menus outside this file.
+    menuButton: button,
+    placeMenu,
     shows,
     now: card => on(card, "now"),
     added: card => on(card, "added"),

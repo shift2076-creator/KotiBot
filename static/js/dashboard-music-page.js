@@ -115,6 +115,7 @@
       unit: ["album", "album"],
       flags: [["favorites", "Favorites"], ["recent", "Recently added"], ["unwatched", "Unplayed"]],
       eras: [],
+      findLabel: "Search artists...",
       people: [["artist", "Artists", "artists"], ["playlist", "Playlists", "playlists"]],
       portraits: { groups: ["artist"], pattern: /^\/api\/shelves\/jukebox\/cover\/ar-[A-Za-z0-9_-]+$/ }
     }

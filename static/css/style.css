@@ -7570,8 +7570,7 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   cursor: default;
 }
 
-.dashboard-home-shelf .shelf-search,
-.dashboard-home-shelf .shelf-find {
+.dashboard-home-shelf .shelf-search {
   flex: 0 1 14rem;
   min-inline-size: 7.5rem;
   margin: 0;
@@ -7606,7 +7605,9 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
 .dashboard-home-shelf .shelf-panel {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: var(--inner-space);
+  /* The timeline's own lines sit close; what that saves goes between it and the two blocks, and between them. */
+  --shelf-tight: calc(var(--inner-space) * .35);
+  gap: calc(var(--inner-space) * 3 - var(--shelf-tight) * 2);
   inline-size: 100%;
   grid-auto-rows: max-content;
   align-content: start;
@@ -7624,10 +7625,6 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   flex-direction: column;
   gap: var(--inner-space);
   min-inline-size: 0;
-  padding: var(--outer-space);
-  background: color-mix(in srgb, var(--dashboard-aside-bg) 88%, transparent);
-  border-radius: var(--outer-radius);
-  backdrop-filter: blur(calc(var(--outer-space) * 1.25));
 }
 
 .dashboard-home-shelf .shelf-block:empty {
@@ -7636,9 +7633,21 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
 
 .dashboard-home-shelf .shelf-block.is-years {
   grid-column: 1 / -1;
+  gap: var(--shelf-tight);
 }
 
-.dashboard-home-shelf .shelf-panel :where(button:not(.dashboard-home-pager)) {
+.dashboard-home-shelf .shelf-block.has-menu {
+  position: relative;
+  padding-inline-end: calc(var(--control-size) + var(--inner-space));
+}
+
+.dashboard-home-shelf .shelf-block.has-menu > .card-tool {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+}
+
+.dashboard-home-shelf .shelf-panel :where(button:not(.dashboard-home-pager, .card-tool, .dashboard-home-card-menu-item)) {
   margin: 0;
   border: 0;
   border-radius: var(--inner-radius);
@@ -7715,26 +7724,33 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   display: none;
 }
 
+/* Equal tiles wide enough for the longest name at any text size; the last row does not stretch. */
 .dashboard-home-shelf .shelf-block.is-genres {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-content: stretch;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(10em, 100%), 1fr));
+  grid-auto-rows: minmax(max-content, 1fr);
+  min-block-size: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 .dashboard-home-shelf .shelf-panel .shelf-genre {
   display: flex;
-  flex: 1 1 17%;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: center;
   align-items: flex-start;
-  min-block-size: 3.5rem;
-  padding: var(--inner-space) var(--outer-space);
+  min-inline-size: 0;
+  padding: calc(var(--inner-space) * .25) var(--inner-space);
   font-weight: var(--dashboard-bold-weight);
   text-align: start;
 }
 
-.dashboard-home-shelf .shelf-panel .shelf-genre.is-big {
-  flex-basis: 30%;
+/* Short of a roomy screen, the box beside the genres sets the row's height and a long list scrolls inside it,
+   so the covers are not pushed down. */
+@media (min-width: 48rem) and (max-width: 79.999rem), (min-width: 48rem) and (max-height: 55.999rem) {
+  .dashboard-home-shelf .shelf-block.is-genres:has(~ .is-people) {
+    contain: size;
+  }
 }
 
 .dashboard-home-shelf .shelf-number {
@@ -7759,8 +7775,21 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   background: none;
 }
 
-.dashboard-home-shelf .shelf-groups > .shelf-find {
-  margin-inline-start: auto;
+/* The people's title row has no card behind it: no band, no inset. */
+.dashboard-home .shelf-block.is-people > .dashboard-home-nowplaying-head {
+  flex-wrap: nowrap;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+
+.dashboard-home-shelf .shelf-block.is-people .shelf-groups {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.dashboard-home-shelf .is-searching > .shelf-groups {
+  display: none;
 }
 
 /* Row template: the portraits are a row of covers, with the card's own inset and chevrons, from edge to edge of
@@ -7852,16 +7881,26 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
     min-inline-size: 0;
   }
 
+  /* Large text on a narrow phone puts the eras on a second row rather than cutting their names. */
+  .dashboard-home-shelf .shelf-eras {
+    flex-wrap: wrap;
+  }
+
   .dashboard-home-shelf .shelf-panel .shelf-era {
-    flex-grow: 1 !important;
+    flex: 1 1 auto !important;
+    padding-inline: calc(var(--inner-space) * .25);
+    white-space: nowrap;
   }
 
-  .dashboard-home-shelf .shelf-panel .shelf-genre {
-    flex-basis: 28%;
+  /* No room beside the timeline on a phone: the menu takes its own line at the top right. */
+  .dashboard-home-shelf .shelf-block.has-menu {
+    padding-inline-end: 0;
+    padding-block-start: var(--control-size);
   }
 
-  .dashboard-home-shelf .shelf-panel .shelf-genre.is-big {
-    flex-basis: 45%;
+  .dashboard-home-shelf .shelf-block.is-genres {
+    grid-template-columns: repeat(auto-fill, minmax(min(7.5em, 100%), 1fr));
+    grid-auto-rows: minmax(3.5rem, auto);
   }
 
   .dashboard-home-shelf .shelf-groups {
@@ -7871,10 +7910,6 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   .dashboard-home-shelf .shelf-panel .shelf-group-tab {
     min-inline-size: 0;
     padding-inline: calc(var(--inner-space) * .5);
-  }
-
-  .dashboard-home-shelf .shelf-groups > .shelf-find {
-    flex: 1 0 100%;
   }
 
   /* The count leads on a phone, where the rest of the bar scrolls sideways. */
@@ -7893,8 +7928,10 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
     --shelf-hero-height: clamp(21rem, calc(100dvh - 41rem), 22rem);
   }
 
-  .shelf-page .dashboard-home-columns > .dashboard-home-shelf[data-filtering] {
-    --dashboard-home-cover-height: 10rem;
+  @media (max-width: 79.999rem), (max-height: 55.999rem) {
+    .shelf-page .dashboard-home-columns > .dashboard-home-shelf[data-filtering] {
+      --dashboard-home-cover-height: 10rem;
+    }
   }
 
   /* A short screen: smaller covers, chart and tiles, so the panel and its results are seen together. */
@@ -7908,7 +7945,7 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
     }
 
     .dashboard-home-shelf .shelf-panel .shelf-genre {
-      min-block-size: 2.75rem;
+      min-block-size: 0;
     }
 
     .dashboard-home-shelf .shelf-face-art {
@@ -7932,14 +7969,6 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
 /* On a wide screen the Theater media panel is only as wide as the filters or the covers, whichever is wider, centred
    on the card even when it reaches past the card's own padding. */
 @media (min-width: 64rem) {
-  .shelf-page .dashboard-home-shelf[data-filtering] .dashboard-home-recent {
-    inset-inline-start: auto;
-    translate: none;
-    inline-size: 100%;
-    max-inline-size: 93rem;
-    margin-inline: auto;
-  }
-
   .shelf-page .dashboard-home .dashboard-home-recent {
     max-inline-size: calc(100vw - 4 * var(--outer-space));
     position: relative;
@@ -7955,6 +7984,48 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
 
   .shelf-page .dashboard-home-shelf .dashboard-home-library-covers.is-paged {
     min-inline-size: calc(var(--dashboard-home-cover-height) * 2 / 3 * var(--cover-count, 4) + var(--inner-space) * (var(--cover-count, 4) - 1));
+  }
+}
+
+/* Where the screen is not roomy, the media box under the filters is as wide as the panel. */
+@media (min-width: 64rem) and (max-width: 79.999rem), (min-width: 64rem) and (max-height: 55.999rem) {
+  .shelf-page .dashboard-home .dashboard-home-shelf[data-filtering] .dashboard-home-recent {
+    inset-inline-start: auto;
+    translate: none;
+    inline-size: 100%;
+    max-inline-size: 93rem;
+    margin-inline: auto;
+  }
+}
+
+/* The hero kept under the filters only holds their height, so the media box below does not move. */
+.dashboard-home-shelf .shelf-sizer:has(~ .shelf-panel) {
+  display: none;
+}
+
+/* Roomy screens, and phones, where the page rests on the bottom edge and a shorter panel would leave a gap. */
+@media (min-width: 80rem) and (min-height: 56rem), (max-width: 47.999rem) {
+  .dashboard-home-shelf .shelf-hero:has(> .shelf-sizer ~ .shelf-panel) {
+    position: relative;
+  }
+
+  .dashboard-home-shelf .shelf-sizer:has(~ .shelf-panel) {
+    display: flex;
+    visibility: hidden;
+  }
+
+  .dashboard-home-shelf .shelf-sizer ~ .shelf-panel {
+    position: absolute;
+    inset: 0;
+    max-inline-size: none;
+    max-block-size: none;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 80rem) and (min-height: 56rem) {
+  .dashboard-home-shelf .shelf-chart {
+    block-size: 3rem;
   }
 }
 

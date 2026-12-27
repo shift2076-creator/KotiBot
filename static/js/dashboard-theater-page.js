@@ -157,8 +157,8 @@
       flags: [["favorites", "Favorites"], ["recent", "Recently added"], ["unwatched", "Unwatched"]],
       eras: [["Silent", "Silent", 0, 1929], ["Golden Age", "Golden", 1930, 1959],
         ["New Hollywood", "New wave", 1960, 1979], ["Modern", "Modern", 1980, 9999]],
-      people: [["director", "Directors", "directors"], ["cast", "Cast", "cast"], ["shelf", "Shelves", "shelves"],
-        ["playlist", "Playlists", "playlists"]],
+      people: [["director", "Directors", "directors"], ["cast", "Cast", "cast"], ["playlist", "Playlists", "playlists"]],
+      findLabel: "Search directors, cast...",
       portraits: { groups: ["director", "cast"], pattern: /^\/api\/shelves\/jellyfin\/image\/[0-9a-f]{32}\?tag=[0-9A-Za-z_-]{1,64}$/ }
     }
   });

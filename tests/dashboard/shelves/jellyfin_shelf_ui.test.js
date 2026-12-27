@@ -313,3 +313,12 @@ test('a category turned on is asked for by name and listed under its subheader',
   assert.deepEqual(page.calls, ['/api/shelves/jellyfin/continue?lists=collections']);
   assert.equal(page.section.hidden, false);
 });
+
+test('silent films hidden on the Theater page are left off the card', async () => {
+  const items = [item(), item({ id: 'b'.repeat(32), title: 'Talkie', year: 1999 })];
+  const { section, sync, context } = fixture([{ body: { available: true, items } }]);
+  context.window.localStorage = { getItem: () => JSON.stringify({ hideSilent: true }) };
+  await sync();
+  assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[1].textContent, 'Talkie');
+  assert.equal(findAll(section, 'dashboard-home-pager').length, 0);
+});

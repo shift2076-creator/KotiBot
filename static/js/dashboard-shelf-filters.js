@@ -7,7 +7,8 @@
 //   searchUrl  KotiBot's own search of that library
 //   unit       what one item is called, and what a search result is called
 //   flags      the switches: favorites, recent, unwatched
-//   eras       [name, short name, first year, last year] under the decades, or none
+//   eras       [name, short name, first year, last year] under the decades, or none; a "Silent" one can be hidden
+//   findLabel  what the portraits' search says
 //   people     [choice, tab name, item field] for the portraits
 //   portraits  which of those have pictures, and the only address a picture may come from
 // Names come from the libraries, so nodes are built with textContent only.
@@ -23,13 +24,16 @@
 
   window.createDashboardShelfFilters = function (config) {
   const { key: KEY, searchUrl: SEARCH_URL, flags: FLAGS, eras: ERAS = [], people: PEOPLE, portraits: PORTRAITS } = config;
+  const SILENT = ERAS.find(([name]) => name === "Silent");
   const SETS = ["genre", ...PEOPLE.map(([key]) => key)];
   const FIELDS = Object.fromEntries(PEOPLE.map(([key, , field]) => [key, field]));
 
   function blank() {
     return {
       favorites: false, recent: false, unwatched: false, years: null,
-      ...Object.fromEntries(SETS.map(key => [key, []])), search: ""
+      ...Object.fromEntries(SETS.map(key => [key, []])), search: "",
+      // Silent films hidden from everything but a typed search. A standing choice, not a filter: Clear leaves it.
+      hideSilent: false
     };
   }
 
@@ -44,6 +48,7 @@
 
       FLAGS.forEach(([key]) => { state[key] = saved[key] === true; });
       SETS.forEach(key => { state[key] = strings(saved[key]); });
+      state.hideSilent = saved.hideSilent === true;
       if (typeof saved.genre === "string" && saved.genre) state.genre = [saved.genre];
 
       const era = ERAS.find(([name]) => name === saved.decade);
@@ -137,6 +142,13 @@
     return strings(film[FIELDS[key]]);
   }
 
+  // Without the silent films, while they are hidden.
+  function visible(list, chosen = state) {
+    if (!SILENT || !chosen.hideSilent) return list;
+
+    return list.filter(film => !yearOf(film) || yearOf(film) > SILENT[3]);
+  }
+
   // The films that pass everything chosen. `skip` leaves one group out, to count what its choices would hold.
   function matching(data, skip = "", chosen = state) {
     const byId = new Map(data.items.map(film => [film.id, film]));
@@ -147,6 +159,8 @@
       const added = new Set(data.added.map(item => item.id));
 
       base = search.found.filter(item => !chosen.recent || added.has(item.id));
+    } else {
+      base = visible(base, chosen);
     }
 
     return base.filter(film => {
@@ -271,7 +285,7 @@
 
     if (chips.length || state.search) {
       box.appendChild(button("dashboard-activity-filter shelf-clear", "Clear", "clear", () => {
-        state = blank();
+        state = { ...blank(), hideSilent: state.hideSilent };
         view.searching = false;
         forget();
         apply(ctx, {});
@@ -301,12 +315,42 @@
     return ERAS.filter(([, , from, to]) => from <= last && to >= first);
   }
 
+  // The timeline's own menu: the card's corner button, with the one entry that hides or shows the silent years.
+  function silentMenu(ctx, block) {
+    const { el, icon } = parts();
+    const home = window.dashboardHomePrefs;
+
+    if (!home?.menuButton) return;
+
+    const more = home.menuButton("ellipsis-vertical", "Timeline menu");
+    const menu = el("div", "dashboard-home-card-menu");
+    const words = state.hideSilent ? "Show silent films" : "Hide silent films";
+    const item = button("dashboard-home-card-menu-item", undefined, "silent", () => {
+      const hide = !state.hideSilent;
+      const only = state.years && state.years[1] <= SILENT[3];
+
+      menu.hidePopover?.();
+      // A choice of silent years alone would be left with nothing on the timeline to show it.
+      apply(ctx, hide && only ? { hideSilent: hide, years: null } : { hideSilent: hide });
+    });
+
+    item.append(icon(state.hideSilent ? "eye" : "eye-slash"), el("span", "", words));
+    menu.setAttribute("popover", "auto");
+    menu.appendChild(item);
+    more.popoverTargetElement = menu;
+    home.placeMenu(menu, more);
+    block.classList.add("has-menu");
+    block.append(more, menu);
+  }
+
   // A column for each year, the chosen films filled in; drag across it, or press a decade or an era.
   function yearBlock(ctx) {
     const { el } = parts();
     const block = el("div", "shelf-block is-years");
-    const all = ctx.data.items.map(yearOf).filter(Boolean);
+    const all = visible(ctx.data.items).map(yearOf).filter(Boolean);
 
+    // The menu stays when nothing is left to draw, so the silent films can be shown again.
+    if (SILENT && ctx.data.items.some(film => yearOf(film))) silentMenu(ctx, block);
     if (!all.length) return block;
 
     const first = Math.min(...all);
@@ -409,13 +453,13 @@
   function genreBlock(ctx) {
     const { el } = parts();
     const block = el("div", "shelf-block is-genres");
-    const size = counts(ctx.data.items, "genre");
+    const size = counts(visible(ctx.data.items), "genre");
     const now = counts(matching(ctx.data, "genre"), "genre");
     const names = [...size.keys()].sort((a, b) => (a === OTHER) - (b === OTHER) || size.get(b) - size.get(a) || a.localeCompare(b));
 
-    names.forEach((name, at) => {
+    names.forEach(name => {
       const on = state.genre.includes(name);
-      const node = button(`shelf-genre${at < 3 ? " is-big" : ""}`, undefined, `genre-${name}`,
+      const node = button("shelf-genre", undefined, `genre-${name}`,
         () => apply(ctx, { genre: flip(state.genre, name) }));
 
       node.append(el("span", "", name), el("span", "shelf-number", String(now.get(name) || 0)));
@@ -461,20 +505,38 @@
     return node;
   }
 
-  // Directors, cast, shelves and playlists: a page of portraits at a time, with a box to find a name.
+  let finder = null;
+  let refill = () => {};
+
+  function nameSearch() {
+    finder = finder || window.createDashboardCardSearch({
+      label: config.findLabel,
+      onInput: text => {
+        view.find = String(text).slice(0, 80);
+        view.page = 0;
+        refill();
+      }
+    });
+
+    return finder;
+  }
+
+  // Directors, cast and the like: a page of portraits at a time, with the card's search for a name.
   function peopleBlock(ctx) {
     const { el, loop, paged, coverRows } = parts();
     const block = el("div", "shelf-block is-people");
-    const groups = PEOPLE.filter(([key]) => ctx.data.items.some(film => values(film, key).length));
+    const films = visible(ctx.data.items);
+    const groups = PEOPLE.filter(([key]) => films.some(film => values(film, key).length));
 
     if (!groups.length) return block;
     if (!groups.some(([key]) => key === view.group)) view.group = groups[0][0];
 
     const group = view.group;
-    const head = el("div", "shelf-groups");
-    const field = el("input", "shelf-find");
+    const head = el("div", "dashboard-home-nowplaying-head");
+    // The tabs stand where a card's title does, so the open search takes their place.
+    const tabRow = el("div", "shelf-groups dashboard-home-nowplaying-brand");
     const slot = el("div", "shelf-faces-slot");
-    const size = counts(ctx.data.items, group);
+    const size = counts(films, group);
     const now = counts(matching(ctx.data, group), group);
     const per = window.matchMedia?.("(max-width: 63.999rem)").matches ? NARROW_PER : PER;
 
@@ -487,7 +549,7 @@
       });
 
       toggle(node, key === group);
-      head.appendChild(node);
+      tabRow.appendChild(node);
     });
 
     const fill = () => {
@@ -517,17 +579,9 @@
       }));
     };
 
-    field.type = "search";
-    field.value = view.find;
-    field.placeholder = "Find a name";
-    field.dataset.key = "find-field";
-    field.setAttribute("aria-label", "Find a name");
-    field.addEventListener("input", () => {
-      view.find = String(field.value).slice(0, 80);
-      view.page = 0;
-      fill();
-    });
-    head.appendChild(field);
+    head.appendChild(tabRow);
+    refill = fill;
+    nameSearch().attach(head);
     fill();
     block.append(head, slot);
 
@@ -557,6 +611,7 @@
 
   return {
     matching,
+    visible,
     bar,
     panel,
     note,
@@ -565,6 +620,7 @@
     // A new visit starts with the panel and the search closed; the choices are kept.
     reset() {
       Object.assign(view, { open: false, searching: false, page: 0, find: "" });
+      finder = null;
       state.search = "";
       forget();
     }

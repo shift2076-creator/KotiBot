@@ -65,6 +65,8 @@
   let spot = null;
   let timer = 0;
   let heroBox = null;
+  // The last hero drawn: it holds its height under the filter panel.
+  let sizer = null;
   let rowSlot = null;
   let bars = [];
   let glassBox = null;
@@ -76,6 +78,7 @@
 
   const filters = () => (filtering = filtering || window.createDashboardShelfFilters(config.filters));
   const matching = () => filters().matching(data);
+  const watching = () => filters().visible(data.watching);
   const isOpen = () => document.body.dataset.shelfPage === config.name;
   // The address keeps the page open across a refresh; the path and query are left as they are.
   const HASH = `#${config.name}`;
@@ -278,7 +281,7 @@
 
     // While the filters are open they stand where the hero was; the covers below show what passes them.
     if (filters().isOpen()) {
-      heroBox.replaceChildren(filters().panel(context()));
+      heroBox.replaceChildren(...[sizer, filters().panel(context())].filter(Boolean));
       placeGlass();
       return;
     }
@@ -295,10 +298,11 @@
 
       detail(spot.list[loop(spot.at + 1, spot.list.length)]);
       shown = config.hero(film, reload);
-    } else if (data.watching.length) {
-      film = data.watching[index];
-      shown = paged(config.hero(data.watching[index], reload), data.watching.length, ["Previous title", "Next title"], delta => {
-        index = loop(index + delta, data.watching.length);
+    } else if (watching().length) {
+      index = loop(index, watching().length);
+      film = watching()[index];
+      shown = paged(config.hero(film, reload), watching().length, ["Previous title", "Next title"], delta => {
+        index = loop(index + delta, watching().length);
         fillHero();
       });
     }
@@ -307,6 +311,9 @@
     if (!film || film.loaded !== false) glass(film && config.backdrops(film));
 
     const box = heroBox;
+
+    sizer = shown;
+    shown?.classList.add("shelf-sizer");
 
     fade(box, () => {
       if (shown) box.replaceChildren(shown);
@@ -536,7 +543,7 @@
       per = next;
     }
 
-    index = loop(index, data.watching.length);
+    index = loop(index, watching().length);
 
     const content = [];
 
@@ -629,6 +636,7 @@
       picked = null;
       spot = null;
       filters().reset();
+      sizer = null;
       details.clear();
       ui = frame();
       window.dashboardFadeIn?.(root);
@@ -662,6 +670,7 @@
     picked = null;
     spot = null;
     heroBox = null;
+    sizer = null;
     rowSlot = null;
     bandBox = null;
     barView = null;

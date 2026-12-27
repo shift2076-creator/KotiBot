@@ -229,7 +229,8 @@ test('the panel stands where the hero was, stops the flow, and a picked cover br
   f.press('panel');
   const [heroBox] = findAll(f.sectionTheater, 'shelf-hero');
   assert.equal(findAll(heroBox, 'shelf-panel').length, 1);
-  assert.equal(findAll(heroBox, 'dashboard-home-nowplaying').length, 0);
+  // The last hero stays under the panel, unseen, to hold its height.
+  assert.match(findAll(heroBox, 'dashboard-home-nowplaying')[0].className, /\bshelf-sizer\b/);
   assert.equal(f.ticks.length, 0);
   findAll(f.rows()[0], 'dashboard-home-library-cover')[1].listeners.click({ preventDefault() {} });
   assert.equal(findAll(f.sectionTheater, 'shelf-panel').length, 0);
@@ -266,6 +267,36 @@ test('an era or a decade narrows the years, and pressing it again lets them all 
   assert.equal(f.titles().length, 5);
 });
 
+test('the timeline menu hides silent films from everything but a typed search, and remembers it', async () => {
+  const store = {};
+  const search = { available: true, items: [film(1, 'Nosferatu', 1922, ['Horror'])] };
+  const f = fixture({ shelf: available(), movies: library(FILMS), store, search });
+  await f.open();
+  f.choose('era-Silent');
+  f.press('silent');
+  // The silent choice goes with its button, and the films with it: list, genre tiles and count.
+  assert.equal(f.keyed('era-Silent'), null);
+  assert.equal(f.keyed('decade-1920'), null);
+  // The timeline starts at the first film left: 1938.
+  assert.equal(findAll(f.sectionTheater, 'shelf-year').length, 1);
+  assert.deepEqual(f.titles(), ['Mystery Reel · 1938', 'Undated']);
+  assert.equal(f.keyed('genre-Horror'), null);
+  assert.equal(JSON.parse(store['kotibot.theater.filters']).hideSilent, true);
+  f.choose('era-Golden Age');
+  f.press('clear');
+  assert.equal(f.keyed('era-Silent'), null);
+  f.press('search');
+  const field = f.keyed('search-field');
+  field.value = 'nosferatu';
+  field.listeners.input();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(f.titles(), ['Nosferatu · 1922']);
+  f.press('search');
+  f.choose('silent');
+  assert.ok(f.keyed('era-Silent'));
+  assert.equal(f.titles().length, 5);
+});
+
 test('groups and switches narrow each other, and a choice that would leave nothing is faded', async () => {
   const movies = library([
     { ...film(1, 'Old Drama', 1925, ['Drama']), directors: ['Al Gordon'], unwatched: true },
@@ -283,8 +314,8 @@ test('groups and switches narrow each other, and a choice that would leave nothi
   assert.deepEqual(f.titles(), ['Old Drama · 1925']);
   f.press('director-Al Gordon', 'group-cast', 'cast-Al Gordon');
   assert.deepEqual(f.titles(), ['New Drama · 2015, favorite']);
-  f.press('cast-Al Gordon', 'group-shelf', 'shelf-Heists');
-  assert.deepEqual(f.titles(), ['Old Comedy · 1926']);
+  // Shelves are not offered among the people.
+  assert.equal(f.keyed('group-shelf'), null);
   f.press('clear', 'flag-recent');
   assert.deepEqual(f.titles(), ['New Drama · 2015, favorite']);
 });
@@ -305,7 +336,8 @@ test('the name box finds whole words only', async () => {
   const f = fixture({ shelf: available(), movies });
   await f.open();
   f.choose('group-director');
-  const field = f.keyed('find-field');
+  const [field] = findAll(f.sectionTheater, 'dashboard-home-card-search-input');
+  assert.equal(field.placeholder, 'Search directors, cast...');
   field.value = 'al';
   field.listeners.input();
   assert.ok(f.keyed('director-Al Gordon'));

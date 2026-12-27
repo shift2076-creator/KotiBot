@@ -263,10 +263,22 @@
     }).root;
   }
 
+  // Without the silent films while the Theater page's timeline menu hides them (dashboard-shelf-filters.js). The
+  // card's search still finds them.
+  function shown(list) {
+    try {
+      if (JSON.parse(window.localStorage.getItem("kotibot.theater.filters") || "null")?.hideSilent !== true) return list;
+    } catch (_) {
+      return list;
+    }
+
+    return list.filter(item => !(item.year > 0 && item.year <= 1929));
+  }
+
   // What each of the card's categories holds and how one of its titles is drawn.
   function lists(section) {
     const one = (list, more) => ({
-      items: list, cover, words: item => [item.title, item.year ? String(item.year) : item.subtitle], ...more
+      items: shown(list), cover, words: item => [item.title, item.year ? String(item.year) : item.subtitle], ...more
     });
 
     return {
