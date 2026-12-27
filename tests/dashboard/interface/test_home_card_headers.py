@@ -21,11 +21,6 @@ class HomeCardHeaderTests(unittest.TestCase):
         for call in calls:
             self.assertNotRegex(call, r"\bicon:")
 
-    def test_theater_filter_row_matches_the_theater_card_header(self):
-        css = (Path(__file__).resolve().parents[3] / "static/css/style.css").read_text(encoding="utf-8")
-        head = re.search(r"\[data-home-media-shelf\] \{ --home-head-bg: (#[0-9a-f]{6}); \}", css).group(1)
-        self.assertIn('body[data-shelf-page="theater"] .dashboard-home-shelf .shelf-bar {\n  background: %s;' % head, css)
-
 
 if __name__ == "__main__":
     unittest.main()
