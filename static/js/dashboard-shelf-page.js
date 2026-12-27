@@ -390,7 +390,13 @@
   function placeGlass() {
     const header = document.getElementById("dashboardHeader");
 
-    if (!glassBox || !bandBox?.getBoundingClientRect || !header?.getBoundingClientRect) return;
+    if (!glassBox) return;
+    // The filter panel stands where the hero was, and has no backdrop behind it.
+    if (filters().isOpen()) {
+      glassBox.hidden = true;
+      return;
+    }
+    if (!bandBox?.getBoundingClientRect || !header?.getBoundingClientRect) return;
 
     const scrolled = window.scrollY || 0;
     const top = header.getBoundingClientRect().bottom + scrolled;

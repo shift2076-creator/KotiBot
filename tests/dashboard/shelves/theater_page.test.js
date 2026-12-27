@@ -409,6 +409,20 @@ test('the backdrop is clear behind the hero and hidden when either side is under
   width = 1600;
   resized();
   assert.equal(glass.hidden, true);
+
+  // The filter panel has no backdrop, however much room there is; closing it measures the hero again.
+  width = 1920;
+  resized();
+  f.press('panel');
+  assert.equal(glass.hidden, true);
+  f.press('panel');
+  const [again] = findAll(f.sectionTheater, 'shelf-hero');
+  const [shown] = findAll(again, 'dashboard-home-nowplaying');
+  findAll(f.sectionTheater, 'dashboard-home-recent')[0].getBoundingClientRect = () => ({ top: 555 });
+  again.querySelector = () => shown;
+  shown.children.forEach(node => { node.getBoundingClientRect = () => ({ left: 450, right: 1430, width: 980 }); });
+  resized();
+  assert.equal(glass.hidden, false);
 });
 
 test('an address that is not KotiBot’s backdrop route is never loaded', async () => {
