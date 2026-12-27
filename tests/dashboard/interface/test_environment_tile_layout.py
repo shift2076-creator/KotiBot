@@ -63,7 +63,7 @@ class EnvironmentTileLayout(unittest.TestCase):
     def test_each_room_is_a_house_in_the_band_colour(self):
         room = rule(".dashboard-home-environment-room")
         self.assertIn("flex-direction: column;", room)
-        house = rule(".dashboard-home-environment-room::before")
+        house = rule("\n.dashboard-home-environment-room::before")  # the base rule; dark themes override it
         self.assertIn("background: var(--dashboard-band-bg, var(--dashboard-footer-bg));", house)
         self.assertIn('mask: url("../img/dashboard-icons/koti__footer-house.svg") center / 100% 100% no-repeat;', house)
         self.assertNotIn("border-radius", house)
