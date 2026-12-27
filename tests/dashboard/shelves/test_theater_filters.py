@@ -50,7 +50,11 @@ class TheaterFilterTests(unittest.TestCase):
         self.assertIn("display: none;", rule(".shelf-glass[hidden]"))
         self.assertIn("#000 8%, #000 75%", box)
         strip = rule(".shelf-glass-strip")
-        self.assertIn("justify-content: center;", strip)
+        # Two halves drifting left by one of them, so the loop has no seam; still for reduced motion.
+        self.assertIn("inline-size: max-content;", strip)
+        self.assertIn("animation: shelf-drift", strip)
+        self.assertIn("to { transform: translateX(-50%); }", CSS)
+        self.assertIn("animation-play-state: paused;", CSS)
         self.assertIn("filter: brightness(.75);", strip)
         self.assertIn("opacity: .85;", rule(".shelf-glass-strip.is-on"))
 

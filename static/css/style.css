@@ -244,9 +244,11 @@ body[data-shelf-page]::before {
 
 .shelf-glass-strip {
   position: absolute;
-  inset: 0;
+  inset-block: 0;
+  inset-inline-start: 0;
   display: flex;
-  justify-content: center;
+  inline-size: max-content;
+  animation: shelf-drift 900s linear infinite;
   mix-blend-mode: luminosity;
   filter: brightness(.75);
   opacity: 0;
@@ -265,6 +267,11 @@ body[data-shelf-page]::before {
   object-fit: cover;
 }
 
+/* The script sets how long one pass takes and where along it the strip starts. */
+@keyframes shelf-drift {
+  to { transform: translateX(-50%); }
+}
+
 /* A light page keeps its dark text readable: the picture is not dimmed, and is fainter. */
 :root[data-theme="light"] .shelf-glass-strip {
   filter: none;
@@ -276,6 +283,7 @@ body[data-shelf-page]::before {
 
 @media (prefers-reduced-motion: reduce) {
   .shelf-glass-strip {
+    animation-play-state: paused;
     transition: none;
   }
 }

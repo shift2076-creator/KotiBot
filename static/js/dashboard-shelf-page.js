@@ -11,6 +11,8 @@
   const FADE_MS = 350;
   // Enough copies of a 16:9 picture to cross a very wide screen; odd, so one sits in the middle.
   const TILES = 9;
+  // The backdrop's drift, in CSS pixels a second.
+  const DRIFT = 6;
   // The backdrop shows only with this much room, in rem, on each side of the hero's text and cover.
   const SIDE_ROOM = 18;
   // Every library page made here, by name, so that opening any other page can close them.
@@ -253,8 +255,8 @@
     }, animate);
   }
 
-  // The film's backdrops run side by side between the page header and the media panel, the first in the middle and
-  // the rest in turn (1 2 3, 1 2 3), tinted to the page colour and faded into it (style.css .shelf-glass).
+  // The film's backdrops run side by side between the page header and the media panel, in turn (1 2 3, 1 2 3),
+  // drifting left, tinted to the page colour and faded into it (style.css .shelf-glass).
   function glass(urls) {
     const list = (Array.isArray(urls) ? urls : []).filter(url => config.backdrop.test(url));
     const key = list.join(" ");
@@ -272,7 +274,10 @@
 
     const box = glassBox;
     const strip = parts().el("div", "shelf-glass-strip");
-    let waiting = TILES;
+    // Two identical halves, each wider than the screen and a whole number of turns through the pictures, so the
+    // drift comes back to where it started without a seam.
+    const half = Math.ceil(TILES / list.length) * list.length;
+    let waiting = half * 2;
     let loaded = 0;
 
     // The new strip fades in over the old once all its pictures are in.
@@ -283,6 +288,7 @@
       if (waiting > 0) return;
       if (!loaded) return clearGlass();
 
+      drift(strip, half);
       void strip.offsetWidth;
       strip.classList.add("is-on");
 
@@ -291,9 +297,8 @@
       if (typeof setTimeout === "function") setTimeout(() => older.forEach(other => other.remove()), FADE_MS);
     };
 
-    for (let n = 0; n < TILES; n += 1) {
+    for (let n = 0; n < half * 2; n += 1) {
       const img = parts().el("img");
-      const at = n - (TILES - 1) / 2;
 
       img.alt = "";
       img.addEventListener("load", () => {
@@ -304,12 +309,21 @@
         img.remove();
         settle();
       });
-      img.src = list[((at % list.length) + list.length) % list.length];
+      img.src = list[n % list.length];
       strip.appendChild(img);
     }
 
     box.appendChild(strip);
     placeGlass();
+  }
+
+  // Sets the strip drifting left, very slowly, from a random place along it (style.css .shelf-glass-strip).
+  function drift(strip, half) {
+    const wide = strip.getBoundingClientRect?.().width / 2;
+    const seconds = Math.round(wide > 0 ? wide / DRIFT : half * 100);
+
+    strip.style.animationDuration = `${seconds}s`;
+    strip.style.animationDelay = `-${Math.round(Math.random() * seconds)}s`;
   }
 
   // The strip's box runs from the foot of the page header to the top of the media panel.

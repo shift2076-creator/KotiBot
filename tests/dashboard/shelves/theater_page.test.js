@@ -364,13 +364,20 @@ const backdrop = n => `/api/shelves/jellyfin/backdrop/${id('1')}?tag=t${n}&index
 // A continue-watching title is the hero when there is no film list, and carries its backdrops.
 const watching = backdrops => fixture({ shelf: available([hero({ backdrops })]), movies: library([]) });
 
-test('a film’s backdrops take turns across the page, the first in the middle, and leaving takes them away', async () => {
+test('a film’s backdrops take turns across the page, drift from a random spot, and leave with it', async () => {
   const urls = [backdrop(0), backdrop(1), backdrop(2)];
   const f = watching(urls);
   await f.open();
   const [strip] = findAll(f.document.body, 'shelf-glass-strip');
-  assert.deepEqual(strip.children.map(img => urls.indexOf(img.src)), [2, 0, 1, 2, 0, 1, 2, 0, 1]);
+  // Two identical halves, so drifting by one of them comes back to the start without a seam.
+  const order = strip.children.map(img => urls.indexOf(img.src));
+  assert.equal(order.length, 18);
+  assert.deepEqual(order.slice(0, 9), [0, 1, 2, 0, 1, 2, 0, 1, 2]);
+  assert.deepEqual(order.slice(9), order.slice(0, 9));
+  vm.runInContext('Math.random = () => 0.5;', f.context);
   [...strip.children].forEach(img => img.listeners.load());
+  assert.equal(strip.style.animationDuration, '900s');
+  assert.equal(strip.style.animationDelay, '-450s');
   assert.match(strip.className, /is-on/);
   f.context.window.hideTheaterPage();
   assert.equal(findAll(f.document.body, 'shelf-glass').length, 0);
