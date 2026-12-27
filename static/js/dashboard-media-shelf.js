@@ -162,7 +162,7 @@
       if (typeof window.showTheaterPage === "function") window.showTheaterPage();
     });
     search = search || window.createDashboardShelfSearch({
-      label: "Search films and shows", hint: "Type a title", url: "/api/shelves/jellyfin/search",
+      label: "Search films and shows", hint: "Type a title, name or genre", url: "/api/shelves/jellyfin/search",
       result: found, redraw: refresh
     });
     window.attachDashboardCardTools("theater", row, search.control);

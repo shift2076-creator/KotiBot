@@ -19,6 +19,7 @@ import os
 import re
 import time
 from threading import Lock
+import unicodedata
 from urllib import error as urlerror
 from urllib import parse as urlparse
 from urllib import request as urlrequest
@@ -40,7 +41,7 @@ TIMEOUT_SECONDS = 6
 ITEM_LIMIT = 12
 # Enough for five rows of covers on a wide card.
 ADDED_LIMIT = 40
-SEARCH_LIMIT = 24
+SEARCH_LIMIT = 200
 QUERY_MAX = 80
 OVERVIEW_MAX_CHARS = 400
 IMAGE_MAX_WIDTH = 320
@@ -57,6 +58,17 @@ TICKS_PER_MINUTE = 600_000_000
 # The Theater page's whole-film list. Read rarely, so kept longer than the card's lists.
 LIBRARY_LIMIT = 600
 LIBRARY_CACHE_SECONDS = 300
+# Films are asked for a page at a time: with their credits, the whole list is too big for one answer.
+LIBRARY_PAGE = 100
+MAX_LIBRARY_PAGE_BYTES = 8 * 1024 * 1024
+# Films and series together: everything the search looks through.
+INDEX_LIMIT = 5000
+INDEX_FIELDS = "ProductionYear,Genres,People,Overview,OriginalTitle,Studios,Tags,Taglines"
+TITLE_KEYS = (
+    "id", "title", "subtitle", "year", "image", "genres", "favorite", "directors", "cast", "runtime_minutes",
+)
+# How many shelves (collections) and playlists the Theater filters read the contents of.
+MEMBERSHIP_LIMIT = 40
 GENRE_LIMIT = 4
 CAST_LIMIT = 5
 DIRECTOR_LIMIT = 2
@@ -163,6 +175,62 @@ def _names(people, kind, limit):
             break
 
     return found
+
+
+def _portraits(raw, names):
+    """{name: picture address} for the credited people Jellyfin has a picture of."""
+    found = {}
+
+    for person in raw.get("People") if isinstance(raw.get("People"), list) else []:
+        if not isinstance(person, dict):
+            continue
+
+        name = _short_text(person.get("Name"), NAME_MAX_CHARS)
+        person_id = clean_item_id(person.get("Id"))
+        tag = str(person.get("PrimaryImageTag") or "")
+
+        if name in names and person_id and _TAG_RE.match(tag):
+            found[name] = f"{IMAGE_ROUTE}{person_id}?" + urlparse.urlencode({"tag": tag})
+
+    return found
+
+
+_APOSTROPHES = re.compile("['\u2019]")
+_WORD_RE = re.compile(r"[^\W_]+")
+
+
+def _plain(value):
+    """Lower case without accents, so "Amelie" finds "Amélie"."""
+    text = unicodedata.normalize("NFKD", str(value or ""))
+
+    return "".join(char for char in text if not unicodedata.combining(char)).casefold()
+
+
+def _search_words(*texts):
+    """The whole words of some texts. "Ocean's" is found by "ocean" and by "oceans"."""
+    found = set()
+
+    for value in texts:
+        text = _plain(value)
+        found.update(_WORD_RE.findall(text))
+        found.update(_WORD_RE.findall(_APOSTROPHES.sub("", text)))
+
+    return found
+
+
+def _query_words(text):
+    return set(_WORD_RE.findall(_APOSTROPHES.sub("", _plain(text))))
+
+
+def _search_texts(raw):
+    """Everything about a title that a search looks through, apart from its name."""
+    listed = lambda key: raw.get(key) if isinstance(raw.get(key), list) else []
+    named = lambda key: [entry.get("Name") for entry in listed(key) if isinstance(entry, dict)]
+
+    return [
+        raw.get("ProductionYear"), raw.get("Overview"), *listed("Genres"), *listed("Tags"),
+        *listed("Taglines"), *named("People"), *named("Studios"),
+    ]
 
 
 _CHANNEL_LABELS = {1: "1.0", 2: "2.0", 6: "5.1", 7: "6.1", 8: "7.1"}
@@ -377,7 +445,6 @@ class JellyfinShelf:
         self._opener = opener or urlrequest.build_opener(_NoRedirect)
         self._state_lock = Lock()
         self._refresh_lock = Lock()
-        self._search_lock = Lock()
         self._token = ""
         self._user_id = ""
         self._cache = None
@@ -534,10 +601,10 @@ class JellyfinShelf:
         mapped = [map_resume_item(item) for item in items]
         return {"available": True, "items": [m for m in mapped if m]}
 
-    def _titles(self, extra, limit, endpoint="/Items", keep=None):
-        """Films and series, newest or best match first, as the card shows them."""
+    def _raw_items(self, extra, limit, endpoint="/Items", max_bytes=MAX_JSON_BYTES):
+        """Jellyfin's own entries for films and series, at most `limit` of them."""
         def path(user_id):
-            return endpoint + "?" + urlparse.urlencode({
+            return endpoint.format(user=user_id) + "?" + urlparse.urlencode({
                 "userId": user_id,
                 "includeItemTypes": "Movie,Series",
                 "recursive": "true",
@@ -547,7 +614,7 @@ class JellyfinShelf:
                 **extra,
             })
 
-        payload, _ = self._authorized_get(path, MAX_JSON_BYTES)
+        payload, _ = self._authorized_get(path, max_bytes)
 
         try:
             items = json.loads(payload.decode("utf-8")).get("Items")
@@ -557,7 +624,72 @@ class JellyfinShelf:
         if not isinstance(items, list):
             raise ShelfUnavailable("unavailable")
 
-        return [m for m in map(map_resume_item, filter(keep, items[:limit])) if m]
+        return items[:limit]
+
+    def _titles(self, extra, limit, endpoint="/Items", keep=None):
+        """Films and series, newest or best match first, as the card shows them."""
+        items = self._raw_items(extra, limit, endpoint)
+
+        return [m for m in map(map_resume_item, filter(keep, items)) if m]
+
+    def _library_entries(self):
+        """Every film's and series' entry, read a page at a time."""
+        entries = []
+
+        for start in range(0, INDEX_LIMIT, LIBRARY_PAGE):
+            page = self._raw_items(
+                {
+                    "sortBy": "SortName",
+                    "sortOrder": "Ascending",
+                    "fields": INDEX_FIELDS,
+                    "startIndex": start,
+                },
+                LIBRARY_PAGE,
+                max_bytes=MAX_LIBRARY_PAGE_BYTES,
+            )
+            entries += page
+
+            if len(page) < LIBRARY_PAGE:
+                break
+
+        return entries
+
+    def _memberships(self, kind, contents, keep=None):
+        """{film id: names of the collections or playlists holding it}. What cannot be read is left out."""
+        held = {}
+
+        try:
+            groups = self._raw_items(
+                {"includeItemTypes": kind, "sortBy": "SortName"}, MEMBERSHIP_LIMIT
+            )
+        except ShelfUnavailable:
+            return held
+
+        for group in filter(keep, groups):
+            if not isinstance(group, dict):
+                continue
+
+            group_id = clean_item_id(group.get("Id"))
+            name = _short_text(group.get("Name"), NAME_MAX_CHARS)
+
+            if not group_id or not name:
+                continue
+
+            endpoint, extra = contents(group_id)
+
+            try:
+                entries = self._raw_items(extra, LIBRARY_LIMIT, endpoint)
+            except ShelfUnavailable:
+                continue
+
+            for entry in entries:
+                film_id = clean_item_id(entry.get("Id")) if isinstance(entry, dict) else ""
+                names = held.setdefault(film_id, [])
+
+                if film_id and name not in names:
+                    names.append(name)
+
+        return held
 
     def _fetch_added(self):
         # If this cannot be read, Continue watching still shows.
@@ -596,44 +728,72 @@ class JellyfinShelf:
             name: self._lists_held.get("shared", name, lambda name=name: self._list_titles(name))
             for name in lists}}
 
-    def movies(self):
-        """Every film as a cover with its year and genres, for the Theater page's rows.
+    def _index(self):
+        """(titles, portraits): every film and series with what it can be searched and filtered by.
 
-        Read when the page opens and kept for a few minutes. If Jellyfin cannot be read the page
-        still shows Continue watching, so a failure is an "unavailable" answer, never an error.
+        Read on first use and kept for a few minutes. Raises ShelfUnavailable; a failure is not kept.
         """
-        if not self.base_url:
-            return {"ok": True, "available": False, "reason": "not_configured", "items": []}
-
         with self._library_lock:
             if self._library is not None and self._clock() - self._library_at < LIBRARY_CACHE_SECONDS:
                 return self._library
 
-            try:
-                titles = self._titles(
-                    {
-                        "includeItemTypes": "Movie",
-                        "sortBy": "SortName",
-                        "sortOrder": "Ascending",
-                        "fields": "ProductionYear,Genres",
-                    },
-                    LIBRARY_LIMIT,
-                )
-            except ShelfUnavailable as exc:
-                return {"ok": True, "available": False, "reason": exc.reason, "items": []}
+            entries = self._library_entries()
+            shelves = self._memberships(
+                "BoxSet", lambda group_id: ("/Items", {"parentId": group_id})
+            )
+            # A music playlist belongs to Jukebox, not here.
+            playlists = self._memberships(
+                "Playlist",
+                lambda group_id: ("/Playlists/%s/Items" % group_id, {}),
+                keep=lambda raw: isinstance(raw, dict) and raw.get("MediaType") != "Audio",
+            )
+            titles = []
+            people = {}
 
-            result = {
-                "ok": True,
-                "available": True,
-                "items": [
-                    {key: title[key] for key in ("id", "title", "year", "image", "genres", "favorite")}
-                    for title in titles
-                ],
-            }
-            self._library = result
+            for raw in entries:
+                mapped = map_resume_item(raw)
+
+                if mapped is None:
+                    continue
+
+                data = raw.get("UserData")
+                title = {key: mapped[key] for key in TITLE_KEYS}
+                title["unwatched"] = not (isinstance(data, dict) and data.get("Played"))
+                title["shelves"] = shelves.get(title["id"], [])
+                title["playlists"] = playlists.get(title["id"], [])
+                people.update(_portraits(raw, title["directors"] + title["cast"]))
+                names = _search_words(mapped["title"], raw.get("OriginalTitle"))
+                words = names | _search_words(*_search_texts(raw), *title["shelves"], *title["playlists"])
+                titles.append((str(raw.get("Type") or ""), title, names, words))
+
+            self._library = (titles, people)
             self._library_at = self._clock()
 
-            return result
+            return self._library
+
+    def movies(self):
+        """Every film with what the Theater page filters by: year, genres, people, shelves and playlists.
+
+        If Jellyfin cannot be read the page still shows Continue watching, so a failure is an
+        "unavailable" answer, never an error.
+        """
+        if not self.base_url:
+            return {"ok": True, "available": False, "reason": "not_configured", "items": []}
+
+        try:
+            titles, people = self._index()
+        except ShelfUnavailable as exc:
+            return {"ok": True, "available": False, "reason": exc.reason, "items": []}
+
+        films = [title for kind, title, _, _ in titles if kind != "Series"][:LIBRARY_LIMIT]
+        credited = {name for film in films for name in film["directors"] + film["cast"]}
+
+        return {
+            "ok": True,
+            "available": True,
+            "items": films,
+            "people": {name: url for name, url in people.items() if name in credited},
+        }
 
     def film(self, item_id):
         """One film with its details, for the Theater page's hero when a cover is picked.
@@ -672,23 +832,28 @@ class JellyfinShelf:
         return {"ok": True, "available": True, "item": mapped}
 
     def search(self, query):
-        """Films and series matching what was typed. Nothing typed is kept or logged."""
+        """Films and series holding every typed word, as a whole word. Nothing typed is kept or logged.
+
+        A word is looked for in the title, year, genres, overview, every credited person, studios,
+        tags, shelves and playlists. Titles that match by name come first.
+        """
         if not self.base_url:
             return {"ok": True, "available": False, "reason": "not_configured"}
 
-        text = " ".join(str(query or "").split())[:QUERY_MAX]
+        wanted = _query_words(" ".join(str(query or "").split())[:QUERY_MAX])
 
-        if not text:
+        if not wanted:
             return {"ok": True, "available": True, "items": []}
 
-        # One search at a time, so searches cannot fill the request threads.
-        with self._search_lock:
-            try:
-                items = self._titles({"searchTerm": text}, SEARCH_LIMIT)
-            except ShelfUnavailable:
-                return {"ok": True, "available": False, "reason": "unavailable"}
+        try:
+            titles, _ = self._index()
+        except ShelfUnavailable:
+            return {"ok": True, "available": False, "reason": "unavailable"}
 
-        return {"ok": True, "available": True, "items": items}
+        hits = [(not wanted <= names, title) for _, title, names, words in titles if wanted <= words]
+        hits.sort(key=lambda hit: hit[0])
+
+        return {"ok": True, "available": True, "items": [title for _, title in hits[:SEARCH_LIMIT]]}
 
     def _note_reason(self, reason):
         # Log only transitions, never details.

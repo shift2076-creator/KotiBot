@@ -372,13 +372,39 @@ class AddedAndSearchTests(ShelfTestCase):
         result = self.shelf().continue_watching()
         self.assertEqual((result["available"], len(result["items"]), result["added"]), (True, 2, []))
 
-    def test_search_sends_the_typed_words_and_returns_titles(self):
+    def test_search_matches_whole_words_only_and_sends_nothing_typed_to_jellyfin(self):
+        self.fake.titles = [
+            {"Id": "a" * 32, "Name": "Sweet Home Alabama", "Type": "Movie", "Overview": "A clownish plan."},
+            {"Id": "b" * 32, "Name": "Heist", "Type": "Series", "ProductionYear": 2001,
+             "People": [{"Name": "Al Gordon", "Type": "Director"}]},
+            {"Id": "c" * 32, "Name": "Amélie's Clown", "Type": "Movie", "Studios": [{"Name": "Gaumont"}],
+             "Tags": ["paris"]},
+        ]
         shelf = self.shelf()
-        self.assertEqual([i["title"] for i in shelf.search("  some   series ")["items"]], ["Some Series"])
-        self.assertEqual(self.fake.count("GET", "searchTerm=some+series"), 1)
-        self.assertEqual(shelf.search("  ")["items"], [])
+        shelf._memberships = lambda *args, **kwargs: {}
+        titles = lambda text: [item["title"] for item in shelf.search(text)["items"]]
+        self.assertEqual(titles("al"), ["Heist"])
+        self.assertEqual(titles("  AL   gordon "), ["Heist"])
+        self.assertEqual(titles("clown"), ["Amélie's Clown"])
+        self.assertEqual(titles("clow"), [])
+        self.assertEqual(titles("amelie paris gaumont"), ["Amélie's Clown"])
+        self.assertEqual(titles("amelies"), ["Amélie's Clown"])
+        self.assertEqual(titles("2001"), ["Heist"])
+        self.assertEqual(titles("  "), [])
+        self.assertEqual(self.fake.count("GET", "searchTerm"), 0)
+
+    def test_a_search_that_cannot_read_jellyfin_is_unavailable(self):
         self.fake.titles = None
-        self.assertFalse(shelf.search("x")["available"])
+        self.assertFalse(self.shelf().search("x")["available"])
+
+    def test_a_title_match_comes_before_a_match_elsewhere(self):
+        self.fake.titles = [
+            {"Id": "a" * 32, "Name": "Alpha", "Type": "Movie", "Overview": "A tide comes in."},
+            {"Id": "b" * 32, "Name": "Tide", "Type": "Movie"},
+        ]
+        shelf = self.shelf()
+        shelf._memberships = lambda *args, **kwargs: {}
+        self.assertEqual([item["title"] for item in shelf.search("tide")["items"]], ["Tide", "Alpha"])
 
 
 class MoviesTests(ShelfTestCase):
@@ -389,28 +415,57 @@ class MoviesTests(ShelfTestCase):
              "Genres": ["Horror", "Fantasy"], "ImageTags": {"Primary": "tagmovie"}, "Overview": "Long text."},
         ]
 
-    def test_lists_films_with_year_and_genres_only(self):
+    def test_lists_films_with_what_the_filters_need_and_no_more(self):
+        self.fake.titles[0]["People"] = [
+            {"Id": SERIES_ID, "Name": "F. W. Murnau", "Type": "Director", "PrimaryImageTag": "face"},
+            {"Name": "Max Schreck", "Type": "Actor"},
+        ]
         result = self.shelf().movies()
         self.assertTrue(result["available"])
         (film,) = result["items"]
-        self.assertEqual(set(film), {"id", "title", "year", "image", "genres", "favorite"})
+        self.assertEqual(set(film), {*shelf_module.TITLE_KEYS, "unwatched", "shelves", "playlists"})
+        self.assertEqual((film["directors"], film["cast"], film["unwatched"]),
+                         (["F. W. Murnau"], ["Max Schreck"], True))
+        self.assertEqual(result["people"], {
+            "F. W. Murnau": "/api/shelves/jellyfin/image/%s?tag=face" % SERIES_ID})
         self.assertEqual((film["title"], film["year"], film["genres"]), ("Nosferatu", 1922, ["Horror", "Fantasy"]))
         self.assertIs(film["favorite"], False)
-        (path,) = [p for m, p in self.fake.requests if p.startswith("/Items?")]
-        self.assertIn("includeItemTypes=Movie&", path)
-        self.assertNotIn("Series", path)
-        self.assertIn("fields=ProductionYear%2CGenres", path)
-        self.assertIn("limit=%d" % shelf_module.LIBRARY_LIMIT, path)
+        (path,) = [p for m, p in self.fake.requests if "startIndex=0" in p]
+        self.assertIn("includeItemTypes=Movie%2CSeries&", path)
+        self.assertIn("fields=ProductionYear%2CGenres%2CPeople%2COverview", path)
+        self.assertIn("limit=%d" % shelf_module.LIBRARY_PAGE, path)
 
     def test_the_list_is_kept_for_five_minutes(self):
         shelf = self.shelf()
         shelf.movies()
         self.clock.now += shelf_module.LIBRARY_CACHE_SECONDS - 1
         shelf.movies()
-        self.assertEqual(self.fake.count("GET", "/Items?"), 1)
+        self.assertEqual(self.fake.count("GET", "startIndex=0"), 1)
         self.clock.now += 2
         shelf.movies()
-        self.assertEqual(self.fake.count("GET", "/Items?"), 2)
+        self.assertEqual(self.fake.count("GET", "startIndex=0"), 2)
+
+    def test_a_long_library_is_read_a_page_at_a_time(self):
+        self.fake.titles = self.fake.titles * shelf_module.LIBRARY_PAGE
+        self.shelf().movies()
+        self.assertEqual(self.fake.count("GET", "startIndex="), shelf_module.INDEX_LIMIT // shelf_module.LIBRARY_PAGE)
+
+    def test_films_carry_the_shelves_and_video_playlists_that_hold_them(self):
+        shelf = self.shelf()
+
+        def raw(extra, limit, endpoint="/Items", max_bytes=0):
+            kind = extra.get("includeItemTypes")
+
+            if kind == "BoxSet":
+                return [{"Id": "a" * 32, "Name": "Heists"}]
+            if kind == "Playlist":
+                return [{"Id": "b" * 32, "Name": "Friday"}, {"Id": "c" * 32, "Name": "Songs", "MediaType": "Audio"}]
+            self.assertNotIn("c" * 32, endpoint)
+            return self.fake.titles
+
+        shelf._raw_items = raw
+        (film,) = shelf.movies()["items"]
+        self.assertEqual((film["shelves"], film["playlists"]), (["Heists"], ["Friday"]))
 
     def test_a_failure_is_unavailable_and_is_not_kept(self):
         self.fake.titles = None
