@@ -21,6 +21,11 @@ class HomeCardHeaderTests(unittest.TestCase):
         for call in calls:
             self.assertNotRegex(call, r"\bicon:")
 
+    def test_theater_progress_fills_take_the_play_button_red(self):
+        css = (Path(__file__).resolve().parents[3] / "static/css/style.css").read_text(encoding="utf-8")
+        self.assertIn('body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .shelf-cover-progress)'
+                      ' > span {\n  background: var(--red-5);', css)
+
 
 if __name__ == "__main__":
     unittest.main()

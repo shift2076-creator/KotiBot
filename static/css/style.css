@@ -7547,6 +7547,11 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   background: var(--primary);
 }
 
+/* Theater's progress fills take its Play button's red (owner, 2026-12-27). */
+body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .shelf-cover-progress) > span {
+  background: var(--red-5);
+}
+
 /* The marks inside a cover. Cover art is any colour, so they are white on their own dark backing in every theme. */
 .dashboard-home-shelf .shelf-cover-badge {
   --icon-size: .75rem;
