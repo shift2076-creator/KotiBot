@@ -39,6 +39,9 @@ class TheaterFilterTests(unittest.TestCase):
         self.assertIn("inset-block-end: calc(100% + var(--inner-space));", flow)
         self.assertIn("overflow: visible;", rule(".dashboard-home-shelf .shelf-row .dashboard-home-library-cover"))
 
+    def test_the_footer_starts_below_the_first_screen(self):
+        self.assertIn("body[data-shelf-page] .app-main {\n    min-block-size: 100dvh;", CSS)
+
     def test_the_backdrop_strip_is_behind_the_page_and_faded_into_it(self):
         box = rule(".shelf-glass")
         self.assertIn("z-index: -1;", box)

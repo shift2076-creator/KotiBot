@@ -7295,6 +7295,14 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   display: none !important;
 }
 
+/* Where the footer follows the page (not a phone's fixed bar), it starts just below the first screen (owner,
+   2026-12-27). */
+@media (min-aspect-ratio: 2/3) {
+  body[data-shelf-page] .app-main {
+    min-block-size: 100dvh;
+  }
+}
+
 .shelf-page {
   padding-block-start: 0;
   color: var(--text);
