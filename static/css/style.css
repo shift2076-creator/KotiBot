@@ -7466,7 +7466,10 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   position: absolute;
   inset-inline: 0;
   inset-block-end: calc(100% + var(--inner-space));
-  block-size: .1875rem;
+  /* The thickness and round tips of every filled line (.dashboard-home-nowplaying-track). */
+  block-size: calc(var(--control-size) * 6 / 44);
+  overflow: hidden;
+  border-radius: var(--control-size);
   background: color-mix(in srgb, var(--text) 16%, transparent);
 }
 
@@ -7478,6 +7481,7 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   display: block;
   block-size: 100%;
   inline-size: 0;
+  border-radius: var(--control-size);
   background: var(--primary);
 }
 
@@ -7505,15 +7509,16 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   position: absolute;
   inset-inline: .375rem;
   inset-block-end: .375rem;
-  block-size: .25rem;
+  block-size: calc(var(--control-size) * 6 / 44);
   overflow: hidden;
-  border-radius: .125rem;
+  border-radius: var(--control-size);
   background: rgb(0 0 0 / .65);
 }
 
 .dashboard-home-shelf .shelf-cover-progress > span {
   display: block;
   block-size: 100%;
+  border-radius: var(--control-size);
   background: var(--primary);
 }
 
