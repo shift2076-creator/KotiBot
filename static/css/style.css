@@ -8059,6 +8059,52 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   }
 }
 
+/* The media box rests one --outer-space off the bottom of the screen (owner, 2026-12-27). The hero's box takes the
+   height that is left, the same for the film and the filters, and the hero sits in the middle of it. */
+.shelf-page:not([hidden]) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  padding-block-end: var(--outer-space);
+}
+
+.shelf-page .dashboard-home {
+  flex: 1 0 auto;
+  min-block-size: 0;
+  padding-block-end: 0;
+}
+
+.shelf-page :is(.dashboard-home-columns, .dashboard-home-shelf, .dashboard-home-shelf > .dashboard-home-block, .dashboard-home-media-section, .dashboard-home-library-body) {
+  flex: 1 0 auto;
+}
+
+.shelf-page .dashboard-home-columns {
+  align-items: stretch;
+}
+
+.shelf-page .dashboard-home-columns > .dashboard-home-shelf {
+  align-self: stretch;
+}
+
+.shelf-page .dashboard-home-shelf .shelf-hero {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* The height to spare goes above, between and below the filter rows. */
+@media (min-width: 80rem) and (min-height: 56rem) {
+  .dashboard-home-shelf .shelf-sizer ~ .shelf-panel {
+    grid-template-rows: auto minmax(0, auto);
+    align-content: space-evenly;
+  }
+
+  .dashboard-home-shelf .shelf-block.is-years {
+    gap: var(--inner-space);
+  }
+}
+
 /* Search results: covers four across, scrolling inside the card. */
 .dashboard-home-library-results {
   display: grid;
