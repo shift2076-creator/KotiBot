@@ -1746,6 +1746,24 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   --cell-width: calc(var(--dashboard-home-cover-height) * 2 / 3);
 }
 
+/* Music page: the same row, with square covers; only the heights differ. */
+.shelf-page .dashboard-home .dashboard-home-library-cover.shelf-album {
+  aspect-ratio: 1;
+}
+
+body[data-shelf-page="jukebox"] .shelf-glass-strip > img {
+  aspect-ratio: 1;
+}
+
+/* On a phone the square cover is as wide as a film poster, so the words beside it keep their room. */
+@media (max-width: 39.999rem) {
+  body[data-shelf-page="jukebox"] .dashboard-home-shelf .dashboard-home-nowplaying-poster.is-square {
+    inline-size: calc(var(--shelf-hero-height) * 2 / 3);
+    block-size: auto;
+    aspect-ratio: 1;
+  }
+}
+
 .dashboard-home {
   --dashboard-home-title-icon: calc(1.9rem * var(--text-scale));
   --dashboard-home-cover-height: calc(9.5rem * var(--text-scale));

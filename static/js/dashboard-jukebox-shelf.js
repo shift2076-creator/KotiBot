@@ -80,9 +80,14 @@
   function head() {
     const { row, brand } = window.dashboardCardHeader({ title: "Jukebox", linked: true });
 
-    link(brand, musicUrl("/music/"));
+    // The title opens KotiBot's own Music page (dashboard-music-page.js); its covers open Navidrome.
+    brand.href = "#jukebox";
     brand.title = "Open Jukebox";
     brand.setAttribute("aria-label", "Open Jukebox");
+    brand.addEventListener("click", event => {
+      event.preventDefault();
+      window.showJukeboxPage?.();
+    });
     search = search || window.createDashboardShelfSearch({
       label: "Search music", hint: "Type an album, song or artist", url: `${API}/search`,
       result: item => tile(item, true), redraw: refresh

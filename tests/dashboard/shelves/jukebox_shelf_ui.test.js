@@ -67,7 +67,7 @@ test('the title row says Jukebox; under it each album or song with its cover, na
   await page.sync();
   assert.equal(page.section.hidden, false);
   assert.equal(text(all(page.section, 'dashboard-home-nowplaying-title')[0]), 'Jukebox');
-  assert.equal(all(page.section, 'dashboard-home-nowplaying-brand')[0].href, 'https://music.kotibot.lan/music/');
+  assert.equal(all(page.section, 'dashboard-home-nowplaying-brand')[0].href, '#jukebox');
   assert.equal(all(page.section, 'dashboard-home-jukebox-item').length, 2);
   assert.deepEqual(all(page.section, 'dashboard-home-jukebox-name').map(text), ['The Nutcracker', 'Maple Leaf Rag']);
   assert.deepEqual(all(page.section, 'dashboard-home-jukebox-by').map(text), ['Tchaikovsky', 'Joplin · Rags']);

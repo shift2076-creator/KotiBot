@@ -952,7 +952,7 @@ const DASHBOARD_ASIDE_SERVICES_TOP = [
 // Media, alphabetical.
 const DASHBOARD_ASIDE_SERVICES_ENTERTAINMENT = [
   { label: "Arcade", icon: "koti-icon-joystick", service: "arcade" },
-  { label: "Jukebox", icon: "koti-fa-itunes-note", service: "jukebox" },
+  { label: "Jukebox", icon: "koti-fa-itunes-note", service: "jukebox", action: "show-jukebox" },
   { label: "Library", icon: "koti-fa-book", service: "library" },
   { label: "Photos", icon: "koti-fa-image", service: "photos" },
   { label: "Theater", icon: "movie", service: "theater", action: "show-theater" }

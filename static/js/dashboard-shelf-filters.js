@@ -114,7 +114,7 @@
     if (state.search.trim() && !search.found) return "Searching\u2026";
     if (state.search.trim() && search.failed) return "Search is unavailable";
 
-    return "No films match";
+    return `No ${config.unit[0]}s match`;
   }
 
   function save() {
