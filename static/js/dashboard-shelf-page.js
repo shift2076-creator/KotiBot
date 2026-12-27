@@ -38,7 +38,12 @@
 
     name.append(icon(iconName), ` ${label}`);
 
-    return line(name, el("span", "shelf-credit-text", names.join(", ")), extra);
+    const list = el("span", "shelf-credit-text");
+
+    // A name is plain words, or a button the page made for it.
+    names.forEach((one, at) => list.append(...(at ? [", ", one] : [one])));
+
+    return line(name, list, extra);
   }
 
   function runtime(minutes) {
@@ -171,12 +176,14 @@
   }
 
   // The hero flows through the films that pass the filters, from a random one each time the page opens.
-  function chooseSpot(random = false) {
+  function chooseSpot(random = false, stay = "") {
     const list = matching();
 
     if (!list.length) return null;
 
-    return { list, at: random ? Math.floor(Math.random() * list.length) : 0 };
+    const at = list.findIndex(film => film.id === stay);
+
+    return { list, at: random ? Math.floor(Math.random() * list.length) : Math.max(0, at) };
   }
 
   function stopFlow() {
@@ -276,6 +283,9 @@
     return details.get(film.id);
   }
 
+  // The hero may name people; each name filters, and the hero stays on the film it was pressed on.
+  const heroFor = film => config.hero(film, reload, (group, name) => filters().person(context(), group, name, film.id));
+
   function fillHero(animate = false) {
     if (!heroBox) return;
 
@@ -292,16 +302,16 @@
 
     if (picked) {
       film = detail(picked);
-      shown = config.hero(film, reload);
+      shown = heroFor(film);
     } else if (spot) {
       film = detail(spot.list[spot.at]);
 
       detail(spot.list[loop(spot.at + 1, spot.list.length)]);
-      shown = config.hero(film, reload);
+      shown = heroFor(film);
     } else if (watching().length) {
       index = loop(index, watching().length);
       film = watching()[index];
-      shown = paged(config.hero(film, reload), watching().length, ["Previous title", "Next title"], delta => {
+      shown = paged(heroFor(film), watching().length, ["Previous title", "Next title"], delta => {
         index = loop(index + delta, watching().length);
         fillHero();
       });
@@ -484,9 +494,9 @@
 
   // A change to any filter sends the hero and the row through the films that pass them all. While something is being
   // typed in the bar, the bar itself stays.
-  function refilter(keepBar) {
+  function refilter(keepBar, stay) {
     picked = null;
-    spot = chooseSpot();
+    spot = chooseSpot(false, stay);
 
     if (!keepBar) return draw();
 

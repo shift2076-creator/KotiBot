@@ -7414,6 +7414,57 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   white-space: nowrap;
 }
 
+/* The names and genres in the hero filter by them. Plain words that cast and lift like links; the padding keeps their
+   shadow from being clipped by the line. */
+.dashboard-home-shelf :is(.shelf-credit-text, .shelf-genre-names):has(.shelf-credit-name) {
+  padding: var(--inner-space);
+  margin: calc(-1 * var(--inner-space));
+}
+
+.dashboard-home-shelf .shelf-credit-name {
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: .25rem;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  vertical-align: baseline;
+  cursor: pointer;
+  filter: var(--link-text-filter);
+  transition: translate .16s ease-out, filter .16s ease-out;
+}
+
+.dashboard-home-shelf .shelf-credit-name.active {
+  background: var(--primary-5);
+  color: #fff;
+}
+
+@media (hover: hover) {
+  .dashboard-home-shelf .shelf-credit-name:hover {
+    background: none;
+    translate: 0 -.125rem;
+    filter: var(--link-lift-text-filter);
+  }
+
+  .dashboard-home-shelf .shelf-credit-name.active:hover {
+    background: var(--primary-5);
+  }
+}
+
+.dashboard-home-shelf .shelf-credit-name:focus-visible {
+  translate: 0 -.125rem;
+  filter: var(--link-lift-text-filter);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-home-shelf .shelf-credit-name {
+    transition: none;
+  }
+}
+
 .dashboard-home-shelf .shelf-credit-text + .dashboard-home-nowplaying-track {
   flex: 0 0 7rem;
   inline-size: 7rem;

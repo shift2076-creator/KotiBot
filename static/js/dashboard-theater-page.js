@@ -22,7 +22,7 @@
   // The film being watched: title and year, genres, the overview, rating and score and how it looks and sounds, who made
   // it, who is in it, how long it runs and how far along they are, and the buttons; its cover sits on the right.
   // Every line keeps its place whether or not it has anything to say, so the hero never moves from film to film.
-  function hero(item, reload) {
+  function hero(item, reload, person) {
     const { group, line, credit, runtime } = window.dashboardShelfLines;
     const { el, icon, control, poster, detailsUrl, postReset, percentOf } = parts();
     const href = detailsUrl(item.id);
@@ -76,8 +76,8 @@
     const people = group();
 
     people.append(
-      credit("clapperboard", "Director", item.directors || []),
-      credit("user-group", "Cast", item.cast || []),
+      credit("clapperboard", "Director", (item.directors || []).map(name => person("director", name))),
+      credit("user-group", "Cast", (item.cast || []).map(name => person("cast", name))),
       credit("clock", "Runtime", length ? [length] : [], track)
     );
     body.push(people);
@@ -117,7 +117,11 @@
     }
 
     // The genres sit tight under the name, as one group with it.
-    const genres = line(el("span", "dashboard-home-nowplaying-year", (item.genres || []).slice(0, 4).join(", ")));
+    const kinds = el("span", "dashboard-home-nowplaying-year shelf-genre-names");
+
+    (item.genres || []).slice(0, 4).forEach((name, at) => kinds.append(...(at ? [", "] : []), person("genre", name)));
+
+    const genres = line(kinds);
     const { root, name } = window.dashboardNowPlaying({
       art: poster(item), title: item.title, after: item.year || item.subtitle ? String(item.year || item.subtitle) : "",
       body, controls: ready && started ? [resume, restart, remove] : [resume],

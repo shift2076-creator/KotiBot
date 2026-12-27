@@ -202,11 +202,11 @@
 
   const flip = (list, name) => (list.includes(name) ? list.filter(other => other !== name) : [...list, name]);
 
-  function apply(ctx, change, keepBar) {
+  function apply(ctx, change, keepBar, stay) {
     Object.assign(state, change);
     save();
     view.page = 0;
-    ctx.changed(keepBar);
+    ctx.changed(keepBar, stay);
   }
 
   const yearsLabel = ([from, to]) => {
@@ -528,6 +528,17 @@
     return node;
   }
 
+  // A name in the hero: the same choice as its portrait in the panel.
+  function person(ctx, group, name, stay) {
+    const node = button("shelf-credit-name", name, `credit-${group}-${name}`,
+      () => apply(ctx, { [group]: flip(state[group], name) }, false, stay));
+
+    toggle(node, state[group].includes(name));
+    node.title = state[group].includes(name) ? `Stop filtering by ${name}` : `Filter by ${name}`;
+
+    return node;
+  }
+
   let finder = null;
   let refill = () => {};
 
@@ -637,6 +648,7 @@
     visible,
     bar,
     panel,
+    person,
     note,
     isOpen: () => view.open,
     close() { view.open = false; },

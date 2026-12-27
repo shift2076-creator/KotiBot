@@ -708,3 +708,26 @@ test('the timeline marks where each decade starts, and keeps the marks while a r
   f.press(findAll(f.sectionTheater, 'shelf-era')[0].dataset.key);
   assert.deepEqual(marked(), starts);
 });
+
+test('a director, cast name or genre in the hero filters by it, stays on that film, and lets go again', async () => {
+  const films = [
+    { ...film(1, 'Alien', 1979, ['Horror']), directors: ['Ridley Scott'], cast: ['Sigourney Weaver'] },
+    { ...film(2, 'Aliens', 1986, ['Action']), directors: ['James Cameron'], cast: ['Sigourney Weaver'] },
+    { ...film(3, 'Heat', 1995, ['Crime']), directors: ['Michael Mann'], cast: ['Al Pacino'] },
+  ];
+  const f = fixture({ shelf: available([]), movies: library(films) });
+  await f.open();
+  await new Promise(resolve => setImmediate(resolve));
+  const hero = () => text(findAll(f.sectionTheater, 'shelf-hero')[0]);
+  f.press('credit-director-Ridley Scott');
+  assert.deepEqual(f.titles(), ['Alien · 1979']);
+  assert.match(f.keyed('chip-Ridley Scott').attrs['aria-label'], /Remove Ridley Scott/);
+  assert.equal(f.keyed('credit-director-Ridley Scott').attrs['aria-pressed'], 'true');
+  f.press('credit-director-Ridley Scott');
+  assert.equal(f.keyed('chip-Ridley Scott'), null);
+  assert.equal(f.titles().length, 3);
+  assert.match(hero(), /Alien/);
+  f.press('credit-genre-Horror');
+  assert.deepEqual(f.titles(), ['Alien · 1979']);
+  assert.ok(f.keyed('chip-Horror'));
+});
