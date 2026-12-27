@@ -122,8 +122,9 @@
       color-mix(in srgb, var(--background-top) 88%, var(--text) 6%),
       color-mix(in srgb, var(--background-bottom) 90%, var(--text) 4%)
     );
-  /* Halo (owner, 2026-12-27): a neutral arc from the top centre, no border. --hover-halo is set per theme base. */
-  --tapo-card-menu-hover-bg: radial-gradient(75% 130% at 50% 0%, var(--hover-halo), transparent) border-box;
+  /* Halo (owner, 2026-12-27): the header Settings button's hover everywhere, a neutral arc over that button's base,
+     no border, with its drop shadow (--link-lift-text-filter). --hover-halo is set per theme base. */
+  --tapo-card-menu-hover-bg: radial-gradient(75% 130% at 50% 0%, var(--hover-halo), transparent) border-box, var(--btn-hover-bg);
   --tapo-card-menu-border: color-mix(in srgb, var(--border) 78%, var(--text) 12%);
   --tapo-card-menu-hover-border: transparent;
   --tapo-card-menu-color: var(--text);
@@ -4074,7 +4075,17 @@ a.dashboard-home-media-link:focus-visible {
   border: 1px solid var(--tapo-card-menu-hover-border);
   border-radius: var(--inner-radius);
   box-shadow: var(--tapo-card-menu-hover-shadow);
+  filter: var(--link-lift-text-filter);
   outline: none;
+}
+
+/* The page chevrons' halo comes from their own side. */
+.dashboard-home .dashboard-home-pager.dashboard-home-pager.is-previous:is(:hover, :focus-visible) {
+  background: radial-gradient(150% 70% at 0% 50%, var(--hover-halo), transparent) border-box, var(--btn-hover-bg);
+}
+
+.dashboard-home .dashboard-home-pager.dashboard-home-pager.is-next:is(:hover, :focus-visible) {
+  background: radial-gradient(150% 70% at 100% 50%, var(--hover-halo), transparent) border-box, var(--btn-hover-bg);
 }
 
 /* Scenes and Security buttons light up per button on hover and keyboard focus: the circle takes the button's
@@ -5511,6 +5522,7 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row :is
   border-color: var(--tapo-card-menu-hover-border);
   color: var(--tapo-card-menu-hover-color);
   box-shadow: var(--tapo-card-menu-hover-shadow);
+  filter: var(--link-lift-text-filter);
 }
 
 .tapo-power-toggle.unknown .koti-icon,
@@ -5977,6 +5989,7 @@ button:hover,
   border-color: var(--tapo-card-menu-hover-border);
   color: var(--tapo-card-menu-hover-color);
   box-shadow: var(--tapo-card-menu-hover-shadow);
+  filter: var(--link-lift-text-filter);
 }
 
 @media (min-aspect-ratio: 2/3) {
@@ -6033,6 +6046,7 @@ button:hover,
     border-color: var(--tapo-card-menu-hover-border);
     color: var(--tapo-card-menu-hover-color);
     box-shadow: var(--tapo-card-menu-hover-shadow);
+    filter: var(--link-lift-text-filter);
   }
 }
 @media (max-aspect-ratio: 2/3) {
@@ -6244,6 +6258,7 @@ button:hover,
   color: var(--tapo-room-menu-hover-color) !important;
   box-shadow: none !important;
   outline: none;
+  filter: var(--link-lift-text-filter) !important;
 }
 
 :is(#clientCards.room-dashboard, #clientCards .smart-zones) :is(
@@ -8843,6 +8858,7 @@ select.dashboard-home-cards-select.is-off {
 
 .service-card .service-button.service-plain:is(:hover, :focus-visible) {
   background: var(--tapo-card-menu-hover-bg);
+  filter: var(--link-lift-text-filter);
 }
 
 .service-card .service-button.service-open .koti-icon {
@@ -9110,7 +9126,6 @@ a.dashboard-home-nowplaying-brand,
 }
 
 :is(
-  .dashboard-home-docs-tile,
   .aside-link[data-aside="controls"],
   .aside-link[data-aside="monitor"],
   .aside-link[data-aside="sensors"]
@@ -9163,13 +9178,15 @@ html body #clientCards#clientCards .smart-zones .status-area > .tapo-title-power
 @media (hover: hover) {
   html body #clientCards#clientCards .smart-zones .status-area > .tapo-title-power:not(:disabled):hover {
     translate: 0 -.25rem;
-    box-shadow: var(--link-lift-box-shadow) !important;
+    box-shadow: none !important;
+    filter: var(--link-lift-text-filter);
   }
 }
 
 html body #clientCards#clientCards .smart-zones .status-area > .tapo-title-power:focus-visible {
   translate: 0 -.25rem;
-  box-shadow: var(--link-lift-box-shadow) !important;
+  box-shadow: none !important;
+  filter: var(--link-lift-text-filter);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -9306,7 +9323,8 @@ a:where(:not([class])):focus-visible {
   background: var(--tapo-card-menu-hover-bg);
   color: var(--tapo-card-menu-hover-color);
   border-color: var(--tapo-card-menu-hover-border);
-  box-shadow: var(--link-lift-box-shadow);
+  box-shadow: none;
+  filter: var(--link-lift-text-filter);
   outline: none;
 }
 
@@ -9489,6 +9507,7 @@ body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#cl
 
 body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards#clientCards.room-dashboard, #clientCards#clientCards .smart-zones) .status-area > .tapo-title-power:is(:hover, :focus-visible) {
   background: var(--tapo-card-menu-hover-bg) !important;
+  filter: var(--link-lift-text-filter) !important;
 }
 
 body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards#clientCards.room-dashboard, #clientCards#clientCards .smart-zones) .tapo-title-power .koti-icon {
@@ -9556,6 +9575,7 @@ body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#cl
 
 .smart-home-filter-btn:is(:hover, :focus-visible):not([aria-pressed="true"]) .smart-home-filter-circle {
   background: var(--tapo-card-menu-hover-bg);
+  filter: var(--link-lift-text-filter);
 }
 
 /* The unread count on the header bell. */

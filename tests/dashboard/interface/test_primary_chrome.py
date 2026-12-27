@@ -8,7 +8,7 @@ STYLE = (CSS_DIR / "style.css").read_text(encoding="utf-8")
 
 class PrimaryChromeTests(unittest.TestCase):
     def test_hover_look_is_a_neutral_halo_with_no_border(self):
-        self.assertIn("--tapo-card-menu-hover-bg: radial-gradient(75% 130% at 50% 0%, var(--hover-halo), transparent) border-box;", STYLE)
+        self.assertIn("--tapo-card-menu-hover-bg: radial-gradient(75% 130% at 50% 0%, var(--hover-halo), transparent) border-box, var(--btn-hover-bg);", STYLE)
         self.assertIn("--tapo-card-menu-hover-border: transparent;", STYLE)
         for name in ("theme-dark.css", "theme-light.css"):
             text = (CSS_DIR / name).read_text(encoding="utf-8")
