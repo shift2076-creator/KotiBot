@@ -7454,6 +7454,20 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   font-weight: var(--dashboard-bold-weight);
 }
 
+/* The Theater page's filter row takes the Home Theater card's header band, with white on it. */
+body[data-shelf-page="theater"] .dashboard-home-shelf .shelf-bar {
+  background: #563735;
+  color: #fff;
+}
+
+body[data-shelf-page="theater"] .dashboard-home-shelf .shelf-bar .dashboard-activity-filter:not(:hover, :focus-visible) {
+  color: #fff;
+}
+
+body[data-shelf-page="theater"] .dashboard-home-shelf .shelf-bar .card-tool:not(:hover, :focus-visible) {
+  --ui-icon-circle-color: #fff;
+}
+
 .dashboard-home-shelf .shelf-bar .dashboard-activity-filter .koti-icon {
   --icon-size: 1em;
 }
