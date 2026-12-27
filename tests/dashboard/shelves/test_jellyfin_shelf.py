@@ -435,6 +435,12 @@ class MoviesTests(ShelfTestCase):
         self.assertIn("fields=ProductionYear%2CGenres%2CPeople%2COverview", path)
         self.assertIn("limit=%d" % shelf_module.LIBRARY_PAGE, path)
 
+    def test_the_filters_get_every_genre_jellyfin_gives_a_film(self):
+        genres = ["Horror", "Fantasy", "Drama", "Mystery", "Thriller", "Silent"]
+        self.fake.titles[0]["Genres"] = genres
+        (film,) = self.shelf().movies()["items"]
+        self.assertEqual(film["genres"], genres)
+
     def test_the_list_is_kept_for_five_minutes(self):
         shelf = self.shelf()
         shelf.movies()

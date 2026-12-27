@@ -117,7 +117,7 @@
     }
 
     // The genres sit tight under the name, as one group with it.
-    const genres = line(el("span", "dashboard-home-nowplaying-year", (item.genres || []).join(", ")));
+    const genres = line(el("span", "dashboard-home-nowplaying-year", (item.genres || []).slice(0, 4).join(", ")));
     const { root, name } = window.dashboardNowPlaying({
       art: poster(item), title: item.title, after: item.year || item.subtitle ? String(item.year || item.subtitle) : "",
       body, controls: ready && started ? [resume, restart, remove] : [resume],

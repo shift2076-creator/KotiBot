@@ -315,17 +315,23 @@ def sound_badges(streams):
     return _split_badges(streams)[1]
 
 
-def _detail_fields(raw):
-    """Genre, rating, credits and quality for one film, each empty when Jellyfin has none."""
+def _genres(raw):
+    """Every genre Jellyfin gives a film, in its order."""
     genres = [
         _short_text(genre, NAME_MAX_CHARS)
         for genre in (raw.get("Genres") if isinstance(raw.get("Genres"), list) else [])
     ]
+
+    return [genre for genre in genres if genre]
+
+
+def _detail_fields(raw):
+    """Genre, rating, credits and quality for one film, each empty when Jellyfin has none."""
     score = _number(raw.get("CommunityRating"))
     user_data = raw.get("UserData") if isinstance(raw.get("UserData"), dict) else {}
 
     return {
-        "genres": [genre for genre in genres if genre][:GENRE_LIMIT],
+        "genres": _genres(raw)[:GENRE_LIMIT],
         "rating": _short_text(raw.get("OfficialRating"), RATING_MAX_CHARS),
         "score": round(score, 1) if score else None,
         "directors": _names(raw.get("People"), "Director", DIRECTOR_LIMIT),
@@ -759,6 +765,8 @@ class JellyfinShelf:
 
                 data = raw.get("UserData")
                 title = {key: mapped[key] for key in TITLE_KEYS}
+                # The filters count every genre; only the hero's line is cut short.
+                title["genres"] = _genres(raw)
                 title["unwatched"] = not (isinstance(data, dict) and data.get("Played"))
                 title["shelves"] = shelves.get(title["id"], [])
                 title["playlists"] = playlists.get(title["id"], [])
