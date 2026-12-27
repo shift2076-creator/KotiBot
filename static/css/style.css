@@ -7582,6 +7582,26 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   font: inherit;
 }
 
+/* Filter and search hold the bar's two ends; only what is between them scrolls. */
+.dashboard-home-shelf .shelf-strip {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  gap: var(--inner-space);
+  min-inline-size: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.dashboard-home-shelf .shelf-bar > .shelf-search {
+  margin-inline-start: auto;
+}
+
+.dashboard-home-shelf .shelf-bar > .shelf-count ~ :is(.shelf-search, .shelf-seek),
+.dashboard-home-shelf .shelf-bar > .shelf-search ~ .shelf-seek {
+  margin-inline-start: 0;
+}
+
 .dashboard-home-shelf .shelf-sep {
   flex: 0 0 1px;
   align-self: stretch;

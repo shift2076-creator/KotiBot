@@ -151,6 +151,7 @@
 .koti-fa-folder-minus { --koti-icon-url: url("../img/dashboard-icons/fas__folder-minus.svg"); }
 .koti-fa-eye-slash { --koti-icon-url: url("../img/dashboard-icons/fas__eye-slash.svg"); }
 .koti-fa-magnifying-glass { --koti-icon-url: url("../img/dashboard-icons/fas__magnifying-glass.svg"); }
+.koti-fa-filter { --koti-icon-url: url("../img/dashboard-icons/fas__filter.svg"); }
 .koti-fa-film { --koti-icon-url: url("../img/dashboard-icons/fas__film.svg"); }
 .koti-fa-tv { --koti-icon-url: url("../img/dashboard-icons/fas__tv.svg"); }
 .koti-fa-video { --koti-icon-url: url("../img/dashboard-icons/fas__video.svg"); }

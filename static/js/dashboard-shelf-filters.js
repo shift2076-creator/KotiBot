@@ -216,11 +216,12 @@
     return to === 9999 ? `${from} on` : `${from}\u2013${to}`;
   };
 
-  // The bar over the covers: the panel's button, the library search, the three switches, what is chosen, and the count.
+  // The bar over the covers: the Filter button, the three switches, what is chosen, the count unless the page leaves it
+  // off (`hideCount`), and the library search at the far end.
   function bar(ctx) {
     const { el, icon } = parts();
     const box = el("div", "dashboard-activity-filters shelf-bar");
-    const count = el("span", "shelf-count");
+    const count = config.hideCount ? null : el("span", "shelf-count");
     const tool = (name, label, key, on, press) => {
       const node = button("dashboard-activity-filter shelf-tool", undefined, key, press);
 
@@ -232,19 +233,55 @@
       return node;
     };
 
-    box.appendChild(tool("bars-staggered", "Filters", "panel", view.open, () => {
+    const panel = tool("filter", "Filter", "panel", view.open, () => {
       view.open = !view.open;
       ctx.redraw();
-    }));
-    box.appendChild(tool("magnifying-glass", "Search the library", "search", view.searching, () => {
-      view.searching = !view.searching;
-      if (view.searching) ctx.focus("search-field");
-      if (!view.searching && state.search) {
-        forget();
-        apply(ctx, { search: "" });
-      } else ctx.redraw();
-    }));
+    });
 
+    panel.appendChild(el("span", "", "Filter"));
+    box.appendChild(panel);
+
+    // The switches and what is chosen scroll between the two fixed buttons when the bar is narrow.
+    const strip = el("div", "shelf-strip");
+
+    box.appendChild(strip);
+
+    const switches = FLAGS.map(([key, label]) => {
+      const node = button("dashboard-activity-filter shelf-flag", label, `flag-${key}`, () => apply(ctx, { [key]: !state[key] }));
+
+      toggle(node, state[key]);
+      strip.appendChild(node);
+
+      return [key, node];
+    });
+
+    const chips = [];
+
+    if (state.years) chips.push([yearsLabel(state.years), { years: null }]);
+    SETS.forEach(key => state[key].forEach(name => chips.push([name, { [key]: state[key].filter(other => other !== name) }])));
+
+    if (chips.length) strip.appendChild(el("span", "shelf-sep"));
+
+    chips.forEach(([name, change]) => {
+      const node = button("dashboard-activity-filter active shelf-chip", undefined, `chip-${name}`, () => apply(ctx, change));
+
+      node.setAttribute("aria-label", `Remove ${name}`);
+      node.append(el("span", "", name), icon("xmark"));
+      strip.appendChild(node);
+    });
+
+    if (chips.length || state.search) {
+      strip.appendChild(button("dashboard-activity-filter shelf-clear", "Clear", "clear", () => {
+        state = { ...blank(), hideSilent: state.hideSilent };
+        view.searching = false;
+        forget();
+        apply(ctx, {});
+      }));
+    }
+
+    if (count) box.appendChild(count);
+
+    // The library search: every card's corner button, at the far end, its field opening beside it.
     if (view.searching) {
       const field = el("input", "shelf-search");
 
@@ -259,48 +296,30 @@
       box.appendChild(field);
     }
 
-    const switches = FLAGS.map(([key, label]) => {
-      const node = button("dashboard-activity-filter shelf-flag", label, `flag-${key}`, () => apply(ctx, { [key]: !state[key] }));
-
-      toggle(node, state[key]);
-      box.appendChild(node);
-
-      return [key, node];
-    });
-
-    const chips = [];
-
-    if (state.years) chips.push([yearsLabel(state.years), { years: null }]);
-    SETS.forEach(key => state[key].forEach(name => chips.push([name, { [key]: state[key].filter(other => other !== name) }])));
-
-    if (chips.length) box.appendChild(el("span", "shelf-sep"));
-
-    chips.forEach(([name, change]) => {
-      const node = button("dashboard-activity-filter active shelf-chip", undefined, `chip-${name}`, () => apply(ctx, change));
-
-      node.setAttribute("aria-label", `Remove ${name}`);
-      node.append(el("span", "", name), icon("xmark"));
-      box.appendChild(node);
-    });
-
-    if (chips.length || state.search) {
-      box.appendChild(button("dashboard-activity-filter shelf-clear", "Clear", "clear", () => {
-        state = { ...blank(), hideSilent: state.hideSilent };
-        view.searching = false;
+    const seek = button("ui-icon-circle card-tool shelf-seek", undefined, "search", () => {
+      view.searching = !view.searching;
+      if (view.searching) ctx.focus("search-field");
+      if (!view.searching && state.search) {
         forget();
-        apply(ctx, {});
-      }));
-    }
+        apply(ctx, { search: "" });
+      } else ctx.redraw();
+    });
+    const seekName = view.searching ? "Close search" : "Search the library";
 
-    box.appendChild(count);
+    seek.setAttribute("aria-label", seekName);
+    seek.setAttribute("aria-expanded", String(view.searching));
+    seek.title = seekName;
+    seek.appendChild(icon(view.searching ? "xmark" : "magnifying-glass"));
+    box.appendChild(seek);
 
     // A switch that would leave no films is faded and cannot be turned on.
     const update = () => {
-      const total = matching(ctx.data).length;
+      if (count) {
+        const total = matching(ctx.data).length;
+        const unit = config.unit[state.search.trim() ? 1 : 0];
 
-      const unit = config.unit[state.search.trim() ? 1 : 0];
-
-      count.textContent = `${total} ${unit}${total === 1 ? "" : "s"}`;
+        count.textContent = `${total} ${unit}${total === 1 ? "" : "s"}`;
+      }
       switches.forEach(([key, node]) => {
         node.disabled = !state[key] && !matching(ctx.data, "", { ...state, [key]: true }).length;
       });

@@ -213,14 +213,19 @@ test('the watched bar is on the Runtime line only for a film that has been watch
 });
 
 const chips = f => findAll(f.sectionTheater, 'shelf-chip').map(text);
-const count = f => text(findAll(f.sectionTheater, 'shelf-count')[0]);
+const counts = f => findAll(f.sectionTheater, 'shelf-count').length;
 
-test('the bar shows only filters: the panel and search buttons, three switches and the count', async () => {
+test('the bar shows only filters: the panel and search buttons, three switches, with no count', async () => {
   const f = fixture({ shelf: available(), movies: library(FILMS) });
   await f.open();
   assert.deepEqual(findAll(f.sectionTheater, 'dashboard-activity-filter').map(node => node.dataset.key),
-    ['panel', 'search', 'flag-favorites', 'flag-recent', 'flag-unwatched']);
-  assert.equal(count(f), '5 films');
+    ['panel', 'flag-favorites', 'flag-recent', 'flag-unwatched']);
+  assert.equal(text(f.keyed('panel')), 'Filter');
+  // The library search is the card's corner button, at the far end of the bar.
+  const [barBox] = findAll(f.sectionTheater, 'shelf-bar');
+  assert.equal(barBox.children.at(-1).dataset.key, 'search');
+  assert.ok(findAll(barBox, 'card-tool').includes(f.keyed('search')));
+  assert.equal(counts(f), 0);
 });
 
 test('the panel stands where the hero was, stops the flow, and a picked cover brings the hero back', async () => {
@@ -355,7 +360,6 @@ test('search asks KotiBot once for the typed words and lists what it found, seri
   await settle();
   assert.ok(f.calls.includes('/api/shelves/jellyfin/search?q=clown'));
   assert.deepEqual(f.titles(), ['Nosferatu · 1922', 'Clown Town · 2001']);
-  assert.equal(count(f), '2 titles');
   assert.equal(f.keyed('search-field'), field);
   f.press('search');
   assert.equal(f.titles().length, 5);

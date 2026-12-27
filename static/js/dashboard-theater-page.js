@@ -159,6 +159,7 @@
         ["New Hollywood", "New wave", 1960, 1979], ["Modern", "Modern", 1980, 9999]],
       people: [["director", "Directors", "directors"], ["cast", "Cast", "cast"], ["playlist", "Playlists", "playlists"]],
       findLabel: "Search directors, cast...",
+      hideCount: true,
       portraits: { groups: ["director", "cast"], pattern: /^\/api\/shelves\/jellyfin\/image\/[0-9a-f]{32}\?tag=[0-9A-Za-z_-]{1,64}$/ }
     }
   });
