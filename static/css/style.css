@@ -1766,8 +1766,9 @@ body[data-shelf-page="jukebox"] .shelf-glass-strip > img {
 /* On a phone the square cover is as wide as a film poster, so the words beside it keep their room. */
 @media (max-width: 39.999rem) {
   body[data-shelf-page="jukebox"] .dashboard-home-shelf .dashboard-home-nowplaying-poster.is-square {
-    inline-size: calc(var(--shelf-hero-height) * 2 / 3);
+    inline-size: calc(var(--shelf-hero-height, var(--dashboard-home-cover-height)) * 2 / 3);
     block-size: auto;
+    align-self: flex-start;
     aspect-ratio: 1;
   }
 }

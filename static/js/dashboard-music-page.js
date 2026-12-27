@@ -38,29 +38,10 @@
     return node;
   }
 
-  // One line that keeps its place whether or not it has anything to say.
-  function credit(iconName, label, text) {
-    const { el, icon } = parts();
-    const row = el("div", "dashboard-home-nowplaying-line");
-    const name = el("span", "dashboard-home-nowplaying-year");
-
-    name.append(icon(iconName), ` ${label}`);
-    row.append(name, el("span", "shelf-credit-text", text));
-
-    return row;
-  }
-
-  function runtime(minutes) {
-    if (!Number.isFinite(minutes) || minutes < 1) return "";
-
-    return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
-  }
-
   // The album: title and year, genres, its tracks, how it is stored, who it is by, and Play; the cover on the right.
   function hero(item) {
     const { el, control, poster } = parts();
-    const group = () => el("div", "shelf-group");
-    const line = () => el("div", "dashboard-home-nowplaying-line");
+    const { group, line, credit, runtime } = window.dashboardShelfLines;
     const tags = line();
     const capsules = group();
     const credits = group();
@@ -69,9 +50,9 @@
     (item.quality || []).forEach(label => tags.appendChild(el("span", "videos-tag", label)));
     capsules.appendChild(tags);
     credits.append(
-      credit("user-group", "Artist", item.subtitle || ""),
-      credit("music", "Tracks", item.tracks ? String(item.tracks) : ""),
-      credit("clock", "Runtime", runtime(item.runtime_minutes))
+      credit("user-group", "Artist", [item.subtitle].filter(Boolean)),
+      credit("music", "Tracks", item.tracks ? [String(item.tracks)] : []),
+      credit("clock", "Runtime", [runtime(item.runtime_minutes)].filter(Boolean))
     );
 
     const path = String(item.path || "");

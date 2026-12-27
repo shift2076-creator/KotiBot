@@ -19,6 +19,36 @@
   const pages = new Map();
   const parts = () => window.dashboardShelfParts;
 
+  // The hero's detail lines, the same on every library page.
+  const group = () => window.dashboardShelfParts.el("div", "shelf-group");
+
+  function line(...nodes) {
+    const { el } = window.dashboardShelfParts;
+    const row = el("div", "dashboard-home-nowplaying-line");
+
+    nodes.filter(Boolean).forEach(node => row.appendChild(typeof node === "string" ? el("span", "", node) : node));
+
+    return row;
+  }
+
+  // One line that keeps its place whether or not it has anything to say; a long list is cut with an ellipsis.
+  function credit(iconName, label, names, extra) {
+    const { el, icon } = window.dashboardShelfParts;
+    const name = el("span", "dashboard-home-nowplaying-year");
+
+    name.append(icon(iconName), ` ${label}`);
+
+    return line(name, el("span", "shelf-credit-text", names.join(", ")), extra);
+  }
+
+  function runtime(minutes) {
+    if (!Number.isFinite(minutes) || minutes < 1) return "";
+
+    return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
+  }
+
+  window.dashboardShelfLines = { group, line, credit, runtime };
+
   window.hideShelfPages = () => pages.forEach(page => page.hide());
   window.showShelfPage = name => pages.get(name)?.show();
 

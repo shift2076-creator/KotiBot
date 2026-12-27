@@ -19,37 +19,11 @@
     });
   }
 
-  const group = () => parts().el("div", "shelf-group");
-
-  function line(...nodes) {
-    const { el } = parts();
-    const row = el("div", "dashboard-home-nowplaying-line");
-
-    nodes.filter(Boolean).forEach(node => row.appendChild(typeof node === "string" ? el("span", "", node) : node));
-
-    return row;
-  }
-
-  // One line that keeps its place whether or not it has anything to say; a long list is cut with an ellipsis.
-  function credit(iconName, label, names, extra) {
-    const { el, icon } = parts();
-    const name = el("span", "dashboard-home-nowplaying-year");
-
-    name.append(icon(iconName), ` ${label}`);
-
-    return line(name, el("span", "shelf-credit-text", names.join(", ")), extra);
-  }
-
-  function runtime(minutes) {
-    if (!Number.isFinite(minutes) || minutes < 1) return "";
-
-    return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
-  }
-
   // The film being watched: title and year, genres, the overview, rating and score and how it looks and sounds, who made
   // it, who is in it, how long it runs and how far along they are, and the buttons; its cover sits on the right.
   // Every line keeps its place whether or not it has anything to say, so the hero never moves from film to film.
   function hero(item, reload) {
+    const { group, line, credit, runtime } = window.dashboardShelfLines;
     const { el, icon, control, poster, detailsUrl, postReset, percentOf } = parts();
     const href = detailsUrl(item.id);
     const body = [el("p", "dashboard-home-nowplaying-overview", item.overview || "")];
