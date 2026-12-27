@@ -7705,6 +7705,16 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   block-size: 100%;
 }
 
+.dashboard-home-shelf .shelf-year.is-decade::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--inner-space) * -.1);
+  inline-size: 1px;
+  background: color-mix(in srgb, var(--text) 30%, transparent);
+  pointer-events: none;
+}
+
 .dashboard-home-shelf .shelf-year > span {
   position: absolute;
   inset-inline: 0;

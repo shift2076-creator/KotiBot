@@ -399,8 +399,12 @@
       columns.push([year, column]);
     }
 
+    // A line marks where each decade starts; the first column needs none.
     const paint = range => columns.forEach(([year, column]) => {
-      column.className = range && (year < range[0] || year > range[1]) ? "shelf-year is-out" : "shelf-year";
+      const mark = year % 10 === 0 && year > first ? " is-decade" : "";
+      const out = range && (year < range[0] || year > range[1]) ? " is-out" : "";
+
+      column.className = `shelf-year${mark}${out}`;
     });
 
     paint(state.years);

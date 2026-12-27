@@ -695,3 +695,16 @@ test('the line of capsules keeps its height whether or not the film has capsules
   await f.open();
   assert.equal(findAll(f.sectionTheater, 'shelf-tags').length, 1);
 });
+
+test('the timeline marks where each decade starts, and keeps the marks while a range is shown', async () => {
+  const f = fixture({ shelf: available(), movies: library(FILMS) });
+  await f.open();
+  f.press('panel');
+  const marked = () => findAll(f.sectionTheater, 'is-decade').map(node => node.title);
+  const years = findAll(f.sectionTheater, 'shelf-year').map(node => Number(node.title));
+  const starts = years.filter(year => year % 10 === 0 && year > years[0]).map(String);
+  assert.ok(starts.length);
+  assert.deepEqual(marked(), starts);
+  f.press(findAll(f.sectionTheater, 'shelf-era')[0].dataset.key);
+  assert.deepEqual(marked(), starts);
+});
