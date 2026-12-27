@@ -14,7 +14,7 @@
 (function () {
   const TABS = [["years", "Years"], ["genres", "Genres"], ["people", "People"]];
   const OTHER = "Other";
-  const PHONE_PER = 3;
+  const NARROW_PER = 3;
   const PER = 5;
   const SEARCH_MS = 400;
 
@@ -463,7 +463,7 @@
 
   // Directors, cast, shelves and playlists: a page of portraits at a time, with a box to find a name.
   function peopleBlock(ctx) {
-    const { el, loop, paged } = parts();
+    const { el, loop, paged, coverRows } = parts();
     const block = el("div", "shelf-block is-people");
     const groups = PEOPLE.filter(([key]) => ctx.data.items.some(film => values(film, key).length));
 
@@ -476,7 +476,7 @@
     const slot = el("div", "shelf-faces-slot");
     const size = counts(ctx.data.items, group);
     const now = counts(matching(ctx.data, group), group);
-    const per = window.matchMedia?.("(max-width: 47.999rem)").matches ? PHONE_PER : PER;
+    const per = window.matchMedia?.("(max-width: 63.999rem)").matches ? NARROW_PER : PER;
 
     groups.forEach(([key, label]) => {
       const node = button("shelf-group-tab", label, `group-${key}`, () => {
@@ -503,10 +503,13 @@
 
       view.page = loop(view.page, pages);
 
-      const faces = el("div", "shelf-faces");
-
-      names.slice(view.page * per, (view.page + 1) * per).forEach(name => faces.appendChild(face(ctx, group, name, now.get(name) || 0)));
-      if (!names.length) faces.appendChild(el("p", "dashboard-home-nowplaying-overview", "No names match"));
+      // The row template, as for every row of covers: the standard gap, and what is left over goes round the row.
+      const faces = names.length
+        ? coverRows({
+          list: names, page: view.page, per, rows: 1, rowClass: "shelf-faces", itemClass: "shelf-face",
+          tile: name => face(ctx, group, name, now.get(name) || 0)
+        })
+        : el("p", "dashboard-home-nowplaying-overview", "No names match");
 
       slot.replaceChildren(paged(faces, pages, ["Previous names", "Next names"], delta => {
         view.page += delta;

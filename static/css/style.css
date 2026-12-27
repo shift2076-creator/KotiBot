@@ -7683,22 +7683,18 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   margin-inline-start: auto;
 }
 
-/* The names page like a row of covers, with the chevrons inside the block's edges. */
+/* Row template: the portraits are a row of covers, with the card's own inset and chevrons, from edge to edge of
+   the block. */
 .dashboard-home-shelf .shelf-faces-slot {
-  --cover-inset: calc(var(--outer-space) * .5);
   flex: 1;
-}
-
-.dashboard-home-shelf .shelf-faces {
-  display: flex;
-  justify-content: center;
-  gap: var(--inner-space);
-  padding-inline: var(--pager-width, 2rem);
+  margin-inline: calc(-1 * var(--outer-space));
+  padding-inline: var(--cover-inset);
 }
 
 .dashboard-home-shelf .shelf-panel .shelf-face {
   display: flex;
-  flex: 0 1 6rem;
+  flex: 0 0 auto;
+  inline-size: min(6rem, calc((100% - var(--inner-space) * (var(--cover-count, 5) - 1)) / var(--cover-count, 5)));
   flex-direction: column;
   min-inline-size: 0;
   overflow: hidden;

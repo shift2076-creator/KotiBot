@@ -289,6 +289,16 @@ test('groups and switches narrow each other, and a choice that would leave nothi
   assert.deepEqual(f.titles(), ['New Drama · 2015']);
 });
 
+test('the portraits are a row of the row template', async () => {
+  const movies = library([{ ...film(1, 'One', 1990, ['Drama']), directors: ['Al Gordon'] }]);
+  const f = fixture({ shelf: available(), movies });
+  await f.open();
+  f.press('panel');
+  const [row] = findAll(f.sectionTheater, 'shelf-faces');
+  assert.match(row.className, /\bdashboard-home-row\b/);
+  assert.equal(row.children.length, 1);
+});
+
 test('the name box finds whole words only', async () => {
   const movies = library([{ ...film(1, 'One', 1990, ['Drama']), directors: ['Al Gordon'] },
     { ...film(2, 'Two', 1991, ['Drama']), directors: ['Alan Parker'] }]);
