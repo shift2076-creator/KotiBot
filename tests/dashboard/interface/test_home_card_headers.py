@@ -26,6 +26,11 @@ class HomeCardHeaderTests(unittest.TestCase):
         self.assertIn('body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .shelf-cover-progress)'
                       ' > span {\n  background: var(--red-5);', css)
 
+    def test_shelf_filters_are_as_tall_as_the_circle_button(self):
+        css = (Path(__file__).resolve().parents[3] / "static/css/style.css").read_text(encoding="utf-8")
+        rule = re.search(r"\n\.dashboard-home-shelf \.shelf-bar \.dashboard-activity-filter \{\n  /\*[^}]*\}", css).group(0)
+        self.assertIn("min-block-size: var(--control-size);", rule)
+
 
 if __name__ == "__main__":
     unittest.main()

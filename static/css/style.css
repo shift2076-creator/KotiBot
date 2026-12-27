@@ -7501,6 +7501,8 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
 }
 
 .dashboard-home-shelf .shelf-bar .dashboard-activity-filter {
+  /* As tall as the circle button beside them (owner, 2026-12-27), not the Activity page's taller filters. */
+  min-block-size: var(--control-size);
   gap: var(--inner-space);
   font-weight: var(--dashboard-bold-weight);
 }
