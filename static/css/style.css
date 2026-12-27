@@ -9649,6 +9649,16 @@ body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientC
   color: var(--dashboard-crumb-accent);
 }
 
+/* The Theater page's own crumb is red: the red twin of the teal crumb in the colour reference, same shade at 50% chroma
+   (owner, 2026-12-27). */
+body[data-shelf-page="theater"] .dashboard-standard-header .dashboard-home-title > :nth-child(even) {
+  color: #d0817c;
+}
+
+:root[data-theme="light"] body[data-shelf-page="theater"] .dashboard-standard-header .dashboard-home-title > :nth-child(even) {
+  color: #a74a3c;
+}
+
 /* The page's own buttons, then Notifications (Dashboard only) and Settings at the right end. */
 .dashboard-header-nav {
   display: flex;
