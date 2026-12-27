@@ -7449,9 +7449,9 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
 
 /* The flow's progress sits above the cover the hero is showing, one standard gap off its top, in the primary teal.
    It hangs outside the cover, so these covers do not clip and their art carries the corners itself. */
-/* One more --outer-space over the row, so the bar clears the filters: the row template's room above a first row. */
+/* Room over the row for the flow's progress line; the buttons and covers share one background, so no more than that. */
 .dashboard-home-shelf .shelf-row {
-  padding-block-start: var(--outer-space);
+  padding-block-start: calc(var(--inner-space) * .5);
 }
 
 .dashboard-home-shelf .shelf-row .dashboard-home-library-cover {
@@ -7524,6 +7524,7 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
 }
 
 .shelf-page .dashboard-home .dashboard-home-recent {
+  background: var(--dashboard-aside-bg);
   border-radius: var(--outer-radius);
 }
 
