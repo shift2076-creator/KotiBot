@@ -122,14 +122,10 @@
       color-mix(in srgb, var(--background-top) 88%, var(--text) 6%),
       color-mix(in srgb, var(--background-bottom) 90%, var(--text) 4%)
     );
-  --tapo-card-menu-hover-bg:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--background-top) 82%, var(--primary) 10%),
-      color-mix(in srgb, var(--background-bottom) 84%, var(--primary) 8%)
-    );
+  /* Halo (owner, 2026-12-27): a neutral arc from the top centre, no border. --hover-halo is set per theme base. */
+  --tapo-card-menu-hover-bg: radial-gradient(75% 130% at 50% 0%, var(--hover-halo), transparent) border-box;
   --tapo-card-menu-border: color-mix(in srgb, var(--border) 78%, var(--text) 12%);
-  --tapo-card-menu-hover-border: color-mix(in srgb, var(--primary) 36%, var(--border) 64%);
+  --tapo-card-menu-hover-border: transparent;
   --tapo-card-menu-color: var(--text);
   --tapo-card-menu-hover-color: var(--text);
   --tapo-card-menu-shadow: none;

@@ -5,6 +5,7 @@
 :root {
   --watermark-s: 20%;
   --watermark-l: 75%;
+  --hover-halo: rgba(128, 128, 128, .22);
   --background: #eef5f5;
     --background-2: #dbe8e8;
     --background-elevated: #f8fbfb;

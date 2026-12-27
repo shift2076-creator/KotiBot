@@ -7,11 +7,13 @@ STYLE = (CSS_DIR / "style.css").read_text(encoding="utf-8")
 
 
 class PrimaryChromeTests(unittest.TestCase):
-    def test_hover_look_is_tinted_by_the_primary(self):
-        block = re.search(r"--tapo-card-menu-hover-bg:(.*?);\n  --tapo-card-menu-border", STYLE, re.S).group(1)
-        self.assertIn("var(--primary)", block)
-        self.assertNotIn("var(--system)", block)
-        self.assertIn("--tapo-card-menu-hover-border: color-mix(in srgb, var(--primary)", STYLE)
+    def test_hover_look_is_a_neutral_halo_with_no_border(self):
+        self.assertIn("--tapo-card-menu-hover-bg: radial-gradient(75% 130% at 50% 0%, var(--hover-halo), transparent) border-box;", STYLE)
+        self.assertIn("--tapo-card-menu-hover-border: transparent;", STYLE)
+        for name in ("theme-dark.css", "theme-light.css"):
+            text = (CSS_DIR / name).read_text(encoding="utf-8")
+            r, g, b = re.search(r"--hover-halo: rgba\((\d+), (\d+), (\d+), ", text).groups()
+            self.assertEqual({r, g, b}, {r}, name)
 
     def test_active_footer_link_takes_the_primary(self):
         for selector in (".aside-link.active:not(:hover):not(:focus-visible)", ".dashboard-aside .aside-link.active:not(:hover):not(:focus-visible)"):
