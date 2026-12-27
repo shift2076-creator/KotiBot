@@ -48,6 +48,12 @@ class LinkShadowTests(unittest.TestCase):
             self.assertIn("--link-text-filter: drop-shadow(", text, name)
             self.assertIn("--link-box-filter: drop-shadow(", text, name)
 
+    def test_shelf_filter_buttons_cast_and_lift(self):
+        css = (Path(__file__).resolve().parents[3] / "static/css/style.css").read_text(encoding="utf-8")
+        bar = ".dashboard-home-shelf .shelf-bar .dashboard-activity-filter"
+        self.assertIn(bar + " {\n  filter: var(--link-text-filter);", css)
+        self.assertIn(bar + ":focus-visible {\n  translate: 0 -.25rem;\n  filter: var(--link-lift-text-filter);", css)
+
 
 if __name__ == "__main__":
     unittest.main()

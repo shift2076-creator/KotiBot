@@ -7577,6 +7577,38 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   background: var(--primary-5);
 }
 
+/* The filter row's buttons cast, lift and light up like every other button. */
+.dashboard-home-shelf .shelf-bar .dashboard-activity-filter {
+  filter: var(--link-text-filter);
+  transition: translate .16s ease-out, filter .16s ease-out;
+}
+
+@media (hover: hover) {
+  .dashboard-home-shelf .shelf-bar .dashboard-activity-filter:not(:disabled):hover {
+    translate: 0 -.25rem;
+    filter: var(--link-lift-text-filter);
+  }
+
+  .dashboard-home-shelf .shelf-bar .dashboard-activity-filter:not(.active, :disabled):hover {
+    background: var(--tapo-card-menu-hover-bg);
+  }
+}
+
+.dashboard-home-shelf .shelf-bar .dashboard-activity-filter:focus-visible {
+  translate: 0 -.25rem;
+  filter: var(--link-lift-text-filter);
+}
+
+.dashboard-home-shelf .shelf-bar .dashboard-activity-filter:not(.active):focus-visible {
+  background: var(--tapo-card-menu-hover-bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-home-shelf .shelf-bar .dashboard-activity-filter {
+    transition: none;
+  }
+}
+
 /* The chip stays dark on a light theme, so its text turns white there. */
 :root[data-theme="light"] .dashboard-home-shelf .shelf-bar .dashboard-activity-filter.active {
   color: #fff;
@@ -7608,6 +7640,9 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   min-inline-size: 0;
   overflow-x: auto;
   scrollbar-width: none;
+  /* A scrolling strip clips; this keeps room for the buttons' lift and shadow. */
+  padding-block: var(--inner-space);
+  margin-block: calc(-1 * var(--inner-space));
 }
 
 .dashboard-home-shelf .shelf-bar > .shelf-search {
