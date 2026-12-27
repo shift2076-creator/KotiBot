@@ -8093,6 +8093,13 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   justify-content: center;
 }
 
+/* People keep a box of their own behind them (owner, 2026-12-27). */
+.dashboard-home-shelf .shelf-block.is-people {
+  padding: var(--outer-space);
+  background: color-mix(in srgb, var(--dashboard-aside-bg) 88%, transparent);
+  border-radius: var(--outer-radius);
+}
+
 /* The height to spare goes above, between and below the filter rows. */
 @media (min-width: 80rem) and (min-height: 56rem) {
   .dashboard-home-shelf .shelf-sizer ~ .shelf-panel {
