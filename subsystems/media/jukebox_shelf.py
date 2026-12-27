@@ -57,15 +57,13 @@ TIMEOUT_SECONDS = 6
 MAX_BYTES = 2 * 1024 * 1024
 MAX_COVER_BYTES = 2 * 1024 * 1024
 MAX_CACHE_ENTRIES = 64
-COVER_CACHE_ENTRIES = 96
+COVER_CACHE_ENTRIES = 256
 MISS_SECONDS = 5 * 60
 TITLE_MAX = 120
 
 # How many entries the card shows, and how many songs in a row from one album make it an album.
 # Enough for five rows of covers on a wide card.
 SHOWN = 40
-SEARCH_ALBUMS = 16
-SEARCH_SONGS = 8
 QUERY_MAX = 80
 FOUND_ENTRIES = 240
 ALBUM_RUN = 2
@@ -226,28 +224,6 @@ def playlist_items(playlists, shown=SHOWN):
     return items[:shown]
 
 
-def found_items(result, limit=SEARCH_ALBUMS + SEARCH_SONGS):
-    """Albums then songs from a Subsonic search, each opening its album."""
-    result = result if isinstance(result, dict) else {}
-    albums = added_items(result.get("album"), limit)
-    songs = []
-
-    for song in result.get("song") if isinstance(result.get("song"), list) else []:
-        song = song if isinstance(song, dict) else {}
-        album_id = str(song.get("albumId") or "")
-        song_id = str(song.get("id") or "")
-        title = _text(song.get("title"), TITLE_MAX)
-
-        if _ID.fullmatch(album_id) and _ID.fullmatch(song_id) and title:
-            songs.append({
-                "kind": "song", "id": song_id, "title": title,
-                "subtitle": _text(song.get("artist"), TITLE_MAX),
-                "albumId": album_id, "path": _link(album_id), "cover": f"{COVER_ROUTE}{album_id}",
-            })
-
-    return (albums + songs)[:limit]
-
-
 def base_path():
     """The path Navidrome is served under; every call to it starts with this."""
     path = "/" + (os.environ.get(PATH_ENVIRONMENT) or DEFAULT_PATH).strip().strip("/")
@@ -345,26 +321,6 @@ class Navidrome:
         return {"u": session["user"], "t": session["sonic"], "s": session["salt"],
                 "v": SUBSONIC_VERSION, "c": CLIENT_NAME}
 
-    def search(self, session, text):
-        """Albums and songs matching what was typed (Subsonic search3)."""
-        query = urlparse.urlencode({
-            "query": text, "albumCount": SEARCH_ALBUMS, "songCount": SEARCH_SONGS, "artistCount": 0,
-            "f": "json", **self._signed(session)})
-        status, _, body = self._send(f"/rest/search3?{query}")
-
-        if status != 200:
-            raise Unavailable(f"http_{status}")
-
-        try:
-            reply = json.loads(body)["subsonic-response"]
-
-            if reply.get("status") != "ok":
-                raise Unavailable("session")
-
-            return reply.get("searchResult3") or {}
-        except (ValueError, KeyError, TypeError, AttributeError):
-            raise Unavailable("bad_reply") from None
-
     def _subsonic(self, session, call, **params):
         """The body of one Subsonic answer."""
         query = urlparse.urlencode({**params, "f": "json", **self._signed(session)})
@@ -393,8 +349,8 @@ class Navidrome:
         return (self._subsonic(session, "getPlaylists").get("playlists") or {}).get("playlist") or []
 
     def cover(self, session, album_id):
-        """(content type, bytes) of an album's or a playlist's cover."""
-        art = album_id if album_id.startswith("pl-") else f"al-{album_id}"
+        """(content type, bytes) of an album's or a playlist's cover, or an artist's picture."""
+        art = album_id if album_id.startswith(("pl-", "ar-")) else f"al-{album_id}"
         query = urlparse.urlencode({"id": art, "size": 400, **self._signed(session)})
         status, headers, body = self._send(f"/rest/getCoverArt?{query}", max_bytes=MAX_COVER_BYTES)
 
@@ -419,8 +375,7 @@ class JukeboxShelf:
         self._fetching = {}
         self._warming = set()
         self._last_reason = ""
-        self._found = {}
-        self._searching = {}
+        self._shown = {}
         self._listed = {}
         self._lists_held = ShelfLists(clock, CACHE_SECONDS, Unavailable, self._note)
 
@@ -595,55 +550,13 @@ class JukeboxShelf:
             with self._lock:
                 self._warming.discard(key)
 
-    def search(self, email, query):
-        """Albums and songs Navidrome finds for this person. Nothing typed is kept or logged."""
-        account = self.account_for(email)
-
-        if not account:
-            return {"ok": True, "available": False}
-
-        text = _text(query, QUERY_MAX)
-
-        if not text:
-            return {"ok": True, "available": True, "items": []}
-
-        key = self._key(account)
-
+    def allow_covers(self, key, ids):
+        """Covers on the Music page and in its search may be fetched by this person."""
         with self._lock:
-            searching = self._searching.setdefault(key, Lock())
-
-        # One search at a time per person, so they cannot fill the request threads.
-        with searching:
-            items = None
-
-            for attempt in (0, 1):
-                try:
-                    items = found_items(self._web.search(self._session(account, key, fresh=bool(attempt)), text))
-                    break
-                except Unavailable as problem:
-                    with self._lock:
-                        self._sessions.pop(key, None)
-
-                    if problem.reason != "session":
-                        break
-
-        if items is None:
-            return {"ok": True, "available": False, "reason": "unavailable"}
-
-        with self._lock:
-            seen = self._found.setdefault(key, OrderedDict())
-
-            for item in items:
-                seen.pop(item["albumId"], None)
-                seen[item["albumId"]] = True
-
-            while len(seen) > FOUND_ENTRIES:
-                seen.popitem(last=False)
-
-        return {"ok": True, "available": True, "items": items}
+            self._shown[key] = set(ids)
 
     def cover(self, email, album_id):
-        """(bytes, content type) for an album on this person's card or search results, or None."""
+        """(bytes, content type) for an album on this person's card or Music page, or None."""
         account = self.account_for(email)
 
         if not account or not _ID.fullmatch(str(album_id)):
@@ -659,7 +572,7 @@ class JukeboxShelf:
             self.card(email)
 
         with self._lock:
-            allowed = (self._albums.get(key, set()) | set(self._found.get(key, ()))
+            allowed = (self._albums.get(key, set()) | self._shown.get(key, set())
                        | set(self._listed.get(key, ())))
             cached = self._covers.get((key, album_id))
             missed = self._misses.get((key, album_id))
@@ -714,6 +627,11 @@ def register_jukebox_shelf_routes(app, context=None):
     shelf = context.get("shelf") or JukeboxShelf(base_url, path=path)
     app.config["KOTIBOT_JUKEBOX_SHELF"] = shelf
 
+    # Imported here: the library module builds on this one.
+    from subsystems.media.jukebox_library import JukeboxLibrary
+
+    library = JukeboxLibrary(shelf)
+
     def current_email():
         return security.dashboard_session_email() if security else ""
 
@@ -724,12 +642,23 @@ def register_jukebox_shelf_routes(app, context=None):
 
         return response
 
-    @app.route("/api/shelves/jukebox/search", methods=["GET"])
-    def api_jukebox_search():
-        response = jsonify(shelf.search(current_email(), request.args.get("q", "")))
+    def private(payload):
+        response = jsonify(payload)
         response.headers["Cache-Control"] = "no-store"
 
         return response
+
+    @app.route("/api/shelves/jukebox/search", methods=["GET"])
+    def api_jukebox_search():
+        return private(library.search(current_email(), request.args.get("q", "")))
+
+    @app.route("/api/shelves/jukebox/albums", methods=["GET"])
+    def api_jukebox_albums():
+        return private(library.albums(current_email()))
+
+    @app.route("/api/shelves/jukebox/album/<album_id>", methods=["GET"])
+    def api_jukebox_album(album_id):
+        return private(library.album(current_email(), album_id))
 
     @app.route(COVER_ROUTE + "<album_id>", methods=["GET"])
     def api_jukebox_cover(album_id):

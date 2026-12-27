@@ -2,10 +2,12 @@ import importlib.util
 import json
 import unittest
 from pathlib import Path
+from urllib import parse as urlparse
 
 from flask import Flask
 
 from subsystems.media.calibre_shelf import Unavailable
+from subsystems.media.jukebox_library import JukeboxLibrary
 from subsystems.media.jukebox_shelf import (
     JukeboxShelf, Navidrome, recent_items, register_jukebox_shelf_routes)
 
@@ -72,15 +74,6 @@ class FakeWeb:
 
     def albums(self, session):
         return self.new_albums
-
-    def search(self, session, text):
-        self.calls.append(("search", session["user"], text))
-
-        if self.fail in ("network", "http_500"):
-            raise Unavailable(self.fail)
-
-        return {"album": [{"id": "alZ", "name": "Zed", "artist": "Q"}],
-                "song": [{"id": "s9", "albumId": "alY", "title": "Why", "artist": "Q"}, {"title": "no ids"}]}
 
     def sign_in(self, account):
         self.calls.append(("sign_in", account[0]))
@@ -260,25 +253,97 @@ class ShelfTests(unittest.TestCase):
         self.assertIn("kotibot_jukebox_bootstrap", app.extensions)
 
 
-class SearchTests(unittest.TestCase):
+class FakeLibraryWeb(FakeWeb):
+    """Navidrome's native lists, as the Music page reads them."""
+
+    def __init__(self):
+        super().__init__()
+        self.tables = {
+            "/api/album": [
+                {"id": "alA", "name": "Swan Lake", "albumArtist": "Tchaikovsky", "albumArtistId": "art1", "maxYear": 1877,
+                 "genres": [{"name": "Ballet"}], "starred": True, "playCount": 3, "songCount": 2, "duration": 7300.5,
+                 "createdAt": "2026-01-01T00:00:00Z"},
+                {"id": "alB", "name": "Al Green Live", "albumArtist": "Al Green", "genre": "Soul", "maxYear": 1972,
+                 "createdAt": "2026-02-01T00:00:00Z", "participants": {"artist": [{"id": "art2", "name": "Al Green"}]}},
+                {"id": "alC", "name": "Gone", "missing": True},
+            ],
+            "/api/song": [
+                {"id": "s1", "albumId": "alA", "title": "Scene", "artist": "Kirov", "trackNumber": 2, "suffix": "flac",
+                 "bitRate": 900},
+                {"id": "s2", "albumId": "alA", "title": "Alabama Waltz", "trackNumber": 1, "suffix": "flac",
+                 "bitRate": 1100},
+            ],
+            "/api/playlist": [{"id": "p1", "name": "Sunday"}],
+            "/api/playlist/p1/tracks": [{"mediaFileId": "s1"}],
+        }
+
+    def _send(self, path, *, headers=None, data=None, max_bytes=0):
+        route, _, query = path.partition("?")
+        params = dict(urlparse.parse_qsl(query))
+        self.calls.append(("get", route, params))
+
+        if self.fail == "network":
+            raise Unavailable("network")
+
+        rows = self.tables[route]
+
+        if "album_id" in params:
+            rows = [row for row in rows if row["albumId"] == params["album_id"]]
+
+        rows = rows[int(params["_start"]):int(params["_end"])]
+
+        return 200, {}, json.dumps(rows).encode()
+
+
+class MusicLibraryTests(unittest.TestCase):
     def setUp(self):
-        self.web = FakeWeb()
-        accounts = {"ann@example.com": ("ann", "pw-a"), "bob@example.com": ("bob", "pw-b")}
-        self.shelf = JukeboxShelf("http://nd:4533", accounts=lambda: accounts, web=self.web, clock=lambda: 1000.0)
+        self.web = FakeLibraryWeb()
+        self.now = 1000.0
+        self.shelf = JukeboxShelf("http://nd:4533", accounts=lambda: ACCOUNTS, web=self.web, clock=lambda: self.now)
+        self.library = JukeboxLibrary(self.shelf)
 
-    def test_albums_then_songs_and_only_their_covers_are_allowed(self):
-        self.assertIsNone(self.shelf.cover("ann@example.com", "alZ"))
-        reply = self.shelf.search("ann@example.com", "  q ")
-        self.assertEqual([item["title"] for item in reply["items"]], ["Zed", "Why"])
-        self.assertIn(("search", "ann", "q"), self.web.calls)
-        self.assertEqual(self.shelf.cover("ann@example.com", "alY")[0], b"JPG-ann")
-        self.assertIsNone(self.shelf.cover("bob@example.com", "alY"))
+    def titles(self, query):
+        return [item["title"] for item in self.library.search("ann@example.com", query)["items"]]
 
-    def test_nothing_typed_asks_nothing_and_a_failure_says_so(self):
-        self.assertEqual(self.shelf.search("ann@example.com", " ")["items"], [])
-        self.assertEqual(self.web.calls, [])
+    def test_every_album_comes_with_what_the_filters_need(self):
+        reply = self.library.albums("ann@example.com")
+        swan = reply["items"][0]
+        self.assertEqual((swan["id"], swan["year"], swan["genres"], swan["runtime_minutes"]), ("alA", 1877, ["Ballet"], 121))
+        self.assertEqual((swan["favorite"], swan["unwatched"], swan["playlists"]), (True, False, ["Sunday"]))
+        self.assertEqual([item["id"] for item in reply["added"]], ["alB", "alA"])
+        self.assertEqual(len(reply["items"]), 2)
+        self.assertEqual(reply["people"]["Al Green"], "/api/shelves/jukebox/cover/ar-art2")
+
+    def test_search_takes_whole_words_from_titles_songs_and_the_rest(self):
+        self.assertEqual(self.titles("al"), ["Al Green Live"])
+        self.assertEqual(self.titles("alabama"), ["Swan Lake"])
+        self.assertEqual(self.titles("alab"), [])
+        self.assertEqual(self.titles("kirov ballet 1877 sunday"), ["Swan Lake"])
+        self.assertEqual(self.titles("  "), [])
+
+    def test_the_library_is_read_once_and_again_after_a_while(self):
+        self.titles("swan")
+        self.titles("green")
+        self.assertEqual([c[1] for c in self.web.calls if c[0] == "get"].count("/api/album"), 1)
+        self.now += 301
+        self.titles("swan")
+        self.assertEqual([c[1] for c in self.web.calls if c[0] == "get"].count("/api/album"), 2)
+
+    def test_one_album_lists_its_tracks_in_order_and_how_they_are_stored(self):
+        item = self.library.album("ann@example.com", "alA")["item"]
+        self.assertEqual(item["overview"], "1. Alabama Waltz \u00b7 2. Scene")
+        self.assertEqual(item["quality"], ["FLAC", "1000 kbps"])
+        self.assertEqual(item["path"], "/music/app/#/album/alA/show")
+        self.assertFalse(self.library.album("ann@example.com", "nope")["available"])
+
+    def test_only_this_persons_covers_are_allowed_and_failures_say_so(self):
+        self.assertFalse(self.library.albums("eve@example.com")["available"])
+        self.library.albums("ann@example.com")
+        self.assertIsNotNone(self.shelf.cover("ann@example.com", "alB"))
+        self.assertIsNone(self.shelf.cover("bob@example.com", "alB"))
         self.web.fail = "network"
-        self.assertEqual(self.shelf.search("ann@example.com", "q")["reason"], "unavailable")
+        self.now += 301
+        self.assertEqual(self.library.search("ann@example.com", "swan")["reason"], "unavailable")
 
 
 class NavidromeTests(unittest.TestCase):
