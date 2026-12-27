@@ -24,7 +24,7 @@ class HomePolish(unittest.TestCase):
             (".dashboard-home-arm-section", "#563735"),
             ("[data-home-jukebox-shelf]", "#58413a"),
             ("[data-home-arcade-shelf]", "#3e3a4c"),
-            (":is(.dashboard-home-environment-section, [data-home-docs-shelf], [data-home-photos-shelf])", "#454f4f"),
+            (":is(.dashboard-home-environment-section, [data-home-docs-shelf], [data-home-photos-shelf])", "var(--muted-teal)"),
             ("[data-home-library-shelf]", "#414f40"),
             ("[data-home-media-shelf]", "#563735"),
         ):

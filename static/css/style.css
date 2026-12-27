@@ -1965,6 +1965,24 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
 }
 
 /* White toward grey by --cloud-grey (0 to 1), set by the cloud's cover. */
+/* On the dark themes the Weather card's houses and arcs are the muted teal, and its readings and sun and moon dots
+   the page's secondary teal (owner, 2026-12-27). A light theme keeps its pale ones under its dark text. */
+:root:not([data-theme="light"]) .dashboard-home-environment-section .dashboard-home-environment-room::before {
+  background: var(--muted-teal);
+}
+
+:root:not([data-theme="light"]) .dashboard-home-environment-section .dashboard-home-environment-track:not(.is-night) {
+  stroke: var(--muted-teal);
+}
+
+:root:not([data-theme="light"]) .dashboard-home-environment-section .dashboard-home-environment-fill {
+  stroke: var(--gauge-color, var(--secondary));
+}
+
+:root:not([data-theme="light"]) .dashboard-home-environment-section :is(.dashboard-home-environment-sun-dot, .dashboard-home-environment-night-dot, .dashboard-home-environment-moon-dot) {
+  fill: var(--secondary);
+}
+
 .dashboard-home-environment-puffs {
   fill: color-mix(in srgb, #EBF1F5, #7e828c calc(var(--cloud-grey, 0) * 100%));
 }
@@ -3875,11 +3893,15 @@ a.dashboard-home-media-link:focus-visible {
   color: #fff;
 }
 
+/* The muted teal: the average lightness and colour strength (OKLCH) of the red, orange, purple, green and yellow
+   header colours below, at the teal hue (owner, 2026-12-27). */
+:root { --muted-teal: #2f4c4b; }
+
 .dashboard-home .dashboard-home-light-section { --home-head-bg: #514d39; }
 .dashboard-home [data-home-jukebox-shelf] { --home-head-bg: #58413a; }
 .dashboard-home .dashboard-home-arm-section { --home-head-bg: #563735; }
 .dashboard-home [data-home-arcade-shelf] { --home-head-bg: #3e3a4c; }
-.dashboard-home :is(.dashboard-home-environment-section, [data-home-docs-shelf], [data-home-photos-shelf]) { --home-head-bg: #454f4f; }
+.dashboard-home :is(.dashboard-home-environment-section, [data-home-docs-shelf], [data-home-photos-shelf]) { --home-head-bg: var(--muted-teal); }
 .dashboard-home [data-home-library-shelf] { --home-head-bg: #414f40; }
 .dashboard-home [data-home-media-shelf] { --home-head-bg: #563735; }
 .dashboard-home [data-home-steam-shelf] { --home-head-bg: #3d414d; }
@@ -7043,8 +7065,8 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
 
   .aside-link:is([data-aside="controls"], [data-aside="jukebox"]) { --aside-tile-bg: #58413a; }
   .aside-link:is([data-aside="monitor"], [data-aside="arcade"]) { --aside-tile-bg: #3e3a4c; }
-  .aside-link:is([data-aside="sensors"], [data-aside="documents"], [data-aside="photos"], [data-aside="smarthome"]) { --aside-tile-bg: #454f4f; }
-  .aside-link[data-aside="wiki"] { --aside-tile-bg: #414848; }
+  .aside-link:is([data-aside="sensors"], [data-aside="documents"], [data-aside="photos"], [data-aside="smarthome"]) { --aside-tile-bg: var(--muted-teal); }
+  .aside-link[data-aside="wiki"] { --aside-tile-bg: var(--muted-teal); }
   .aside-link[data-aside="contacts"] { --aside-tile-bg: #514d39; }
   .aside-link[data-aside="library"] { --aside-tile-bg: #414f40; }
   .aside-link[data-aside="theater"] { --aside-tile-bg: #563735; }
