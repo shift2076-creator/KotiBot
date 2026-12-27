@@ -324,7 +324,7 @@
   function build(section) {
     const list = el("div", "dashboard-home-row-grid dashboard-home-docs-grid");
     // The Documents icon (the one the footer uses), linking to Paperless.
-    const { row: head, brand } = window.dashboardCardHeader({ title: "Documents", icon: "koti-fa-file-lines", linked: true });
+    const { row: head, brand } = window.dashboardCardHeader({ title: "Documents", linked: true });
     brand.href = paperlessUrl("/documents");
     brand.target = "_blank";
     brand.rel = "noopener noreferrer";

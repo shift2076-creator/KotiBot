@@ -110,7 +110,7 @@
   }
 
   function head() {
-    const { row } = window.dashboardCardHeader({ title: "Steam", icon: "koti-fa-steam" });
+    const { row } = window.dashboardCardHeader({ title: "Steam" });
     window.attachDashboardCardTools?.("steam", row, null);
 
     return row;

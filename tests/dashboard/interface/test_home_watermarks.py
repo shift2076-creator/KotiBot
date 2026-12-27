@@ -184,12 +184,12 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
         for source in (library, self.media, self.news, self.envjs):
             self.assertNotIn("dashboard-home-watermark", source)
 
-    def test_title_icon_and_name_are_one_box_and_match_the_weather_icon_size(self):
+    def test_the_title_is_one_bordered_box(self):
         brand = self.css[self.css.index(".dashboard-home .dashboard-home-nowplaying-brand {"):]
         self.assertIn("border: 1px solid transparent;", brand[:brand.index("}")])
         self.assertIn("border-radius: var(--inner-radius);", brand[:brand.index("}")])
         self.assertIn("--dashboard-home-title-icon: calc(1.9rem * var(--text-scale));", self.css)
-        self.assertEqual(self.css.count("var(--dashboard-home-title-icon);"), 6)
+        self.assertEqual(self.css.count("var(--dashboard-home-title-icon);"), 3)
 
     def test_no_card_has_a_title_outside_it(self):
         self.assertNotIn("dashboard-home-block-title", self.render)
@@ -200,7 +200,7 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
     def test_cards_carry_their_title_inside_beside_the_circle(self):
         self.assertIn('title: "Smart Home"',
                       (ROOT / "static/js/dashboard-home-smart.js").read_text(encoding="utf-8"))
-        self.assertIn('window.dashboardCardHeader({ title: "Feed", icon: "koti-fa-rss" })', self.news)
+        self.assertIn('window.dashboardCardHeader({ title: "Feed" })', self.news)
 
     def test_home_hovers_share_the_footer_link_look(self):
         shared = self.css[self.css.index(":is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(\n  .dashboard-home-docs-tile:is(:hover"):]

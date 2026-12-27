@@ -9857,13 +9857,6 @@ a:where(:not([class])):is(:hover, :focus-visible),
   box-shadow: none;
 }
 
-.smart-home-logo {
-  inline-size: var(--dashboard-home-title-icon);
-  block-size: var(--dashboard-home-title-icon);
-  flex: 0 0 var(--dashboard-home-title-icon);
-  background: url("../img/favicons/kotibot-smart-home.svg") center / contain no-repeat;
-}
-
 .smart-home-picks {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -207,17 +207,17 @@ test('the card shows two rows, and three rows of four when narrow', () => {
   assert.match(css, /@container home-docs \(width < 28rem\) \{\s+\.dashboard-home-docs-grid \{\s+--docs-rows: 3;\s+grid-template-columns: repeat\(4, minmax\(0, var\(--docs-tile-width\)\)\);/);
 });
 
-test('the card carries the Documents icon, linking to Paperless', async () => {
+test('the card title is the name alone, linking to Paperless', async () => {
   const { section } = await run([doc('A')]);
   const [brand] = section.children[0].children;
-  const title = brand.children[1];
+  const [title] = brand.children;
 
   assert.equal(title.textContent, 'Documents');
   assert.equal(brand.tag, 'a');
   assert.equal(brand.href, 'https://paperless.kotibot.lan/documents');
 
   assert.equal(brand.className, 'dashboard-home-nowplaying-brand');
-  assert.match(brand.children[0].className, /koti-fa-file-lines/);
+  assert.equal(brand.children.length, 1);
 });
 
 test('searching asks the server after a short pause', async () => {

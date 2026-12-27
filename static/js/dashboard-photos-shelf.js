@@ -98,7 +98,7 @@
   }
 
   function head() {
-    const { row, brand } = window.dashboardCardHeader({ title: "Photo Album", icon: "koti-fa-image", linked: true });
+    const { row, brand } = window.dashboardCardHeader({ title: "Photo Album", linked: true });
 
     link(brand, photosUrl("/photos/"));
     brand.title = "Open Photos";

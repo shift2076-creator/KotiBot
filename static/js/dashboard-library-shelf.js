@@ -119,7 +119,7 @@
 
   // The title row every card has: icon, "Library", search. It sits above the contents, never beside a cover.
   function head() {
-    const { row, brand } = window.dashboardCardHeader({ title: "Library", icon: "koti-fa-landmark", linked: true });
+    const { row, brand } = window.dashboardCardHeader({ title: "Library", linked: true });
 
     link(brand, libraryUrl("/"));
     brand.title = "Open Library";

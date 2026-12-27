@@ -121,10 +121,10 @@ test('shows one title: year after it, overview, length with a progress bar, post
   context.window.showTheaterPage = () => { shown += 1; };
   brand.listeners.click({ preventDefault: () => { prevented += 1; } });
   assert.deepEqual([shown, prevented], [1, 1]);
-  // The title row says Theater with the film icon, and the film's name sits one line below it.
+  // The title row says Theater, and the film's name sits one line below it.
   assert.equal(findAll(section, 'dashboard-home-nowplaying-mark').length, 0);
   assert.equal(findAll(section, 'dashboard-home-nowplaying-title')[0].textContent, 'Theater');
-  assert.equal(findAll(findAll(section, 'dashboard-home-nowplaying-brand')[0], 'koti-fa-clapperboard').length, 1);
+  assert.equal(findAll(findAll(section, 'dashboard-home-nowplaying-brand')[0], 'koti-fa-clapperboard').length, 0);
 });
 
 test('controls reuse the Scenes circle component', async () => {

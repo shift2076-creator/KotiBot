@@ -47,7 +47,7 @@
   window.dashboardHomeSmartCardHtml = () => `
     <section class="dashboard-home-card dashboard-home-smart-section" aria-label="Smart Home">
       ${window.dashboardCardHeaderHtml({
-        title: "Smart Home", icon: '<span class="smart-home-logo" aria-hidden="true"></span>', rowClass: "dashboard-home-card-head"
+        title: "Smart Home", rowClass: "dashboard-home-card-head"
       })}
       <div class="smart-home-picks">${PICKERS.map(pickerHtml).join("")}</div>
       <div class="smart-zones" data-smart-zones></div>

@@ -100,7 +100,7 @@
   const MARKS = ["gamepad", "coins", "dice", "puzzle-piece", "trophy", "ghost", "robot", "hat-wizard"];
 
   function head(title) {
-    const { row, brand } = window.dashboardCardHeader({ title, icon: "koti-icon-joystick", linked: true });
+    const { row, brand } = window.dashboardCardHeader({ title, linked: true });
 
     link(brand, arcadeUrl("/"));
     brand.title = "Open Arcade";

@@ -152,7 +152,7 @@
 
   // The title row: icon, "Theater", then the card's buttons.
   function head() {
-    const { row, brand } = window.dashboardCardHeader({ title: "Theater", icon: "koti-fa-clapperboard", linked: true });
+    const { row, brand } = window.dashboardCardHeader({ title: "Theater", linked: true });
     // The title opens KotiBot's own Theater page (dashboard-theater-page.js); its covers open Jellyfin.
     brand.href = "#theater";
     brand.title = "Open Theater";

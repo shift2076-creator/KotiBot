@@ -78,7 +78,7 @@
   }
 
   function head() {
-    const { row, brand } = window.dashboardCardHeader({ title: "Jukebox", icon: "koti-fa-itunes-note", linked: true });
+    const { row, brand } = window.dashboardCardHeader({ title: "Jukebox", linked: true });
 
     link(brand, musicUrl("/music/"));
     brand.title = "Open Jukebox";

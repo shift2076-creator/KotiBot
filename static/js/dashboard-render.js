@@ -2732,7 +2732,7 @@ function dashboardHomeEnvironmentLoadingSection() {
   return `
     <div class="dashboard-home-card dashboard-home-environment-section"${aqiStyle}>
       ${window.dashboardCardHeaderHtml({
-        title: "Weather", icon: window.dashboardIconHtml("cloud", "dashboard-home-mode-icon"), rowClass: "dashboard-home-environment-head",
+        title: "Weather", rowClass: "dashboard-home-environment-head",
         brandAttributes: 'role="button" tabindex="0" data-dashboard-action="show-environment-modal" aria-label="Open weather and conditions" ',
         tools: `<button class="ui-icon-circle card-tool" type="button" data-dashboard-action="show-environment-settings" title="Weather settings" aria-label="Weather settings"><span class="koti-icon koti-fa-ellipsis-vertical"></span></button>`
       })}
