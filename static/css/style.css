@@ -3319,23 +3319,66 @@ body[data-search-open] .dashboard-header-search {
 /* A blank file has no symbol to take a colour from. */
 .dashboard-home-hive-tile > .dashboard-home-docs-icon.koti-fa-file { --koti-icon-color: var(--paper-grey); }
 .dashboard-home-hive-tile > .dashboard-home-docs-icon::after { background: var(--paper); }
+.dashboard-home-hive-tile > .dashboard-home-docs-icon.koti-fa-file::after { background: transparent; }
 /* PDF and CSV letters sit outside their page, on the white. */
 .dashboard-home-hive-tile > .dashboard-home-docs-icon:is(.koti-fa-file-pdf, .koti-fa-file-csv)::after { background: var(--symbol-color); }
 
+/* Margins, not padding: a third line would show in padding. */
 .dashboard-home-hive-tile > .dashboard-home-docs-name {
-  box-sizing: content-box;
   inline-size: calc(100% - .25rem);
   min-block-size: 2lh;
-  max-block-size: 2lh;
-  padding: calc(.5rem * var(--text-scale)) .125rem;
+  margin-block: calc(.5rem * var(--text-scale));
 }
 
 .dashboard-home-hive-tile.is-down > .dashboard-home-docs-name {
-  padding-block-end: calc(var(--hive-roof) * .786);
+  margin-block-end: calc(var(--hive-roof) * .786);
+}
+
+.dashboard-home-docs-grid.is-hive {
+  padding-block-end: var(--outer-space);
 }
 
 .dashboard-home-hive-tile:focus-visible > .dashboard-home-docs-name {
   text-decoration: underline;
+}
+
+/* Long labels fade out (dashboard-row.js). A two-line name fades at the end of its first line, and its second
+   line shows the end of the name, fading in from the left. */
+.dashboard-home .dashboard-fade {
+  text-overflow: clip;
+}
+
+.dashboard-fade.is-clipped,
+.dashboard-fade-head {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 1.25em), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 1.25em), transparent);
+}
+
+.dashboard-home-docs-name.is-split {
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-fade-head,
+.dashboard-fade-tail {
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.dashboard-fade-head {
+  text-align: start;
+}
+
+.dashboard-fade-tail {
+  display: flex;
+  justify-content: flex-end;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 1.25em);
+  mask-image: linear-gradient(90deg, transparent, #000 1.25em);
+}
+
+.dashboard-fade-tail > span {
+  flex: none;
 }
 
 /* The one fade-in for anything that appears after the page is up (see dashboardFadeIn). */

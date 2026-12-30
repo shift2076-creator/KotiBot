@@ -93,5 +93,51 @@
     return stack;
   }
 
-  window.dashboardRowTemplate = { chevron, paged, grid };
+  // A label too long for its tile fades out instead of ending in "…". A name with two lines to use fades at the
+  // end of the first and shows the end of the name on the second.
+  const sizes = typeof window.ResizeObserver === "function"
+    ? new window.ResizeObserver(entries => entries.forEach(entry => fit(entry.target))) : null;
+
+  function part(className, text) {
+    const span = document.createElement("span");
+
+    span.className = className;
+    span.textContent = text;
+
+    return span;
+  }
+
+  function fit(node) {
+    const full = node.dataset.full;
+
+    if (full === undefined) {
+      node.classList.toggle("is-clipped", node.scrollWidth > node.clientWidth);
+      return;
+    }
+
+    node.classList.remove("is-split");
+    node.textContent = full;
+
+    if (node.scrollHeight <= node.clientHeight + 1) return;
+
+    const tail = part("dashboard-fade-tail", "");
+
+    // The first line already reads the whole name out.
+    tail.setAttribute("aria-hidden", "true");
+    tail.appendChild(part("", full));
+    node.classList.add("is-split");
+    node.replaceChildren(part("dashboard-fade-head", full), tail);
+  }
+
+  // Fits the label now that it has a size, and again whenever that changes.
+  function fade(node, { lines = 1 } = {}) {
+    if (!sizes) return;
+
+    if (lines > 1) node.dataset.full = node.textContent;
+    else node.classList.add("dashboard-fade");
+
+    sizes.observe(node);
+  }
+
+  window.dashboardRowTemplate = { chevron, paged, grid, fade };
 })();

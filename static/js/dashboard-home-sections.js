@@ -41,12 +41,21 @@
     return block;
   }
 
+  // One line under a cover, faded out where it runs past it.
+  function label(className, text) {
+    const line = node("span", className, String(text || ""));
+
+    window.dashboardRowTemplate.fade?.(line);
+
+    return line;
+  }
+
   function labelled(list, item) {
     const box = node("div", "dashboard-home-labelled");
     const [name, second] = list.words(item);
 
-    box.append(list.cover(item), node("span", "dashboard-home-jukebox-name", String(name || "")));
-    if (second) box.appendChild(node("span", "dashboard-home-jukebox-by", String(second)));
+    box.append(list.cover(item), label("dashboard-home-jukebox-name", name));
+    if (second) box.appendChild(label("dashboard-home-jukebox-by", second));
 
     return box;
   }
@@ -61,8 +70,7 @@
     if (named) {
       const [name, second] = list.words(item);
 
-      box.append(node("span", "dashboard-home-jukebox-name", String(name || "")),
-        node("span", "dashboard-home-jukebox-by", String(second || "")));
+      box.append(label("dashboard-home-jukebox-name", name), label("dashboard-home-jukebox-by", second));
     }
 
     return box;

@@ -225,7 +225,10 @@
     wrap.title = details(item);
     wrap.dataset.extension = String(item.extension || "");
     wrap.appendChild(old || fileIcon(item));
-    wrap.appendChild(el("span", "dashboard-home-docs-name", item.title));
+    const name = el("span", "dashboard-home-docs-name", item.title);
+
+    wrap.appendChild(name);
+    window.dashboardRowTemplate.fade?.(name, { lines: 2 });
 
     return wrap;
   }
