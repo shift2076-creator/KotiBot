@@ -9681,6 +9681,23 @@ a:where(:not([class])):focus-visible {
   background: none;
   border: 0;
   cursor: pointer;
+  position: relative;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+/* The words set the section's room; the button still takes a full-size touch. */
+.dashboard-home .dashboard-home-section-pick::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block: calc((1lh - var(--control-size)) / 2);
+}
+
+/* The room above a subheader is measured to its letters, not to its line. */
+.dashboard-home-block[data-layout-card] .dashboard-home-section > .modal-section-title {
+  display: flex;
+  margin-block: calc((1cap - 1lh) / 2) 0;
 }
 
 .dashboard-home-section-caret {
@@ -9696,6 +9713,16 @@ a:where(:not([class])):focus-visible {
 .dashboard-home .dashboard-home-rows.is-beehive .dashboard-home-hive-tile :is(.dashboard-home-library-cover, .dashboard-home-jukebox-cover) {
   border-radius: 0;
   box-shadow: none;
+}
+
+/* Names under covers end on their letters too. */
+.dashboard-home-block[data-layout-card] .dashboard-home-recent .dashboard-home-rows:has(.dashboard-home-labelled) {
+  margin-block-end: calc((1cap - 1lh) / 2);
+}
+
+/* A comb that ends on a row of points ends at the tips, which stop just short of the house's box. */
+.dashboard-home-block[data-layout-card] .dashboard-home-rows.is-beehive > .dashboard-home-row:nth-child(odd):last-child {
+  margin-block-end: calc(-.109rem * var(--text-scale));
 }
 
 /* Smart Home, combined page (body[data-dashboard-page="smarthome"]). It borrows the Controls layout, so only
@@ -10632,16 +10659,34 @@ html body #clientCards#clientCards .smart-zones :is(.tapo-settings-open, .room-l
 
 /* A story's own padding and border count toward the room above the first and below the last. */
 .dashboard-home-block[data-layout-card] .dashboard-home-news-list {
-  margin-block: calc(-.5rem - 1px);
+  margin-block: calc(-.5rem - 1px + (1cap - 1lh) / 2) -.6875rem;
 }
 
 /* The room houses are drawn 103/44 of a control high against 94/44 for a reading: the board's bottom padding starts
    at the readings, not under the house's unseen margin. */
 .dashboard-home-block[data-layout-card] .dashboard-home-environment-board:has(.dashboard-home-environment-room) {
-  margin-block-end: calc(var(--control-size) * -9 / 44);
+  margin-block-end: calc(var(--control-size) * -9 / 44 + (1cap - 1lh) / 2);
 }
 
 /* Theater's button names end its presentation: they sit on the section's room like everything else. */
 .dashboard-home-block[data-layout-card] [data-home-media-shelf] .dashboard-home-nowplaying-controls {
-  margin-block-end: 0;
+  margin-block-end: calc(-1 * (var(--inner-space) + 1px) + (1cap - 1lh) / 2);
+}
+
+/* The section padding is what is seen: a file's own padding, and the space a line keeps round its letters, count toward it. */
+.dashboard-home-block[data-layout-card] .dashboard-home-docs-grid:not(.is-hive) {
+  margin-block: calc(-1 * var(--inner-space) - .3125rem) calc(-1 * var(--inner-space) - 1px);
+}
+
+.dashboard-home-block[data-layout-card] .dashboard-home-docs-grid.is-hive {
+  margin-block: 0;
+  padding-block: 0;
+}
+
+.dashboard-home-block[data-layout-card] .dashboard-home-environment-forecast {
+  margin-block-start: calc((1cap - 1lh) / 2);
+}
+
+.dashboard-home-block[data-layout-card] .dashboard-home-environment-board {
+  margin-block-end: calc((1cap - 1lh) / 2);
 }

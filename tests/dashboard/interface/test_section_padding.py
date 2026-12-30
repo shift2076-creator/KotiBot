@@ -25,5 +25,13 @@ class SectionPaddingTests(unittest.TestCase):
         self.assertNotIn(".dashboard-home-control-wrap", rules)
 
 
+    def test_the_subheader_button_adds_no_height_and_keeps_a_full_touch(self):
+        css = (Path(__file__).resolve().parents[3] / "static/css/style.css").read_text(encoding="utf-8")
+        pick = css[css.index("\n.dashboard-home .dashboard-home-section-pick {"):]
+
+        self.assertIn("min-block-size: 0;", pick[:pick.index("}")])
+        self.assertIn("inset-block: calc((1lh - var(--control-size)) / 2);", css)
+
+
 if __name__ == "__main__":
     unittest.main()
