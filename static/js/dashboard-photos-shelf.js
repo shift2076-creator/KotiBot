@@ -226,6 +226,17 @@
     rowClass: "dashboard-home-jukebox-row", present: album, pages: dayPages, ...more
   });
 
+  // "On this day" is all this person has turned on, and today has no photo: the card has nothing to show.
+  function emptyToday() {
+    const prefs = window.dashboardHomePrefs;
+    const lit = prefs.categories("photos").map(([category]) => category)
+      .filter(category => prefs.list("photos", category).on);
+
+    if (prefs.now("photos")) lit.push(prefs.pres("photos"));
+
+    return !data.items.length && lit.length > 0 && lit.every(category => category === "now");
+  }
+
   function render(section) {
     if (loaded && !data) {
       section.hidden = true;
@@ -236,6 +247,11 @@
 
     // Nothing is known yet: stay hidden until the first reply, then fade in.
     if (!data) return;
+
+    if (emptyToday()) {
+      section.hidden = true;
+      return;
+    }
 
     if (section.hidden && window.dashboardFadeIn) window.dashboardFadeIn(section);
 

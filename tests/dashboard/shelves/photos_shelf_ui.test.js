@@ -36,11 +36,11 @@ const photo = (id, extra = {}) => ({ id, title: '2007 12 Xmas', takenAt: '2007-1
 const card = (items, added = []) => ({ ok: true, available: true, items, added });
 const many = count => Array.from({ length: count }, (unused, at) => photo(`p${at}`, { ratio: at % 2 ? 0.75 : 1.5 }));
 
-async function shown(reply) {
+async function shown(reply, prefs) {
   const section = new FakeNode('section');
   section.hidden = true;
   const context = {
-    window: {},
+    window: { KOTIBOT_HOME_PREFS: prefs },
     location: { protocol: 'https:', hostname: 'kotibot.lan' },
     document: { createElement: tag => new FakeNode(tag), querySelector: () => section },
     fetch: async () => ({ ok: true, json: async () => reply }),
@@ -78,6 +78,13 @@ test('no photo from this day hides that section; the newest stay', async () => {
   const section = await shown(card([], [photo('n1')]));
   assert.deepEqual(headings(section), ['Recently added']);
   assert.equal(all(section, 'dashboard-home-recent').length, 1);
+});
+
+test('only "On this day" turned on and no photo from today hides the card', async () => {
+  const onlyToday = { added_off: ['photos'] };
+  assert.equal((await shown(card([], [photo('n1')]), onlyToday)).hidden, true);
+  assert.equal((await shown(card([photo('p1')], [photo('n1')]), onlyToday)).hidden, false);
+  assert.equal((await shown(card([], [photo('n1')]), { now_off: ['photos'] })).hidden, false);
 });
 
 test('nothing at all hides the card', async () => {
