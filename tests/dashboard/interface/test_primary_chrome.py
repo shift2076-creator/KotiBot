@@ -16,8 +16,8 @@ class PrimaryChromeTests(unittest.TestCase):
             self.assertEqual({r, g, b}, {r}, name)
 
     def test_active_footer_link_takes_the_primary(self):
-        for selector in (".aside-link.active:not(:hover):not(:focus-visible)", ".dashboard-aside .aside-link.active:not(:hover):not(:focus-visible)"):
-            body = re.search(re.escape(selector) + r" \{([^{}]*)\}", STYLE).group(1)
+        for selector in (".aside-link.active", ".dashboard-aside .aside-link.active"):
+            body = re.search(r"\n\s*" + re.escape(selector) + r" \{([^{}]*)\}", STYLE).group(1)
             self.assertIn("color: var(--primary);", body, selector)
 
     def test_muted_text_and_icons_are_neutral_grey_not_green(self):
@@ -31,7 +31,7 @@ class PrimaryChromeTests(unittest.TestCase):
     def test_landscape_footer_buttons_are_coloured_circles_without_rules_or_active_effect(self):
         self.assertNotIn("border-inline-start: 1px solid var(--border);\n  }\n\n  .aside-group-home", STYLE)
         self.assertNotRegex(STYLE, r"\.aside-group \+ \.aside-group")
-        self.assertIn(".aside-group .aside-link.active:not(:hover):not(:focus-visible) {\n    color: var(--text);", STYLE)
+        self.assertIn(".aside-group .aside-link.active {\n    color: var(--text);", STYLE)
         for name, colour in (("home", "transparent"), ("arcade", "var(--purple-4)"), ("library", "#5aca4c"),
                              ("jukebox", "var(--orange-4)"), ("theater", "var(--red-4)"),
                              ("controls", "var(--orange-5)"), ("monitor", "var(--purple-5)"),
@@ -58,7 +58,7 @@ class PrimaryChromeTests(unittest.TestCase):
     def test_every_link_lifts_once_on_hover_with_no_loop(self):
         self.assertNotIn("aside-hover", STYLE)
         self.assertNotIn("filter: brightness(1.2);", STYLE)
-        lift = STYLE[STYLE.index("/* The link lift"):]
+        lift = STYLE[STYLE.index("/* The one hover on the Dashboard"):STYLE.index("/* A Feed story lifts as one")]
         for selector in ("a[href],", ".aside-link,", ".settings-tile,", ".dashboard-home-light-btn,"):
             self.assertIn(selector, lift)
         self.assertIn("translate: 0 -.25rem;", lift)

@@ -14,8 +14,6 @@ class HomeHoverTests(unittest.TestCase):
                 self.assertNotIn("border-color: #fff", body, selector)
 
     def test_scenes_and_security_buttons_light_up_per_button_not_in_a_box(self):
-        shared = next(s for s, b in RULES if ".dashboard-home-docs-tile:is(:hover" in s and "--tapo-card-menu-hover-bg" in b)
-        self.assertNotIn(".dashboard-home-arm-btn", shared)
         circle = next(b for s, b in RULES if s.endswith(".dashboard-home-mode-circle") and ":is(:hover, :focus-visible) .dashboard-home-mode-circle" in s and "dashboard-home-pair" in s)
         self.assertIn("--ui-icon-circle-bg: var(--dashboard-home-mode-circle-bg);", circle)
         self.assertIn("--ui-icon-circle-color: var(--dashboard-home-mode-icon-active);", circle)
@@ -43,10 +41,7 @@ class HomeHoverTests(unittest.TestCase):
         meta = next(b for s, b in RULES if s.endswith("[data-home-media-shelf] .dashboard-home-nowplaying-meta"))
         self.assertIn("margin-block: calc(var(--inner-space) * 2) var(--inner-space);", meta)
 
-    def test_header_buttons_show_the_normal_circle_with_the_home_hover_look(self):
-        hover = next(b for s, b in RULES if s == ".dashboard-header-nav .smart-home-filter-btn:is(:hover, :focus-visible) .smart-home-filter-circle")
-        self.assertIn("background: var(--tapo-card-menu-hover-bg);", hover)
-        self.assertIn("border-color: var(--tapo-card-menu-hover-border);", hover)
+    def test_header_buttons_take_no_hover_circle(self):
+        self.assertFalse([s for s, b in RULES if ":hover" in s and ".smart-home-filter-circle" in s])
         nav = next(b for s, b in RULES if s == ".dashboard-header-nav")
         self.assertIn("align-self: center;", nav)
-

@@ -123,7 +123,7 @@
       color-mix(in srgb, var(--background-bottom) 90%, var(--text) 4%)
     );
   /* Halo (owner, 2026-12-27): the header Settings button's hover everywhere, a neutral arc over that button's base,
-     no border, with its drop shadow (--link-lift-text-filter). --hover-halo is set per theme base. */
+     no border. --hover-halo is set per theme base. */
   --tapo-card-menu-hover-bg: radial-gradient(75% 130% at 50% 0%, var(--hover-halo), transparent) border-box, var(--btn-hover-bg);
   --tapo-card-menu-border: color-mix(in srgb, var(--border) 78%, var(--text) 12%);
   --tapo-card-menu-hover-border: transparent;
@@ -474,16 +474,7 @@ body:has(.dashboard-home) {
   -webkit-tap-highlight-color: transparent;
 }
 
-.aside-link:hover,
-.aside-link:focus-visible {
-  background: var(--tapo-card-menu-hover-bg);
-  color: var(--tapo-card-menu-hover-color);
-  border-color: var(--tapo-card-menu-hover-border);
-  box-shadow: var(--tapo-card-menu-hover-shadow);
-  outline: none;
-}
-
-.aside-link.active:not(:hover):not(:focus-visible) {
+.aside-link.active {
   background: transparent;
   color: var(--primary);
   border-color: transparent;
@@ -3119,6 +3110,7 @@ body[data-search-open] .dashboard-header-search {
 
 /* No circle behind a button, hovered or just tapped. */
 .dashboard-header-search .dashboard-header-scope:is(:hover, :focus, :active) {
+  color: var(--koti-icon-color);
   background: none;
   box-shadow: none;
 }
@@ -4127,30 +4119,16 @@ a.dashboard-home-media-link:focus-visible {
    page chevrons, card menus,
    the weather tile, Scenes, Security, and the Now playing and Library buttons.
    The arming window shares the Scenes and Security buttons, so it takes the same look. */
-:is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(
-  .dashboard-home-docs-tile:is(:hover, :focus-visible),
-  .dashboard-home-pager:is(:hover, :focus-visible),
-  .dashboard-home-card-menu-item:is(:hover, :focus-visible),
-  .dashboard-home-nowplaying-controls .dashboard-home-light-btn.settings-item:is(:hover, :focus-visible)
-) {
+:is(.dashboard-home, .dashboard-home-arming-state-tabs) .dashboard-home-card-menu-item:is(:hover, :focus-visible) {
   background: var(--tapo-card-menu-hover-bg);
   color: var(--tapo-card-menu-hover-color);
   border: 1px solid var(--tapo-card-menu-hover-border);
   border-radius: var(--inner-radius);
   box-shadow: var(--tapo-card-menu-hover-shadow);
-  filter: var(--link-lift-text-filter);
   outline: none;
 }
 
 /* The page chevrons' halo comes from their own side. */
-.dashboard-home .dashboard-home-pager.dashboard-home-pager.is-previous:is(:hover, :focus-visible) {
-  background: radial-gradient(150% 70% at 0% 50%, var(--hover-halo), transparent) border-box, var(--btn-hover-bg);
-}
-
-.dashboard-home .dashboard-home-pager.dashboard-home-pager.is-next:is(:hover, :focus-visible) {
-  background: radial-gradient(150% 70% at 100% 50%, var(--hover-halo), transparent) border-box, var(--btn-hover-bg);
-}
-
 /* Scenes and Security buttons light up per button on hover and keyboard focus: the circle takes the button's
    own colour and the icon its own tint, as the selected button does, with no box around the button. */
 :is(.dashboard-home-pair, .dashboard-home-arming-state-tabs) :is(.dashboard-home-light-btn, .dashboard-home-arm-btn):is(:hover, :focus-visible) {
@@ -4643,7 +4621,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
     }
   }
 
-  .dashboard-aside .aside-link.active:not(:hover):not(:focus-visible) {
+  .dashboard-aside .aside-link.active {
     background: transparent;
     border-color: transparent;
     color: var(--primary);
@@ -5585,7 +5563,6 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row :is
   border-color: var(--tapo-card-menu-hover-border);
   color: var(--tapo-card-menu-hover-color);
   box-shadow: var(--tapo-card-menu-hover-shadow);
-  filter: var(--link-lift-text-filter);
 }
 
 .tapo-power-toggle.unknown .koti-icon,
@@ -6052,7 +6029,6 @@ button:hover,
   border-color: var(--tapo-card-menu-hover-border);
   color: var(--tapo-card-menu-hover-color);
   box-shadow: var(--tapo-card-menu-hover-shadow);
-  filter: var(--link-lift-text-filter);
 }
 
 @media (min-aspect-ratio: 2/3) {
@@ -6109,7 +6085,6 @@ button:hover,
     border-color: var(--tapo-card-menu-hover-border);
     color: var(--tapo-card-menu-hover-color);
     box-shadow: var(--tapo-card-menu-hover-shadow);
-    filter: var(--link-lift-text-filter);
   }
 }
 @media (max-aspect-ratio: 2/3) {
@@ -6321,7 +6296,6 @@ button:hover,
   color: var(--tapo-room-menu-hover-color) !important;
   box-shadow: none !important;
   outline: none;
-  filter: var(--link-lift-text-filter) !important;
 }
 
 :is(#clientCards.room-dashboard, #clientCards .smart-zones) :is(
@@ -7128,13 +7102,7 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   }
 
   /* Hover takes no colour here; the site's link lift (end of this file) moves the tile. */
-  .aside-group .aside-link:hover,
-  .aside-group .aside-link:focus-visible {
-    background: transparent;
-    box-shadow: none;
-  }
-
-  .aside-group .aside-link:focus-visible {
+    .aside-group .aside-link:focus-visible {
     outline: .125rem solid var(--primary);
     outline-offset: .125rem;
   }
@@ -7171,7 +7139,7 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
     --icon-size: calc(var(--control-size) * .8);
   }
 
-  .aside-group .aside-link.active:not(:hover):not(:focus-visible) {
+  .aside-group .aside-link.active {
     color: var(--text);
   }
 
@@ -7509,7 +7477,6 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   .dashboard-home-shelf .shelf-credit-name:hover {
     background: none;
     translate: 0 -.125rem;
-    filter: var(--link-lift-text-filter);
   }
 
   .dashboard-home-shelf .shelf-credit-name.active:hover {
@@ -7519,7 +7486,6 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
 
 .dashboard-home-shelf .shelf-credit-name:focus-visible {
   translate: 0 -.125rem;
-  filter: var(--link-lift-text-filter);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -7707,7 +7673,6 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
 @media (hover: hover) {
   .dashboard-home-shelf .shelf-bar .dashboard-activity-filter:not(:disabled):hover {
     translate: 0 -.25rem;
-    filter: var(--link-lift-text-filter);
   }
 
   .dashboard-home-shelf .shelf-bar .dashboard-activity-filter:not(.active, :disabled):hover {
@@ -7717,7 +7682,6 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
 
 .dashboard-home-shelf .shelf-bar .dashboard-activity-filter:focus-visible {
   translate: 0 -.25rem;
-  filter: var(--link-lift-text-filter);
 }
 
 .dashboard-home-shelf .shelf-bar .dashboard-activity-filter:not(.active):focus-visible {
@@ -8520,10 +8484,6 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
   margin-block-start: calc(var(--inner-space) * .7);
 }
 
-.dashboard-home-jukebox-item:is(:hover, :focus-visible) .dashboard-home-jukebox-name {
-  text-decoration: underline;
-}
-
 /* The header's buttons take the Home hover box, with the same room around the circle and label as Home's
    buttons. The negative margin gives the padding back, so the header does not grow or move. */
 .dashboard-header-nav .smart-home-filter-btn {
@@ -8543,11 +8503,6 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
 .dashboard-header-nav .smart-home-filter-circle {
   border: 1px solid transparent;
   background: none;
-}
-
-.dashboard-header-nav .smart-home-filter-btn:is(:hover, :focus-visible) .smart-home-filter-circle {
-  background: var(--tapo-card-menu-hover-bg);
-  border-color: var(--tapo-card-menu-hover-border);
 }
 
 .dashboard-header-nav .smart-home-filter-btn[aria-pressed="true"] .smart-home-filter-circle {
@@ -8856,25 +8811,6 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
   margin-block-end: .0625rem;
 }
 
-.dashboard-home-hive-tile:focus-within > .dashboard-home-jukebox-name {
-  text-decoration: underline;
-}
-
-/* The whole house lifts as one; the art does not move inside it. */
-.dashboard-home-hive-tile {
-  transition: translate .16s ease-out;
-}
-
-@media (hover: hover) {
-  .dashboard-home-hive-tile:not(.is-blank):hover {
-    translate: 0 -.25rem;
-  }
-}
-
-.dashboard-home .dashboard-home-rows.is-beehive .dashboard-home-hive-tile > a:is(:hover, :focus-visible) {
-  translate: none;
-}
-
 /* A cover with its names, or in its house, takes the width a cover alone would. */
 .dashboard-home-labelled,
 .dashboard-home-hive-tile {
@@ -9152,7 +9088,6 @@ select.dashboard-home-cards-select.is-off {
 
 .service-card .service-button.service-plain:is(:hover, :focus-visible) {
   background: var(--tapo-card-menu-hover-bg);
-  filter: var(--link-lift-text-filter);
 }
 
 .service-card .service-button.service-open .koti-icon {
@@ -9397,36 +9332,6 @@ a.dashboard-home-nowplaying-brand,
   filter: var(--link-box-filter);
 }
 
-:is(.dashboard-home-album-photo, .dashboard-home-library-cover):is(:hover, :focus-visible),
-.dashboard-home-jukebox-item:is(:hover, :focus-visible) .dashboard-home-jukebox-cover {
-  box-shadow: var(--link-lift-box-shadow);
-}
-
-.dashboard-home-jukebox-item:is(:hover, :focus-visible) :is(.dashboard-home-jukebox-name, .dashboard-home-jukebox-by),
-:is(.dashboard-home-light-btn, .dashboard-home-arm-btn):is(:hover, :focus-visible) > span:not(.ui-icon-circle) {
-  text-shadow: var(--link-lift-text-shadow);
-}
-
-:is(
-  .ui-icon-circle.card-tool,
-  .dashboard-home-pager,
-  .dashboard-header-scope,
-  .dashboard-header-nav .smart-home-filter-btn,
-  a.dashboard-home-nowplaying-brand,
-  .dashboard-home-environment-head > .dashboard-home-nowplaying-brand,
-  .aside-link[data-aside]
-):is(:hover, :focus-visible) {
-  filter: var(--link-lift-text-filter);
-}
-
-:is(
-  .aside-link[data-aside="controls"],
-  .aside-link[data-aside="monitor"],
-  .aside-link[data-aside="sensors"]
-):is(:hover, :focus-visible) {
-  filter: var(--link-lift-box-filter);
-}
-
 /* Favourite and power buttons on the card never take a fill or border, hovered or not. */
 html body #clientCards#clientCards .smart-zones :is(.tapo-scheme-toggle, .room-light-power, .tapo-power-toggle:not(.tapo-title-power)):is(:hover, :focus, :focus-visible, :active) {
   background: none !important;
@@ -9442,58 +9347,30 @@ html body #clientCards#clientCards .smart-zones :is(.tapo-scheme-toggle, .room-l
   filter: var(--link-text-filter);
 }
 
-.dashboard-home .smart-home-pick-settings .koti-icon,
-.dashboard-home .smart-zones :is(.tapo-scheme-toggle, .room-light-power) {
-  transition: translate .16s ease-out, filter .16s ease-out;
+.dashboard-home .smart-home-pick-settings .koti-icon {
+  transition: translate .16s ease-out;
 }
 
 @media (hover: hover) {
-  .dashboard-home .smart-home-pick-settings:hover .koti-icon,
-  .dashboard-home .smart-zones :is(.tapo-scheme-toggle, .room-light-power):not(:disabled):hover {
+  .dashboard-home .smart-home-pick-settings:hover .koti-icon {
     translate: 0 -.25rem;
   }
 }
 
-.dashboard-home .smart-home-pick-settings:focus-visible .koti-icon,
-.dashboard-home .smart-zones :is(.tapo-scheme-toggle, .room-light-power):focus-visible {
+.dashboard-home .smart-home-pick-settings:focus-visible .koti-icon {
   translate: 0 -.25rem;
-}
-
-.dashboard-home .smart-zones :is(.tapo-scheme-toggle, .room-light-power):is(:hover, :focus-visible) {
-  filter: var(--link-lift-text-filter);
-}
-
-/* A device's power button is a filled circle, so it takes the box shadow. */
-html body #clientCards#clientCards .smart-zones .status-area > .tapo-title-power {
-  box-shadow: var(--link-box-shadow) !important;
-  transition: translate .16s ease-out, box-shadow .16s ease-out;
-}
-
-@media (hover: hover) {
-  html body #clientCards#clientCards .smart-zones .status-area > .tapo-title-power:not(:disabled):hover {
-    translate: 0 -.25rem;
-    box-shadow: none !important;
-    filter: var(--link-lift-text-filter);
-  }
-}
-
-html body #clientCards#clientCards .smart-zones .status-area > .tapo-title-power:focus-visible {
-  translate: 0 -.25rem;
-  box-shadow: none !important;
-  filter: var(--link-lift-text-filter);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dashboard-home .smart-home-pick-settings .koti-icon,
-  .dashboard-home .smart-zones :is(.tapo-scheme-toggle, .room-light-power),
-  html body #clientCards#clientCards .smart-zones .status-area > .tapo-title-power {
+  .dashboard-home .smart-home-pick-settings .koti-icon {
     transition: none;
   }
 }
 
-/* The link lift (owner, 2026-12-23): the one hover motion for every link and link-like control. It rises as one
-   piece, as if picked up, and settles back on leave. `translate` leaves any `transform` alone. A plain text link
-   is inline, which cannot be translated, so it is offset instead. No lift on touch: a tap would leave it raised. */
+/* The one hover on the Dashboard and site-wide (owner, 2026-12-30): the object rises, and nothing else about it, or
+   anything inside it, changes. A new link-like object joins these three lists. will-change keeps each one drawn the
+   same way at rest and raised, so letters and art do not shift sideways as it moves. No lift on touch. A plain text
+   link is inline, which cannot be translated, so it is offset instead. */
 :where(
   a[href],
   .dashboard-home-environment-head > .dashboard-home-nowplaying-brand,
@@ -9503,13 +9380,18 @@ html body #clientCards#clientCards .smart-zones .status-area > .tapo-title-power
   .smart-home-filter-btn,
   .dashboard-header-scope,
   .dashboard-home-pager,
+  .dashboard-home-section-pick,
   .dashboard-home-docs-tile,
   .dashboard-home-jukebox-item,
-  .dashboard-home-library-cover,
+  .dashboard-home-library-cover:not(.is-blank),
+  .dashboard-home-labelled,
+  .dashboard-home-hive-tile:not(.is-blank),
   .dashboard-home-light-btn,
-  .dashboard-home-arm-btn
+  .dashboard-home-arm-btn,
+  .smart-zones :is(.tapo-scheme-toggle, .room-light-power, .tapo-title-power)
 ) {
-  transition: translate .16s ease-out, box-shadow .16s ease-out;
+  transition: translate .16s ease-out;
+  will-change: translate;
 }
 
 a:where(:not([class])) {
@@ -9527,11 +9409,15 @@ a:where(:not([class])) {
     .smart-home-filter-btn,
     .dashboard-header-scope,
     .dashboard-home-pager,
+    .dashboard-home-section-pick,
     .dashboard-home-docs-tile,
     .dashboard-home-jukebox-item,
-    .dashboard-home-library-cover,
+    .dashboard-home-library-cover:not(.is-blank),
+    .dashboard-home-labelled,
+    .dashboard-home-hive-tile:not(.is-blank),
     .dashboard-home-light-btn,
-    .dashboard-home-arm-btn
+    .dashboard-home-arm-btn,
+    .smart-zones :is(.tapo-scheme-toggle, .room-light-power, .tapo-title-power)
   ):not(:disabled):hover {
     translate: 0 -.25rem;
   }
@@ -9550,12 +9436,17 @@ a:where(:not([class])) {
   .smart-home-filter-btn,
   .dashboard-header-scope,
   .dashboard-home-pager,
+  .dashboard-home-section-pick,
   .dashboard-home-docs-tile,
   .dashboard-home-jukebox-item,
-  .dashboard-home-library-cover,
+  .dashboard-home-library-cover:not(.is-blank),
+  .dashboard-home-labelled,
+  .dashboard-home-hive-tile:not(.is-blank),
   .dashboard-home-light-btn,
-  .dashboard-home-arm-btn
-):focus-visible {
+  .dashboard-home-arm-btn,
+  .smart-zones :is(.tapo-scheme-toggle, .room-light-power, .tapo-title-power)
+):focus-visible,
+:is(.dashboard-home-labelled, .dashboard-home-hive-tile):has(:focus-visible) {
   translate: 0 -.25rem;
 }
 
@@ -9563,16 +9454,9 @@ a:where(:not([class])):focus-visible {
   top: -.25rem;
 }
 
-/* Wide footer tiles also throw a deeper shadow while raised; the Dashboard's mark takes the text one. */
-@media (min-aspect-ratio: 2/3) {
-  .dashboard-aside .aside-group .aside-link[data-aside]:not([data-aside="home"]):is(:hover, :focus-visible) {
-    box-shadow: none;
-    filter: var(--link-lift-box-filter);
-  }
-
-  .dashboard-aside .aside-group .aside-link[data-aside="home"]:is(:hover, :focus-visible) {
-    filter: var(--link-lift-text-filter);
-  }
+/* What a cover's box or a house holds moves only with it. */
+:is(.dashboard-home-labelled, .dashboard-home-hive-tile) > * {
+  translate: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -9585,26 +9469,25 @@ a:where(:not([class])):focus-visible {
     .smart-home-filter-btn,
     .dashboard-header-scope,
     .dashboard-home-pager,
+    .dashboard-home-section-pick,
     .dashboard-home-docs-tile,
     .dashboard-home-jukebox-item,
-    .dashboard-home-library-cover,
+    .dashboard-home-library-cover:not(.is-blank),
+    .dashboard-home-labelled,
+    .dashboard-home-hive-tile:not(.is-blank),
     .dashboard-home-light-btn,
-    .dashboard-home-arm-btn
+    .dashboard-home-arm-btn,
+    .smart-zones :is(.tapo-scheme-toggle, .room-light-power, .tapo-title-power)
   ),
   a:where(:not([class])) {
     transition: none;
   }
 }
 
-/* A Feed story lifts as one cluster (owner, 2026-12-23): only the whole story throws a shadow, and what is inside it
-   gives up its own. Hover is read on the still row around the link that moves, so its lower edge cannot flicker. */
+/* A Feed story lifts as one; hover is read on the still row around it, so its lower edge cannot flicker. */
 .dashboard-home .dashboard-home-news-hit {
-  transition: translate .25s ease, box-shadow .25s ease, background-color .25s ease, border-color .25s ease;
-}
-
-.dashboard-home .dashboard-home-news-hit > :first-child,
-.dashboard-home .dashboard-home-news-hit :is(.dashboard-home-news-title, .dashboard-home-subtitle) {
-  transition: filter .25s ease, text-shadow .25s ease;
+  transition: translate .16s ease-out;
+  will-change: translate;
 }
 
 @media (hover: hover) {
@@ -9613,27 +9496,8 @@ a:where(:not([class])):focus-visible {
   }
 }
 
-.dashboard-home :is(.dashboard-home-news-row:hover > a.dashboard-home-news-hit, a.dashboard-home-news-hit:focus-visible) {
-  background: var(--tapo-card-menu-hover-bg);
-  color: var(--tapo-card-menu-hover-color);
-  border-color: var(--tapo-card-menu-hover-border);
-  box-shadow: none;
-  filter: var(--link-lift-text-filter);
-  outline: none;
-}
-
-.dashboard-home :is(.dashboard-home-news-row:hover, .dashboard-home-news-row:focus-within) a.dashboard-home-news-hit > :first-child {
-  filter: none;
-}
-
-.dashboard-home :is(.dashboard-home-news-row:hover, .dashboard-home-news-row:focus-within) a.dashboard-home-news-hit :is(.dashboard-home-news-title, .dashboard-home-subtitle) {
-  text-shadow: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .dashboard-home .dashboard-home-news-hit,
-  .dashboard-home .dashboard-home-news-hit > :first-child,
-  .dashboard-home .dashboard-home-news-hit :is(.dashboard-home-news-title, .dashboard-home-subtitle) {
+  .dashboard-home .dashboard-home-news-hit {
     transition: none;
   }
 }
@@ -9641,17 +9505,14 @@ a:where(:not([class])):focus-visible {
 /* A Smart Home picker lifts as one too: the box carries the link shadow, and hover is read on the element around it. */
 .dashboard-home .smart-home-pick-box {
   box-shadow: var(--link-box-shadow);
-  transition: translate .25s ease, box-shadow .25s ease;
+  transition: translate .16s ease-out;
+  will-change: translate;
 }
 
 @media (hover: hover) {
   .dashboard-home .smart-home-pick:hover > .smart-home-pick-box {
     translate: 0 -.25rem;
   }
-}
-
-.dashboard-home :is(.smart-home-pick:hover > .smart-home-pick-box, .smart-home-pick-box:has(:focus-visible)) {
-  box-shadow: var(--link-lift-box-shadow);
 }
 
 .dashboard-home .smart-home-pick-box:has(:focus-visible) {
@@ -9709,10 +9570,16 @@ a:where(:not([class])):focus-visible {
   display: none;
 }
 
-/* Art in a house is square-cornered and casts no shadow, on hover too: the house's outline is the only edge. */
+/* Art in a house is square-cornered. */
 .dashboard-home .dashboard-home-rows.is-beehive .dashboard-home-hive-tile :is(.dashboard-home-library-cover, .dashboard-home-jukebox-cover) {
   border-radius: 0;
+}
+
+/* Nothing in a house casts a shadow, names, icons and art alike: the comb's outline is the only one. */
+.dashboard-home .dashboard-home-rows.is-beehive .dashboard-home-hive-tile * {
   box-shadow: none;
+  text-shadow: none;
+  filter: none;
 }
 
 /* Names under covers end on their letters too. */
@@ -9854,11 +9721,6 @@ body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#cl
   cursor: pointer;
 }
 
-body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards#clientCards.room-dashboard, #clientCards#clientCards .smart-zones) .status-area > .tapo-title-power:is(:hover, :focus-visible) {
-  background: var(--tapo-card-menu-hover-bg) !important;
-  filter: var(--link-lift-text-filter) !important;
-}
-
 body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards#clientCards.room-dashboard, #clientCards#clientCards .smart-zones) .tapo-title-power .koti-icon {
   --icon-size: var(--circle-glyph-size);
 }
@@ -9920,11 +9782,6 @@ body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#cl
 .smart-home-filter-btn[aria-pressed="true"] .smart-home-filter-circle {
   background: var(--primary-5);
   --koti-icon-color: #fff;
-}
-
-.smart-home-filter-btn:is(:hover, :focus-visible):not([aria-pressed="true"]) .smart-home-filter-circle {
-  background: var(--tapo-card-menu-hover-bg);
-  filter: var(--link-lift-text-filter);
 }
 
 /* The unread count on the header bell. */
@@ -10245,15 +10102,6 @@ a:where(:not([class])),
   --ui-icon-circle-shadow: var(--link-box-shadow);
 }
 
-a:where(:not([class])):is(:hover, :focus-visible),
-.dashboard-header-crumb:is(:hover, :focus-visible) {
-  text-shadow: var(--link-lift-text-shadow);
-}
-
-:is(.dashboard-home-light-btn, .dashboard-home-arm-btn):is(:hover, :focus-visible) .dashboard-home-mode-circle {
-  --ui-icon-circle-shadow: var(--link-lift-box-shadow);
-}
-
 /* Secondary controls share one subdued colour (owner, 2026-12-09): the card menu and card search buttons and the page chevrons. It follows the theme through the text and card colours; hover and focus keep the one Home hover look. The web search magnifier is not one of them. */
 :root {
   --subdued-control: color-mix(in srgb, color-mix(in srgb, var(--text) 62%, var(--dashboard-aside-bg)) 97%, var(--teal-3));
@@ -10513,10 +10361,6 @@ a:where(:not([class])):is(:hover, :focus-visible),
   display: grid;
   place-items: center;
   padding: 0;
-}
-
-.smart-home-pick-settings:is(:hover, :focus-visible) .koti-icon {
-  filter: var(--link-lift-text-filter);
 }
 
 .smart-home-pick-text {

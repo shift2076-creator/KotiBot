@@ -41,7 +41,7 @@ class NewsCardLayoutTests(unittest.TestCase):
         pager = rule(self.css, ".dashboard-home .dashboard-home-pager")
         self.assertIn("grid-area: 2 / 1 / 3 / 2;", pager)
         self.assertIn("border: 1px solid transparent;", pager)
-        self.assertIn(".dashboard-home-pager:is(:hover, :focus-visible),", self.css)
+        self.assertNotIn(".dashboard-home-pager:is(:hover", self.css)
         # The contents start and end where the strips do, shown or hidden.
         self.assertIn("inline-size: var(--pager-width);", pager)
         card = rule(self.css, ".dashboard-home .dashboard-home-media-section")

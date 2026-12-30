@@ -25,8 +25,10 @@ class BeehiveLabelTests(unittest.TestCase):
         self.assertIn("drop-shadow(", rule(".dashboard-home-rows.is-beehive"))
         art = rule(".dashboard-home .dashboard-home-rows.is-beehive .dashboard-home-hive-tile "
                    ":is(.dashboard-home-library-cover, .dashboard-home-jukebox-cover)")
-        self.assertIn("box-shadow: none;", art)
         self.assertIn("border-radius: 0;", art)
+        inside = rule(".dashboard-home .dashboard-home-rows.is-beehive .dashboard-home-hive-tile *")
+        for line in ("box-shadow: none;", "text-shadow: none;", "filter: none;"):
+            self.assertIn(line, inside)
 
     def test_documents_use_the_shared_house(self):
         js = (ROOT / "static/js/dashboard-documents-shelf.js").read_text(encoding="utf-8")

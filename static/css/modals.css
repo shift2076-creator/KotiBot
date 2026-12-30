@@ -206,7 +206,6 @@
   color: var(--tapo-room-menu-hover-color) !important;
   box-shadow: none !important;
   outline: none;
-  filter: var(--link-lift-text-filter) !important;
 }
 /* ==========================================================================
    Unified Modals or Whatever
@@ -1022,7 +1021,6 @@ body.modal-open .modal .camera-preview {
   border-color: var(--tapo-card-menu-hover-border);
   color: var(--tapo-card-menu-hover-color);
   box-shadow: var(--tapo-card-menu-hover-shadow);
-  filter: var(--link-lift-text-filter);
 }
 .dashboard-home-arming-client-choice .indicator-icon.green {
   filter: var(

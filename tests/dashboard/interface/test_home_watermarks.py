@@ -203,18 +203,9 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
                       (ROOT / "static/js/dashboard-home-smart.js").read_text(encoding="utf-8"))
         self.assertIn('window.dashboardCardHeader({ title: "Feed" })', self.news)
 
-    def test_home_hovers_share_the_footer_link_look(self):
-        shared = self.css[self.css.index(":is(.dashboard-home, .dashboard-home-arming-state-tabs) :is(\n  .dashboard-home-docs-tile:is(:hover"):]
-        shared = shared[:shared.index("}")]
-        for part in ("docs-tile", "nowplaying-controls", "pager"):
-            self.assertIn(part, shared)
-        self.assertNotIn("nowplaying-brand", shared)
-        footer = self.css[self.css.index(".aside-link:hover,"):]
-        footer = footer[:footer.index("}")]
-        for line in ("background: var(--tapo-card-menu-hover-bg);", "border-color: var(--tapo-card-menu-hover-border);"):
-            self.assertIn(line, footer)
-        self.assertIn("border: 1px solid var(--tapo-card-menu-hover-border);", shared)
-        self.assertIn("border-radius: var(--inner-radius);", shared)
+    def test_no_object_or_footer_link_takes_a_hover_box(self):
+        self.assertNotIn(".dashboard-home-docs-tile:is(:hover", self.css)
+        self.assertNotIn(".aside-link:hover,\n.aside-link:focus-visible {", self.css)
 
     def test_a_hidden_card_hides_its_block(self):
         self.assertIn(".dashboard-home-block:has(> .dashboard-home-card[hidden]) {\n  display: none;", self.css)
