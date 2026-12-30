@@ -22,7 +22,7 @@ class BeehiveLabelTests(unittest.TestCase):
                       rule(".dashboard-home-hive-tile.is-up > .dashboard-home-jukebox-name"))
 
     def test_the_comb_casts_one_shadow_and_its_art_none(self):
-        self.assertIn("drop-shadow(", rule(".dashboard-home-rows.is-beehive"))
+        self.assertIn("pointer-events: none;", rule(".dashboard-home-hive"))
         art = rule(".dashboard-home .dashboard-home-rows.is-beehive .dashboard-home-hive-tile "
                    ":is(.dashboard-home-library-cover, .dashboard-home-jukebox-cover)")
         self.assertIn("border-radius: 0;", art)

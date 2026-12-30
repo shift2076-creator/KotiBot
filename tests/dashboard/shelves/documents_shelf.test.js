@@ -308,7 +308,7 @@ test('the beehive draws the same files as houses, a row down and a row up', asyn
   const lines = walk(section).filter(n => has(n, 'dashboard-home-row'));
 
   assert.deepEqual(lines.map(line => line.children.length), [4, 3]);
-  const houses = lines.flatMap(line => line.children).filter(n => !has(n, 'is-blank'));
+  const houses = lines.flatMap(line => line.children).filter(n => !has(n, 'is-blank')).map(cell => cell.children[0]);
   assert.deepEqual(houses.map(house => house.children[1].textContent), list.map(d => d.title));
   assert.deepEqual(houses.map(house => has(house.children[0], 'dashboard-home-docs-cover')), Array(5).fill(true));
   assert.deepEqual(lines[1].children.map(n => has(n, 'is-blank')), [false, true, true]);

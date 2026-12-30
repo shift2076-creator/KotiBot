@@ -185,7 +185,7 @@ test('a beehive holds a full row and a short one, centred, a page at a time', as
   const rows = () => all(page.section, 'dashboard-home-jukebox-row');
   assert.deepEqual(rows().map(row => row.children.length), [4, 3]);
   assert.match(rows()[1].className, /is-short/);
-  const shapes = row => row.children.map(tile => tile.className.replace('dashboard-home-hive-tile ', ''));
+  const shapes = row => row.children.map(cell => cell.children[0].className.replace('dashboard-home-hive-tile ', ''));
   assert.deepEqual(shapes(rows()[0]), Array(4).fill('is-down'), 'the first row points down');
   assert.deepEqual(shapes(rows()[1]), Array(3).fill('is-up'), 'the row nested into it points up');
   all(page.section, 'dashboard-home-pager')[1].listeners.click();
@@ -200,8 +200,9 @@ test('a beehive house keeps both name lines, and blanks hold a short second row 
   const [first, second] = all(page.section, 'dashboard-home-jukebox-row');
   assert.equal(all(first, 'dashboard-home-jukebox-name').length, 4);
   assert.equal(all(first, 'dashboard-home-jukebox-by').length, 4, 'an empty second line is still there');
-  assert.deepEqual(second.children.map(tile => tile.className), [
-    'dashboard-home-hive-tile is-up', 'dashboard-home-hive-tile is-blank', 'dashboard-home-hive-tile is-blank']);
+  assert.deepEqual(second.children.map(cell => [cell.className, cell.children[0].className]), [
+    ['dashboard-home-hive', 'dashboard-home-hive-tile is-up'],
+    ['dashboard-home-hive is-blank', 'dashboard-home-hive-tile'], ['dashboard-home-hive is-blank', 'dashboard-home-hive-tile']]);
 });
 
 test('a category turned on is asked for by name and listed under its subheader', async () => {

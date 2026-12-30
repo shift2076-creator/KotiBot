@@ -30,7 +30,8 @@ class LinkShadowTests(unittest.TestCase):
             self.assertLessEqual(used, {"--link-shadow", "--link-lift-shadow"}, name)
 
     def test_a_house_and_a_story_add_no_shadow_inside(self):
-        self.assertIn(".dashboard-home-hive-tile {\n  filter: none !important;", LIFT)
+        self.assertNotIn("drop-shadow(", CSS[CSS.index("\n.dashboard-home-rows.is-beehive {"):][:200])
+        self.assertIn(".dashboard-home-hive:not(.is-blank),", LIFT)
         self.assertIn(".dashboard-home .dashboard-home-news-hit * {\n  text-shadow: none;", CSS)
 
     def test_a_feed_story_and_a_picker_lift_as_one(self):

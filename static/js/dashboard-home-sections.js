@@ -110,14 +110,22 @@
     const row = node("div", `dashboard-home-row dashboard-home-section-row ${rowClass}${short ? " is-short" : ""}`);
 
     row.style?.setProperty("--cover-count", String(per));
+    // A house is cut to shape, which would cut off its own shadow: the cell around it casts it and is picked up.
+    const cell = (house, blank = "") => {
+      const box = node("span", `dashboard-home-hive${blank}`);
+
+      box.appendChild(house);
+      row.appendChild(box);
+    };
+
     houses.forEach(house => {
       house.className = `dashboard-home-hive-tile ${line % 2 === 0 ? "is-down" : "is-up"}`;
-      row.appendChild(house);
+      cell(house);
     });
 
     // Blanks keep a short later row half a step from the one it nests into.
     for (let n = houses.length; line > 0 && n < size; n += 1) {
-      row.appendChild(node("span", "dashboard-home-hive-tile is-blank"));
+      cell(node("span", "dashboard-home-hive-tile"), " is-blank");
     }
 
     return row;

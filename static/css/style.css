@@ -8663,11 +8663,6 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
   --hive-tab: var(--dashboard-aside-bg);
 }
 
-/* One shadow round the outside of the comb; a house's own parts cast none. */
-.dashboard-home-rows.is-beehive {
-  filter: drop-shadow(0 .1875rem .15625rem rgba(0, 0, 0, .65));
-}
-
 .dashboard-home-hive-tile.is-down {
   clip-path: polygon(
     0% calc(var(--hive-roof) * 0.250), 0.45% calc(var(--hive-roof) * 0.141), 1.79% calc(var(--hive-roof) * 0.062),
@@ -8724,11 +8719,25 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
   text-align: center;
 }
 
-.dashboard-home-hive-tile.is-blank {
+/* Only the house's shape takes the pointer: the two rows' boxes overlap. */
+.dashboard-home-hive {
+  --tile-gap: .375rem;
+  display: flex;
+  flex: 0 0 auto;
+  min-inline-size: 0;
+  pointer-events: none;
+}
+
+.dashboard-home-hive > .dashboard-home-hive-tile {
+  flex: 1;
+  pointer-events: auto;
+}
+
+.dashboard-home-hive.is-blank {
   visibility: hidden;
 }
 
-.dashboard-home .dashboard-home-section-row > .dashboard-home-hive-tile > :first-child {
+.dashboard-home .dashboard-home-section-row .dashboard-home-hive-tile > :first-child {
   flex: 0 0 auto;
   inline-size: 100%;
   border-radius: 0;
@@ -8775,12 +8784,8 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
 
 /* A cover with its names, or in its house, takes the width a cover alone would. */
 .dashboard-home-labelled,
-.dashboard-home-hive-tile {
+.dashboard-home-hive {
   inline-size: min(var(--cell-width), calc((100% - var(--tile-gap, var(--inner-space)) * (var(--cover-count, 4) - 1)) / var(--cover-count, 4)));
-}
-
-.dashboard-home-hive-tile {
-  --tile-gap: .375rem;
 }
 
 .dashboard-home-labelled {
@@ -9294,7 +9299,7 @@ html body #clientCards#clientCards .smart-zones :is(.tapo-scheme-toggle, .room-l
   .dashboard-home-jukebox-item,
   .dashboard-home-library-cover:not(.is-blank),
   .dashboard-home-labelled,
-  .dashboard-home-hive-tile:not(.is-blank),
+  .dashboard-home-hive:not(.is-blank),
   .dashboard-home-light-btn,
   .dashboard-home-arm-btn,
   .dashboard-header-crumb,
@@ -9327,7 +9332,7 @@ a:where(:not([class])) {
     .dashboard-home-jukebox-item,
     .dashboard-home-library-cover:not(.is-blank),
     .dashboard-home-labelled,
-    .dashboard-home-hive-tile:not(.is-blank),
+    .dashboard-home-hive:not(.is-blank),
     .dashboard-home-light-btn,
     .dashboard-home-arm-btn,
     .dashboard-header-crumb,
@@ -9359,7 +9364,7 @@ a:where(:not([class])) {
   .dashboard-home-jukebox-item,
   .dashboard-home-library-cover:not(.is-blank),
   .dashboard-home-labelled,
-  .dashboard-home-hive-tile:not(.is-blank),
+  .dashboard-home-hive:not(.is-blank),
   .dashboard-home-light-btn,
   .dashboard-home-arm-btn,
   .dashboard-header-crumb,
@@ -9367,7 +9372,7 @@ a:where(:not([class])) {
   .dashboard-home-shelf .shelf-bar .dashboard-activity-filter,
   .smart-zones :is(.tapo-scheme-toggle, .room-light-power, .tapo-title-power)
 ):focus-visible,
-:is(.dashboard-home-labelled, .dashboard-home-hive-tile):has(:focus-visible) {
+:is(.dashboard-home-labelled, .dashboard-home-hive):has(:focus-visible) {
   translate: 0 -.25rem;
   filter: var(--link-lift-shadow);
 }
@@ -9377,14 +9382,16 @@ a:where(:not([class])):focus-visible {
   filter: var(--link-lift-shadow);
 }
 
-/* What a cover's box or a house holds moves and casts only with it; a house casts nothing, the comb's outline does. */
-:is(.dashboard-home-labelled, .dashboard-home-hive-tile) > * {
+/* What a cover's box or a house holds moves and casts only with it. */
+:is(.dashboard-home-labelled, .dashboard-home-hive, .dashboard-home-hive-tile) > * {
   translate: none !important;
   filter: none !important;
 }
 
-.dashboard-home .dashboard-home-rows.is-beehive .dashboard-home-hive-tile {
-  filter: none !important;
+/* A raised house passes over its neighbours, so its shadow falls on them. */
+.dashboard-home-hive:is(:hover, :focus-within) {
+  position: relative;
+  z-index: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -9402,7 +9409,7 @@ a:where(:not([class])):focus-visible {
     .dashboard-home-jukebox-item,
     .dashboard-home-library-cover:not(.is-blank),
     .dashboard-home-labelled,
-    .dashboard-home-hive-tile:not(.is-blank),
+    .dashboard-home-hive:not(.is-blank),
     .dashboard-home-light-btn,
     .dashboard-home-arm-btn,
     .dashboard-header-crumb,
