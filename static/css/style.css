@@ -3189,10 +3189,8 @@ body[data-search-open] .dashboard-header-search {
 }
 
 .dashboard-home-docs-grid {
-  --docs-tile-width: var(--cell-width);
   /* Icon, two name lines, the padding and the gap between them, and the border: less clips the second line. */
   --docs-tile-height: calc(var(--control-size) + 2.6em + (var(--inner-space) * 2.7) + 2px);
-  --cell-width: var(--docs-tile-width);
   --cell-height: var(--docs-tile-height);
   --cell-rows: var(--docs-rows, 2);
   gap: 0 calc(var(--inner-space) * .5);
@@ -3205,7 +3203,7 @@ body[data-search-open] .dashboard-header-search {
 @container home-docs (width < 28rem) {
   .dashboard-home-docs-grid {
     --docs-rows: 3;
-    grid-template-columns: repeat(4, minmax(0, var(--docs-tile-width)));
+    grid-template-columns: repeat(4, minmax(0, var(--cell-width)));
   }
 }
 

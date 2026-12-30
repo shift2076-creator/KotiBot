@@ -11,7 +11,10 @@ class ButtonWidthTests(unittest.TestCase):
     def test_every_cell_is_sized_by_the_one_token(self):
         self.assertIn(".dashboard-home-environment-gauge) {\n  inline-size: var(--cell-width);", CSS)
         self.assertIn("    inline-size: var(--cell-width);\n    block-size: calc(6.625rem", CSS)
-        self.assertIn("--docs-tile-width: var(--cell-width);", CSS)
+        docs = CSS[CSS.index(".dashboard-home-docs-grid {"):CSS.index(".dashboard-home-docs-tile {")]
+        # Redefining the token from itself, even through another name, empties it and the grid falls to one column.
+        self.assertNotIn("--cell-width:", docs)
+        self.assertIn("minmax(0, var(--cell-width))", docs)
         self.assertEqual(3, len(re.findall(r"inline-size: min\(var\(--cell-width\), ", CSS)))
 
 

@@ -204,7 +204,7 @@ test('the card shows two rows, and three rows of four when narrow', () => {
   assert.ok(css.includes('--cell-rows: var(--docs-rows, 2);'));
   assert.ok(css.includes('gap: 0 calc(var(--inner-space) * .5);'), 'no space between rows');
   assert.ok(css.includes('2.6em + (var(--inner-space) * 2.7) + 2px);'), 'room for both name lines');
-  assert.match(css, /@container home-docs \(width < 28rem\) \{\s+\.dashboard-home-docs-grid \{\s+--docs-rows: 3;\s+grid-template-columns: repeat\(4, minmax\(0, var\(--docs-tile-width\)\)\);/);
+  assert.match(css, /@container home-docs \(width < 28rem\) \{\s+\.dashboard-home-docs-grid \{\s+--docs-rows: 3;\s+grid-template-columns: repeat\(4, minmax\(0, var\(--cell-width\)\)\);/);
 });
 
 test('the card title is the name alone, linking to Paperless', async () => {
