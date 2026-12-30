@@ -7136,13 +7136,13 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
 
   .aside-group .aside-link[data-aside]:not([data-aside="home"]) {
     justify-content: flex-start;
-    gap: calc(.7rem * var(--text-scale));
+    gap: calc(1.2rem * var(--text-scale));
     padding-block-start: calc(.72rem * var(--text-scale));
     pointer-events: none;
   }
 
   .aside-group .aside-link[data-aside]:not([data-aside="home"])[data-row="1"] {
-    gap: calc(1.08rem * var(--text-scale));
+    gap: calc(1.27rem * var(--text-scale));
     padding-block-start: calc(1.53rem * var(--text-scale));
   }
 
