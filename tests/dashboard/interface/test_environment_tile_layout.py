@@ -152,7 +152,6 @@ class EnvironmentTileLayout(unittest.TestCase):
         start = CSS.index(".dashboard-home .dashboard-home-environment-section {")
         tile = CSS[start:CSS.index("}", start)]
         self.assertIn("row-gap: calc(var(--outer-space) * 2);", tile)
-        self.assertIn("padding-block: calc(var(--outer-space) * 1.5);", tile)
 
 
 if __name__ == "__main__":

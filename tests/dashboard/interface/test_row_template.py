@@ -13,8 +13,7 @@ def rule(selector):
 
 class RowTemplateTests(unittest.TestCase):
     def test_rows_never_spread_their_slack_between_objects(self):
-        for selector in (".dashboard-home-row", ".dashboard-home-row-grid",
-                         ".dashboard-home-pair :is(.dashboard-home-arm-row, .dashboard-home-light-row)"):
+        for selector in (".dashboard-home-row", ".dashboard-home-row-grid"):
             box = rule(selector)
             self.assertIn("justify-content: center;", box, selector)
             self.assertIn("gap: var(--inner-space);", box, selector)

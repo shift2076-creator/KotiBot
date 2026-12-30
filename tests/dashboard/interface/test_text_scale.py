@@ -15,10 +15,8 @@ class TextScaleTests(unittest.TestCase):
                       "--news-favicon-size: calc(2rem * var(--text-scale));", "--dashboard-home-cover-height: calc(9.5rem * var(--text-scale));"):
             self.assertIn(token, CSS)
 
-    def test_spacing_and_watermarks_do_not_follow_the_scale(self):
+    def test_spacing_does_not_follow_the_scale(self):
         self.assertNotRegex(CSS, r"--(?:outer-|inner-)?space:[^;]*text-scale")
-        mark = CSS[CSS.index(".dashboard-home-watermark {"):].split("}")[0]
-        self.assertNotIn("text-scale", mark)
 
 
 if __name__ == "__main__":

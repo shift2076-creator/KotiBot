@@ -20,8 +20,6 @@ class HomePolish(unittest.TestCase):
         head = rule(".dashboard-home :is(.dashboard-home-nowplaying-head, .dashboard-home-environment-head)")
         self.assertIn("background: var(--home-head-bg, var(--dashboard-footer-bg, var(--dashboard-aside-bg)));", head)
         for cards, colour in (
-            (".dashboard-home-light-section", "#514d39"),
-            (".dashboard-home-arm-section", "#563735"),
             ("[data-home-jukebox-shelf]", "#58413a"),
             ("[data-home-arcade-shelf]", "#3e3a4c"),
             (":is(.dashboard-home-environment-section, [data-home-docs-shelf], [data-home-photos-shelf])", "var(--muted-teal)"),
@@ -49,7 +47,6 @@ class HomePolish(unittest.TestCase):
 
     def test_recently_added_photos_are_spaced_like_the_media_rows(self):
         self.assertIn("\n.dashboard-home-album-row {\n  gap: var(--inner-space);\n}", CSS)
-        self.assertIn("\n.dashboard-home-album-rows {\n  gap: var(--outer-space);\n}", CSS)
 
 
 if __name__ == "__main__":

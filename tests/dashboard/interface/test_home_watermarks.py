@@ -79,15 +79,6 @@ class WatermarkColourAndTitleSpaceTests(unittest.TestCase):
         start = self.style.index("\n" + selector + " {")
         return self.style[start:self.style.index("}", start)]
 
-    def test_watermarks_take_the_palette_hues(self):
-        for name, hue in (("scenes", "yellow-5"), ("security", "red-5")):
-            self.assertIn(f"background: hsl(from var(--{hue}) h var(--watermark-s) var(--watermark-l));",
-                          self.rule(f".dashboard-home-watermark-{name}"))
-        self.assertNotIn(".dashboard-home-watermark-library", self.style)
-        for base, light in (("dark", "25%"), ("light", "75%")):
-            css = (ROOT / f"static/css/theme-{base}.css").read_text(encoding="utf-8")
-            self.assertIn(f"--watermark-s: 20%;\n  --watermark-l: {light};", css)
-
     def test_each_theme_carries_the_owners_watermark_numbers(self):
         for theme, lines in (
             ("black", ["s: 42%", "l: 5%"]),
@@ -190,7 +181,7 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
         self.assertIn("border: 1px solid transparent;", brand[:brand.index("}")])
         self.assertIn("border-radius: var(--inner-radius);", brand[:brand.index("}")])
         self.assertIn("--dashboard-home-title-icon: calc(1.9rem * var(--text-scale));", self.css)
-        self.assertEqual(self.css.count("var(--dashboard-home-title-icon);"), 3)
+        self.assertEqual(self.css.count("var(--dashboard-home-title-icon);"), 1)
 
     def test_no_card_has_a_title_outside_it(self):
         self.assertNotIn("dashboard-home-block-title", self.render)
@@ -247,8 +238,6 @@ class HomeTitlesAndControlsTests(unittest.TestCase):
         self.assertIn("gap: var(--outer-space);", home)
         self.assertIn("padding: 0 var(--outer-space) var(--outer-space);", home)
         self.assertIn("column-gap: var(--outer-space);\n    max-inline-size: none;", self.css)
-        pair = self.css[self.css.index(".dashboard-home-pair {"):]
-        self.assertIn("gap: var(--outer-space);", pair[:pair.index("}")])
 
 
 if __name__ == "__main__":

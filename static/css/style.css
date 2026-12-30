@@ -39,9 +39,6 @@
     var(--icon-role-core-filter)
     drop-shadow(0 0 calc(var(--inner-space) * .6) rgba(0, 255, 255, .58));
 
-  --icon-bulb-filter:
-    var(--icon-role-core-filter)
-    drop-shadow(0 0 calc(var(--inner-space) * .6) rgba(255, 224, 45, .58));
 
   --icon-camera-filter:
     var(--icon-role-core-filter)
@@ -55,9 +52,6 @@
     var(--icon-role-core-filter)
     drop-shadow(0 0 calc(var(--inner-space) * .6) rgba(255, 141, 48, .58));
 
-  --icon-thermometer-filter:
-    var(--icon-role-core-filter)
-    drop-shadow(0 0 calc(var(--inner-space) * .6) rgba(80, 255, 80, .58));
 
   --icon-camera-active-filter:
     var(--icon-role-active-core-filter)
@@ -439,11 +433,7 @@ body:has(.dashboard-home) {
 }
 
 @media (min-aspect-ratio: 2/3) {
-  .aside-nav {
-    row-gap: calc(var(--inner-space) * .5);
-  }
-
-  .aside-nav {
+.aside-nav {
     align-content: center;
   }
 }
@@ -591,15 +581,6 @@ body:has(.dashboard-home) {
   border-radius: var(--outer-radius);
 }
 
-.card-body-padding {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  padding: var(--inner-space);
-  background: var(--background);
-  border-radius: 0 0 var(--outer-radius) var(--outer-radius);
-}
-
 .card.stale-client { background: var(--stale-card-bg); }
 
 .card.stale-client .card-head { background: var(--stale-card-head-bg); }
@@ -692,40 +673,6 @@ body:has(.dashboard-home) {
   .login-form .client-menu-label[aria-hidden] { display: none; }
 }
 
-.prov-role-buttons { margin-block-end: var(--inner-space); }
-
-.prov-action { justify-content: center; }
-
-.hr-divider {
-  block-size: 1px;
-  margin-block-end: var(--inner-space);
-  background: var(--border);
-}
-
-.prov-role-btn.active {
-  background: var(--btn-normal);
-  border-color: var(--btn-normal-border);
-  color: var(--text-normal-strong);
-  box-shadow: 0 0 0 1px var(--theme-color-026);
-}
-
-.prov-role-btn.disabled,
-.prov-role-btn:disabled { cursor: not-allowed; opacity: .45; }
-
-/* ==========================================================================
-   Sensor / Key / Door Cards
-   ========================================================================== */
-
-.sensor-group-cameras {
-  display: flex;
-  flex: 0 1 auto;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: var(--outer-space);
-  min-inline-size: 0;
-  max-inline-size: 100%;
-}
-
 /* ==========================================================================
    Camera Cards
    ========================================================================== */
@@ -739,8 +686,6 @@ body:has(.dashboard-home) {
 }
 
 #cameraClients .cameracard,
-.sensor-group-cameras .cameracard,
-.dashboard-camera-group .cameracard,
 .room-camera-row .cameracard {
   flex: 0 0 min(100%, var(--dashboard-card-width));
   max-inline-size: min(100%, var(--dashboard-card-width));
@@ -1264,9 +1209,7 @@ body:has(.dashboard-home) {
   justify-content: flex-start;
 }
 
-#cameraClients,
-.dashboard-camera-group,
-.sensor-group-cameras {
+#cameraClients {
   --dashboard-card-width: calc((100% - ((var(--dashboard-columns) - 1) * var(--outer-space))) / var(--dashboard-columns));
 }
 
@@ -1278,9 +1221,7 @@ body:has(.dashboard-home) {
   --client-stripe-fill: var(--client-stripe-control);
 }
 
-#cameraClients:not(:empty),
-.dashboard-camera-group,
-.sensor-group-cameras {
+#cameraClients:not(:empty) {
   --client-stripe-fill: var(--client-stripe-cam);
 }
 
@@ -1290,8 +1231,6 @@ body:has(.dashboard-home) {
 
 .room-control-row,
 #cameraClients:not(:empty),
-.dashboard-camera-group,
-.sensor-group-cameras,
 .room-sensor-row {
   background-color: var(--client-stripe-fill);
   background-image: var(--stripe-bg);
@@ -1666,15 +1605,6 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   text-shadow: none;
 }
 
-/* ==========================================================================
-   Two-row dashboard client cards
-   ========================================================================== */
-
-.client-button-label {
-  display: none;
-  color: currentColor;
-}
-
 .tapo-button-label {
   display: none;
 }
@@ -1687,7 +1617,6 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   padding: var(--outer-space);
 }
 
-#clientCards.room-dashboard > .dashboard-grouped-hero,
 #clientCards.room-dashboard > .dashboard-featured-camera {
   grid-column: 1 / -1;
 }
@@ -1836,7 +1765,6 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   gap: var(--outer-space);
   /* Airier than the other cards' bare rows: twice the usual room between parts, and above and below (owner, 2026-12-17). */
   row-gap: calc(var(--outer-space) * 2);
-  padding-block: calc(var(--outer-space) * 1.5);
 }
 
 /* The title is the link, the same box as every other card's title. */
@@ -2885,10 +2813,6 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   text-shadow: var(--title-text-shadow);
 }
 
-.dashboard-home-section-head-with-action {
-  padding-inline-end: calc(var(--control-size) + var(--inner-space));
-}
-
 .dashboard-home-section-title {
   margin: 0;
   color: var(--text);
@@ -2899,12 +2823,6 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
 
 .dashboard-home-media-section[hidden] {
   display: none;
-}
-
-.dashboard-home-media-link {
-  display: block;
-  color: inherit;
-  text-decoration: none;
 }
 
 .dashboard-home .dashboard-home-news-section {
@@ -2934,7 +2852,6 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   min-inline-size: 0;
   margin: 0;
   padding: 0;
-  color: var(--text);
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--inner-radius);
@@ -3159,11 +3076,6 @@ body[data-search-open] .dashboard-header-search {
   container: home-docs / inline-size;
 }
 
-/* The leaf is the white on-dark artwork; on the light card it is drawn black. */
-[data-theme="light"] .dashboard-home-docs-section .dashboard-home-nowplaying-mark {
-  filter: brightness(0);
-}
-
 /* Row template: fixed-size cells in as many columns as fit and --cell-rows rows; the card sets the sizes. */
 .dashboard-home-row-grid {
   display: grid;
@@ -3385,12 +3297,6 @@ body[data-search-open] .dashboard-header-search {
   --icon-size: calc(1.2rem * var(--text-scale));
 }
 
-a.dashboard-home-media-link:focus-visible {
-  outline: 2px solid var(--system);
-  outline-offset: 2px;
-  border-radius: var(--inner-radius);
-}
-
 .dashboard-home-media-initial {
   position: absolute;
   inset: 0;
@@ -3408,20 +3314,6 @@ a.dashboard-home-media-link:focus-visible {
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
-}
-
-.dashboard-home-media-progress {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  block-size: .3125rem;
-  background: rgba(0, 0, 0, .55);
-}
-
-.dashboard-home-media-progress > span {
-  display: block;
-  block-size: 100%;
-  background: var(--system);
 }
 
 .dashboard-home-spacer {
@@ -3467,20 +3359,6 @@ a.dashboard-home-media-link:focus-visible {
 /* Scenes above Security, each with one row of buttons. */
 .dashboard-home-column {
   container: home-column / inline-size;
-}
-
-.dashboard-home-pair {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--outer-space);
-  min-inline-size: 0;
-}
-
-.dashboard-home-pair .dashboard-home-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-inline-size: 0;
 }
 
 /* Three even columns on wide screens, two when three do not fit, otherwise one. In two columns the third
@@ -3639,25 +3517,6 @@ a.dashboard-home-media-link:focus-visible {
   grid-column: 1 / -1;
   justify-self: center;
   inline-size: min(100%, var(--dashboard-home-mode-button-width));
-}
-
-/* Home Scenes and Security: one row of buttons each, icon on top and label under, on the Documents card's
-   columns: the same tile width, gap, side inset and narrow-card count. */
-.dashboard-home-pair > .dashboard-home-block > .dashboard-home-card {
-  container: home-modes / inline-size;
-}
-
-.dashboard-home-pair :is(.dashboard-home-arm-row, .dashboard-home-light-row) {
-  grid-template-columns: repeat(auto-fill, var(--dashboard-home-mode-button-width));
-  justify-content: center;
-  justify-items: center;
-  column-gap: var(--inner-space);
-  margin-inline: calc((var(--inner-space) * 2.5) - (var(--outer-space) * .5));
-}
-
-.dashboard-home-pair .dashboard-home-arm-row > :last-child:nth-child(odd) {
-  grid-column: auto;
-  justify-self: center;
 }
 
 @container home-modes (width < 28rem) {
@@ -3946,10 +3805,6 @@ a.dashboard-home-media-link:focus-visible {
   --ui-icon-circle-bg: var(--purple-5);
 }
 
-[data-home-library-shelf] .dashboard-home-nowplaying-controls .dashboard-home-light-btn.is-primary .dashboard-home-mode-circle {
-  --ui-icon-circle-bg: var(--green-5);
-}
-
 /* Library's green is at 75% Munsell chroma, on the card and its footer tile (owner, 2026-12-26). */
 [data-home-library-shelf] .dashboard-home-nowplaying-controls .dashboard-home-light-btn.is-primary .dashboard-home-mode-circle {
   --ui-icon-circle-bg: #46a23a;
@@ -4016,9 +3871,7 @@ a.dashboard-home-media-link:focus-visible {
    header colours below, at the teal hue (owner, 2026-12-27). */
 :root { --muted-teal: #2f4c4b; }
 
-.dashboard-home .dashboard-home-light-section { --home-head-bg: #514d39; }
 .dashboard-home [data-home-jukebox-shelf] { --home-head-bg: #58413a; }
-.dashboard-home .dashboard-home-arm-section { --home-head-bg: #563735; }
 .dashboard-home [data-home-arcade-shelf] { --home-head-bg: #3e3a4c; }
 .dashboard-home :is(.dashboard-home-environment-section, [data-home-docs-shelf], [data-home-photos-shelf]) { --home-head-bg: var(--muted-teal); }
 .dashboard-home [data-home-library-shelf] { --home-head-bg: #414f40; }
@@ -4043,14 +3896,7 @@ a.dashboard-home-media-link:focus-visible {
   outline: none;
 }
 
-.dashboard-home-nowplaying-mark {
-  inline-size: var(--dashboard-home-title-icon);
-  block-size: var(--dashboard-home-title-icon);
-  object-fit: contain;
-}
-
 /* No rings on Scenes, Security or Now playing buttons, selected or not. */
-.dashboard-home .dashboard-home-pair :is(.dashboard-home-light-btn, .dashboard-home-arm-btn) .dashboard-home-mode-circle,
 .dashboard-home .dashboard-home-nowplaying-controls .dashboard-home-light-btn .dashboard-home-mode-circle {
   --ui-icon-circle-border-color: transparent;
 }
@@ -4163,8 +4009,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
     row-gap: var(--outer-space);
   }
 
-  .dashboard-home-hero,
-#clientCards.room-dashboard > .dashboard-grouped-hero {
+  .dashboard-home-hero {
     padding-block-start: calc(var(--outer-space) * 2);
     padding-block-end: 0;
   }
@@ -4180,9 +4025,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
     margin-inline: auto;
   }
 
-  .dashboard-home-environment-section,
-.dashboard-home-light-section,
-.dashboard-home-arm-section {
+  .dashboard-home-environment-section {
     inline-size: 100%;
   }
 }
@@ -4479,11 +4322,6 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
     margin-inline-start: 0 !important;
   }
 
-  #clientCards.room-dashboard :is(.room-sensor-row) .client-button-label,
-#clientCards.room-dashboard .room-camera-row .client-button-label,
-:is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) .client-button-label {
-    display: none;
-  }
 }
 
 @media (max-aspect-ratio: 2/3) {
@@ -4697,14 +4535,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard::before
     display: none;
   }
 
-  body[data-dashboard-render="render-controls"] #clientCards.room-dashboard > .dashboard-grouped-hero,
-body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard > .dashboard-grouped-hero {
-    order: 1;
-    flex: 1 0 auto;
-    justify-content: flex-start;
-  }
-
-  body[data-dashboard-render="render-controls"] #clientCards.room-dashboard > .room-lane,
+body[data-dashboard-render="render-controls"] #clientCards.room-dashboard > .room-lane,
 body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard > .room-lane {
     order: 2;
     display: flex;
@@ -4824,14 +4655,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
     overflow: visible;
   }
 
-  body[data-dashboard-render="render-monitors"] #clientCards.room-dashboard > .dashboard-grouped-hero {
-    order: 1;
-    flex: 0 0 auto;
-    padding-block-start: calc(var(--outer-space) * 2);
-    padding-block-end: 0;
-  }
-
-  body[data-dashboard-render="render-monitors"] #clientCards.room-dashboard > .dashboard-featured-camera {
+body[data-dashboard-render="render-monitors"] #clientCards.room-dashboard > .dashboard-featured-camera {
     order: 2;
     flex: 0 0 auto;
     inline-size: 100%;
@@ -5224,16 +5048,9 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row :is
     padding: 0;
   }
 
-  #clientCards.room-dashboard :is(.room-sensor-row) .client-button-label,
-#clientCards.room-dashboard .room-camera-row .client-button-label,
-:is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) .client-button-label {
-    display: none;
-  }
-    #clientCards.room-dashboard .room-camera-row,
-#cameraClients,
-#cameraClients:not(:empty),
-.dashboard-camera-group,
-.sensor-group-cameras {
+#clientCards.room-dashboard .room-camera-row,
+  #cameraClients,
+  #cameraClients:not(:empty) {
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -5246,15 +5063,11 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row :is
   }
 
   #clientCards.room-dashboard .room-camera-row > *,
-#cameraClients > *,
-#cameraClients:not(:empty) > *,
-.dashboard-camera-group > *,
-.sensor-group-cameras > *,
-#clientCards.room-dashboard .room-camera-row :is(.cameracard, .tapo-camera-card),
-#cameraClients :is(.cameracard, .tapo-camera-card),
-#cameraClients:not(:empty) :is(.cameracard, .tapo-camera-card),
-.dashboard-camera-group :is(.cameracard, .tapo-camera-card),
-.sensor-group-cameras :is(.cameracard, .tapo-camera-card) {
+  #cameraClients > *,
+  #cameraClients:not(:empty) > *,
+  #clientCards.room-dashboard .room-camera-row :is(.cameracard, .tapo-camera-card),
+  #cameraClients :is(.cameracard, .tapo-camera-card),
+  #cameraClients:not(:empty) :is(.cameracard, .tapo-camera-card) {
     flex: 0 0 100%;
     inline-size: 100%;
     min-inline-size: 0;
@@ -5263,10 +5076,8 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row :is
   }
 
   #clientCards.room-dashboard .room-camera-row :is(.card-head, .camera-preview-container, .camera-preview-head),
-#cameraClients :is(.card-head, .camera-preview-container, .camera-preview-head),
-#cameraClients:not(:empty) :is(.card-head, .camera-preview-container, .camera-preview-head),
-.dashboard-camera-group :is(.card-head, .camera-preview-container, .camera-preview-head),
-.sensor-group-cameras :is(.card-head, .camera-preview-container, .camera-preview-head) {
+  #cameraClients :is(.card-head, .camera-preview-container, .camera-preview-head),
+  #cameraClients:not(:empty) :is(.card-head, .camera-preview-container, .camera-preview-head) {
     border-radius: 0;
   }
 
@@ -5465,7 +5276,6 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row :is
   flex: 0 0 auto;
   inline-size: auto;
   width: auto;
-  gap: 0;
 }
 
 .room-scheme-button-row .tapo-scheme-toggle {
@@ -5886,24 +5696,10 @@ body:not([data-dashboard-navigation-settled="1"]) .dashboard-aside {
 }
 
 @media (min-aspect-ratio: 2/3) {
-  body:not([data-dashboard-navigation-revealed="1"]) .dashboard-aside:not(.dashboard-navigation-measuring) {
-    inline-size: 0;
-    max-inline-size: 0;
-    padding-inline: 0;
-  }
-
-  body[data-dashboard-navigation-revealed="1"]:not([data-dashboard-navigation-settled="1"]) .dashboard-aside {
-    inline-size: var(--dashboard-navigation-expanded-inline-size);
-    max-inline-size: var(--dashboard-navigation-expanded-inline-size);
+body[data-dashboard-navigation-revealed="1"]:not([data-dashboard-navigation-settled="1"]) .dashboard-aside {
     padding-inline: var(--outer-space);
-    overflow: hidden;
   }
 
-  .dashboard-aside.dashboard-navigation-measuring {
-    inline-size: max-content !important;
-    max-inline-size: min(18rem, calc(100vw - var(--outer-space))) !important;
-    padding: var(--outer-space) !important;
-  }
 }
 
 @media (max-aspect-ratio: 2/3) {
@@ -6163,11 +5959,6 @@ button:hover,
 :is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) .camera-card-actions > :not(.card-tool) {
     order: 10;
   }
-}
-
-.room-tapo-actions .room-light-power,
-.room-tapo-actions .tapo-scheme-toggle {
-  border-radius: var(--inner-radius);
 }
 
 .tapo-power-toggle.active .koti-icon,
@@ -6802,11 +6593,6 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   margin-inline-start: auto;
 }
 
-.videos-pills-stacked {
-  flex-direction: column;
-  align-items: stretch;
-}
-
 .videos-page .videos-pill-path {
   justify-content: flex-start;
   padding-block: .4rem;
@@ -6868,13 +6654,6 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   display: block;
   block-size: 100%;
   background: var(--system);
-}
-
-.videos-folder {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--inner-space);
 }
 
 .videos-name {
@@ -7049,15 +6828,10 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   }
 
   .aside-nav {
-    display: flex;
     flex-direction: row;
     justify-content: center;
     align-items: stretch;
     gap: 0;
-    inline-size: 100%;
-    max-inline-size: var(--main-wrap);
-    min-block-size: 0;
-    margin-inline: auto;
   }
 
   /* Named houses in two rows (owner, 2026-12-27). dashboard-aside-layout.js sets the nav's size and each
@@ -7279,7 +7053,6 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
 .dashboard-home-library-body {
   display: flex;
   flex-direction: column;
-  gap: var(--inner-space);
 }
 
 .dashboard-home-library-body {
@@ -8257,34 +8030,6 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
    (static/css/themes/; theme-dark.css and theme-light.css hold the fallbacks). A theme can set one hue apart
    with --watermark-<hue>-s or -l (owner's slider numbers, 2026-12-12). */
 
-/* Scenes, Security and Library: one faint icon at the bottom right, 80% as tall as its area. Each translate is a
-   share of the icon itself (negative x pulls it in from the right, positive y drops it off the bottom), as the
-   owner set it. The card clips what hangs over. A very tall card holds the icon to the card's width. */
-.dashboard-home-watermark {
-  position: absolute;
-  inset-block-end: 0;
-  inset-inline-end: 0;
-  block-size: 80%;
-  max-inline-size: 100%;
-  z-index: -1;
-  background: var(--text);
-  -webkit-mask: var(--koti-icon-url) no-repeat right bottom / contain;
-  mask: var(--koti-icon-url) no-repeat right bottom / contain;
-  pointer-events: none;
-}
-
-.dashboard-home-watermark-scenes {
-  aspect-ratio: 384 / 512;
-  background: hsl(from var(--yellow-5) h var(--watermark-s) var(--watermark-l));
-  translate: -50% 5%;
-}
-
-.dashboard-home-watermark-security {
-  aspect-ratio: 1;
-  background: hsl(from var(--red-5) h var(--watermark-s) var(--watermark-l));
-  translate: -25% 5%;
-}
-
 /* Arcade: the icons sit in the card's empty space; the card's edge clips any that hang over it. */
 .dashboard-home-marks {
   position: absolute;
@@ -8297,21 +8042,6 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
   position: absolute;
   --koti-icon-color: hsl(from var(--mark-hue, var(--text)) h var(--mark-s, var(--watermark-s)) var(--mark-l, var(--watermark-l)));
   box-shadow: none;
-}
-
-/* "On this day" (Photo Album) uses the card title font, like the now playing name and the weather hero values. */
-.dashboard-home-library-name {
-  margin: 0;
-  font-size: var(--dashboard-title-size);
-  font-weight: var(--dashboard-title-weight);
-  line-height: var(--text-line);
-  overflow-wrap: anywhere;
-}
-
-/* Bottom padding: Scenes and Security match Documents and the media cards; Feed is a little taller. */
-.dashboard-home .dashboard-home-light-section,
-.dashboard-home .dashboard-home-arm-section {
-  padding-block-end: calc(var(--outer-space) * 2);
 }
 
 .dashboard-home .dashboard-home-news-section:not(.dashboard-home-docs-section) {
@@ -8828,8 +8558,7 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
 /* Photo Album: photos fitted together like a page of an album. No borders, only a small gap. */
 .dashboard-home-album-page,
 .dashboard-home-album-column,
-.dashboard-home-album-row,
-.dashboard-home-album-rows {
+.dashboard-home-album-row {
   display: flex;
   gap: calc(var(--inner-space) * .5);
   min-inline-size: 0;
@@ -8838,10 +8567,6 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
 /* Recently added keeps the media cards' spacing: photos an inner space apart in a row, rows an outer space apart. */
 .dashboard-home-album-row {
   gap: var(--inner-space);
-}
-
-.dashboard-home-album-rows {
-  gap: var(--outer-space);
 }
 
 .dashboard-home-album-row.is-short {
@@ -8865,10 +8590,6 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
 
 .dashboard-home-album-column {
   flex: 1 1 0;
-  flex-direction: column;
-}
-
-.dashboard-home-album-rows {
   flex-direction: column;
 }
 
