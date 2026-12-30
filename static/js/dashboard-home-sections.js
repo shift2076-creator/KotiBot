@@ -51,6 +51,23 @@
     return box;
   }
 
+  // One cover in a beehive: the footer's house tile, pointing down in one row and up in the next, with its names
+  // in the tab under or over the point. Both name lines are kept so a row's tiles are one height.
+  function hiveTile(list, item, down, named) {
+    const box = node("div", `dashboard-home-hive-tile ${down ? "is-down" : "is-up"}`);
+
+    box.appendChild(list.cover(item));
+
+    if (named) {
+      const [name, second] = list.words(item);
+
+      box.append(node("span", "dashboard-home-jukebox-name", String(name || "")),
+        node("span", "dashboard-home-jukebox-by", String(second || "")));
+    }
+
+    return box;
+  }
+
   // The rows of one page, and how many items a page takes. A beehive's rows are in turn full and one short,
   // each centred, so the short ones sit half a step along.
   function lineSizes(view, rows, per) {
@@ -80,11 +97,18 @@
         continue;
       }
 
+      const hive = settings.view === "beehive";
       const short = items.length < per;
       const row = node("div", `dashboard-home-row dashboard-home-section-row ${list.rowClass || "dashboard-home-library-covers"}${short ? " is-short" : ""}`);
 
       row.style.setProperty("--cover-count", String(per));
-      items.forEach(item => row.appendChild(settings.labels ? labelled(list, item) : list.cover(item)));
+      items.forEach(item => row.appendChild(hive ? hiveTile(list, item, line % 2 === 0, settings.labels)
+        : settings.labels ? labelled(list, item) : list.cover(item)));
+
+      // Blanks keep a short later row of a beehive half a step from the one it nests into.
+      for (let n = items.length; hive && line > 0 && n < sizes[line]; n += 1) {
+        row.appendChild(node("span", "dashboard-home-hive-tile is-blank"));
+      }
 
       // A short last row of a grid is padded so its covers stay in line with the ones above.
       for (let n = items.length; settings.view === "rows" && line > 0 && n < per; n += 1) {
@@ -194,5 +218,5 @@
 
   const hasMore = data => Object.values((data && data.more) || {}).some(list => Array.isArray(list) && list.length);
 
-  window.dashboardCardSections = { draw, query, more, hasMore };
+  window.dashboardCardSections = { draw, query, more, hasMore, lineSizes };
 })();
