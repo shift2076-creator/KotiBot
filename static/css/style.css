@@ -8433,13 +8433,14 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
 }
 
 /* A card showing only its title row (nothing playing, nothing recent) keeps the normal padding below it, and
-   "Recently added" right under the title has no extra space above it. */
+   "Recently added" right under the title meets it: the margin takes back the card's column gap, so no strip is
+   left where the presentation would be. */
 .dashboard-home .dashboard-home-media-section.dashboard-home-media-section:has(.dashboard-home-nowplaying-head:only-child) {
   padding-block-end: var(--outer-space);
 }
 
 .dashboard-home .dashboard-home-nowplaying-head + .dashboard-home-recent {
-  margin-block-start: 0;
+  margin-block-start: calc(-1 * var(--outer-space));
 }
 
 /* Theater's buttons end its contents: their own padding does not add to that room, so the button names sit as

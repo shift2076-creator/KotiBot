@@ -118,7 +118,8 @@ class TitleOnlyCardSpaceTests(unittest.TestCase):
     def test_a_title_only_card_and_a_band_under_the_title_have_no_extra_space(self):
         self.assertIn("padding-block-end: var(--outer-space);", self.rule(
             ".dashboard-home .dashboard-home-media-section.dashboard-home-media-section:has(.dashboard-home-nowplaying-head:only-child)"))
-        self.assertIn("margin-block-start: 0;", self.rule(".dashboard-home .dashboard-home-nowplaying-head + .dashboard-home-recent"))
+        self.assertIn("margin-block-start: calc(-1 * var(--outer-space));",
+                      self.rule(".dashboard-home .dashboard-home-nowplaying-head + .dashboard-home-recent"))
 
 
 class HeaderButtonsAreBareIconsTests(unittest.TestCase):
