@@ -269,7 +269,8 @@
 
     const shown = items || [];
     const page = pager.page(shown, hasMore);
-    const signature = JSON.stringify([query, loadingMore, pager.start(), page.length, shown]);
+    const hive = beehive();
+    const signature = JSON.stringify([query, loadingMore, pager.start(), page.length, shown, hive && hiveSizes()]);
 
     if (signature === listSignature) return;
 
@@ -282,7 +283,14 @@
       : [el("p", "dashboard-home-news-empty", loadingMore ? "Loading more…" : items ? emptyText() : "")];
 
     rowCache = cache;
-    syncChildren(ui.list, nodes);
+    ui.list.className = `dashboard-home-row-grid dashboard-home-docs-grid${hive ? " is-hive" : ""}`;
+
+    if (hive && page.length) {
+      syncChildren(ui.list, hiveRows(nodes));
+    } else {
+      nodes.forEach(node => node.classList?.remove("dashboard-home-hive-tile", "is-down", "is-up"));
+      syncChildren(ui.list, nodes);
+    }
 
     if (loaded) animateRows = true;
   }
@@ -299,9 +307,48 @@
     return (ui && parseInt(window.getComputedStyle?.(ui.list).getPropertyValue("--docs-rows"), 10)) || 2;
   }
 
+  const beehive = () => window.dashboardHomePrefs?.documentView?.() === "beehive";
+
+  // How many houses each row of a beehive holds, from the card's width and its rows.
+  function hiveSizes() {
+    const per = (ui.list.clientWidth && window.dashboardShelfParts?.coversFit(ui.list.clientWidth)) || 4;
+
+    return window.dashboardCardSections.lineSizes("beehive", rowsShown(), per);
+  }
+
+  // The files as the beehive's rows: pointing down, then up and half a step along. Blanks keep a short later
+  // row in place.
+  function hiveRows(nodes) {
+    const sizes = hiveSizes();
+    const lines = [];
+
+    for (let line = 0, from = 0; line < sizes.length && from < nodes.length; from += sizes[line], line += 1) {
+      const row = el("div", "dashboard-home-docs-hive-row");
+      const files = nodes.slice(from, from + sizes[line]);
+
+      row.style?.setProperty("--cover-count", String(sizes[0]));
+      files.forEach(node => {
+        node.classList?.add("dashboard-home-hive-tile");
+        node.classList?.toggle("is-down", line % 2 === 0);
+        node.classList?.toggle("is-up", line % 2 === 1);
+        row.appendChild(node);
+      });
+
+      for (let n = files.length; line > 0 && n < sizes[line]; n += 1) {
+        row.appendChild(el("span", "dashboard-home-hive-tile is-blank"));
+      }
+
+      lines.push(row);
+    }
+
+    return lines;
+  }
+
   // The columns and rows the card's width gives the grid.
   function perPage() {
     if (!ui || !ui.list.clientWidth) return PAGE;
+
+    if (beehive()) return hiveSizes().reduce((sum, count) => sum + count, 0);
 
     const style = window.getComputedStyle(ui.list);
     const columns = style.gridTemplateColumns.split(" ").filter(width => parseFloat(width) > 0).length;

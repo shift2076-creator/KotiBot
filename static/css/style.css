@@ -3270,6 +3270,74 @@ body[data-search-open] .dashboard-header-search {
   overflow-wrap: anywhere;
 }
 
+/* Documents as a beehive: the same houses on the card's own colour, so the tab is the footer colour. The white of
+   the page fills the art, and the symbol's page is drawn in its kind's colour on it. */
+.dashboard-home-docs-grid.is-hive {
+  display: flex;
+  flex-direction: column;
+  block-size: auto;
+}
+
+.dashboard-home-docs-hive-row {
+  display: flex;
+  justify-content: center;
+  gap: .375rem;
+}
+
+.dashboard-home-docs-hive-row:nth-child(even) {
+  margin-block-start: calc(1.3125rem * var(--text-scale) * -1);
+}
+
+.dashboard-home-docs-hive-row:nth-child(odd):not(:first-child) {
+  margin-block-start: var(--inner-space);
+}
+
+.dashboard-home-docs-tile.dashboard-home-hive-tile {
+  --hive-tab: var(--dashboard-footer-bg);
+  --hive-art: calc(3.625rem * var(--text-scale));
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(var(--paper) var(--hive-art), var(--hive-tab) 0);
+}
+
+.dashboard-home-docs-tile.dashboard-home-hive-tile.is-up {
+  --hive-art: calc(4.5rem * var(--text-scale));
+}
+
+.dashboard-home-hive-tile > .dashboard-home-docs-icon {
+  --icon-size: calc(var(--control-size) * .8);
+  --koti-icon-color: var(--symbol-color, var(--paper-grey));
+  margin-block: calc((3.625rem * var(--text-scale) - var(--icon-size)) / 2);
+}
+
+.dashboard-home-hive-tile.is-up > .dashboard-home-docs-icon {
+  margin-block-start: calc((3.625rem * var(--text-scale) - var(--icon-size)) / 2 + var(--hive-roof) / 2);
+}
+
+/* A blank file has no symbol to take a colour from. */
+.dashboard-home-hive-tile > .dashboard-home-docs-icon.koti-fa-file { --koti-icon-color: var(--paper-grey); }
+.dashboard-home-hive-tile > .dashboard-home-docs-icon::after { background: var(--paper); }
+/* PDF and CSV letters sit outside their page, on the white. */
+.dashboard-home-hive-tile > .dashboard-home-docs-icon:is(.koti-fa-file-pdf, .koti-fa-file-csv)::after { background: var(--symbol-color); }
+
+.dashboard-home-hive-tile > .dashboard-home-docs-name {
+  box-sizing: content-box;
+  inline-size: calc(100% - .25rem);
+  min-block-size: 2lh;
+  max-block-size: 2lh;
+  padding: calc(.5rem * var(--text-scale)) .125rem;
+}
+
+.dashboard-home-hive-tile.is-down > .dashboard-home-docs-name {
+  padding-block-end: calc(var(--hive-roof) * .786);
+}
+
+.dashboard-home-hive-tile:focus-visible > .dashboard-home-docs-name {
+  text-decoration: underline;
+}
+
 /* The one fade-in for anything that appears after the page is up (see dashboardFadeIn). */
 .koti-fade-in {
   animation: kotiFadeIn 190ms ease both;

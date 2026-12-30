@@ -18,6 +18,9 @@ const headerTemplate = fs.readFileSync(
 const rowTemplate = fs.readFileSync(
   path.resolve(__dirname, '../../..', 'static/js/dashboard-row.js'), 'utf8');
 
+const cardSections = fs.readFileSync(
+  path.resolve(__dirname, '../../..', 'static/js/dashboard-home-sections.js'), 'utf8');
+
 const cardSearch = fs.readFileSync(
   path.resolve(__dirname, '../../..', 'static/js/dashboard-card-search.js'), 'utf8');
 
@@ -57,12 +60,13 @@ const rows = section => walk(section).filter(n => has(n, 'dashboard-home-docs-ti
 const titles = section => rows(section).map(r => r.children[1].textContent);
 
 // answer: (url) => page object; the default serves `items` for the added tab.
-async function run(items, { bootstrap, answer, early, hostname = 'kotibot.lan' } = {}) {
+async function run(items, { bootstrap, answer, early, prefs, hostname = 'kotibot.lan' } = {}) {
   const faded = [];
   const calls = [];
   const window = { dashboardFadeIn: node => faded.push(node), location: { hostname } };
 
   if (bootstrap !== undefined) window.KOTIBOT_DOCS_BOOTSTRAP = bootstrap;
+  if (prefs) window.dashboardHomePrefs = prefs;
 
   const section = new Node('section');
   const home = { querySelector: () => section };
@@ -84,6 +88,7 @@ async function run(items, { bootstrap, answer, early, hostname = 'kotibot.lan' }
   vm.runInContext(headerTemplate, ctx);
   vm.runInContext(rowTemplate, ctx);
   vm.runInContext(cardPager, ctx);
+  vm.runInContext(cardSections, ctx);
   vm.runInContext(source, ctx);
   window.syncDashboardHomeDocumentsShelf(home);
   if (early) early(section);
@@ -295,4 +300,14 @@ test('the card asks for the row menu, and a picked count sets the grid rows', as
   window.syncDashboardHomeDocumentsShelf(home);
   assert.deepEqual(set.at(-1), ['--docs-rows', '4']);
   assert.match(source, /attachDashboardCardTools\("documents", head, search, rowsShown\)/);
+});
+
+test('the beehive draws the same files as houses, a row down and a row up', async () => {
+  const list = [1, 2, 3, 4, 5].map(n => doc(`File ${n}`));
+  const { section } = await run(list, { prefs: { documentView: () => 'beehive', documentRows: () => 2 } });
+  const lines = walk(section).filter(n => has(n, 'dashboard-home-docs-hive-row'));
+
+  assert.deepEqual(lines.map(line => line.children.length), [4, 3]);
+  assert.deepEqual(rows(section).map(tile => tile.children[1].textContent), list.map(d => d.title));
+  assert.deepEqual(lines[1].children.map(n => has(n, 'is-blank')), [false, true, true]);
 });

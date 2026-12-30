@@ -66,6 +66,7 @@
     const documents = Number(from.rows && from.rows.documents);
 
     if (documents >= 1 && documents <= MAX_ROWS) prefs.rows.documents = Math.floor(documents);
+    prefs.docs_view = VIEWS.includes(from.docs_view) ? from.docs_view : LIST.view;
     const feed = Number(from.rows && from.rows.feed);
 
     if (FEED_ROWS.includes(feed)) prefs.rows.feed = feed;
@@ -143,6 +144,11 @@
       if (kept[field] === LIST[field]) delete kept[field];
       if (!Object.keys(kept).length) delete all[category];
       if (!Object.keys(all).length) delete prefs.lists[card];
+      return;
+    }
+
+    if (card === "documents" && part === "view") {
+      prefs.docs_view = value;
       return;
     }
 
@@ -324,19 +330,22 @@
 
   // A menu row that is a dropdown: icon, name and the choice. The icon is teal while something shows, and both
   // are read again each time the menu opens.
-  function menuPick(menu, icon, words, select, read) {
-    const row = el("label", "dashboard-home-card-menu-pick");
+  // `lead`, a second [select, read], sits before the first; a label names one control, so two take a plain row.
+  function menuPick(menu, icon, words, select, read, lead) {
+    const row = el(lead ? "div" : "label", "dashboard-home-card-menu-pick");
     const glyph = el("span", `koti-icon koti-fa-${icon}`);
     const show = () => {
       const value = read();
 
+      if (lead) lead[0].value = String(lead[1]());
       select.value = String(value);
       row.dataset.on = String(value > 0);
     };
 
     glyph.setAttribute("aria-hidden", "true");
-    row.append(glyph, el("span", "", words), select);
+    row.append(glyph, el("span", "", words), ...(lead ? [lead[0]] : []), select);
     select.addEventListener("change", () => menu.hidePopover?.());
+    lead?.[0].addEventListener("change", () => menu.hidePopover?.());
     menu.addEventListener("beforetoggle", event => {
       if (event.newState === "open") show();
     });
@@ -358,7 +367,17 @@
     select.setAttribute("aria-label", "Documents rows");
     select.addEventListener("change", () => set("documents", "rows", Number(select.value)));
 
-    return [select, () => prefs.rows.documents || current()];
+    // A beehive has two rows or more.
+    return [select, () => Math.max(prefs.docs_view === "beehive" ? 2 : 1, prefs.rows.documents || current())];
+  }
+
+  function documentView() {
+    const select = picker("Documents view");
+
+    fill(select, VIEW_NAMES);
+    select.addEventListener("change", () => set("documents", "view", select.value));
+
+    return [select, () => prefs.docs_view];
   }
 
   function feedRows() {
@@ -506,7 +525,7 @@
 
     menu.setAttribute("popover", "auto");
     if (card === "documents") {
-      menuPick(menu, "file-lines", "Rows", ...documentRows(current));
+      menuPick(menu, "file-lines", "Rows", ...documentRows(current), documentView());
     } else if (card === "feed") {
       menuPick(menu, "rss", "Rows", ...feedRows());
     } else {
@@ -594,6 +613,7 @@
     pres,
     list,
     documentRows: () => prefs.rows.documents || 0,
+    documentView: () => prefs.docs_view,
     feedRows: () => prefs.rows.feed || FEED_DEFAULT,
     fuzzy: () => prefs.fuzzy,
     zoneShown: name => !prefs.zones_off.includes(String(name)),

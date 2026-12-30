@@ -54,6 +54,9 @@ def public_prefs(saved):
     if type(rows.get("documents")) is int and 1 <= rows["documents"] <= MAX_ROWS:
         prefs["rows"]["documents"] = rows["documents"]
 
+    # Documents reads as its grid of files unless this person chose the beehive.
+    prefs["docs_view"] = saved.get("docs_view") if saved.get("docs_view") in VIEWS else "rows"
+
     # Feed has no stored default either: unset, the card shows six rows.
     if type(rows.get("feed")) is int and rows["feed"] in FEED_ROWS:
         prefs["rows"]["feed"] = rows["feed"]
@@ -148,7 +151,7 @@ def changed_prefs(saved, card, part, value):
     part is "pres" (which category the presentation shows), "list.<category>.<on|view|rows|labels>",
     "card", "now" or "added" (true shows it; "now" is the presentation), or "now_rows"/"added_rows" for a section with rows:
     0 hides it and keeps its row count, 1 to 5 shows it with that many rows. The Documents card takes part
-    "rows", 1 to 5, and the Feed card takes part "rows", 3, 6, 9 or 12.
+    "rows", 1 to 5, or "view", "rows" or "beehive", and the Feed card takes part "rows", 3, 6, 9 or 12.
     """
     prefs = public_prefs(saved)
     card = str(card or "")
@@ -159,6 +162,11 @@ def changed_prefs(saved, card, part, value):
             raise ValueError("unknown dashboard setting")
 
         prefs["rows"]["documents"] = value
+    elif card == "documents" and part == "view":
+        if value not in VIEWS:
+            raise ValueError("unknown dashboard setting")
+
+        prefs["docs_view"] = value
     elif card == "feed" and part == "rows":
         if type(value) is not int or value not in FEED_ROWS:
             raise ValueError("unknown dashboard setting")
@@ -241,6 +249,9 @@ def stored_prefs(prefs):
     for key in ("pres", "lists"):
         if prefs[key]:
             saved[key] = prefs[key]
+
+    if prefs["docs_view"] != "rows":
+        saved["docs_view"] = prefs["docs_view"]
 
     if prefs["fuzzy"]:
         saved["fuzzy"] = True

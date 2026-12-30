@@ -162,6 +162,17 @@ test('the Documents menu picks 1 to 5 rows, and nothing is chosen until then', a
   assert.deepEqual(sent, [['/api/security/my-dashboard', { card: 'documents', part: 'rows', value: 4 }]]);
 });
 
+test('Documents is its grid until the beehive is picked', async () => {
+  const { prefs, sent } = load({}, [{ ok: true, prefs: { docs_view: 'beehive' } }]);
+
+  assert.equal(prefs.documentView(), 'rows');
+  const saving = prefs.set('documents', 'view', 'beehive');
+  assert.equal(prefs.documentView(), 'beehive');
+  await saving;
+  assert.equal(prefs.documentView(), 'beehive');
+  assert.deepEqual(sent, [['/api/security/my-dashboard', { card: 'documents', part: 'view', value: 'beehive' }]]);
+});
+
 test('the Feed menu picks 3, 6, 9 or 12 rows, six until one is chosen', async () => {
   const { prefs, sent, window } = load({}, [{ ok: true, prefs: { rows: { feed: 12 } } }]);
 

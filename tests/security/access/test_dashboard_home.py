@@ -65,6 +65,15 @@ class DashboardHomePrefsTests(unittest.TestCase):
             with self.subTest(part=part, value=value), self.assertRaises(ValueError):
                 changed_prefs(saved, "documents", part, value)
 
+    def test_documents_view_is_stored_only_as_a_beehive(self):
+        saved = stored_prefs(changed_prefs(None, "documents", "view", "beehive"))
+        self.assertEqual(saved, {"docs_view": "beehive"})
+        self.assertEqual(public_prefs(saved)["docs_view"], "beehive")
+        self.assertEqual(stored_prefs(changed_prefs(saved, "documents", "view", "rows")), {})
+        for card, value in (("documents", "grid"), ("jukebox", "beehive")):
+            with self.subTest(card=card, value=value), self.assertRaises(ValueError):
+                changed_prefs(None, card, "view", value)
+
     def test_feed_rows_are_three_six_nine_or_twelve_and_stored_once_chosen(self):
         self.assertNotIn("feed", public_prefs(None)["rows"])
         saved = stored_prefs(changed_prefs(None, "feed", "rows", 12))
