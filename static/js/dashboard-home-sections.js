@@ -60,20 +60,41 @@
     return box;
   }
 
-  // One cover in a beehive: the footer's house tile, pointing down in one row and up in the next, with its names
-  // in the tab under or over the point. Both name lines are kept so a row's tiles are one height.
-  function hiveTile(list, item, down, named) {
-    const box = node("div", `dashboard-home-hive-tile ${down ? "is-down" : "is-up"}`);
+  // One house in a beehive, on every card: the footer's house tile, pointing down in one row and up in the next,
+  // with its names in the tab under or over the point.
+  function hiveTile(cover, names = []) {
+    const box = node("div", "dashboard-home-hive-tile");
 
-    box.appendChild(list.cover(item));
-
-    if (named) {
-      const [name, second] = list.words(item);
-
-      box.append(label("dashboard-home-jukebox-name", name), label("dashboard-home-jukebox-by", second));
-    }
+    [cover, ...names].forEach(part => box.appendChild(part));
 
     return box;
+  }
+
+  // One row of a beehive, on every card: its houses, turned down or up by the row's place.
+  function hiveRow(houses, line, per, size, rowClass = "dashboard-home-library-covers") {
+    const short = houses.length < per;
+    const row = node("div", `dashboard-home-row dashboard-home-section-row ${rowClass}${short ? " is-short" : ""}`);
+
+    row.style?.setProperty("--cover-count", String(per));
+    houses.forEach(house => {
+      house.className = `dashboard-home-hive-tile ${line % 2 === 0 ? "is-down" : "is-up"}`;
+      row.appendChild(house);
+    });
+
+    // Blanks keep a short later row half a step from the one it nests into.
+    for (let n = houses.length; line > 0 && n < size; n += 1) {
+      row.appendChild(node("span", "dashboard-home-hive-tile is-blank"));
+    }
+
+    return row;
+  }
+
+  // Both name lines are kept so a row's houses are one height.
+  function house(list, item, named) {
+    const [name, second] = named ? list.words(item) : [];
+
+    return hiveTile(list.cover(item), named
+      ? [label("dashboard-home-jukebox-name", name), label("dashboard-home-jukebox-by", second)] : []);
   }
 
   // The rows of one page, and how many items a page takes. A beehive's rows are in turn full and one short,
@@ -105,21 +126,19 @@
         continue;
       }
 
-      const hive = settings.view === "beehive";
+      if (settings.view === "beehive") {
+        stack.appendChild(hiveRow(items.map(item => house(list, item, settings.labels)), line, per, sizes[line], list.rowClass));
+        continue;
+      }
+
       const short = items.length < per;
       const row = node("div", `dashboard-home-row dashboard-home-section-row ${list.rowClass || "dashboard-home-library-covers"}${short ? " is-short" : ""}`);
 
       row.style.setProperty("--cover-count", String(per));
-      items.forEach(item => row.appendChild(hive ? hiveTile(list, item, line % 2 === 0, settings.labels)
-        : settings.labels ? labelled(list, item) : list.cover(item)));
-
-      // Blanks keep a short later row of a beehive half a step from the one it nests into.
-      for (let n = items.length; hive && line > 0 && n < sizes[line]; n += 1) {
-        row.appendChild(node("span", "dashboard-home-hive-tile is-blank"));
-      }
+      items.forEach(item => row.appendChild(settings.labels ? labelled(list, item) : list.cover(item)));
 
       // A short last row of a grid is padded so its covers stay in line with the ones above.
-      for (let n = items.length; settings.view === "rows" && line > 0 && n < per; n += 1) {
+      for (let n = items.length; line > 0 && n < per; n += 1) {
         row.appendChild(node("span", "dashboard-home-library-cover is-blank"));
       }
 
@@ -226,5 +245,5 @@
 
   const hasMore = data => Object.values((data && data.more) || {}).some(list => Array.isArray(list) && list.length);
 
-  window.dashboardCardSections = { draw, query, more, hasMore, lineSizes };
+  window.dashboardCardSections = { draw, query, more, hasMore, lineSizes, hiveTile, hiveRow };
 })();

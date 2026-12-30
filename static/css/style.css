@@ -3270,85 +3270,41 @@ body[data-search-open] .dashboard-header-search {
   overflow-wrap: anywhere;
 }
 
-/* Documents as a beehive: the same houses on the card's own colour, so the tab is the footer colour. The white of
-   the page fills the art, and the symbol's page is drawn in its kind's colour on it. */
+/* Documents as a beehive: the shared houses, on the card's own colour, so the tab is the footer colour. The white
+   of the page fills the art, and the symbol's page is drawn in its kind's colour on it. */
 .dashboard-home-docs-grid.is-hive {
-  display: flex;
-  flex-direction: column;
+  display: block;
   block-size: auto;
 }
 
-.dashboard-home-docs-hive-row {
-  display: flex;
-  justify-content: center;
-  gap: .375rem;
-}
-
-.dashboard-home-docs-hive-row:nth-child(even) {
-  margin-block-start: calc(1.3125rem * var(--text-scale) * -1);
-}
-
-.dashboard-home-docs-hive-row:nth-child(odd):not(:first-child) {
-  margin-block-start: var(--inner-space);
-}
-
-.dashboard-home-docs-tile.dashboard-home-hive-tile {
+.dashboard-home-docs-grid.is-hive .dashboard-home-hive-tile {
   --hive-tab: var(--dashboard-footer-bg);
-  --hive-art: calc(3.625rem * var(--text-scale));
-  gap: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: linear-gradient(var(--paper) var(--hive-art), var(--hive-tab) 0);
 }
 
-.dashboard-home-docs-tile.dashboard-home-hive-tile.is-up {
-  background: linear-gradient(var(--hive-tab) calc(100% - var(--hive-art)), var(--paper) 0);
+.dashboard-home-docs-cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  block-size: calc(3.625rem * var(--text-scale));
+  background: var(--paper);
 }
 
-/* The page keeps its two colours under the pointer: only the house moves. */
-.dashboard-home .dashboard-home-docs-grid.is-hive .dashboard-home-docs-tile.dashboard-home-hive-tile.is-down:is(:hover, :focus-visible) {
-  background: linear-gradient(var(--paper) var(--hive-art), var(--hive-tab) 0);
-}
-
-.dashboard-home .dashboard-home-docs-grid.is-hive .dashboard-home-docs-tile.dashboard-home-hive-tile.is-up:is(:hover, :focus-visible) {
-  background: linear-gradient(var(--hive-tab) calc(100% - var(--hive-art)), var(--paper) 0);
-}
-
-.dashboard-home-hive-tile > .dashboard-home-docs-icon {
+.dashboard-home-docs-cover > .dashboard-home-docs-icon {
   --icon-size: calc(var(--control-size) * .8);
   --koti-icon-color: var(--symbol-color, var(--paper-grey));
-  margin-block: calc((3.625rem * var(--text-scale) - var(--icon-size)) / 2);
 }
 
 /* A blank file has no symbol to take a colour from. */
-.dashboard-home-hive-tile > .dashboard-home-docs-icon.koti-fa-file { --koti-icon-color: var(--paper-grey); }
-.dashboard-home-hive-tile > .dashboard-home-docs-icon::after { background: var(--paper); }
-.dashboard-home-hive-tile > .dashboard-home-docs-icon.koti-fa-file::after { background: transparent; }
+.dashboard-home-docs-cover > .dashboard-home-docs-icon.koti-fa-file { --koti-icon-color: var(--paper-grey); }
+.dashboard-home-docs-cover > .dashboard-home-docs-icon::after { background: var(--paper); }
+.dashboard-home-docs-cover > .dashboard-home-docs-icon.koti-fa-file::after { background: transparent; }
 /* PDF and CSV letters sit outside their page, on the white. */
-.dashboard-home-hive-tile > .dashboard-home-docs-icon:is(.koti-fa-file-pdf, .koti-fa-file-csv)::after { background: var(--symbol-color); }
+.dashboard-home-docs-cover > .dashboard-home-docs-icon:is(.koti-fa-file-pdf, .koti-fa-file-csv)::after { background: var(--symbol-color); }
 
-/* Margins, not padding: a third line would show in padding. */
+/* A file name takes both label lines. */
 .dashboard-home-hive-tile > .dashboard-home-docs-name {
-  inline-size: calc(100% - .25rem);
+  white-space: normal;
   min-block-size: 2lh;
-}
-
-/* A name sits against its art, clear of the point's slant. */
-.dashboard-home-hive-tile.is-down > .dashboard-home-docs-name {
-  margin-block: .0625rem var(--hive-name-clear);
-}
-
-.dashboard-home-hive-tile.is-up > .dashboard-home-docs-name {
-  margin-block: var(--hive-name-clear) .0625rem;
-}
-
-.dashboard-home-docs-grid.is-hive {
-  padding-block-end: var(--outer-space);
-}
-
-.dashboard-home-hive-tile:focus-visible > .dashboard-home-docs-name {
-  text-decoration: underline;
 }
 
 /* Long labels fade out (dashboard-row.js). A two-line name fades at the end of its first line, and its second
@@ -8791,8 +8747,7 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
 }
 
 /* One shadow round the outside of the comb; a house's own parts cast none. */
-.dashboard-home-rows.is-beehive,
-.dashboard-home-docs-grid.is-hive {
+.dashboard-home-rows.is-beehive {
   filter: drop-shadow(0 .1875rem .15625rem rgba(0, 0, 0, .65));
 }
 
@@ -9713,6 +9668,12 @@ a:where(:not([class])):focus-visible {
   .dashboard-home .smart-home-pick-box {
     transition: none;
   }
+}
+
+/* Art in a house is square-cornered and casts no shadow, on hover too: the house's outline is the only edge. */
+.dashboard-home .dashboard-home-rows.is-beehive .dashboard-home-hive-tile :is(.dashboard-home-library-cover, .dashboard-home-jukebox-cover) {
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* Smart Home, combined page (body[data-dashboard-page="smarthome"]). It borrows the Controls layout, so only
@@ -10645,10 +10606,6 @@ html body #clientCards#clientCards .smart-zones :is(.tapo-settings-open, .room-l
 
 .dashboard-home-block[data-layout-card] .dashboard-home-nowplaying-head + .dashboard-home-recent {
   margin-block-start: calc(-1 * var(--section-pad));
-}
-
-.dashboard-home-block[data-layout-card] .dashboard-home-docs-grid.is-hive {
-  padding-block-end: 0;
 }
 
 /* A story's own padding and border count toward the room above the first and below the last. */

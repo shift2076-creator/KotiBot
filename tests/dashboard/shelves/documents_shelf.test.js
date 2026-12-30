@@ -305,9 +305,11 @@ test('the card asks for the row menu, and a picked count sets the grid rows', as
 test('the beehive draws the same files as houses, a row down and a row up', async () => {
   const list = [1, 2, 3, 4, 5].map(n => doc(`File ${n}`));
   const { section } = await run(list, { prefs: { documentView: () => 'beehive', documentRows: () => 2 } });
-  const lines = walk(section).filter(n => has(n, 'dashboard-home-docs-hive-row'));
+  const lines = walk(section).filter(n => has(n, 'dashboard-home-row'));
 
   assert.deepEqual(lines.map(line => line.children.length), [4, 3]);
-  assert.deepEqual(rows(section).map(tile => tile.children[1].textContent), list.map(d => d.title));
+  const houses = lines.flatMap(line => line.children).filter(n => !has(n, 'is-blank'));
+  assert.deepEqual(houses.map(house => house.children[1].textContent), list.map(d => d.title));
+  assert.deepEqual(houses.map(house => has(house.children[0], 'dashboard-home-docs-cover')), Array(5).fill(true));
   assert.deepEqual(lines[1].children.map(n => has(n, 'is-blank')), [false, true, true]);
 });

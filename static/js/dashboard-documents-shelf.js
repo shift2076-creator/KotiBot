@@ -214,15 +214,22 @@
     return picture;
   }
 
+  function fileLink(item, className) {
+    const link = el("a", className);
+
+    link.href = paperlessUrl(`/documents/${Number(item.id)}/details`);
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.title = details(item);
+
+    return link;
+  }
+
   function tile(item, previous) {
-    const wrap = el("a", "dashboard-home-docs-tile");
+    const wrap = fileLink(item, "dashboard-home-docs-tile");
     const old = previous && previous.dataset.extension === String(item.extension || "") && previous.children[0];
 
     wrap.setAttribute("role", "listitem");
-    wrap.href = paperlessUrl(`/documents/${Number(item.id)}/details`);
-    wrap.target = "_blank";
-    wrap.rel = "noopener noreferrer";
-    wrap.title = details(item);
     wrap.dataset.extension = String(item.extension || "");
     wrap.appendChild(old || fileIcon(item));
     const name = el("span", "dashboard-home-docs-name", item.title);
@@ -233,10 +240,27 @@
     return wrap;
   }
 
+  // The same file as a house, from the shared beehive: its page is the art, its name fills both label lines.
+  function house(item) {
+    const link = fileLink(item, "dashboard-home-docs-cover");
+    const name = el("span", "dashboard-home-jukebox-name dashboard-home-jukebox-by dashboard-home-docs-name", item.title);
+
+    link.setAttribute("aria-label", item.title);
+    link.appendChild(fileIcon(item));
+    window.dashboardRowTemplate.fade?.(name, { lines: 2 });
+
+    const box = window.dashboardCardSections.hiveTile(link, [name]);
+
+    box.setAttribute("role", "listitem");
+
+    return box;
+  }
+
   function tileFor(item, cache) {
-    const signature = JSON.stringify([item, details(item)]);
+    const signature = JSON.stringify([item, details(item), beehive()]);
     const known = rowCache.get(item.id);
-    const node = known && known.signature === signature ? known.node : tile(item, known && known.node);
+    const node = known && known.signature === signature ? known.node
+      : beehive() ? house(item) : tile(item, known && known.node);
 
     if (!known && animateRows) fadeIn(node);
 
@@ -289,9 +313,8 @@
     ui.list.className = `dashboard-home-row-grid dashboard-home-docs-grid${hive ? " is-hive" : ""}`;
 
     if (hive && page.length) {
-      syncChildren(ui.list, hiveRows(nodes));
+      syncChildren(ui.list, [hiveRows(nodes)]);
     } else {
-      nodes.forEach(node => node.classList?.remove("dashboard-home-hive-tile", "is-down", "is-up"));
       syncChildren(ui.list, nodes);
     }
 
@@ -319,32 +342,17 @@
     return window.dashboardCardSections.lineSizes("beehive", rowsShown(), per);
   }
 
-  // The files as the beehive's rows: pointing down, then up and half a step along. Blanks keep a short later
-  // row in place.
+  // The files as the shared beehive.
   function hiveRows(nodes) {
     const sizes = hiveSizes();
-    const lines = [];
+    const comb = el("div", "dashboard-home-rows is-beehive");
 
     for (let line = 0, from = 0; line < sizes.length && from < nodes.length; from += sizes[line], line += 1) {
-      const row = el("div", "dashboard-home-docs-hive-row");
-      const files = nodes.slice(from, from + sizes[line]);
-
-      row.style?.setProperty("--cover-count", String(sizes[0]));
-      files.forEach(node => {
-        node.classList?.add("dashboard-home-hive-tile");
-        node.classList?.toggle("is-down", line % 2 === 0);
-        node.classList?.toggle("is-up", line % 2 === 1);
-        row.appendChild(node);
-      });
-
-      for (let n = files.length; line > 0 && n < sizes[line]; n += 1) {
-        row.appendChild(el("span", "dashboard-home-hive-tile is-blank"));
-      }
-
-      lines.push(row);
+      comb.appendChild(window.dashboardCardSections.hiveRow(
+        nodes.slice(from, from + sizes[line]), line, sizes[0], sizes[line]));
     }
 
-    return lines;
+    return comb;
   }
 
   // The columns and rows the card's width gives the grid.
