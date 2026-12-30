@@ -322,21 +322,16 @@ button,
   margin-inline: auto;
 }
 
-.app-main > * { position: relative; z-index: 1; }
-
-.section { padding: var(--outer-space); }
-
-.section.alt {
-  background: linear-gradient(180deg, var(--background-top), var(--background-bottom));
-}
-
 .card-head {
   background: var(--card-head-bg);
 }
 
-.section.alt { border-block: 1px solid var(--border); }
+.section.alt {
+  background: linear-gradient(180deg, var(--background-top), var(--background-bottom)); border-block: 1px solid var(--border); }
 
-#sectionClients { padding: var(--outer-space); }
+.section,
+#sectionClients,
+body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-card-row > .dashboard-device-card:not(.cameracard) { padding: var(--outer-space); }
 
 #sectionClients:has(.dashboard-home) {
   padding: 0;
@@ -348,8 +343,6 @@ body:has(.dashboard-home) {
   background: var(--page-bg);
 }
 
-#sectionClients > div { position: relative; }
-
 #sectionEmpty { padding: clamp(2rem, 6vw, 3.75rem); text-align: center; }
 
 .cards,
@@ -360,15 +353,11 @@ body:has(.dashboard-home) {
   align-items: flex-start;
 }
 
+.app-main > *,
 #clientCards,
 #cameraClients { position: relative; z-index: 1; }
 
 #clientCards:not(:empty) + #cameraClients:not(:empty) { margin-block-start: var(--outer-space); }
-
-#cameraClients {
-  container-type: inline-size;
-  inline-size: 100%;
-}
 
 .card-actions {
   display: flex;
@@ -587,12 +576,6 @@ body:has(.dashboard-home) {
 
 .card.stale-client .camera-preview-container { background: var(--stale-preview-bg); }
 
-.card.stale-client .card-title,
-.card.stale-client .card-type-label,
-.card.stale-client .icon-btn {
-  color: var(--muted);
-}
-
 .card.stale-client::after {
   content: "";
   position: absolute;
@@ -605,14 +588,10 @@ body:has(.dashboard-home) {
   -webkit-backdrop-filter: grayscale(1);
 }
 
-.cameracard.stale-client::after,
-#clientCards.room-dashboard .room-camera-row .cameracard.stale-client::after {
-  border-radius: var(--outer-radius);
-}
-
 .camera-preview-container[data-camera-video-open],
 .camera-preview-container[data-camera-video-open] .camera-preview-head,
-.camera-preview-container[data-camera-video-open] .camera-preview-rotator {
+.camera-preview-container[data-camera-video-open] .camera-preview-rotator,
+button.environment-capsule {
   cursor: pointer;
 }
 
@@ -634,11 +613,6 @@ body:has(.dashboard-home) {
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: var(--inner-radius);
-}
-
-.form-input::placeholder,
-.settings-input::placeholder {
-  color: var(--muted);
 }
 
 .form-input:focus,
@@ -700,6 +674,8 @@ body:has(.dashboard-home) {
   border-radius: 0;
 }
 
+.cameracard.stale-client::after,
+#clientCards.room-dashboard .room-camera-row .cameracard.stale-client::after,
 .cameracard .camera-preview-container {
   border-radius: var(--outer-radius);
 }
@@ -844,6 +820,11 @@ body:has(.dashboard-home) {
   color: var(--normal);
 }
 
+.card.stale-client .card-title,
+.card.stale-client .card-type-label,
+.card.stale-client .icon-btn,
+.form-input::placeholder,
+.settings-input::placeholder,
 .environment-capsule-separator {
   color: var(--muted);
 }
@@ -1134,10 +1115,6 @@ body:has(.dashboard-home) {
   align-items: center;
 }
 
-.battery-container.battery-placeholder {
-  visibility: hidden;
-}
-
 .battery-icon-wrapper.battery-vertical {
   position: relative;
   display: flex;
@@ -1190,15 +1167,8 @@ body:has(.dashboard-home) {
   background-clip: border-box;
 }
 
-.room-card-row[hidden] {
-  display: none !important;
-}
-
 :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-card-row {
   gap: var(--room-row-gap);
-}
-
-:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-card-row {
   --room-row-card-width: calc(
     (
       100%
@@ -1210,6 +1180,8 @@ body:has(.dashboard-home) {
 }
 
 #cameraClients {
+  container-type: inline-size;
+  inline-size: 100%;
   --dashboard-card-width: calc((100% - ((var(--dashboard-columns) - 1) * var(--outer-space))) / var(--dashboard-columns));
 }
 
@@ -1240,10 +1212,6 @@ body:has(.dashboard-home) {
   border-block-end: 1px solid var(--border);
 }
 
-#clientCards:has(.dashboard-camera-group) + #cameraClients {
-  display: none;
-}
-
 #clientCards.room-dashboard {
   display: flex;
   flex-direction: column;
@@ -1259,14 +1227,6 @@ body:has(.dashboard-home) {
   inline-size: 100%;
   min-inline-size: 0;
   max-inline-size: 100%;
-}
-
-:is(#clientCards.room-dashboard, #clientCards .smart-zones) .card-type-label {
-  display: none;
-}
-
-:is(#clientCards.room-dashboard, #clientCards .smart-zones) .card-title-group {
-  gap: 0;
 }
 
 :is(#clientCards.room-dashboard, #clientCards .smart-zones) .card {
@@ -1339,12 +1299,10 @@ body:has(.dashboard-home) {
   align-items: center;
 }
 
-.room-environment[hidden] {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .card-type-label,
+.room-environment[hidden],
+.dashboard-featured-camera[hidden] {
   display: none;
-}
-
-button.environment-capsule {
-  cursor: pointer;
 }
 
 button.environment-capsule:hover,
@@ -1368,15 +1326,11 @@ button.environment-capsule:focus-visible {
   overflow: hidden;
 }
 
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .card-title-group,
 .room-actions,
 .room-actions > *,
 .room-actions > * > * {
   gap: 0;
-}
-
-.room-actions > * + *,
-.room-actions > * > * + * {
-  margin-inline-start: 0 !important;
 }
 
 .dashboard-zone-drop-slot {
@@ -1492,11 +1446,7 @@ button.environment-capsule:focus-visible {
   overflow: hidden;
 }
 
-#clientCards.room-dashboard .room-camera-row .camera-preview-rotator {
-  border: 0;
-  border-radius: 0;
-}
-
+#clientCards.room-dashboard .room-camera-row .camera-preview-rotator,
 #clientCards.room-dashboard .room-camera-row .camera-preview {
   border: 0;
   border-radius: 0;
@@ -1593,10 +1543,6 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   --ui-icon-circle-color: var(--text);
 }
 
-:is(#clientCards.room-dashboard, #clientCards .smart-zones) .dashboard-zone-icon .koti-icon {
-  --icon-size: var(--dashboard-home-title-icon, 1.9rem);
-}
-
 body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-title {
   font-size: var(--dashboard-title-size);
   font-weight: var(--dashboard-title-weight);
@@ -1609,7 +1555,15 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   display: none;
 }
 
-#clientCards.room-dashboard > .dashboard-home[hidden] {
+.room-card-row[hidden],
+#clientCards.room-dashboard > .dashboard-home[hidden],
+body[data-search-open] .app-main > section:not(#sectionSearch),
+body[data-videos-open] .app-main > section:not(#sectionVideos),
+body[data-no-controls] :is([data-dashboard-action="aside-render-controls"], [data-layout-card="smarthome"]),
+body[data-no-monitor] [data-dashboard-action="aside-render-monitors"],
+body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-smarthome"],
+body[data-shelf-page] .app-main > section:not(.shelf-page),
+html body #clientCards#clientCards .smart-zones :is(.tapo-settings-open, .room-light-settings, [data-dashboard-action="open-dashboard-client-settings"]) {
   display: none !important;
 }
 
@@ -1617,18 +1571,10 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   padding: var(--outer-space);
 }
 
-#clientCards.room-dashboard > .dashboard-featured-camera {
-  grid-column: 1 / -1;
-}
-
 .dashboard-featured-camera {
   display: flex;
   flex-direction: column;
   inline-size: 100%;
-}
-
-.dashboard-featured-camera[hidden] {
-  display: none;
 }
 
 .dashboard-featured-camera-row {
@@ -1662,11 +1608,6 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
 /* The Theater page's films are the page itself, not a card: they grow with its hero. */
 .shelf-page .dashboard-home-library-cover {
   --cell-width: calc(var(--dashboard-home-cover-height) * 2 / 3);
-}
-
-/* Music page: the same row, with square covers; only the heights differ. */
-.shelf-page .dashboard-home .dashboard-home-library-cover.shelf-album {
-  aspect-ratio: 1;
 }
 
 /* On a phone the square cover is as wide as a film poster, so the words beside it keep their room. */
@@ -2067,6 +2008,7 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   mask: url("../img/dashboard-icons/koti__footer-house.svg") center / 100% 100% no-repeat;
 }
 
+#sectionClients > div,
 .dashboard-home-environment-room > * {
   position: relative;
 }
@@ -2078,10 +2020,6 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   block-size: calc(var(--control-size) * 58 / 44);
   padding-block-start: calc(var(--control-size) * 14 / 44);
   margin-block-end: calc(var(--inner-space) * .5 - var(--control-size) * 4.4 / 44);
-}
-
-.dashboard-home-environment-room-icon {
-  --icon-size: var(--circle-glyph-size);
 }
 
 .dashboard-home-environment-room-temp {
@@ -2173,10 +2111,7 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   min-inline-size: 4ch;
 }
 
-.dashboard-home-environment-metric-air_quality .dashboard-home-environment-value-slot {
-  min-inline-size: 6ch;
-}
-
+.dashboard-home-environment-metric-air_quality .dashboard-home-environment-value-slot,
 .dashboard-home-environment-label-slot {
   min-inline-size: 6ch;
 }
@@ -2192,20 +2127,14 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   line-height: 1;
 }
 
-.dashboard-home-environment-label-slot .dashboard-value-placeholder {
+.dashboard-home-environment-label-slot .dashboard-value-placeholder,
+.dashboard-home-environment-label {
   color: var(--muted);
   line-height: var(--text-line);
 }
 
 .dashboard-home-environment-icon-slot .dashboard-value-placeholder {
   color: var(--muted);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dashboard-value-placeholder,
-.dashboard-value-content {
-    transition: none;
-  }
 }
 
 .dashboard-home-environment-icon-wrap {
@@ -2312,17 +2241,9 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   color: var(--environment-weather-cloud-severe);
 }
 
-.dashboard-home-environment-icon-thunderstorm .dashboard-home-environment-icon {
-  color: var(--environment-weather-white);
-}
-
+.dashboard-home-environment-icon-thunderstorm .dashboard-home-environment-icon,
 .dashboard-home-environment-icon-weather_snowy .dashboard-home-environment-icon {
   color: var(--environment-weather-white);
-}
-
-.dashboard-home-environment-label {
-  color: var(--muted);
-  line-height: var(--text-line);
 }
 
 .dashboard-home-environment-value {
@@ -2347,10 +2268,6 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
 
 .environment-error-text {
   color: var(--text-error-strong);
-}
-
-.dashboard-home-card[hidden] {
-  display: none;
 }
 
 .dashboard-activity-toolbar {
@@ -2691,7 +2608,8 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
 }
 
 .dashboard-activity-name,
-.dashboard-activity-event {
+.dashboard-activity-event,
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .tapo-scheme-toggle:not(.active) {
   color: var(--text);
 }
 
@@ -2821,6 +2739,7 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   line-height: var(--text-line);
 }
 
+.dashboard-home-card[hidden],
 .dashboard-home-media-section[hidden] {
   display: none;
 }
@@ -2860,7 +2779,6 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
 
 .dashboard-home .dashboard-home-pager.is-previous { inset-inline-start: calc(var(--outer-space) * .5 - var(--cover-inset)); }
 .dashboard-home .dashboard-home-pager.is-next { inset-inline-end: calc(var(--outer-space) * .5 - var(--cover-inset)); }
-.dashboard-home .dashboard-home-pager[hidden] { display: none; }
 .dashboard-home .dashboard-home-pager .koti-icon { --icon-size: calc(1.25rem * var(--text-scale)); }
 
 /*
@@ -2969,11 +2887,14 @@ body[data-search-open] .dashboard-header-search {
   --koti-icon-color: var(--text);
 }
 
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .dashboard-zone-icon .koti-icon,
 .dashboard-header-search-mark .koti-icon {
   --icon-size: var(--dashboard-home-title-icon, 1.9rem);
 }
 
-.dashboard-header-scope .koti-icon {
+.dashboard-home-environment-room-icon,
+.dashboard-header-scope .koti-icon,
+body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards#clientCards.room-dashboard, #clientCards#clientCards .smart-zones) .tapo-title-power .koti-icon {
   --icon-size: var(--circle-glyph-size);
 }
 
@@ -3014,11 +2935,6 @@ body[data-search-open] .dashboard-header-search {
 .dashboard-header-scope[data-scope="web"] {
   --koti-icon-color: var(--red-4);
   color: var(--red-4);
-}
-
-.dashboard-header-scope[data-scope="web"] .koti-fa-hard-drive,
-.dashboard-header-scope[data-scope="kotibot"] .koti-fa-globe {
-  display: none;
 }
 
 /* No circle behind a button, hovered or just tapped. */
@@ -3107,6 +3023,7 @@ body[data-search-open] .dashboard-header-search {
   }
 }
 
+#clientCards.room-dashboard > .dashboard-featured-camera,
 .dashboard-home-docs-grid > .dashboard-home-news-empty {
   grid-column: 1 / -1;
 }
@@ -3170,17 +3087,6 @@ body[data-search-open] .dashboard-header-search {
   overflow-wrap: anywhere;
 }
 
-/* Documents as a beehive: the shared houses, on the card's own colour, so the tab is the footer colour. The white
-   of the page fills the art, and the symbol's page is drawn in its kind's colour on it. */
-.dashboard-home-docs-grid.is-hive {
-  display: block;
-  block-size: auto;
-}
-
-.dashboard-home-docs-grid.is-hive .dashboard-home-hive-tile {
-  --hive-tab: var(--dashboard-footer-bg);
-}
-
 .dashboard-home-docs-cover {
   display: flex;
   align-items: center;
@@ -3200,12 +3106,6 @@ body[data-search-open] .dashboard-header-search {
 .dashboard-home-docs-cover > .dashboard-home-docs-icon.koti-fa-file::after { background: transparent; }
 /* PDF and CSV letters sit outside their page, on the white. */
 .dashboard-home-docs-cover > .dashboard-home-docs-icon:is(.koti-fa-file-pdf, .koti-fa-file-csv)::after { background: var(--symbol-color); }
-
-/* A file name takes both label lines. */
-.dashboard-home-hive-tile > .dashboard-home-docs-name {
-  white-space: normal;
-  min-block-size: 2lh;
-}
 
 /* Long labels fade out (dashboard-row.js). A two-line name fades at the end of its first line, and its second
    line shows the end of the name, fading in from the left. */
@@ -3229,10 +3129,6 @@ body[data-search-open] .dashboard-header-search {
   min-inline-size: 0;
   overflow: hidden;
   white-space: nowrap;
-}
-
-.dashboard-fade-head {
-  text-align: start;
 }
 
 .dashboard-fade-tail {
@@ -3260,7 +3156,9 @@ body[data-search-open] .dashboard-header-search {
   transition: opacity 190ms ease;
 }
 
-.dashboard-home-news-favicon.is-pending {
+.dashboard-home-news-favicon.is-pending,
+.dashboard-home-shelf .shelf-hero.is-leaving,
+.dashboard-home-shelf .shelf-row.is-leaving {
   opacity: 0;
 }
 
@@ -3269,9 +3167,6 @@ body[data-search-open] .dashboard-header-search {
     animation: none;
   }
 
-  .dashboard-home-news-favicon:is(img) {
-    transition: none;
-  }
 }
 
 .dashboard-home-news-favicon {
@@ -3333,13 +3228,6 @@ body[data-search-open] .dashboard-header-search {
   margin-inline: auto;
 }
 
-.dashboard-home-column {
-  display: flex;
-  flex-direction: column;
-  gap: var(--outer-space);
-  min-inline-size: 0;
-}
-
 /* Each Home card sits under its title. The title is outside the card, at the top left. */
 .dashboard-home-block {
   display: flex;
@@ -3358,6 +3246,10 @@ body[data-search-open] .dashboard-header-search {
 
 /* Scenes above Security, each with one row of buttons. */
 .dashboard-home-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--outer-space);
+  min-inline-size: 0;
   container: home-column / inline-size;
 }
 
@@ -3406,10 +3298,6 @@ body[data-search-open] .dashboard-header-search {
   flex-direction: column;
 }
 
-.dashboard-home-matter-found-slot[hidden] {
-  display: none;
-}
-
 .dashboard-home-matter-found-slot.dashboard-home-matter-found-entering {
   max-block-size: 0;
   overflow: clip;
@@ -3423,10 +3311,6 @@ body[data-search-open] .dashboard-header-search {
 .dashboard-home-matter-found-slot.dashboard-home-matter-found-entering .dashboard-home-section-head {
   opacity: 0;
   transition: opacity 190ms ease 70ms;
-}
-
-.dashboard-home-matter-found-slot.dashboard-home-matter-found-entering.dashboard-home-matter-found-visible .dashboard-home-section-head {
-  opacity: 1;
 }
 
 .dashboard-home-matter-found-slot.dashboard-home-matter-found-entering .dashboard-home-matter-device-list {
@@ -3452,10 +3336,13 @@ body[data-search-open] .dashboard-header-search {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .dashboard-value-placeholder,
+  .dashboard-value-content,
+  .dashboard-home-news-favicon:is(img),
   .dashboard-home-matter-found-slot.dashboard-home-matter-found-entering,
-.dashboard-home-matter-found-slot.dashboard-home-matter-found-entering .dashboard-home-section-head,
-.dashboard-home-matter-found-slot.dashboard-home-matter-found-entering .dashboard-home-matter-device-list,
-.dashboard-home-matter-found-slot.dashboard-home-matter-found-entering ~ .dashboard-home-column {
+  .dashboard-home-matter-found-slot.dashboard-home-matter-found-entering .dashboard-home-section-head,
+  .dashboard-home-matter-found-slot.dashboard-home-matter-found-entering .dashboard-home-matter-device-list,
+  .dashboard-home-matter-found-slot.dashboard-home-matter-found-entering ~ .dashboard-home-column {
     transition: none;
   }
 }
@@ -3485,11 +3372,7 @@ body[data-search-open] .dashboard-header-search {
   box-shadow: none;
 }
 
-.matter-new-client-card .matter-new-client-icon {
-  color: var(--text-warning-strong);
-  filter: drop-shadow(0 0 calc(var(--inner-space) * .45) color-mix(in srgb, var(--warning) 70%, transparent));
-}
-
+.matter-new-client-card .matter-new-client-icon,
 .dashboard-home-matter-found-icon {
   color: var(--text-warning-strong);
   filter: drop-shadow(0 0 calc(var(--inner-space) * .45) color-mix(in srgb, var(--warning) 70%, transparent));
@@ -3695,6 +3578,10 @@ body[data-search-open] .dashboard-header-search {
   min-inline-size: 0;
 }
 
+.dashboard-home .dashboard-home-pager[hidden],
+.dashboard-header-scope[data-scope="web"] .koti-fa-hard-drive,
+.dashboard-header-scope[data-scope="kotibot"] .koti-fa-globe,
+.dashboard-home-matter-found-slot[hidden],
 .dashboard-home-card-search[hidden] {
   display: none;
 }
@@ -3886,7 +3773,8 @@ body[data-search-open] .dashboard-header-search {
 }
 
 .dashboard-home .dashboard-home-card-head .dashboard-home-card-search-input,
-.dashboard-home .dashboard-home-card-head .dashboard-home-card-search-input::placeholder {
+.dashboard-home .dashboard-home-card-head .dashboard-home-card-search-input::placeholder,
+:root[data-theme="light"] .dashboard-home-shelf .shelf-panel button.active {
   color: #fff;
 }
 
@@ -4098,7 +3986,8 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
   transform: rotate(270deg);
 }
 
-.dashboard-home-lighting-switch-off {
+.dashboard-home-lighting-switch-off,
+.dashboard-layout-switch[data-layout-view="landscape"] .koti-icon {
   transform: rotate(90deg);
 }
 
@@ -4129,21 +4018,22 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
   padding: 0;
 }
 
-.dashboard-home-lighting-empty {
-  color: var(--muted);
-}
-
 .dashboard-home-lighting-target-group {
   display: flex;
   flex-direction: column;
   gap: calc(var(--inner-space) * .45);
 }
 
+.dashboard-home-lighting-empty,
 .dashboard-home-lighting-target-room {
   color: var(--muted);
 }
 
-.dashboard-home-lighting-target-row {
+.dashboard-home-lighting-target-row,
+.service-card h2,
+.service-card h3,
+.service-steps :is(p, ol),
+.invite-name h2 {
   margin: 0;
 }
 
@@ -4462,17 +4352,12 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
     box-shadow: none;
   }
 
-  body[data-dashboard-render="render-controls"],
-body[data-dashboard-render="render-monitors"],
-body[data-dashboard-render="render-sensors"] {
-    block-size: 100dvh;
-    min-block-size: 0;
-    overflow: hidden;
-  }
-
+body[data-dashboard-render="render-controls"],
+  body[data-dashboard-render="render-monitors"],
+  body[data-dashboard-render="render-sensors"],
   body[data-dashboard-render="render-controls"] .app-shell,
-body[data-dashboard-render="render-monitors"] .app-shell,
-body[data-dashboard-render="render-sensors"] .app-shell {
+  body[data-dashboard-render="render-monitors"] .app-shell,
+  body[data-dashboard-render="render-sensors"] .app-shell {
     block-size: 100dvh;
     min-block-size: 0;
     overflow: hidden;
@@ -4548,23 +4433,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard > .room
     max-inline-size: 100%;
   }
 
-  body[data-dashboard-render="render-controls"] #clientCards.room-dashboard > .room-lane:first-of-type,
-body[data-dashboard-render="render-controls"] #clientCards.room-dashboard > .room-lane[data-room-lane="0"],
-body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard > .room-lane:first-of-type,
-body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard > .room-lane[data-room-lane="0"] {
-    margin-block-start: calc(var(--outer-space) * 2);
-  }
-
-  body[data-dashboard-render="render-controls"] #clientCards.room-dashboard > .room-lane > .room-group,
-body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard > .room-lane > .room-group {
-    flex: 0 0 auto;
-    grid-column: auto;
-    inline-size: 100%;
-    min-inline-size: 0;
-    max-inline-size: 100%;
-  }
-
-  body[data-dashboard-render="render-controls"] #clientCards.room-dashboard .room-head,
+body[data-dashboard-render="render-controls"] #clientCards.room-dashboard .room-head,
 body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-head {
     flex: 0 0 auto !important;
     block-size: auto !important;
@@ -4592,27 +4461,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-s
     overflow: visible;
   }
 
-  body[data-dashboard-render="render-controls"] .app-main,
-body[data-dashboard-render="render-sensors"] .app-main {
-    block-size: 100dvh;
-    min-block-size: 0;
-    padding-block-end: calc(var(--footer-touch-size) + (var(--inner-space) * 2));
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  body[data-dashboard-render="render-controls"] #sectionClients,
-body[data-dashboard-render="render-sensors"] #sectionClients {
-    flex: 0 0 auto;
-    block-size: auto;
-    min-block-size: 0;
-    max-block-size: none;
-    overflow: visible;
-  }
-
-  body[data-dashboard-render="render-controls"] #clientCards.room-dashboard,
+body[data-dashboard-render="render-controls"] #clientCards.room-dashboard,
 body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
     flex: 0 0 auto;
     block-size: auto;
@@ -4622,6 +4471,8 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
     overflow: visible;
   }
 
+  body[data-dashboard-render="render-controls"] .app-main,
+  body[data-dashboard-render="render-sensors"] .app-main,
   body[data-dashboard-render="render-monitors"] .app-main {
     block-size: 100dvh;
     min-block-size: 0;
@@ -4632,6 +4483,8 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard {
     -webkit-overflow-scrolling: touch;
   }
 
+  body[data-dashboard-render="render-controls"] #sectionClients,
+  body[data-dashboard-render="render-sensors"] #sectionClients,
   body[data-dashboard-render="render-monitors"] #sectionClients {
     flex: 0 0 auto;
     block-size: auto;
@@ -4665,13 +4518,7 @@ body[data-dashboard-render="render-monitors"] #clientCards.room-dashboard > .das
     margin-block-end: 0;
   }
 
-  body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row {
-    gap: 0;
-    inline-size: 100%;
-    max-inline-size: 100%;
-  }
-
-  body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row :is(.cameracard, .tapo-camera-card) {
+body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row :is(.cameracard, .tapo-camera-card) {
     flex: 0 0 auto;
     inline-size: 100%;
     min-inline-size: 0;
@@ -4711,13 +4558,7 @@ body[data-dashboard-render="render-monitors"] #clientCards.room-dashboard > .das
     min-block-size: 0;
   }
 
-  body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row .camera-preview-head .status-cam,
-body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row .camera-preview-head .card-type-label,
-body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row .camera-preview-head .camera-card-actions {
-    display: none !important;
-  }
-
-  body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row .camera-preview-head .card-title-group {
+body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row .camera-preview-head .card-title-group {
     display: inline-flex;
     align-items: center;
     gap: 0;
@@ -4743,11 +4584,17 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row .ca
     padding-block: 0;
   }
 
+  body[data-dashboard-render="render-controls"] #clientCards.room-dashboard > .room-lane:first-of-type,
+  body[data-dashboard-render="render-controls"] #clientCards.room-dashboard > .room-lane[data-room-lane="0"],
+  body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard > .room-lane:first-of-type,
+  body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard > .room-lane[data-room-lane="0"],
   body[data-dashboard-render="render-monitors"] #clientCards.room-dashboard > .room-lane:first-of-type,
-body[data-dashboard-render="render-monitors"] #clientCards.room-dashboard > .room-lane[data-room-lane="0"] {
+  body[data-dashboard-render="render-monitors"] #clientCards.room-dashboard > .room-lane[data-room-lane="0"] {
     margin-block-start: calc(var(--outer-space) * 2);
   }
 
+  body[data-dashboard-render="render-controls"] #clientCards.room-dashboard > .room-lane > .room-group,
+  body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard > .room-lane > .room-group,
   body[data-dashboard-render="render-monitors"] #clientCards.room-dashboard > .room-lane > .room-group {
     flex: 0 0 auto;
     grid-column: auto;
@@ -4798,11 +4645,7 @@ body[data-dashboard-render="render-monitors"] #clientCards.room-dashboard .room-
     overflow: visible;
   }
 
-  body[data-dashboard-render="render-monitors"] #clientCards.room-dashboard .room-camera-row {
-    row-gap: 0;
-  }
-
-  body[data-dashboard-render="render-monitors"] #clientCards.room-dashboard .dashboard-camera-picker-card .camera-preview-container {
+body[data-dashboard-render="render-monitors"] #clientCards.room-dashboard .dashboard-camera-picker-card .camera-preview-container {
     display: block;
     aspect-ratio: auto;
     min-block-size: calc(var(--inner-space) * 4);
@@ -4820,6 +4663,9 @@ body[data-dashboard-render="render-monitors"] #clientCards.room-dashboard .room-
     box-shadow: none;
   }
 
+  body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row .camera-preview-head .status-cam,
+  body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row .camera-preview-head .card-type-label,
+  body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row .camera-preview-head .camera-card-actions,
   body[data-dashboard-render="render-monitors"] #clientCards.room-dashboard .dashboard-camera-picker-card .camera-preview-rotator {
     display: none !important;
   }
@@ -4847,23 +4693,12 @@ body[data-dashboard-render="render-monitors"] #clientCards.room-dashboard .room-
     mask: url("../img/dashboard-icons/fas__eye.svg") center / contain no-repeat;
   }
 
-  body[data-dashboard-render="render-controls"] #clientCards.room-dashboard :is(.room-sensor-row, .room-camera-row),
-body[data-dashboard-render="render-controls"] #clientCards.room-dashboard .room-card-row[hidden],
-body[data-dashboard-render="render-controls"] #clientCards.room-dashboard .room-card-row:empty {
-    display: none !important;
-    flex: 0 0 0 !important;
-    block-size: 0 !important;
-    min-block-size: 0 !important;
-    max-block-size: 0 !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    border: 0 !important;
-    overflow: hidden !important;
-  }
-
+body[data-dashboard-render="render-controls"] #clientCards.room-dashboard :is(.room-sensor-row, .room-camera-row),
+  body[data-dashboard-render="render-controls"] #clientCards.room-dashboard .room-card-row[hidden],
+  body[data-dashboard-render="render-controls"] #clientCards.room-dashboard .room-card-row:empty,
   body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard :is(.room-control-row, .room-camera-row),
-body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-card-row[hidden],
-body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-card-row:empty {
+  body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-card-row[hidden],
+  body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-card-row:empty {
     display: none !important;
     flex: 0 0 0 !important;
     block-size: 0 !important;
@@ -4903,6 +4738,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-c
     column-gap: 0;
   }
 
+  body[data-dashboard-render="render-monitors"] #clientCards.room-dashboard .room-camera-row,
   body[data-dashboard-render="render-controls"] #clientCards.room-dashboard {
     row-gap: 0;
   }
@@ -4911,6 +4747,7 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-c
     row-gap: calc(var(--outer-space) * 2);
   }
 
+  body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row,
   #clientCards.room-dashboard .room-lane {
     inline-size: 100%;
     max-inline-size: 100%;
@@ -4942,14 +4779,11 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-c
     row-gap: var(--outer-space);
   }
 
-  #clientCards.room-dashboard .room-camera-row :is(.cameracard, .tapo-camera-card) {
-    flex: 0 0 100%;
-    inline-size: 100%;
-    min-inline-size: 0;
-    max-inline-size: 100%;
-  }
-
-  :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-head {
+:is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-head,
+  #clientCards.room-dashboard :is(.room-control-row, .room-sensor-row, .room-camera-row) :is(.card, .cameracard, .tapo-card, .tapo-camera-card),
+  :is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) :is(.card, .cameracard, .tapo-card, .tapo-camera-card),
+  #clientCards.room-dashboard :is(.room-control-row, .room-sensor-row, .room-camera-row) :is(.card-head, .camera-preview-container, .camera-preview-head),
+  :is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) :is(.card-head, .camera-preview-container, .camera-preview-head) {
     border-radius: 0;
   }
 
@@ -4967,30 +4801,18 @@ body[data-dashboard-render="render-sensors"] #clientCards.room-dashboard .room-c
     border-block-end: 0;
   }
 
+#clientCards.room-dashboard .room-camera-row :is(.cameracard, .tapo-camera-card),
   #clientCards.room-dashboard :is(.room-control-row, .room-sensor-row, .room-camera-row) > *,
-:is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) > * {
-    flex: 0 0 100%;
-    inline-size: 100%;
-    min-inline-size: 0;
-    max-inline-size: 100%;
-  }
-
+  :is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) > *,
   #clientCards.room-dashboard :is(.room-control-row, .room-sensor-row, .room-camera-row) :is(.card, .cameracard, .tapo-card, .tapo-camera-card),
-:is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) :is(.card, .cameracard, .tapo-card, .tapo-camera-card) {
+  :is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) :is(.card, .cameracard, .tapo-card, .tapo-camera-card) {
     flex: 0 0 100%;
     inline-size: 100%;
     min-inline-size: 0;
     max-inline-size: 100%;
   }
 
-    #clientCards.room-dashboard :is(.room-control-row, .room-sensor-row, .room-camera-row) :is(.card, .cameracard, .tapo-card, .tapo-camera-card),
-:is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) :is(.card, .cameracard, .tapo-card, .tapo-camera-card),
-#clientCards.room-dashboard :is(.room-control-row, .room-sensor-row, .room-camera-row) :is(.card-head, .camera-preview-container, .camera-preview-head),
-:is(#cameraClients, .dashboard-camera-group, .sensor-group-cameras) :is(.card-head, .camera-preview-container, .camera-preview-head) {
-    border-radius: 0;
-  }
-
-  #clientCards.room-dashboard :is(.room-control-row, .room-sensor-row, .room-camera-row) :is(.card, .cameracard, .tapo-card, .tapo-camera-card).stale-client {
+#clientCards.room-dashboard :is(.room-control-row, .room-sensor-row, .room-camera-row) :is(.card, .cameracard, .tapo-card, .tapo-camera-card).stale-client {
     border: 0;
   }
 
@@ -5180,7 +5002,8 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row :is
 }
 
 .tapo-card .card-actions,
-.tapo-client-card .card-actions {
+.tapo-client-card .card-actions,
+.service-actions > span:last-child {
   margin-inline-start: auto;
 }
 
@@ -5267,6 +5090,8 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row :is
   border-radius: var(--inner-radius);
 }
 
+.room-actions > * + *,
+.room-actions > * > * + *,
 .room-tapo-actions > * + * {
   margin-inline-start: 0 !important;
 }
@@ -5327,10 +5152,6 @@ body[data-dashboard-render="render-monitors"] .dashboard-featured-camera-row :is
   --icon-size: var(--control-icon-size);
   color: currentColor;
   filter: none;
-}
-
-:is(#clientCards.room-dashboard, #clientCards .smart-zones) .tapo-scheme-toggle:not(.active) {
-  color: var(--text);
 }
 
 :is(#clientCards.room-dashboard, #clientCards .smart-zones) .tapo-scheme-toggle:not(.active) .koti-icon {
@@ -6094,20 +5915,10 @@ button:hover,
   box-shadow: none;
 }
 
-/* KotiBot search results (static/js/dashboard-search-page.js). While they show, the other page sections stay
-   hidden. A wider main column and a side column for the person's own things; one column when either is empty. */
-body[data-search-open] .app-main > section:not(#sectionSearch) {
-  display: none !important;
-}
-
 .search-page {
   container: search-page / inline-size;
   padding-block-start: 0;
   color: var(--text);
-}
-
-.search-page[hidden] {
-  display: none;
 }
 
 .search-message {
@@ -6166,13 +5977,6 @@ body[data-search-open] .app-main > section:not(#sectionSearch) {
   overflow-wrap: anywhere;
 }
 
-.search-row-title,
-.search-card-title,
-.search-contact-body strong {
-  font-size: var(--dashboard-title-size);
-  font-weight: var(--dashboard-title-weight);
-}
-
 .search-row-source,
 .search-card-meta {
   color: var(--muted);
@@ -6211,6 +6015,7 @@ body[data-search-open] .app-main > section:not(#sectionSearch) {
   gap: var(--outer-space);
 }
 
+.dashboard-fade-head,
 .search-card {
   text-align: start;
 }
@@ -6227,12 +6032,6 @@ body[data-search-open] .app-main > section:not(#sectionSearch) {
   display: flex;
   justify-content: center;
   inline-size: var(--control-size);
-}
-
-.search-head h2 {
-  margin: 0;
-  font-size: var(--dashboard-title-size);
-  font-weight: var(--dashboard-title-weight);
 }
 
 .search-cover,
@@ -6269,6 +6068,9 @@ body[data-search-open] .app-main > section:not(#sectionSearch) {
   object-fit: contain;
 }
 
+.search-row-title,
+.search-card-title,
+.search-contact-body strong,
 .search-initial {
   font-size: var(--dashboard-title-size);
   font-weight: var(--dashboard-title-weight);
@@ -6346,6 +6148,7 @@ body[data-search-open] .app-main > section:not(#sectionSearch) {
   cursor: pointer;
 }
 
+.dashboard-home-matter-found-slot.dashboard-home-matter-found-entering.dashboard-home-matter-found-visible .dashboard-home-section-head,
 .search-thumb[aria-pressed="true"] {
   opacity: 1;
 }
@@ -6445,11 +6248,6 @@ body[data-search-open] .app-main > section:not(#sectionSearch) {
   }
 }
 
-/* Videos page (static/js/dashboard-videos.js). While it is open the other page sections stay hidden. */
-body[data-videos-open] .app-main > section:not(#sectionVideos) {
-  display: none !important;
-}
-
 .videos-page {
   box-sizing: content-box;
   inline-size: calc(100% - var(--outer-space) * 2);
@@ -6465,17 +6263,17 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   color: var(--text);
 }
 
-.videos-page[hidden] {
-  display: none;
-}
-
 .videos-message {
   grid-column: 1 / -1;
   margin: 0;
   color: var(--text-error-strong);
 }
 
-.videos-message:empty {
+.search-page[hidden],
+.videos-page[hidden],
+.videos-message:empty,
+.dashboard-aside #asideMoreToggle,
+.dashboard-home .dashboard-home-card-menu select[hidden] {
   display: none;
 }
 
@@ -6509,6 +6307,7 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   margin-block-end: var(--inner-space);
 }
 
+.search-head h2,
 .videos-head h2 {
   margin: 0;
   font-size: var(--dashboard-title-size);
@@ -6525,10 +6324,6 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
 /* Camera icons carry a pale role colour that does not show on the light theme's unselected circle. */
 #videosSwitch .smart-home-filter-btn[aria-pressed="false"] .koti-icon {
   --koti-icon-color: var(--text);
-}
-
-.videos-head > :is(.videos-search, .videos-circle) {
-  margin-inline-start: auto;
 }
 
 .videos-muted {
@@ -6588,6 +6383,7 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   gap: .5rem;
 }
 
+.videos-head > :is(.videos-search, .videos-circle),
 .videos-summary,
 .videos-group-head .videos-tag {
   margin-inline-start: auto;
@@ -6744,14 +6540,11 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
     gap: var(--inner-space);
   }
 
-  .videos-row :is(.videos-res, .videos-when, .videos-keep) {
-    display: none;
-  }
-
-  .videos-recording {
+.videos-recording {
     grid-template-columns: minmax(0, 1fr) auto var(--control-size) var(--control-size);
   }
 
+  .videos-row :is(.videos-res, .videos-when, .videos-keep),
   .videos-recording :is(.videos-art, .videos-size) {
     display: none;
   }
@@ -6787,10 +6580,6 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
 /* The More panel and its tab only exist in portrait. */
 .aside-sheet {
   display: contents;
-}
-
-.dashboard-aside #asideMoreToggle {
-  display: none;
 }
 
 @media (min-aspect-ratio: 2/3) {
@@ -6889,11 +6678,7 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
     display: block;
   }
 
-  .aside-group .aside-label-narrow {
-    display: none;
-  }
-
-  /* Footer icons are bare glyphs, the size of the weather cloud (owner, 2026-12-27). --aside-circle-bg is the
+/* Footer icons are bare glyphs, the size of the weather cloud (owner, 2026-12-27). --aside-circle-bg is the
      colour of the tile behind them and --aside-circle-color the glyph. */
   .aside-circle {
     display: flex;
@@ -6995,6 +6780,7 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   .aside-link[data-aside="home"] .aside-circle { inline-size: calc(4.75rem * var(--text-scale)); block-size: calc(4.75rem * var(--text-scale)); }
   .aside-link[data-aside="home"] .aside-circle > .koti-icon.aside-home-icon { --icon-size: calc(4.75rem * var(--text-scale)); }
 
+  .aside-group .aside-label-narrow,
   .dashboard-aside .aside-group .aside-link[data-aside="settings"] {
     display: none;
   }
@@ -7028,34 +6814,10 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   }
 }
 
-/* KotiBot Smart Home Controls or Monitor off for this account. The server
- * refuses the requests; this only takes the entry points away. */
-body[data-no-controls] :is([data-dashboard-action="aside-render-controls"], [data-layout-card="smarthome"]),
-body[data-no-monitor] [data-dashboard-action="aside-render-monitors"] {
-  display: none !important;
-}
-
-body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-smarthome"] {
-  display: none !important;
-}
-
-/* Library card: the current book (cover, then title and buttons), new covers, search. */
-.dashboard-home .dashboard-home-media-section.dashboard-home-library-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--outer-space);
-}
-
-.dashboard-home .dashboard-home-library-section[hidden] {
-  display: none;
-}
-
+.dashboard-home .dashboard-home-media-section.dashboard-home-library-section,
 .dashboard-home-library-body {
   display: flex;
   flex-direction: column;
-}
-
-.dashboard-home-library-body {
   gap: var(--outer-space);
 }
 
@@ -7107,13 +6869,6 @@ body[data-no-controls][data-no-monitor] [data-dashboard-action="aside-render-sma
   padding-block-end: 0;
 }
 
-/* The Theater page (static/js/dashboard-theater-page.js): the Home Theater card's own parts on a page of their own,
-   under the page header. While it shows, the other page sections stay hidden. On a phone it is the Home card as it is;
-   from tablet width up the cards and the hero are larger (owner, 2026-12-18: rows 15.875rem, hero 21.375rem). */
-body[data-shelf-page] .app-main > section:not(.shelf-page) {
-  display: none !important;
-}
-
 /* Where the footer follows the page (not a phone's fixed bar), it starts just below the first screen (owner,
    2026-12-27). */
 @media (min-aspect-ratio: 2/3) {
@@ -7127,7 +6882,11 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   color: var(--text);
 }
 
-.shelf-page[hidden] {
+.dashboard-home .dashboard-home-library-section[hidden],
+.shelf-page[hidden],
+.dashboard-home-shelf .shelf-cover-flow[hidden],
+.dashboard-home-shelf .shelf-block:empty,
+.dashboard-home-shelf .shelf-panel .is-short {
   display: none;
 }
 
@@ -7165,13 +6924,6 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   align-items: center;
 }
 
-.dashboard-home-shelf .shelf-title {
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .dashboard-home-shelf .shelf-group .dashboard-home-nowplaying-year:only-child {
   flex: 0 1 auto;
   min-inline-size: 0;
@@ -7205,6 +6957,7 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   }
 }
 
+.dashboard-home-shelf .shelf-title,
 .dashboard-home-shelf .shelf-credit-text {
   min-inline-size: 0;
   overflow: hidden;
@@ -7252,10 +7005,6 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   flex: 0 0 7rem;
   inline-size: 7rem;
   align-self: center;
-}
-
-.dashboard-home-shelf .dashboard-home-light-btn.is-pending {
-  visibility: hidden;
 }
 
 .dashboard-home-shelf .dashboard-home-rows > h2[role="button"] {
@@ -7318,10 +7067,6 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   overflow: hidden;
   border-radius: var(--control-size);
   background: color-mix(in srgb, var(--text) 16%, transparent);
-}
-
-.dashboard-home-shelf .shelf-cover-flow[hidden] {
-  display: none;
 }
 
 .dashboard-home-shelf .shelf-cover-flow > span {
@@ -7389,11 +7134,6 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
 .dashboard-home-shelf .shelf-hero,
 .dashboard-home-shelf .shelf-row {
   transition: opacity .35s ease;
-}
-
-.dashboard-home-shelf .shelf-hero.is-leaving,
-.dashboard-home-shelf .shelf-row.is-leaving {
-  opacity: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -7519,10 +7259,6 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
   min-inline-size: 0;
 }
 
-.dashboard-home-shelf .shelf-block:empty {
-  display: none;
-}
-
 .dashboard-home-shelf .shelf-block.is-years {
   grid-column: 1 / -1;
   gap: var(--shelf-tight);
@@ -7551,10 +7287,6 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
 
 .dashboard-home-shelf .shelf-panel button.active {
   background: var(--primary-5);
-}
-
-:root[data-theme="light"] .dashboard-home-shelf .shelf-panel button.active {
-  color: #fff;
 }
 
 .dashboard-home-shelf .shelf-panel button:disabled {
@@ -7595,10 +7327,6 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
   background: color-mix(in srgb, var(--text) 14%, transparent);
 }
 
-.dashboard-home-shelf .shelf-year > span + span {
-  background: var(--primary);
-}
-
 .dashboard-home-shelf .shelf-year.is-out > span + span {
   background: var(--muted-teal);
 }
@@ -7616,14 +7344,6 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
   overflow: hidden;
   padding: var(--inner-space) calc(var(--inner-space) * .2);
   white-space: nowrap;
-}
-
-.dashboard-home-shelf .shelf-panel .shelf-decade:not(.active) {
-  background: none;
-}
-
-.dashboard-home-shelf .shelf-panel .is-short {
-  display: none;
 }
 
 /* Equal tiles wide enough for the longest name at any text size; the last row does not stretch. */
@@ -7673,6 +7393,7 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
   font-weight: var(--dashboard-title-weight);
 }
 
+.dashboard-home-shelf .shelf-panel .shelf-decade:not(.active),
 .dashboard-home-shelf .shelf-panel .shelf-group-tab:not(.active) {
   background: none;
 }
@@ -7727,14 +7448,6 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
   font-weight: var(--dashboard-title-weight);
 }
 
-.dashboard-home-shelf .shelf-face-art > img {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-}
-
 .dashboard-home-shelf .shelf-face-name {
   display: block;
   min-block-size: 2.8em;
@@ -7764,12 +7477,9 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
     flex: 1;
   }
 
-  .dashboard-home-shelf .shelf-panel[data-tab="years"] > :is(.is-genres, .is-people),
+.dashboard-home-shelf .shelf-panel[data-tab="years"] > :is(.is-genres, .is-people),
   .dashboard-home-shelf .shelf-panel[data-tab="genres"] > :is(.is-years, .is-people),
-  .dashboard-home-shelf .shelf-panel[data-tab="people"] > :is(.is-years, .is-genres) {
-    display: none;
-  }
-
+  .dashboard-home-shelf .shelf-panel[data-tab="people"] > :is(.is-years, .is-genres),
   .dashboard-home-shelf .shelf-panel .is-long {
     display: none;
   }
@@ -7901,7 +7611,11 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
 }
 
 /* The hero kept under the filters only holds their height, so the media box below does not move. */
-.dashboard-home-shelf .shelf-sizer:has(~ .shelf-panel) {
+#clientCards:has(.dashboard-camera-group) + #cameraClients,
+.dashboard-home-shelf .shelf-sizer:has(~ .shelf-panel),
+body[data-dashboard-page="smarthome"][data-smart-home-filter="monitor"] #clientCards .room-group:not(:has(.room-camera-row:not([hidden]))),
+body[data-dashboard-page="smarthome"][data-smart-home-filter="controls"] #clientCards .room-group:not(:has(.room-control-row:not([hidden]))),
+body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientCards .room-group:not(:has(.room-sensor-row:not([hidden]))) {
   display: none;
 }
 
@@ -8140,6 +7854,7 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
   border-radius: var(--inner-radius);
 }
 
+.dashboard-home-shelf .shelf-face-art > img,
 .dashboard-home-jukebox-cover .dashboard-home-media-image {
   position: absolute;
   inset: 0;
@@ -8257,12 +7972,6 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
   cursor: pointer;
 }
 
-.dashboard-home-card-menu-item .koti-icon {
-  --icon-size: calc(1.25rem * var(--text-scale));
-  --koti-icon-color: var(--subdued-control);
-  color: var(--subdued-control);
-}
-
 .dashboard-home-card-menu-pick {
   display: flex;
   align-items: center;
@@ -8273,10 +7982,7 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
   border: 1px solid transparent;
 }
 
-.dashboard-home-card-menu-pick > span:nth-of-type(2) {
-  flex: 1;
-}
-
+.dashboard-home-card-menu-item .koti-icon,
 .dashboard-home-card-menu-pick > .koti-icon {
   --icon-size: calc(1.25rem * var(--text-scale));
   --koti-icon-color: var(--subdued-control);
@@ -8366,6 +8072,23 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
     column-gap: calc(var(--inner-space) / 2);
     padding-inline: 0;
   }
+}
+
+/* Documents as a beehive: the shared houses, on the card's own colour, so the tab is the footer colour. The white
+   of the page fills the art, and the symbol's page is drawn in its kind's colour on it. */
+.dashboard-home-docs-grid.is-hive {
+  display: block;
+  block-size: auto;
+}
+
+.dashboard-home-docs-grid.is-hive .dashboard-home-hive-tile {
+  --hive-tab: var(--dashboard-footer-bg);
+}
+
+/* A file name takes both label lines. */
+.dashboard-home-hive-tile > .dashboard-home-docs-name {
+  white-space: normal;
+  min-block-size: 2lh;
 }
 
 /* A media card's sections (dashboard-home-sections.js): a subheader, then its large view, rows or beehive. */
@@ -8512,6 +8235,33 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
   margin-block-end: .0625rem;
 }
 
+/* Art in a house is square-cornered. */
+.dashboard-home .dashboard-home-rows.is-beehive .dashboard-home-hive-tile :is(.dashboard-home-library-cover, .dashboard-home-jukebox-cover) {
+  border-radius: 0;
+}
+
+/* Nothing in a house casts a shadow, names, icons and art alike: the comb's outline is the only one. */
+.dashboard-home .dashboard-home-rows.is-beehive .dashboard-home-hive-tile * {
+  box-shadow: none;
+  text-shadow: none;
+  filter: none;
+}
+
+/* A comb that ends on a row of points ends at the tips, which stop just short of the house's box. */
+.dashboard-home-block[data-layout-card] .dashboard-home-rows.is-beehive > .dashboard-home-row:nth-child(odd):last-child {
+  margin-block-end: calc(-.109rem * var(--text-scale));
+}
+
+/* The section padding is what is seen: a file's own padding, and the space a line keeps round its letters, count toward it. */
+.dashboard-home-block[data-layout-card] .dashboard-home-docs-grid:not(.is-hive) {
+  margin-block: calc(-1 * var(--inner-space) - .3125rem) calc(-1 * var(--inner-space) - 1px);
+}
+
+.dashboard-home-block[data-layout-card] .dashboard-home-docs-grid.is-hive {
+  margin-block: 0;
+  padding-block: 0;
+}
+
 /* A cover with its names, or in its house, takes the width a cover alone would. */
 .dashboard-home-labelled,
 .dashboard-home-hive {
@@ -8529,6 +8279,7 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
   inline-size: 100%;
 }
 
+.shelf-page .dashboard-home .dashboard-home-library-cover.shelf-album,
 .dashboard-home-nowplaying-poster.is-square {
   aspect-ratio: 1;
 }
@@ -8641,6 +8392,8 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
   text-align: start;
 }
 
+.battery-container.battery-placeholder,
+.dashboard-home-shelf .dashboard-home-light-btn.is-pending,
 .environment-zone-btn:not(.active) .environment-zone-check {
   visibility: hidden;
 }
@@ -8690,11 +8443,7 @@ select.dashboard-home-cards-select.is-off {
   border-radius: var(--outer-radius);
 }
 
-.service-card h2,
-.service-card h3 {
-  margin: 0;
-}
-
+.dashboard-home-card-menu-pick > span:nth-of-type(2),
 .service-gap {
   flex: 1;
 }
@@ -8725,10 +8474,6 @@ select.dashboard-home-cards-select.is-off {
 .service-actions {
   flex-wrap: wrap;
   justify-content: space-between;
-}
-
-.service-actions > span:last-child {
-  margin-inline-start: auto;
 }
 
 .service-circle,
@@ -8832,10 +8577,6 @@ select.dashboard-home-cards-select.is-off {
   min-inline-size: 0;
 }
 
-.service-steps :is(p, ol) {
-  margin: 0;
-}
-
 .service-steps p {
   padding-inline-start: 1.5rem;
   text-indent: -.8rem;
@@ -8881,20 +8622,17 @@ select.dashboard-home-cards-select.is-off {
   gap: var(--inner-space);
 }
 
-.service-fixed {
-  display: flex;
-  align-items: center;
-  gap: var(--inner-space);
-  min-block-size: var(--control-size);
-  min-inline-size: 0;
-}
-
 .service-suffix,
 .service-fixed {
   color: var(--muted);
 }
 
 .service-fixed {
+  display: flex;
+  align-items: center;
+  gap: var(--inner-space);
+  min-block-size: var(--control-size);
+  min-inline-size: 0;
   overflow-wrap: anywhere;
 }
 
@@ -8968,10 +8706,6 @@ select.dashboard-home-cards-select.is-off {
 
 .invite-name {
   display: grid;
-}
-
-.invite-name h2 {
-  margin: 0;
 }
 
 .invite-code {
@@ -9232,30 +8966,9 @@ a:where(:not([class])):focus-visible {
   border-block-start: .45em solid currentColor;
 }
 
-.dashboard-home .dashboard-home-card-menu select[hidden] {
-  display: none;
-}
-
-/* Art in a house is square-cornered. */
-.dashboard-home .dashboard-home-rows.is-beehive .dashboard-home-hive-tile :is(.dashboard-home-library-cover, .dashboard-home-jukebox-cover) {
-  border-radius: 0;
-}
-
-/* Nothing in a house casts a shadow, names, icons and art alike: the comb's outline is the only one. */
-.dashboard-home .dashboard-home-rows.is-beehive .dashboard-home-hive-tile * {
-  box-shadow: none;
-  text-shadow: none;
-  filter: none;
-}
-
 /* Names under covers end on their letters too. */
 .dashboard-home-block[data-layout-card] .dashboard-home-recent .dashboard-home-rows:has(.dashboard-home-labelled) {
   margin-block-end: calc((1cap - 1lh) / 2);
-}
-
-/* A comb that ends on a row of points ends at the tips, which stop just short of the house's box. */
-.dashboard-home-block[data-layout-card] .dashboard-home-rows.is-beehive > .dashboard-home-row:nth-child(odd):last-child {
-  margin-block-end: calc(-.109rem * var(--text-scale));
 }
 
 /* Smart Home, combined page (body[data-dashboard-page="smarthome"]). It borrows the Controls layout, so only
@@ -9314,11 +9027,6 @@ body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#cl
   border: 0;
   border-radius: var(--outer-radius);
   box-shadow: none;
-}
-
-/* Device boxes pad like a dashboard card; the camera card is edge to edge, its head carries the padding. */
-body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-card-row > .dashboard-device-card:not(.cameracard) {
-  padding: var(--outer-space);
 }
 
 body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards.room-dashboard, #clientCards .smart-zones) .room-card-row > .dashboard-device-card:not(.cameracard) .dashboard-device-card-head {
@@ -9385,10 +9093,6 @@ body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#cl
   border-radius: 50% !important;
   overflow: visible;
   cursor: pointer;
-}
-
-body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards#clientCards.room-dashboard, #clientCards#clientCards .smart-zones) .tapo-title-power .koti-icon {
-  --icon-size: var(--circle-glyph-size);
 }
 
 body:is([data-dashboard-page="smarthome"], [data-dashboard-page="home"]) :is(#clientCards#clientCards.room-dashboard, #clientCards#clientCards .smart-zones) .tapo-title-power:not(.active) .koti-icon {
@@ -9474,12 +9178,6 @@ body[data-dashboard-page="smarthome"][data-dashboard-render][data-smart-home-fil
 body[data-dashboard-page="smarthome"][data-dashboard-render][data-smart-home-filter="controls"] #clientCards.room-dashboard .room-card-row:not(.room-control-row),
 body[data-dashboard-page="smarthome"][data-dashboard-render][data-smart-home-filter="sensors"] #clientCards.room-dashboard .room-card-row:not(.room-sensor-row) {
   display: none !important;
-}
-
-body[data-dashboard-page="smarthome"][data-smart-home-filter="monitor"] #clientCards .room-group:not(:has(.room-camera-row:not([hidden]))),
-body[data-dashboard-page="smarthome"][data-smart-home-filter="controls"] #clientCards .room-group:not(:has(.room-control-row:not([hidden]))),
-body[data-dashboard-page="smarthome"][data-smart-home-filter="sensors"] #clientCards .room-group:not(:has(.room-sensor-row:not([hidden]))) {
-  display: none;
 }
 
 /* Standard page header: one element on every page (index.html), never rebuilt. A band in the footer colour from edge to edge; logo and title on the left in a row of fixed height, so the logo never moves; the page's navigation on the right. The title is a breadcrumb of plain words in the text colour; every crumb but the last goes back. */
@@ -9696,8 +9394,6 @@ body[data-settings-page][data-settings-page] .app-main {
 }
 
 .android-sync-grid .dashboard-home-jukebox-cover { display: block; }
-.android-sync-grid .dashboard-home-jukebox-name { font-weight: var(--dashboard-bold-weight); }
-
 .android-sync-grid .dashboard-home-jukebox-item[aria-pressed="true"] .dashboard-home-jukebox-name {
   color: var(--system);
   text-decoration: underline;
@@ -9719,6 +9415,7 @@ body[data-settings-page][data-settings-page] .app-main {
 .android-sync-art[data-mark="kotibot"] { --android-sync-mark: url("../img/app-icons/kotibot.png"); }
 .android-sync-art[data-mark="organicmaps"] { --android-sync-mark: url("../img/app-icons/organicmaps.png"); }
 .android-sync-art[data-mark="vibrdrome"] { --android-sync-mark: url("../img/app-icons/vibrdrome.png"); }
+.dashboard-home-shelf .shelf-year > span + span,
 .android-sync-art[data-mark="kotibot"] { background: var(--primary); }
 
 /* Two to a row on a phone; the covers stay square. */
@@ -9823,10 +9520,7 @@ a:where(:not([class])) {
 }
 
 @media (max-width: 40rem) {
-  .dashboard-scene-switch-name {
-    flex-basis: 100%;
-  }
-
+.dashboard-scene-switch-name,
   .dashboard-scene-switch-row {
     flex-basis: 100%;
   }
@@ -9884,6 +9578,7 @@ a:where(:not([class])) {
   color: #fff;
 }
 
+.android-sync-grid .dashboard-home-jukebox-name,
 .dashboard-layout-name {
   font-weight: var(--dashboard-bold-weight);
 }
@@ -9932,21 +9627,14 @@ a:where(:not([class])) {
   block-size: 3.25rem;
 }
 
-.dashboard-layout-hidden .dashboard-layout-shape {
-  display: none;
-}
-
 .dashboard-layout-options {
   cursor: default;
 }
 
 /* Header switch for the organizer; Landscape is the phone glyph turned on its side. */
+.dashboard-layout-hidden .dashboard-layout-shape,
 .dashboard-layout-switch[hidden] {
   display: none;
-}
-
-.dashboard-layout-switch[data-layout-view="landscape"] .koti-icon {
-  transform: rotate(90deg);
 }
 
 /* A message in a service box: the page's own text colour, close under what it is about, for errors too.
@@ -10125,12 +9813,6 @@ html body #clientCards#clientCards .smart-zones .room-control-row > .card .card-
   padding: 0;
 }
 
-/* No settings button on the card, for a zone or a device: both live on the Smart Home page. Hidden, not removed,
-   because the status updates read the device button's data. */
-html body #clientCards#clientCards .smart-zones :is(.tapo-settings-open, .room-light-settings, [data-dashboard-action="open-dashboard-client-settings"]) {
-  display: none !important;
-}
-
 /* One vertical padding inside every section of every Dashboard card (owner, 2026-12-30). Scoped to the Dashboard's
    cards (data-layout-card), so the shelf pages that reuse these classes keep their own spacing. */
 .dashboard-home-block[data-layout-card] {
@@ -10172,16 +9854,6 @@ html body #clientCards#clientCards .smart-zones :is(.tapo-settings-open, .room-l
 /* Theater's button names end its presentation: they sit on the section's room like everything else. */
 .dashboard-home-block[data-layout-card] [data-home-media-shelf] .dashboard-home-nowplaying-controls {
   margin-block-end: calc(-1 * (var(--inner-space) + 1px) + (1cap - 1lh) / 2);
-}
-
-/* The section padding is what is seen: a file's own padding, and the space a line keeps round its letters, count toward it. */
-.dashboard-home-block[data-layout-card] .dashboard-home-docs-grid:not(.is-hive) {
-  margin-block: calc(-1 * var(--inner-space) - .3125rem) calc(-1 * var(--inner-space) - 1px);
-}
-
-.dashboard-home-block[data-layout-card] .dashboard-home-docs-grid.is-hive {
-  margin-block: 0;
-  padding-block: 0;
 }
 
 .dashboard-home-block[data-layout-card] .dashboard-home-environment-forecast {
