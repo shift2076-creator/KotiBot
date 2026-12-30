@@ -265,7 +265,7 @@ services:
     volumes:
     - /srv/photos/lychee/db:/var/lib/mysql
   kotibot:
-    image: kotibot:c2d595c73541
+    image: kotibot:b706e44e392a
     container_name: kotibot
     restart: unless-stopped
     network_mode: host
