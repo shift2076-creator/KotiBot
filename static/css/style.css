@@ -3303,17 +3303,22 @@ body[data-search-open] .dashboard-header-search {
 }
 
 .dashboard-home-docs-tile.dashboard-home-hive-tile.is-up {
-  --hive-art: calc(4.5rem * var(--text-scale));
+  background: linear-gradient(var(--hive-tab) calc(100% - var(--hive-art)), var(--paper) 0);
+}
+
+/* The page keeps its two colours under the pointer: only the house moves. */
+.dashboard-home .dashboard-home-docs-grid.is-hive .dashboard-home-docs-tile.dashboard-home-hive-tile.is-down:is(:hover, :focus-visible) {
+  background: linear-gradient(var(--paper) var(--hive-art), var(--hive-tab) 0);
+}
+
+.dashboard-home .dashboard-home-docs-grid.is-hive .dashboard-home-docs-tile.dashboard-home-hive-tile.is-up:is(:hover, :focus-visible) {
+  background: linear-gradient(var(--hive-tab) calc(100% - var(--hive-art)), var(--paper) 0);
 }
 
 .dashboard-home-hive-tile > .dashboard-home-docs-icon {
   --icon-size: calc(var(--control-size) * .8);
   --koti-icon-color: var(--symbol-color, var(--paper-grey));
   margin-block: calc((3.625rem * var(--text-scale) - var(--icon-size)) / 2);
-}
-
-.dashboard-home-hive-tile.is-up > .dashboard-home-docs-icon {
-  margin-block-start: calc((3.625rem * var(--text-scale) - var(--icon-size)) / 2 + var(--hive-roof) / 2);
 }
 
 /* A blank file has no symbol to take a colour from. */
@@ -3327,11 +3332,15 @@ body[data-search-open] .dashboard-header-search {
 .dashboard-home-hive-tile > .dashboard-home-docs-name {
   inline-size: calc(100% - .25rem);
   min-block-size: 2lh;
-  margin-block: calc(.5rem * var(--text-scale));
 }
 
+/* A name sits against its art, clear of the point's slant. */
 .dashboard-home-hive-tile.is-down > .dashboard-home-docs-name {
-  margin-block-end: calc(var(--hive-roof) * .786);
+  margin-block: .0625rem var(--hive-name-clear);
+}
+
+.dashboard-home-hive-tile.is-up > .dashboard-home-docs-name {
+  margin-block: var(--hive-name-clear) .0625rem;
 }
 
 .dashboard-home-docs-grid.is-hive {
@@ -8772,12 +8781,19 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
 }
 
 /* A beehive is the footer's house tile (owner, 2026-12-29): a row pointing down, then a row pointing up half a
-   step along that nests into it. The art fills the house and its names sit in a tab of the other colour: the
-   card's on the footer-colour band. The outline is the footer's SVG shape, its corners as short straight runs,
+   step along that nests into it. The art fills the house and its names sit in the point, in a tab of the other
+   colour: the card's on the footer-colour band. The row pointing up mirrors the one above (owner, 2026-12-30). The outline is the footer's SVG shape, its corners as short straight runs,
    so it stretches to any height. */
 .dashboard-home-hive-tile {
   --hive-roof: calc(1.75rem * var(--text-scale));
+  --hive-name-clear: calc(var(--hive-roof) * .893);
   --hive-tab: var(--dashboard-aside-bg);
+}
+
+/* One shadow round the outside of the comb; a house's own parts cast none. */
+.dashboard-home-rows.is-beehive,
+.dashboard-home-docs-grid.is-hive {
+  filter: drop-shadow(0 .1875rem .15625rem rgba(0, 0, 0, .65));
 }
 
 .dashboard-home-hive-tile.is-down {
@@ -8846,14 +8862,18 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
   border-radius: 0;
 }
 
-/* The row that points up is half a roof taller at the top, where its point cuts into the art. */
-.dashboard-home-hive-tile.is-up > .dashboard-home-library-cover,
-.dashboard-home-hive-tile.is-up .dashboard-home-jukebox-cover {
+/* The row that points up puts its names first, in the point, and its art under them. */
+.dashboard-home-hive-tile.is-up > :first-child {
+  order: 1;
+}
+
+/* Without names there is no tab, so the art runs on into the point. */
+.dashboard-home-hive-tile.is-up > .dashboard-home-library-cover:only-child,
+.dashboard-home-hive-tile.is-up > :only-child .dashboard-home-jukebox-cover {
   box-sizing: content-box;
   padding-block-start: calc(var(--hive-roof) / 2);
 }
 
-/* Without names there is no tab, so the art also runs on into the point under it. */
 .dashboard-home-hive-tile.is-down > .dashboard-home-library-cover:only-child,
 .dashboard-home-hive-tile.is-down > :only-child .dashboard-home-jukebox-cover {
   box-sizing: content-box;
@@ -8865,16 +8885,20 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
   padding-inline: .125rem;
 }
 
-.dashboard-home-hive-tile > .dashboard-home-jukebox-name {
-  margin-block-start: calc(.5rem * var(--text-scale));
+.dashboard-home-hive-tile.is-down > .dashboard-home-jukebox-name {
+  margin-block-start: .0625rem;
 }
 
 .dashboard-home-hive-tile.is-down > .dashboard-home-jukebox-by {
-  padding-block-end: calc(var(--hive-roof) * .786);
+  margin-block-end: var(--hive-name-clear);
+}
+
+.dashboard-home-hive-tile.is-up > .dashboard-home-jukebox-name {
+  margin-block-start: var(--hive-name-clear);
 }
 
 .dashboard-home-hive-tile.is-up > .dashboard-home-jukebox-by {
-  padding-block-end: calc(.5rem * var(--text-scale));
+  margin-block-end: .0625rem;
 }
 
 .dashboard-home-hive-tile:focus-within > .dashboard-home-jukebox-name {
