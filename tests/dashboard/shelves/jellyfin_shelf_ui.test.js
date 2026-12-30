@@ -307,7 +307,9 @@ test('a category turned on is asked for by name and listed under its subheader',
     categories: () => [['now'], ['next'], ['added'], ['collections']],
     pres: () => 'now',
     now: () => false,
-    list: (card, category) => ({ on: category === 'collections', view: 'rows', rows: 1, labels: false }),
+    shelf: () => ({ on: true, view: 'rows', rows: 1, labels: false, base: 'added', category: 'collections' }),
+    blank: () => {},
+    placeMenu: () => {},
   };
   await page.sync();
   assert.deepEqual(page.calls, ['/api/shelves/jellyfin/continue?lists=collections']);

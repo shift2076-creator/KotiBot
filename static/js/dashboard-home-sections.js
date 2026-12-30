@@ -1,8 +1,8 @@
 "use strict";
 
 // A media card's sections, shared by the six of them: the presentation (one category, large, one item to a
-// page), then each category this person turned on, in rows or a beehive, in the band at the foot of the card.
-// Every section has a subheader. The choices are dashboard-home-prefs.js; a card only says, per category, what
+// page), then one rows section (one category, in rows or a beehive) in the band at the foot of the card.
+// Each has a subheader that drops down the categories to pick from. The choices are dashboard-home-prefs.js; a card only says, per category, what
 // its items are and how one is drawn:
 //   items      the list
 //   present    (page) the large view; `pages(items)` groups the items first, else a page is one item
@@ -30,13 +30,47 @@
     return item;
   }
 
-  // One section: its subheader, then what it holds. The name also groups it for screen readers.
-  function section(card, category, content) {
+  // A section's subheader: its category and a triangle, which drops down the others.
+  function heading(card, part, category) {
+    const head = node("h3", "modal-section-title");
+    const button = node("button", "dashboard-home-section-pick");
+    const caret = node("span", "dashboard-home-section-caret");
+    const menu = node("div", "dashboard-home-card-menu");
+
+    button.type = "button";
+    caret.setAttribute("aria-hidden", "true");
+    button.append(node("span", "dashboard-home-section-name", title(card, category)), caret);
+    menu.setAttribute("popover", "auto");
+
+    prefs().categories(card).forEach(([id, icon, words]) => {
+      const item = node("button", "dashboard-home-card-menu-item");
+      const glyph = node("span", `koti-icon koti-fa-${icon}`);
+
+      item.type = "button";
+      item.setAttribute("aria-pressed", String(id === category));
+      glyph.setAttribute("aria-hidden", "true");
+      item.append(glyph, node("span", "", words));
+      item.addEventListener("click", () => {
+        menu.hidePopover?.();
+        prefs().set(card, part, id);
+      });
+      menu.appendChild(item);
+    });
+
+    button.popoverTargetElement = menu;
+    prefs().placeMenu(menu, button, "start");
+    head.append(button, menu);
+
+    return head;
+  }
+
+  // One section: its subheader, then what it holds, if anything. The name also groups it for screen readers.
+  function section(card, part, category, content) {
     const block = node("div", "dashboard-home-section");
 
     block.setAttribute("role", "group");
     block.setAttribute("aria-label", title(card, category));
-    block.append(node("h3", "modal-section-title", title(card, category)), content);
+    block.append(heading(card, part, category), ...(content ? [content] : []));
 
     return block;
   }
@@ -106,7 +140,7 @@
   }
 
   function listView(card, category, list, ui, width, redraw) {
-    const settings = prefs().list(card, category);
+    const settings = prefs().shelf(card);
     const per = (list.per || window.dashboardShelfParts.coversFit)(width) || 4;
     const sizes = lineSizes(settings.view, settings.rows, per);
     const size = sizes.reduce((sum, count) => sum + count, 0);
@@ -151,15 +185,19 @@
     });
   }
 
+  // A picked category with nothing to show keeps its subheader, to pick another. "now" and the rows section's
+  // own category are left out instead.
+  const empty = (card, part, category) => (category === "now" ? null : section(card, part, category));
+
   function presentation(card, lists, ui, redraw) {
     const category = prefs().pres(card);
     const list = lists[category];
 
-    if (!prefs().now(card) || !list || !list.items.length) return null;
+    if (!prefs().now(card) || !list) return null;
 
-    const pages = list.pages ? list.pages(list.items) : list.items;
+    const pages = !list.items.length ? [] : list.pages ? list.pages(list.items) : list.items;
 
-    if (!pages.length) return null;
+    if (!pages.length) return empty(card, "pres", category);
 
     // The same item stays up when the list changes under it.
     const kept = list.pages ? -1 : pages.findIndex(item => itemKey(item) === ui.shown);
@@ -170,7 +208,7 @@
     ui.index = index;
     ui.shown = list.pages ? "" : itemKey(pages[index]);
 
-    return section(card, category, window.dashboardRowTemplate.paged(
+    return section(card, "pres", category, window.dashboardRowTemplate.paged(
       list.present(pages[index]), pages.length, list.labels || PRESENT_LABELS, delta => {
         ui.index = (index + delta + pages.length) % pages.length;
         ui.shown = list.pages ? "" : itemKey(pages[ui.index]);
@@ -184,27 +222,27 @@
     ui.at = ui.at || {};
 
     const width = Number(ui.body.clientWidth) || 0;
-    const chosen = prefs().categories(card).map(([category]) => [category, prefs().list(card, category)]);
-    const fits = chosen.map(([category]) => {
-      const list = lists[category];
-
-      return list ? (list.per || window.dashboardShelfParts.coversFit)(width) : 0;
-    });
-    const signature = () => JSON.stringify([chosen.map(([category]) => lists[category] && lists[category].items),
-      chosen, prefs().pres(card), prefs().now(card), ui.index, ui.at, fits, extra]);
+    const settings = prefs().shelf(card);
+    const list = lists[settings.category];
+    const fits = list ? (list.per || window.dashboardShelfParts.coversFit)(width) : 0;
+    const signature = () => JSON.stringify([Object.values(lists).map(entry => entry.items),
+      settings, prefs().pres(card), prefs().now(card), ui.index, ui.at, fits, extra]);
 
     if (ui.signature === signature()) return false;
 
     const top = presentation(card, lists, ui, redraw);
-    const blocks = chosen
-      .filter(([category, settings]) => settings.on && lists[category] && lists[category].items.length)
-      .map(([category]) => section(card, category, listView(card, category, lists[category], ui, width, redraw)));
+    const rows = !settings.on || !list ? null : list.items.length
+      ? section(card, "shelf", settings.category,
+        listView(card, settings.category, list, ui, width, redraw))
+      : settings.category === settings.base ? null : empty(card, "shelf", settings.category);
     const content = top ? [top] : [];
 
-    if (blocks.length) {
+    prefs().blank(card, { pres: prefs().now(card) && !top, shelf: settings.on && !rows });
+
+    if (rows) {
       const band = node("div", "dashboard-home-library-added dashboard-home-recent");
 
-      band.append(...blocks);
+      band.append(rows);
       content.push(band);
     }
 
@@ -229,7 +267,8 @@
 
   // The end of a card's address: the extra categories to ask for.
   function query(card) {
-    const wanted = extras(card).filter(category => prefs().list(card, category).on
+    const shelf = prefs().shelf(card);
+    const wanted = extras(card).filter(category => (shelf.on && shelf.category === category)
       || (prefs().now(card) && prefs().pres(card) === category));
 
     return wanted.length ? `?lists=${wanted.join(",")}` : "";

@@ -229,8 +229,8 @@
   // "On this day" is all this person has turned on, and today has no photo: the card has nothing to show.
   function emptyToday() {
     const prefs = window.dashboardHomePrefs;
-    const lit = prefs.categories("photos").map(([category]) => category)
-      .filter(category => prefs.list("photos", category).on);
+    const shelf = prefs.shelf("photos");
+    const lit = shelf.on ? [shelf.category] : [];
 
     if (prefs.now("photos")) lit.push(prefs.pres("photos"));
 

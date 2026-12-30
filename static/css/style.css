@@ -9670,6 +9670,28 @@ a:where(:not([class])):focus-visible {
   }
 }
 
+/* A section's subheader drops down the categories it can show. */
+.dashboard-home .dashboard-home-section-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.dashboard-home-section-caret {
+  border-inline: .34em solid transparent;
+  border-block-start: .45em solid currentColor;
+}
+
+.dashboard-home .dashboard-home-card-menu select[hidden] {
+  display: none;
+}
+
 /* Art in a house is square-cornered and casts no shadow, on hover too: the house's outline is the only edge. */
 .dashboard-home .dashboard-home-rows.is-beehive .dashboard-home-hive-tile :is(.dashboard-home-library-cover, .dashboard-home-jukebox-cover) {
   border-radius: 0;

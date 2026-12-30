@@ -67,7 +67,7 @@ test('a rows choice is applied at once and sent; 0 hides and keeps the row count
   ]);
 });
 
-test('a media card menu: the presentation, then a row a category with view, rows and names', () => {
+test('a media card menu: the presentation, then one rows section with view, rows and names', () => {
   const node = (tag) => ({
     tag, children: [], attrs: {}, dataset: {}, listeners: {}, textContent: '', style: {},
     classList: { add() {}, toggle() {} },
@@ -89,43 +89,57 @@ test('a media card menu: the presentation, then a row a category with view, rows
   assert.deepEqual(attached, [head]);
   assert.equal(more.popoverTargetElement, menu);
   assert.equal(menu.attrs.popover, 'auto');
-  assert.deepEqual(menu.children.map(row => row.children[1].textContent),
-    ['Presentation', 'On this day', 'Recently added', 'Highlighted', 'Albums']);
+  assert.deepEqual(menu.children.map(row => row.children[1].textContent), ['Presentation', 'Recently added']);
 
-  const [shown, day, added] = menu.children;
+  const [shown, section] = menu.children;
   const chosen = shown.children[2];
   assert.deepEqual(chosen.children.map(option => option.textContent),
     ['On this day', 'Recently added', 'Highlighted', 'Albums']);
-  assert.deepEqual([shown.dataset.on, day.dataset.on, added.dataset.on], ['true', 'false', 'true']);
+  assert.deepEqual([shown.dataset.on, section.dataset.on], ['true', 'true']);
 
   const prefs = window.dashboardHomePrefs;
   const press = row => row.listeners.click({ target: { closest: () => null } });
-  const [view, count, labels] = day.children.slice(2);
+  const [what, view, count, labels] = section.children.slice(2);
 
-  // A click on the row turns it on; one on its own controls does not.
-  day.listeners.click({ target: { closest: () => view } });
-  assert.equal(prefs.list('photos', 'now').on, false);
-  press(day);
-  assert.equal(day.dataset.on, 'true');
-  press(day);
-  assert.equal(day.dataset.on, 'false');
+  // Both sections draw, each with the drop-down at its subheader, so the menu's picks are put away.
+  assert.deepEqual([chosen.hidden, what.hidden], [true, true]);
 
-  // A beehive has two rows or more, and picking a view turns the row on.
+  // A click on the row turns it off and on; one on its own controls does not.
+  section.listeners.click({ target: { closest: () => view } });
+  assert.equal(prefs.shelf('photos').on, true);
+  press(section);
+  assert.equal(section.dataset.on, 'false');
+
+  // A beehive has two rows or more, and picking a view turns the section on.
   assert.deepEqual(count.children.map(option => option.textContent), ['1 row', '2 rows', '3 rows', '4 rows', '5 rows']);
   view.value = 'beehive';
   view.listeners.change();
-  assert.equal(prefs.list('photos', 'now').on, true);
+  assert.equal(prefs.shelf('photos').on, true);
   assert.deepEqual(count.children.map(option => option.textContent), ['2 rows', '3 rows', '4 rows', '5 rows']);
   assert.equal(count.value, '2');
 
   labels.listeners.click();
   assert.equal(labels.attrs['aria-pressed'], 'true');
 
-  chosen.value = 'added';
-  chosen.listeners.change();
-  assert.equal(prefs.pres('photos'), 'added');
+  // The section keeps its view, rows and names when it shows something else.
+  prefs.set('photos', 'shelf', 'albums');
+  assert.deepEqual({ ...prefs.shelf('photos') },
+    { on: true, view: 'beehive', rows: 1, labels: true, base: 'added', category: 'albums' });
+
+  // A section with nothing to draw has no subheader, so the menu offers its pick.
+  prefs.blank('photos', { pres: false, shelf: true });
+  menu.listeners.beforetoggle({ newState: 'open' });
+  assert.deepEqual([chosen.hidden, what.hidden], [true, false]);
+  assert.equal(section.children[1].textContent, 'Albums');
+
   press(shown);
   assert.equal(prefs.now('photos'), false);
+});
+
+test('a card with no Recently added keeps its section off until it is turned on', () => {
+  const { prefs } = load({});
+
+  assert.deepEqual([prefs.shelf('steam').on, prefs.shelf('steam').category], [false, 'most']);
 });
 
 test('the Feed menu is one Rows pick of 3, 6, 9 and 12, with six showing', () => {

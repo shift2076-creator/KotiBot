@@ -24,6 +24,14 @@ class DashboardHomePrefsTests(unittest.TestCase):
             saved = stored_prefs(changed_prefs(saved, "jukebox", part, value))
         self.assertEqual(saved, {})
 
+    def test_the_rows_section_stores_what_it_shows_only_when_picked(self):
+        saved = stored_prefs(changed_prefs(None, "jukebox", "shelf", "playlists"))
+        self.assertEqual(saved, {"shelf": {"jukebox": "playlists"}})
+        self.assertEqual(stored_prefs(changed_prefs(saved, "jukebox", "shelf", "added")), {})
+        self.assertEqual(stored_prefs(changed_prefs(None, "steam", "shelf", "most")), {})
+        with self.assertRaises(ValueError):
+            changed_prefs(None, "steam", "shelf", "added")
+
     def test_recently_added_on_and_rows_stay_the_older_settings(self):
         saved = stored_prefs(changed_prefs(None, "library", "list.added.rows", 3))
         self.assertEqual(saved, {"rows": {"library_added": 3}})

@@ -30,6 +30,11 @@ MAX_PIN = 200
 SHOWN = {"card": ("hidden", CARDS), "now": ("now_off", MEDIA), "added": ("added_off", MEDIA)}
 
 
+def _base(card):
+    """The category that holds the rows section's settings, and the one it shows until another is picked."""
+    return "added" if "added" in CATEGORIES[card] else CATEGORIES[card][-1]
+
+
 def public_prefs(saved):
     """The full set of choices, from whatever is stored. Anything unknown or malformed reads as the default."""
     saved = saved if isinstance(saved, dict) else {}
@@ -48,6 +53,9 @@ def public_prefs(saved):
     pres = saved.get("pres") if isinstance(saved.get("pres"), dict) else {}
     prefs["pres"] = {card: pres[card] for card, names in CATEGORIES.items()
                      if pres.get(card) in names and pres[card] != "now"}
+    shelf = saved.get("shelf") if isinstance(saved.get("shelf"), dict) else {}
+    prefs["shelf"] = {card: shelf[card] for card, names in CATEGORIES.items()
+                      if shelf.get(card) in names and shelf[card] != _base(card)}
     prefs["lists"] = clean_lists(saved.get("lists"))
 
     # Documents has no default count: unset, the card picks two rows, or three when narrow.
@@ -148,7 +156,7 @@ def _pin(key):
 def changed_prefs(saved, card, part, value):
     """The choices after one change.
 
-    part is "pres" (which category the presentation shows), "list.<category>.<on|view|rows|labels>",
+    part is "pres" or "shelf" (which category the presentation or the rows section shows), "list.<category>.<on|view|rows|labels>",
     "card", "now" or "added" (true shows it; "now" is the presentation), or "now_rows"/"added_rows" for a section with rows:
     0 hides it and keeps its row count, 1 to 5 shows it with that many rows. The Documents card takes part
     "rows", 1 to 5, or "view", "rows" or "beehive", and the Feed card takes part "rows", 3, 6, 9 or 12.
@@ -197,6 +205,14 @@ def changed_prefs(saved, card, part, value):
 
         if value != "now":
             prefs["pres"][card] = value
+    elif part == "shelf":
+        if value not in CATEGORIES.get(card, ()):
+            raise ValueError("unknown dashboard setting")
+
+        prefs["shelf"].pop(card, None)
+
+        if value != _base(card):
+            prefs["shelf"][card] = value
     elif part.startswith("list."):
         _, category, field = (part.split(".") + ["", ""])[:3]
 
@@ -246,7 +262,7 @@ def stored_prefs(prefs):
     if rows:
         saved["rows"] = rows
 
-    for key in ("pres", "lists"):
+    for key in ("pres", "shelf", "lists"):
         if prefs[key]:
             saved[key] = prefs[key]
 

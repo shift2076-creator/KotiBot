@@ -36,7 +36,7 @@ const item = (extra = {}) => ({ kind: 'album', id: 'al1', title: 'The Nutcracker
 const card = items => ({ ok: true, available: true, items, seed: 'a1b2c3d4' });
 
 // Now playing as a row of named covers in the band, with the presentation off.
-const LISTED = { now_off: ['jukebox'], lists: { jukebox: { now: { on: true, labels: true } } } };
+const LISTED = { now_off: ['jukebox'], shelf: { jukebox: 'now' }, lists: { jukebox: { added: { labels: true } } } };
 
 function fixture(replies, boot, prefs = LISTED) {
   const section = new FakeNode('section');
@@ -132,18 +132,18 @@ test('a single page has no chevrons', async () => {
 
 test('Recently added shows covers only, with its own chevrons in its own band', async () => {
   const added = [1, 2, 3, 4, 5].map(n => item({ id: `new${n}`, title: `New ${n}`, albumId: `new${n}` }));
-  const page = fixture([{ ...card([item()]), added }]);
+  const page = fixture([{ ...card([item()]), added }], undefined, { now_off: ['jukebox'] });
   await page.sync();
-  const covers = () => all(all(page.section, 'dashboard-home-section')[1], 'dashboard-home-jukebox-item');
+  const covers = () => all(page.section, 'dashboard-home-jukebox-item');
   assert.equal(all(page.section, 'dashboard-home-recent').length, 1);
   assert.deepEqual(covers().map(node => node.attrs['aria-label']), ['New 1 · Tchaikovsky', 'New 2 · Tchaikovsky', 'New 3 · Tchaikovsky', 'New 4 · Tchaikovsky']);
-  assert.deepEqual(all(page.section, 'dashboard-home-jukebox-name').map(text), ['The Nutcracker']);
-  all(page.section, 'dashboard-home-pager')[1].listeners.click();
+  assert.deepEqual(all(page.section, 'dashboard-home-jukebox-name'), []);
+  all(page.section, 'dashboard-home-pager')[0].listeners.click();
   assert.deepEqual(covers().map(node => node.title), ['New 5 · Tchaikovsky']);
 });
 
 test('with nothing played yet the card still shows what is new', async () => {
-  const page = fixture([{ ...card([]), added: [item()] }]);
+  const page = fixture([{ ...card([]), added: [item()] }], undefined, {});
   await page.sync();
   assert.equal(page.section.hidden, false);
   assert.equal(all(page.section, 'dashboard-home-jukebox-item').length, 1);
@@ -162,16 +162,16 @@ test('two rows hold twice as many, with the short row padded to line up', async 
 });
 
 test('a part turned off is left out', async () => {
-  const page = fixture([{ ...card([item()]), added: [item({ id: 'n1' })] }], undefined, { ...LISTED, added_off: ['jukebox'] });
+  const page = fixture([{ ...card([item()]), added: [item({ id: 'n1' })] }], undefined, { added_off: ['jukebox'] });
   await page.sync();
   assert.deepEqual(all(page.section, 'dashboard-home-section').map(node => node.attrs['aria-label']), ['Now playing']);
-  assert.equal(all(page.section, 'dashboard-home-jukebox-item').length, 1);
+  assert.equal(all(page.section, 'dashboard-home-recent').length, 0);
 });
 
 test('by default the latest album is shown large under its subheader, and Recently added under its own', async () => {
   const page = fixture([{ ...card([item(), item({ id: 'al2', title: 'Second' })]), added: [item({ id: 'n1' })] }], undefined, {});
   await page.sync();
-  assert.deepEqual(all(page.section, 'modal-section-title').map(text), ['Now playing', 'Recently added']);
+  assert.deepEqual(all(page.section, 'dashboard-home-section-name').map(text), ['Now playing', 'Recently added']);
   assert.deepEqual(all(page.section, 'dashboard-home-nowplaying-title').map(text).slice(1), ['The Nutcracker']);
   all(page.section, 'dashboard-home-pager')[1].listeners.click();
   assert.deepEqual(all(page.section, 'dashboard-home-nowplaying-title').map(text).slice(1), ['Second']);
@@ -207,10 +207,10 @@ test('a beehive house keeps both name lines, and blanks hold a short second row 
 test('a category turned on is asked for by name and listed under its subheader', async () => {
   const page = fixture([{ ...card([item()]), more: { playlists: [item({ id: 'p1', title: 'Sunday',
     path: '/music/app/#/playlist/p1/show', cover: '/api/shelves/jukebox/cover/pl-p1' })] } }], undefined,
-    { now_off: ['jukebox'], lists: { jukebox: { playlists: { on: true } } } });
+    { now_off: ['jukebox'], shelf: { jukebox: 'playlists' } });
   await page.sync();
   assert.deepEqual(page.asked, ['/api/shelves/jukebox/card?lists=playlists']);
-  assert.deepEqual(all(page.section, 'modal-section-title').map(text), ['Playlists']);
+  assert.deepEqual(all(page.section, 'dashboard-home-section-name').map(text), ['Playlists']);
   assert.equal(all(page.section, 'dashboard-home-jukebox-item')[0].href,
     'https://music.kotibot.lan/music/app/#/playlist/p1/show');
 });

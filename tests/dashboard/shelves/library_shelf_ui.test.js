@@ -275,7 +275,8 @@ test('a shelf opens its own page and is not added to Reading', async () => {
     { kind: 'shelf', id: 6, title: 'Sea stories', author: '', format: '', cover: '' }] } }]);
   vm.runInContext(`window.dashboardHomePrefs = {
     categories: () => [['now'], ['added'], ['shelves']], pres: () => 'now', now: () => false,
-    list: (card, category) => ({ on: category === 'shelves', view: 'rows', rows: 1, labels: false }) };`, page.context);
+    shelf: () => ({ on: true, view: 'rows', rows: 1, labels: false, base: 'added', category: 'shelves' }),
+    blank: () => {}, placeMenu: () => {} };`, page.context);
   await page.sync();
   const tile = all(page.section, 'dashboard-home-library-cover')[0];
   assert.equal(tile.href, 'https://library.kotibot.lan/shelf/6');

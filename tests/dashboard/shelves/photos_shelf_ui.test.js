@@ -55,7 +55,7 @@ async function shown(reply, prefs) {
   return section;
 }
 
-const headings = node => all(node, 'modal-section-title').map(n => n.textContent);
+const headings = node => all(node, 'dashboard-home-section-name').map(n => n.textContent);
 
 test('one photo from this day is shown whole, with its link and no label', async () => {
   const section = await shown(card([photo('p1')]));
