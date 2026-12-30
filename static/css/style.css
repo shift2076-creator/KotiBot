@@ -2987,10 +2987,6 @@ body[data-dashboard-render] :is(#clientCards.room-dashboard, #clientCards .smart
   border-radius: var(--inner-radius);
 }
 
-.dashboard-home-news-hit > :first-child {
-  filter: var(--link-box-filter);
-}
-
 .dashboard-home-news-body {
   display: flex;
   flex-direction: column;
@@ -7172,7 +7168,6 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
     background: transparent;
     color: var(--text);
     box-shadow: none;
-    filter: var(--link-box-filter);
     text-shadow: none;
   }
 
@@ -7220,7 +7215,6 @@ body[data-videos-open] .app-main > section:not(#sectionVideos) {
   .aside-link[data-aside="theater"] { --aside-tile-bg: #563735; }
 
   .dashboard-aside .aside-group .aside-link[data-aside="home"] {
-    filter: var(--link-text-filter);
     gap: .25rem;
   }
 
@@ -7464,8 +7458,6 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
   font: inherit;
   vertical-align: baseline;
   cursor: pointer;
-  filter: var(--link-text-filter);
-  transition: translate .16s ease-out, filter .16s ease-out;
 }
 
 .dashboard-home-shelf .shelf-credit-name.active {
@@ -7476,21 +7468,10 @@ body[data-shelf-page] .app-main > section:not(.shelf-page) {
 @media (hover: hover) {
   .dashboard-home-shelf .shelf-credit-name:hover {
     background: none;
-    translate: 0 -.125rem;
   }
 
   .dashboard-home-shelf .shelf-credit-name.active:hover {
     background: var(--primary-5);
-  }
-}
-
-.dashboard-home-shelf .shelf-credit-name:focus-visible {
-  translate: 0 -.125rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dashboard-home-shelf .shelf-credit-name {
-    transition: none;
   }
 }
 
@@ -7665,33 +7646,14 @@ body[data-shelf-page="theater"] .dashboard-home-shelf :is(.shelf-cover-flow, .sh
 }
 
 /* The filter row's buttons cast, lift and light up like every other button. */
-.dashboard-home-shelf .shelf-bar .dashboard-activity-filter {
-  filter: var(--link-text-filter);
-  transition: translate .16s ease-out, filter .16s ease-out;
-}
-
 @media (hover: hover) {
-  .dashboard-home-shelf .shelf-bar .dashboard-activity-filter:not(:disabled):hover {
-    translate: 0 -.25rem;
-  }
-
-  .dashboard-home-shelf .shelf-bar .dashboard-activity-filter:not(.active, :disabled):hover {
+    .dashboard-home-shelf .shelf-bar .dashboard-activity-filter:not(.active, :disabled):hover {
     background: var(--tapo-card-menu-hover-bg);
   }
 }
 
-.dashboard-home-shelf .shelf-bar .dashboard-activity-filter:focus-visible {
-  translate: 0 -.25rem;
-}
-
 .dashboard-home-shelf .shelf-bar .dashboard-activity-filter:not(.active):focus-visible {
   background: var(--tapo-card-menu-hover-bg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dashboard-home-shelf .shelf-bar .dashboard-activity-filter {
-    transition: none;
-  }
 }
 
 /* The chip stays dark on a light theme, so its text turns white there. */
@@ -9300,38 +9262,6 @@ select.dashboard-home-cards-select.is-off {
 /* Link shadows, the rest of the dashboard (owner, 2026-12-20). Hover and focus deepen them (owner, 2026-12-23).
    The -filter tokens are the same values as drop-shadows (blur halved: a drop-shadow blur is a standard
    deviation), for glyphs drawn with a mask, which a text shadow or box shadow cannot reach. */
-.dashboard-home-album-photo,
-.dashboard-home-library-cover,
-.dashboard-home-jukebox-cover {
-  box-shadow: var(--link-box-shadow);
-}
-
-.dashboard-home-news-title,
-.dashboard-home-jukebox-name,
-.dashboard-home-jukebox-by,
-:is(.dashboard-home-light-btn, .dashboard-home-arm-btn) > span:not(.ui-icon-circle) {
-  text-shadow: var(--link-text-shadow);
-}
-
-.dashboard-home-pager,
-.dashboard-header-scope,
-.dashboard-header-nav .smart-home-filter-btn,
-a.dashboard-home-nowplaying-brand,
-.dashboard-home-environment-head > .dashboard-home-nowplaying-brand,
-.aside-link[data-aside="home"],
-.aside-link[data-aside="smarthome"],
-.aside-link[data-aside="settings"],
-.aside-link[data-aside="more"] {
-  filter: var(--link-text-filter);
-}
-
-.dashboard-home-docs-tile,
-.aside-link[data-aside="controls"],
-.aside-link[data-aside="monitor"],
-.aside-link[data-aside="sensors"] {
-  filter: var(--link-box-filter);
-}
-
 /* Favourite and power buttons on the card never take a fill or border, hovered or not. */
 html body #clientCards#clientCards .smart-zones :is(.tapo-scheme-toggle, .room-light-power, .tapo-power-toggle:not(.tapo-title-power)):is(:hover, :focus, :focus-visible, :active) {
   background: none !important;
@@ -9341,36 +9271,15 @@ html body #clientCards#clientCards .smart-zones :is(.tapo-scheme-toggle, .room-l
 
 /* The rest of the Dashboard's buttons cast and lift like its links (owner, 2026-12-24): the card menu and search
    buttons, the picker menus, and the zone's power and favourite buttons. :where keeps the hover rules stronger. */
-:where(.dashboard-home) .ui-icon-circle.card-tool,
-:where(.dashboard-home) .smart-home-pick-settings .koti-icon,
-:where(.dashboard-home) .smart-zones :is(.tapo-scheme-toggle, .room-light-power) {
-  filter: var(--link-text-filter);
+/* A story's words take no shadow of their own inside the link's. */
+.dashboard-home .dashboard-home-news-hit * {
+  text-shadow: none;
 }
 
-.dashboard-home .smart-home-pick-settings .koti-icon {
-  transition: translate .16s ease-out;
-}
-
-@media (hover: hover) {
-  .dashboard-home .smart-home-pick-settings:hover .koti-icon {
-    translate: 0 -.25rem;
-  }
-}
-
-.dashboard-home .smart-home-pick-settings:focus-visible .koti-icon {
-  translate: 0 -.25rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dashboard-home .smart-home-pick-settings .koti-icon {
-    transition: none;
-  }
-}
-
-/* The one hover on the Dashboard and site-wide (owner, 2026-12-30): the object rises, and nothing else about it, or
-   anything inside it, changes. A new link-like object joins these three lists. will-change keeps each one drawn the
-   same way at rest and raised, so letters and art do not shift sideways as it moves. No lift on touch. A plain text
-   link is inline, which cannot be translated, so it is offset instead. */
+/* Every link and link-like control (owner, 2026-12-30): one shadow at rest, and on hover or keyboard focus it is picked
+   up: it rises and casts the one deeper shadow. Nothing else changes. A new link-like object joins these lists and gets
+   no shadow of its own. will-change keeps each one drawn the same way at rest and raised, so nothing shifts sideways.
+   No lift on touch. A plain text link is inline, which cannot be translated, so it is offset instead. */
 :where(
   a[href],
   .dashboard-home-environment-head > .dashboard-home-nowplaying-brand,
@@ -9388,15 +9297,19 @@ html body #clientCards#clientCards .smart-zones :is(.tapo-scheme-toggle, .room-l
   .dashboard-home-hive-tile:not(.is-blank),
   .dashboard-home-light-btn,
   .dashboard-home-arm-btn,
+  .dashboard-header-crumb,
+  .shelf-credit-name,
+  .dashboard-home-shelf .shelf-bar .dashboard-activity-filter,
   .smart-zones :is(.tapo-scheme-toggle, .room-light-power, .tapo-title-power)
 ) {
-  transition: translate .16s ease-out;
+  filter: var(--link-shadow);
+  transition: translate .16s ease-out, filter .16s ease-out;
   will-change: translate;
 }
 
 a:where(:not([class])) {
   position: relative;
-  transition: top .16s ease-out;
+  transition: top .16s ease-out, filter .16s ease-out;
 }
 
 @media (hover: hover) {
@@ -9417,13 +9330,18 @@ a:where(:not([class])) {
     .dashboard-home-hive-tile:not(.is-blank),
     .dashboard-home-light-btn,
     .dashboard-home-arm-btn,
+    .dashboard-header-crumb,
+    .shelf-credit-name,
+    .dashboard-home-shelf .shelf-bar .dashboard-activity-filter,
     .smart-zones :is(.tapo-scheme-toggle, .room-light-power, .tapo-title-power)
   ):not(:disabled):hover {
     translate: 0 -.25rem;
+    filter: var(--link-lift-shadow);
   }
 
   a:where(:not([class])):hover {
     top: -.25rem;
+    filter: var(--link-lift-shadow);
   }
 }
 
@@ -9444,19 +9362,29 @@ a:where(:not([class])) {
   .dashboard-home-hive-tile:not(.is-blank),
   .dashboard-home-light-btn,
   .dashboard-home-arm-btn,
+  .dashboard-header-crumb,
+  .shelf-credit-name,
+  .dashboard-home-shelf .shelf-bar .dashboard-activity-filter,
   .smart-zones :is(.tapo-scheme-toggle, .room-light-power, .tapo-title-power)
 ):focus-visible,
 :is(.dashboard-home-labelled, .dashboard-home-hive-tile):has(:focus-visible) {
   translate: 0 -.25rem;
+  filter: var(--link-lift-shadow);
 }
 
 a:where(:not([class])):focus-visible {
   top: -.25rem;
+  filter: var(--link-lift-shadow);
 }
 
-/* What a cover's box or a house holds moves only with it. */
+/* What a cover's box or a house holds moves and casts only with it; a house casts nothing, the comb's outline does. */
 :is(.dashboard-home-labelled, .dashboard-home-hive-tile) > * {
   translate: none !important;
+  filter: none !important;
+}
+
+.dashboard-home .dashboard-home-rows.is-beehive .dashboard-home-hive-tile {
+  filter: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -9477,6 +9405,9 @@ a:where(:not([class])):focus-visible {
     .dashboard-home-hive-tile:not(.is-blank),
     .dashboard-home-light-btn,
     .dashboard-home-arm-btn,
+    .dashboard-header-crumb,
+    .shelf-credit-name,
+    .dashboard-home-shelf .shelf-bar .dashboard-activity-filter,
     .smart-zones :is(.tapo-scheme-toggle, .room-light-power, .tapo-title-power)
   ),
   a:where(:not([class])) {
@@ -9486,13 +9417,14 @@ a:where(:not([class])):focus-visible {
 
 /* A Feed story lifts as one; hover is read on the still row around it, so its lower edge cannot flicker. */
 .dashboard-home .dashboard-home-news-hit {
-  transition: translate .16s ease-out;
+  transition: translate .16s ease-out, filter .16s ease-out;
   will-change: translate;
 }
 
 @media (hover: hover) {
   .dashboard-home .dashboard-home-news-row:hover > a.dashboard-home-news-hit {
     translate: 0 -.25rem;
+    filter: var(--link-lift-shadow);
   }
 }
 
@@ -9502,31 +9434,37 @@ a:where(:not([class])):focus-visible {
   }
 }
 
-/* A Smart Home picker lifts as one too: the box carries the link shadow, and hover is read on the element around it. */
-.dashboard-home .smart-home-pick-box {
-  box-shadow: var(--link-box-shadow);
-  transition: translate .16s ease-out;
+/* A Smart Home picker lifts as one too: hover is read on the element around it. On its ⋮, the box stays down and only
+   the ⋮ is picked up (owner, 2026-12-24). */
+.dashboard-home .smart-home-pick-box,
+.dashboard-home .smart-home-pick-settings .koti-icon {
+  filter: var(--link-shadow);
+  transition: translate .16s ease-out, filter .16s ease-out;
   will-change: translate;
 }
 
 @media (hover: hover) {
-  .dashboard-home .smart-home-pick:hover > .smart-home-pick-box {
+  .dashboard-home .smart-home-pick:hover > .smart-home-pick-box,
+  .dashboard-home .smart-home-pick-settings:hover .koti-icon {
     translate: 0 -.25rem;
+    filter: var(--link-lift-shadow);
   }
 }
 
-.dashboard-home .smart-home-pick-box:has(:focus-visible) {
+.dashboard-home .smart-home-pick-box:has(:focus-visible),
+.dashboard-home .smart-home-pick-settings:focus-visible .koti-icon {
   translate: 0 -.25rem;
+  filter: var(--link-lift-shadow);
 }
 
-/* On its ⋮, the box stays down and only the ⋮ is picked up (owner, 2026-12-24). */
 .dashboard-home .smart-home-pick .smart-home-pick-box:has(> .smart-home-pick-settings:is(:hover, :focus-visible)) {
   translate: none;
-  box-shadow: var(--link-box-shadow);
+  filter: var(--link-shadow);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dashboard-home .smart-home-pick-box {
+  .dashboard-home .smart-home-pick-box,
+  .dashboard-home .smart-home-pick-settings .koti-icon {
     transition: none;
   }
 }
@@ -10093,15 +10031,6 @@ a:where(:not([class])) {
 }
 
 /* Link shadows (owner's sliders, 2026-12-20; values per theme): a text shadow on links with no background, a box shadow on those with one. Black glows. */
-a:where(:not([class])),
-.dashboard-header-crumb {
-  text-shadow: var(--link-text-shadow);
-}
-
-.dashboard-home-mode-circle {
-  --ui-icon-circle-shadow: var(--link-box-shadow);
-}
-
 /* Secondary controls share one subdued colour (owner, 2026-12-09): the card menu and card search buttons and the page chevrons. It follows the theme through the text and card colours; hover and focus keep the one Home hover look. The web search magnifier is not one of them. */
 :root {
   --subdued-control: color-mix(in srgb, color-mix(in srgb, var(--text) 62%, var(--dashboard-aside-bg)) 97%, var(--teal-3));

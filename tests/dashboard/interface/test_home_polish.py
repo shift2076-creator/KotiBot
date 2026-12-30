@@ -36,11 +36,9 @@ class HomePolish(unittest.TestCase):
         self.assertIn("--blue-5: #3F6CB4;", CSS)
 
     def test_only_linked_card_titles_cast_a_shadow(self):
-        filtered = CSS[CSS.index("\n.dashboard-home-pager,\n.dashboard-header-scope,"):]
-        filtered = filtered[:filtered.index("{")]
-        self.assertIn("a.dashboard-home-nowplaying-brand,", filtered)
-        self.assertNotIn("\n.dashboard-home-nowplaying-brand,", filtered)
-        self.assertNotIn("card-tool", filtered)
+        linked = CSS[CSS.index("/* Every link and link-like control"):CSS.index("/* A Feed story lifts as one")]
+        self.assertIn("a[href]", linked)
+        self.assertNotIn("\n  .dashboard-home-nowplaying-brand,", linked)
 
     def test_the_now_playing_bar_matches_the_gauge_arcs(self):
         track = rule(".dashboard-home-nowplaying-track")

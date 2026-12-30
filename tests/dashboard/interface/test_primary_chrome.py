@@ -58,7 +58,7 @@ class PrimaryChromeTests(unittest.TestCase):
     def test_every_link_lifts_once_on_hover_with_no_loop(self):
         self.assertNotIn("aside-hover", STYLE)
         self.assertNotIn("filter: brightness(1.2);", STYLE)
-        lift = STYLE[STYLE.index("/* The one hover on the Dashboard"):STYLE.index("/* A Feed story lifts as one")]
+        lift = STYLE[STYLE.index("/* Every link and link-like control"):STYLE.index("/* A Feed story lifts as one")]
         for selector in ("a[href],", ".aside-link,", ".settings-tile,", ".dashboard-home-light-btn,"):
             self.assertIn(selector, lift)
         self.assertIn("translate: 0 -.25rem;", lift)

@@ -1,55 +1,41 @@
+"""One shadow on every link at rest, one deeper shadow when it is picked up (owner, 2026-12-30)."""
 import re
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3] / "static/css"
 CSS = (ROOT / "style.css").read_text(encoding="utf-8")
+THEMES = ("theme-dark.css", "theme-light.css", "themes/black.css", "themes/subdued.css")
+LIFT = CSS[CSS.index("/* Every link and link-like control"):CSS.index("/* A Feed story lifts as one")]
 
 
 class LinkShadowTests(unittest.TestCase):
-    def test_every_theme_base_sets_both_tokens(self):
-        for name in ("theme-dark.css", "theme-light.css"):
+    def test_each_theme_sets_the_two_shadows_and_no_other_link_token(self):
+        for name in THEMES:
             text = (ROOT / name).read_text(encoding="utf-8")
-            self.assertIn("--link-text-shadow:", text, name)
-            self.assertIn("--link-box-shadow:", text, name)
+            self.assertEqual(sorted(re.findall(r"--link-[a-z-]+(?=:)", text)), ["--link-lift-shadow", "--link-shadow"], name)
 
     def test_black_glows_white(self):
         text = (ROOT / "themes/black.css").read_text(encoding="utf-8")
-        self.assertRegex(text, r"--link-text-shadow: [^;]*rgba\(255, 255, 255")
-        self.assertRegex(text, r"--link-box-shadow: [^;]*rgba\(255, 255, 255")
+        self.assertRegex(text, r"--link-shadow: drop-shadow\([^;]*rgba\(255, 255, 255")
 
-    def test_text_links_and_circles_use_the_tokens(self):
-        self.assertRegex(CSS, r"a:where\(:not\(\[class\]\)\),\s*\.dashboard-header-crumb \{\s*text-shadow: var\(--link-text-shadow\);")
-        self.assertIn("--ui-icon-circle-shadow: var(--link-box-shadow);", CSS)
-        self.assertIn("var(--ui-icon-circle-shadow, 0 0 #0000)", CSS)
+    def test_links_rest_and_lift_on_the_one_list(self):
+        self.assertEqual(LIFT.count("  filter: var(--link-shadow);"), 1)
+        self.assertIn(":where(\n  a[href],", LIFT)
+        self.assertEqual(LIFT.count("filter: var(--link-lift-shadow);"), 4)
 
-    def test_hover_and_focus_change_no_shadow(self):
-        files = [CSS] + [(ROOT / n).read_text(encoding="utf-8") for n in
-                         ("modals.css", "theme-dark.css", "theme-light.css", "themes/black.css", "themes/subdued.css")]
-        for text in files:
-            self.assertNotIn("--link-lift-", text)
+    def test_nothing_else_sets_a_link_shadow_token_by_another_name(self):
+        for name in ("style.css", "modals.css"):
+            used = set(re.findall(r"var\((--link-[a-z-]+)\)", (ROOT / name).read_text(encoding="utf-8")))
+            self.assertLessEqual(used, {"--link-shadow", "--link-lift-shadow"}, name)
 
-    def test_a_feed_story_lifts_as_one(self):
-        # Hover is read on the element that stays still, so the lifted one cannot slip from under the pointer.
+    def test_a_house_and_a_story_add_no_shadow_inside(self):
+        self.assertIn(".dashboard-home-hive-tile {\n  filter: none !important;", LIFT)
+        self.assertIn(".dashboard-home .dashboard-home-news-hit * {\n  text-shadow: none;", CSS)
+
+    def test_a_feed_story_and_a_picker_lift_as_one(self):
         self.assertIn(".dashboard-home-news-row:hover > a.dashboard-home-news-hit", CSS)
-        self.assertNotIn(".dashboard-home-news-title:is(:hover", CSS)
-
-    def test_a_picker_lifts_as_one(self):
-        self.assertIn(".smart-home-pick:hover > .smart-home-pick-box {\n    translate: 0 -.25rem;", CSS)
-
-    def test_covers_text_links_and_bare_glyphs_are_covered(self):
-        self.assertRegex(CSS, r"\.dashboard-home-album-photo,\s*\.dashboard-home-library-cover,\s*\.dashboard-home-jukebox-cover \{\s*box-shadow: var\(--link-box-shadow\);")
-        self.assertIn("filter: var(--link-text-filter);", CSS)
-        self.assertIn("filter: var(--link-box-filter);", CSS)
-        for name in ("theme-dark.css", "theme-light.css", "themes/black.css", "themes/subdued.css"):
-            text = (ROOT / name).read_text(encoding="utf-8")
-            self.assertIn("--link-text-filter: drop-shadow(", text, name)
-            self.assertIn("--link-box-filter: drop-shadow(", text, name)
-
-    def test_shelf_filter_buttons_cast_and_lift(self):
-        bar = ".dashboard-home-shelf .shelf-bar .dashboard-activity-filter"
-        self.assertIn(bar + " {\n  filter: var(--link-text-filter);", CSS)
-        self.assertIn(bar + ":focus-visible {\n  translate: 0 -.25rem;\n}", CSS)
+        self.assertIn(".smart-home-pick:hover > .smart-home-pick-box,", CSS)
 
 
 if __name__ == "__main__":

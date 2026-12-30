@@ -21,12 +21,12 @@ class DashboardButtonTests(unittest.TestCase):
         for line in ("background: none !important;", "border: 0 !important;", "box-shadow: none !important;"):
             self.assertIn(line, body)
 
-    def test_card_menu_search_and_zone_buttons_cast_at_rest(self):
-        self.assertIn(":where(.dashboard-home) .ui-icon-circle.card-tool,\n:where(.dashboard-home) .smart-home-pick-settings .koti-icon,", CSS)
+    def test_a_picker_and_its_menu_button_cast_the_link_shadows(self):
+        self.assertIn(".dashboard-home .smart-home-pick-box,\n.dashboard-home .smart-home-pick-settings .koti-icon {\n  filter: var(--link-shadow);", CSS)
         self.assertIn(".dashboard-home .smart-home-pick-settings:hover .koti-icon {", CSS)
 
     def test_a_pickers_menu_button_drops_the_box(self):
-        self.assertIn(".smart-home-pick-box:has(> .smart-home-pick-settings:is(:hover, :focus-visible)) {\n  translate: none;\n  box-shadow: var(--link-box-shadow);", CSS)
+        self.assertIn(".smart-home-pick-box:has(> .smart-home-pick-settings:is(:hover, :focus-visible)) {\n  translate: none;\n  filter: var(--link-shadow);", CSS)
 
 
 if __name__ == "__main__":
